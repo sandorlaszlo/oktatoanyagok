@@ -1,6 +1,6 @@
 # A weboldal terve
 
-Állapot: **az oldal elkészült** (`site/` mappa), a GitHub Actions minden push után lefordítja. A közzététel helye még nyitott.
+Állapot: **az oldal él** a GitHub Pages-en: https://sandorlaszlo.github.io/oktatoanyagok/ (ideiglenesen; a végleges tárhely később dől el).
 
 ## Cél
 

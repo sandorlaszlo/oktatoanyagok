@@ -1,6 +1,5 @@
-# A weboldal fordítása minden push után.
-# A közzétételi lépés (Cloudflare Pages / GitHub Pages / iskolai szerver)
-# akkor kerül ide, amikor eldől, hová kerül az oldal.
+# A weboldal fordítása és közzététele GitHub Pages-en minden push után.
+# Cím: https://sandorlaszlo.github.io/oktatoanyagok/
 name: Weboldal
 
 on:
@@ -9,12 +8,24 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: site
+    env:
+      SITE_URL: https://sandorlaszlo.github.io
+      SITE_BASE: /oktatoanyagok
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,8 +40,17 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-pages-artifact@v3
         with:
-          name: weboldal
           path: site/dist
-          retention-days: 14
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

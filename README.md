@@ -124,4 +124,4 @@ npm run preview    # megnyitás: http://localhost:4321
 
 A `npm run dev` gyorsabb fejlesztői mód, de a keresés csak `build` után működik.
 Az oldal címe, alcíme és a szerző neve a `site/src/site.config.ts` fájlban módosítható.
-Minden push után a GitHub Actions lefordítja az oldalt (`.github/workflows/oldal.yml`).
+Minden push után a GitHub Actions lefordítja és közzéteszi az oldalt GitHub Pages-en: https://sandorlaszlo.github.io/oktatoanyagok/ (`.github/workflows/oldal.yml`).
