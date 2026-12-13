@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel API 2. rész: Végpontok és Resource</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-pass{background:#137a43;color:#fff;padding:0 6px;font-weight:600}
+.t-fail{background:#ff2e7e;color:#06222e;padding:0 6px;font-weight:600}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<style>
+.er{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.er svg{display:block;min-width:640px;width:100%;height:auto}
+.req{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.lbl{font:600 13px Inter,sans-serif;color:#7fa6b3;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.t-key{color:#9fd3e6}.t-str{color:#ffd28a}.t-num{color:#ffb3cf}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Végpontok és API Resource</h1>
+    <p class="lead">Útvonalak, controller, státuszkódok és a válasz formája. Az 1. részben elkészült adatbázisból itt lesz használható API.</p>
+    <p class="meta">Laravel REST API · 2. rész · Laravel 13 · példa: Jegyzetfüzet API</p>
+    <div class="req">
+<div class="term" role="img" aria-label="Egy GET kérés és a JSON válasz"><div class="bar"><i></i><i></i><i></i><span>kérés</span></div><pre><span class="t-key">GET</span> /api/notes/1
+Accept: application/json</pre></div>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>válasz · 200 OK</span></div><pre>{
+  <span class="t-key">"data"</span>: {
+    <span class="t-key">"id"</span>: <span class="t-num">1</span>,
+    <span class="t-key">"category_name"</span>: <span class="t-str">"Otthon"</span>,
+    <span class="t-key">"title"</span>: <span class="t-str">"Bevásárlólista"</span>,
+    <span class="t-key">"is_pinned"</span>: <span class="t-num">true</span>,
+    <span class="t-key">"tags"</span>: [<span class="t-str">"fontos"</span>],
+    <span class="t-key">"created"</span>: <span class="t-str">"2026-12-06 19:46"</span>
+  }
+}</pre></div>
+</div>
+<p class="sample">Valódi válasz a példaprojektből (a body mező a rövidség kedvéért kimaradt).</p>
+  </div>
+</header>
+<style>
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. apiResource, whenLoaded, 409)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#rest">1. REST alapok</a><a href="#utvonalak">2. Útvonalak</a><a href="#controller">3. Controller</a><a href="#statusz">4. Státuszkódok</a><a href="#resource">5. API Resource</a><a href="#n-plus-1">6. N+1</a><a href="#hibak-json">7. Hibák JSON-ban</a><a href="#http">8. Kipróbálás</a><a href="#hibak">9. Gyakori hibák</a><a href="#kerdesek">10. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.pu{background:#9fd3e6}.tag.pe{background:#ffb3cf}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.pair .cb pre{padding-right:16px;padding-top:44px}
+.pair .copy{top:30px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+</style>
+<main>
+<section class="sec" id="rest"><div class="wrap">
+<h2>1. REST: erőforrások, metódusok, státuszkódok</h2>
+<p class="point">Egy REST API erőforrásokat (kategóriák, jegyzetek) tesz elérhetővé URL-eken. Hogy mit csinálunk velük, azt a HTTP-metódus mondja meg, hogy sikerült-e, azt a státuszkód.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Metódus</th><th>URL</th><th>Jelentés</th><th>Siker</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/notes</code></td><td>lista</td><td>200 OK</td></tr><tr><td><code>POST</code></td><td><code>/api/notes</code></td><td>új létrehozása</td><td>201 Created</td></tr><tr><td><code>GET</code></td><td><code>/api/notes/1</code></td><td>egy elem</td><td>200 OK</td></tr><tr><td><code>PUT</code> / <code>PATCH</code></td><td><code>/api/notes/1</code></td><td>módosítás (PUT: az egész, PATCH: csak az elküldött mezők)</td><td>200 OK</td></tr><tr><td><code>DELETE</code></td><td><code>/api/notes/1</code></td><td>törlés</td><td>204 No Content</td></tr></tbody></table></div>
+<p>Az URL főnév, többes számban (<code>/notes</code>, nem <code>/getNotes</code>): az ige maga a metódus.</p>
+<h3>A leggyakoribb hibakódok</h3>
+<div class="tbl"><table class=stack><thead><tr><th>Kód</th><th>Jelentés</th><th>Példa</th></tr></thead><tbody><tr><td><b>404</b> Not Found</td><td>nincs ilyen erőforrás</td><td><code>/api/notes/9999</code></td></tr><tr><td><b>409</b> Conflict</td><td>a kérés ütközik az adatok állapotával</td><td>jegyzettel rendelkező kategória törlése</td></tr><tr><td><b>422</b> Unprocessable Content</td><td>hibás adatok (validáció)</td><td>hiányzik a cím</td></tr><tr><td><b>500</b> Server Error</td><td>hiba a kódban</td><td>kivétel, adatbázishiba – ilyennek nem szabad lennie</td></tr><tr><td><b>401</b> / <b>403</b></td><td>nincs bejelentkezve / nincs joga</td><td>a 7. részben</td></tr></tbody></table></div>
+<h3>A kérés és a válasz részei</h3>
+<div class="two"><div class="card"><h4>Kérés</h4><p>metódus + URL, fejlécek (pl. <code>Accept: application/json</code>), POST/PUT/PATCH esetén JSON törzs.</p></div><div class="card"><h4>Válasz</h4><p>státuszkód, fejlécek, JSON törzs. A Laravel API Resource-ai az adatot egy <code>data</code> kulcs alá teszik.</p></div></div>
+
+</div></section>
+<section class="sec" id="utvonalak"><div class="wrap">
+<h2>2. Útvonalak: routes/api.php</h2>
+<p class="point">Az API útvonalai a routes/api.php fájlban vannak, és automatikusan /api előtagot kapnak. Ez a fájl az install:api parancs után jelenik meg.</p>
+
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan install:api</code></pre></div>
+<div class="cb"><div class="fn">routes/api.php</div><pre><code class="language-php">use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\NoteController;
+use App\Http\Controllers\TagController;
+use Illuminate\Support\Facades\Route;
+
+// Az öt alap végpont egy sorban: index, store, show, update, destroy
+Route::apiResource('categories', CategoryController::class);
+Route::get('categories/{category}/notes', [CategoryController::class, 'notes']);
+
+// Saját végpont: több jegyzet áthelyezése egy másik kategóriába
+Route::post('notes/move', [NoteController::class, 'move']);
+Route::apiResource('notes', NoteController::class);
+
+Route::apiResource('tags', TagController::class)-&gt;only(['index', 'store']);</code></pre></div>
+<h3>Mit jelent egy apiResource sor?</h3>
+<div class="tbl"><table class=stack><thead><tr><th>Metódus</th><th>URL</th><th>Controller-metódus</th></tr></thead><tbody><tr><td>GET</td><td><code>/api/categories</code></td><td><code>index</code></td></tr><tr><td>POST</td><td><code>/api/categories</code></td><td><code>store</code></td></tr><tr><td>GET</td><td><code>/api/categories/{category}</code></td><td><code>show</code></td></tr><tr><td>PUT / PATCH</td><td><code>/api/categories/{category}</code></td><td><code>update</code></td></tr><tr><td>DELETE</td><td><code>/api/categories/{category}</code></td><td><code>destroy</code></td></tr></tbody></table></div>
+<ul>
+<li><code>->only(['index', 'store'])</code> – csak ezek; <code>->except(['destroy'])</code> – ezek kivételével.</li>
+<li>Saját végpont külön sorban: <code>Route::get(…)</code>, <code>Route::post(…)</code>, <code>Route::patch(…)</code>.</li>
+<li>Kötőjeles erőforrásnév esetén a paraméter neve aláhúzásos: <code>parking-lots</code> → <code>{parking_lot}</code>.</li>
+</ul>
+<div class="cb"><div class="fn">az összes API-útvonal kilistázása</div><pre><code class="language-bash">php artisan route:list --path=api</code></pre></div>
+
+</div></section>
+<section class="sec" id="controller"><div class="wrap">
+<h2>3. A controller: egy metódus minden végponthoz</h2>
+<p class="point">A controller kapja meg a kérést, elvégzi a műveletet a modellel, és visszaadja a választ. Egy erőforráshoz egy controller tartozik.</p>
+
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan make:controller CategoryController --api --model=Category</code></pre></div>
+<p>Az <code>--api</code> az öt metódus vázát készíti el, a <code>--model</code> miatt a <code>show</code>, <code>update</code> és <code>destroy</code> paramétere már <code>Category $category</code> lesz.</p>
+<div class="cb"><div class="fn">app/Http/Controllers/CategoryController.php</div><pre><code class="language-php">class CategoryController extends Controller
+{
+    // GET /api/categories
+    public function index()
+    {
+        $categories = Category::withCount('notes')-&gt;orderBy('name')-&gt;get();
+
+        return CategoryResource::collection($categories);
+    }
+
+    // POST /api/categories
+    public function store(StoreCategoryRequest $request)
+    {
+        $category = Category::create($request-&gt;validated());
+
+        return new CategoryResource($category); // 201 Created
+    }
+
+    // GET /api/categories/{category}
+    public function show(Category $category)
+    {
+        $category-&gt;loadCount('notes')-&gt;load('notes');
+
+        return new CategoryResource($category);
+    }
+
+    // PUT/PATCH /api/categories/{category}
+    public function update(UpdateCategoryRequest $request, Category $category)
+    {
+        $category-&gt;update($request-&gt;validated());
+
+        return new CategoryResource($category-&gt;loadCount('notes'));
+    }
+
+    // DELETE /api/categories/{category}
+    public function destroy(Category $category)
+    {
+        // Ha van benne jegyzet, 409 Conflict (különben az adatbázis dobna 500-as hibát)
+        if ($category-&gt;notes()-&gt;exists()) {
+            return response()-&gt;json([
+                'message' =&gt; 'The category cannot be deleted because it has notes.',
+            ], 409);
+        }
+
+        $category-&gt;delete();
+
+        return response()-&gt;noContent(); // 204
+    }
+}</code></pre></div>
+<h3>Route model binding</h3>
+<p>A <code>show(Category $category)</code> paraméterét a Laravel tölti ki: az URL-ben lévő azonosító alapján megkeresi a rekordot. Ha nincs ilyen, a metódus le sem fut, a válasz <b>404</b>. Ehhez a paraméter neve egyezzen az útvonalban lévővel: <code>{category}</code> ↔ <code>$category</code>.</p>
+<h3>A validált adat</h3>
+<p>A <code>StoreCategoryRequest</code> a validálást végzi (3. rész). A <code>$request->validated()</code> csak a szabályokban szereplő, ellenőrzött mezőket adja vissza, ezért biztonságosan átadható a <code>create()</code>-nek.</p>
+
+</div></section>
+<section class="sec" id="statusz"><div class="wrap">
+<h2>4. Melyik válasz milyen státuszkódot kap?</h2>
+<p class="point">A Laravel a legtöbb esetben magától a helyes kódot adja. Csak a 204-et és a saját hibákat (pl. 409) kell kézzel megadni.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Visszatérési érték</th><th>Státuszkód</th></tr></thead><tbody><tr><td><code>CategoryResource::collection(…)</code>, <code>new CategoryResource($c)</code></td><td>200</td></tr><tr><td><code>new CategoryResource($c)</code>, ha a <code>$c</code> most jött létre (<code>create()</code>)</td><td>201 – magától</td></tr><tr><td><code>response()->noContent()</code></td><td>204, üres törzs</td></tr><tr><td><code>response()->json(['message' => '…'], 409)</code></td><td>amit megadunk</td></tr><tr><td>nem létező azonosító (route model binding)</td><td>404 – magától</td></tr><tr><td>FormRequest-validáció hibája</td><td>422 – magától</td></tr></tbody></table></div>
+<h3>Valódi válaszok</h3>
+<div class="cb"><div class="fn">a példaprojektből</div><pre><code class="language-bash">POST /api/categories   {"name": "Kert"}
+→ 201 {"data":{"id":3,"name":"Kert","max_notes":10}}
+
+PUT /api/categories/2   {"name": "Munkahely"}
+→ 200 {"data":{"id":2,"name":"Munkahely","max_notes":2,"notes_count":2,"full":true}}
+
+DELETE /api/categories/2   (van benne jegyzet)
+→ 409 {"message":"The category cannot be deleted because it has notes."}
+
+GET /api/nincsilyen
+→ 404 {"message":"The requested resource was not found."}</code></pre></div>
+<div class="note warn"><p>Ha a törlés előtt nem ellenőriznénk, hogy van-e jegyzet a kategóriában, a <code>restrictOnDelete</code> miatt adatbázis-hiba lenne, és a kliens <b>500</b>-as választ kapna. A 409 megmondja, mi a baj; az 500 csak annyit, hogy elromlott valami.</p></div>
+
+</div></section>
+<section class="sec" id="resource"><div class="wrap">
+<h2>5. API Resource: a válasz formája</h2>
+<p class="point">Az API Resource eldönti, mely mezők és milyen néven kerülnek a JSON-ba. Így a válasz formája nem a táblaszerkezettől függ, és számított mezők is hozzáadhatók.</p>
+
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan make:resource NoteResource</code></pre></div>
+<div class="cb"><div class="fn">app/Http/Resources/NoteResource.php</div><pre><code class="language-php">class NoteResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' =&gt; $this-&gt;id,
+            'category_id' =&gt; $this-&gt;category_id,
+            // A kategória neve csak akkor, ha előre betöltöttük (különben N+1 lekérdezés)
+            'category_name' =&gt; $this-&gt;whenLoaded('category', fn () =&gt; $this-&gt;category-&gt;name),
+            'title' =&gt; $this-&gt;title,
+            'body' =&gt; $this-&gt;body,
+            'is_pinned' =&gt; $this-&gt;is_pinned,
+            // A címkék neveit egy egyszerű tömbként adjuk vissza
+            'tags' =&gt; $this-&gt;whenLoaded('tags', fn () =&gt; $this-&gt;tags-&gt;pluck('name')),
+            'created' =&gt; $this-&gt;created_at?-&gt;format('Y-m-d H:i'),
+        ];
+    }
+}</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th>Kód</th><th>Jelentés</th></tr></thead><tbody><tr><td><code>$this->title</code></td><td>a modell mezője (a <code>$this</code> itt a modellt jelenti)</td></tr><tr><td><code>'created' => $this->created_at?->format(…)</code></td><td>átnevezés és formázás; a <code>?-></code> miatt null esetén sem hiba</td></tr><tr><td><code>$this->whenLoaded('category', …)</code></td><td>csak akkor kerül a válaszba, ha a kapcsolat be van töltve</td></tr><tr><td><code>$this->whenCounted('notes')</code></td><td>csak akkor, ha a controller megszámolta (<code>withCount</code>)</td></tr><tr><td><code>NoteResource::collection($this->whenLoaded('notes'))</code></td><td>beágyazott lista egy másik Resource-szal</td></tr></tbody></table></div>
+<h3>Számított mező</h3>
+<div class="cb"><div class="fn">app/Http/Resources/CategoryResource.php (részlet)</div><pre><code class="language-php">'notes_count' =&gt; $this-&gt;whenCounted('notes'),
+// Számított mező: megtelt-e már (csak ha ismerjük a darabszámot)
+'full' =&gt; $this-&gt;whenCounted('notes', fn () =&gt; $this-&gt;notes_count &gt;= $this-&gt;max_notes),
+'notes' =&gt; NoteResource::collection($this-&gt;whenLoaded('notes')),</code></pre></div>
+<h3>Ugyanaz a Resource, különböző válaszok</h3>
+<div class="pair"><div class="cb"><div class="fn">GET /api/categories (withCount)</div><pre><code class="language-json">{
+  "data": [
+    { "id": 2, "name": "Munka",
+      "max_notes": 2,
+      "notes_count": 2, "full": true },
+    { "id": 1, "name": "Otthon",
+      "max_notes": 10,
+      "notes_count": 1, "full": false }
+  ]
+}</code></pre></div><div class="cb"><div class="fn">POST /api/categories (nincs megszámolva)</div><pre><code class="language-json">{
+  "data": {
+    "id": 3,
+    "name": "Kert",
+    "max_notes": 10
+  }
+}</code></pre></div></div>
+<p>A létrehozás után nem számoltuk meg a jegyzeteket, ezért a <code>notes_count</code> és a <code>full</code> nem jelenik meg (nem <code>null</code>, hanem hiányzik).</p>
+
+</div></section>
+<section class="sec" id="n-plus-1"><div class="wrap">
+<h2>6. Előtöltés: with, load, withCount</h2>
+<p class="point">Ha egy lista minden eleménél külön lekérdezés tölti be a kapcsolódó adatot, 10 jegyzetből 21 lekérdezés lesz. Ez az N+1 probléma; az előtöltés (eager loading) 3-ra csökkenti.</p>
+
+<div class="pair"><div class="cb"><div class="fn">előtöltés nélkül</div><pre><code class="language-php">$notes = Note::all();
+
+foreach ($notes as $note) {
+    $note-&gt;category-&gt;name;  // +1 lekérdezés
+    $note-&gt;tags;            // +1 lekérdezés
+}
+// 10 jegyzet: 1 + 10 + 10 = 21 lekérdezés</code></pre></div><div class="cb"><div class="fn">előtöltéssel</div><pre><code class="language-php">$notes = Note::with(['category', 'tags'])-&gt;get();
+
+foreach ($notes as $note) {
+    $note-&gt;category-&gt;name;  // már megvan
+    $note-&gt;tags;            // már megvan
+}
+// 10 jegyzet: 3 lekérdezés</code></pre></div></div>
+<p>A számokat a példaprojektben mértük. Minél hosszabb a lista, annál nagyobb a különbség.</p>
+<div class="tbl"><table class=stack><thead><tr><th>Kód</th><th>Mikor?</th></tr></thead><tbody><tr><td><code>Note::with(['category', 'tags'])->get()</code></td><td>lekérdezéskor, a listához</td></tr><tr><td><code>$note->load(['category', 'tags'])</code></td><td>egy már meglévő modellhez (pl. <code>show</code>, <code>store</code> után)</td></tr><tr><td><code>Category::withCount('notes')</code></td><td>darabszám a listához (<code>notes_count</code>)</td></tr><tr><td><code>$category->loadCount('notes')</code></td><td>darabszám egy meglévő modellhez</td></tr></tbody></table></div>
+<div class="note"><p>A Resource <code>whenLoaded</code> hívása és a controller <code>with</code>/<code>load</code> hívása együtt működik: a controller dönti el, mit tölt be, a Resource pedig csak azt írja ki, ami be van töltve. Így a Resource sosem indít rejtett lekérdezést.</p></div>
+
+</div></section>
+<section class="sec" id="hibak-json"><div class="wrap">
+<h2>7. A hibák is JSON-ban jöjjenek</h2>
+<p class="point">Egy API-kliens HTML hibaoldallal nem tud mit kezdeni. A bootstrap/app.php fájlban beállítható, hogy az /api útvonalakon minden hiba JSON legyen, egységes üzenettel.</p>
+
+<div class="cb"><div class="fn">bootstrap/app.php (részlet)</div><pre><code class="language-php">-&gt;withExceptions(function (Exceptions $exceptions): void {
+    // Az /api/... útvonalakon a hibák is mindig JSON-ként jönnek
+    $exceptions-&gt;shouldRenderJsonWhen(
+        fn (Request $request) =&gt; $request-&gt;is('api/*') || $request-&gt;expectsJson(),
+    );
+
+    // 404: nem létező azonosító (pl. /api/notes/9999) vagy útvonal, egységes JSON üzenettel
+    $exceptions-&gt;render(function (NotFoundHttpException $e, Request $request) {
+        if ($request-&gt;is('api/*')) {
+            return response()-&gt;json(['message' =&gt; 'The requested resource was not found.'], 404);
+        }
+    });
+})</code></pre></div>
+<ul>
+<li>A <code>shouldRenderJsonWhen</code> miatt akkor is JSON a hiba, ha a kliens elfelejtette az <code>Accept: application/json</code> fejlécet.</li>
+<li>Saját üzenet nélkül a 404-es válasz így nézne ki: <code>"No query results for model [App\Models\Note] 9999"</code>. Ez elárulja a belső osztálynevet, ezért érdemes lecserélni.</li>
+<li>Az importok: <code>Illuminate\Http\Request</code> és <code>Symfony\Component\HttpKernel\Exception\NotFoundHttpException</code>.</li>
+</ul>
+
+</div></section>
+<section class="sec" id="http"><div class="wrap">
+<h2>8. Kipróbálás .http fájllal</h2>
+<p class="point">A VS Code REST Client bővítménye egy .http fájlból küld kéréseket: a kérések elmenthetők, és bármikor újra lefuttathatók. Postmannel vagy Insomniával ugyanez megoldható.</p>
+
+<div class="cb"><div class="fn">notes.http</div><pre><code class="language-bash">@base = http://localhost:8000/api
+
+### Kategóriák
+GET {{base}}/categories
+Accept: application/json
+
+### Új kategória
+POST {{base}}/categories
+Accept: application/json
+Content-Type: application/json
+
+{{
+    "name": "Kert",
+    "max_notes": 5
+}}
+
+### Egy jegyzet
+GET {{base}}/notes/1
+Accept: application/json
+
+### Nem létező jegyzet: 404
+GET {{base}}/notes/9999
+Accept: application/json
+
+### Kategória törlése, amelyben van jegyzet: 409
+DELETE {{base}}/categories/1
+Accept: application/json</code></pre></div>
+<p>A szerver indítása: <code>php artisan serve</code>. A kérések között <code>###</code> a határ; a kérés fölött megjelenő <b>Send Request</b> linkre kattintva fut le.</p>
+<div class="note"><p>Minden kérésnél érdemes az <code>Accept: application/json</code> fejlécet küldeni, POST/PUT/PATCH esetén a <code>Content-Type: application/json</code> fejlécet is.</p></div>
+
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>9. Gyakori hibák</h2>
+<p class="point">A legtöbb hiba elnevezési eltérésből vagy hiányzó előtöltésből adódik.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody><tr><td>404 egy létező útvonalon</td><td>nincs <code>/api</code> az URL-ben, vagy elírás</td><td><code>php artisan route:list --path=api</code></td></tr><tr><td>a <code>$category</code> paraméter üres modell</td><td>a paraméter neve nem egyezik az útvonaléval</td><td><code>{category}</code> ↔ <code>$category</code></td></tr><tr><td>200 jön 201 helyett</td><td>nem a frissen létrehozott modellt adtuk vissza</td><td><code>new XResource($ujModell)</code></td></tr><tr><td>a <code>category_name</code> hiányzik a válaszból</td><td>a kapcsolat nincs betöltve</td><td><code>with('category')</code> / <code>load('category')</code></td></tr><tr><td>nagyon sok lekérdezés egy listánál</td><td>N+1: nincs előtöltés</td><td><code>with([...])</code></td></tr><tr><td>500 törléskor</td><td>idegen kulcs (restrict) véd</td><td>előtte ellenőrzés, 409</td></tr><tr><td>HTML hibaoldal JSON helyett</td><td>nincs <code>Accept</code> fejléc, és nincs beállítva a <code>shouldRenderJsonWhen</code></td><td>bootstrap/app.php</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>10. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mit jelent a REST-ben, hogy az URL főnév?</summary><p>Az URL az erőforrást nevezi meg (/api/notes), a művelet pedig a HTTP-metódus (GET, POST, PUT/PATCH, DELETE).</p></details><details><summary>Melyik öt végpontot hozza létre az apiResource?</summary><p>index (GET lista), store (POST), show (GET egy elem), update (PUT/PATCH), destroy (DELETE).</p></details><details><summary>Mi a különbség a PUT és a PATCH között?</summary><p>A PUT a teljes erőforrást cseréli (minden mezőt elküldenek), a PATCH csak az elküldött mezőket módosítja.</p></details><details><summary>Mi az a route model binding?</summary><p>A Laravel az URL-ben lévő azonosító alapján megkeresi a rekordot, és a controller-metódus paramétereként adja át. Ha nincs ilyen, 404 a válasz.</p></details><details><summary>Mikor ad a Laravel 201-et?</summary><p>Ha egy Resource-ban olyan modellt adunk vissza, amely ebben a kérésben jött létre (create).</p></details><details><summary>Miért 409 és nem 500 a nem üres kategória törlésekor?</summary><p>A 409 megmondja, hogy a kérés az adatok állapota miatt nem teljesíthető. Az 500 kódhibát jelent, és nem mond semmit a kliensnek.</p></details><details><summary>Mire való a whenLoaded a Resource-ban?</summary><p>A mező csak akkor kerül a válaszba, ha a controller betöltötte a kapcsolatot. Így a Resource nem indít rejtett lekérdezést.</p></details><details><summary>Mi az N+1 probléma?</summary><p>Egy lista lekérése után minden elemhez külön lekérdezés tölti be a kapcsolódó adatot: N elem esetén N+1 (vagy több) lekérdezés. Megoldás: with().</p></details><details><summary>Mi a különbség a with() és a load() között?</summary><p>A with() a lekérdezéskor tölti be a kapcsolatot, a load() egy már meglévő modellhez.</p></details><details><summary>Mire való a shouldRenderJsonWhen?</summary><p>Az /api útvonalakon akkor is JSON hibát ad, ha a kliens nem küldött Accept: application/json fejlécet.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+</style>
+<footer><div class="wrap">Jegyzetfüzet API példa · Laravel 13 · a kódok és a válaszok egy futó projektből valók. Előző rész: adatbázis · következő: validálás.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

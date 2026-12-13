@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel API 10. rész: Háttérfeladatok</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-pass{background:#137a43;color:#fff;padding:0 6px;font-weight:600}
+.t-fail{background:#ff2e7e;color:#06222e;padding:0 6px;font-weight:600}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<style>
+.er{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.er svg{display:block;min-width:640px;width:100%;height:auto}
+.req{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.lbl{font:600 13px Inter,sans-serif;color:#7fa6b3;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.t-key{color:#9fd3e6}.t-str{color:#ffd28a}.t-num{color:#ffb3cf}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Háttérfeladatok, e-mail, ütemezés</h1>
+    <p class="lead">Sorok és workerek, jobok, események és listenerek, e-mail, értesítések, saját parancs és ütemezés, tesztelés fake-ekkel.</p>
+    <p class="meta">Laravel REST API · 10. rész · Laravel 13 · példa: Jegyzetfüzet API</p>
+    <div class="req">
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>kérés</span></div><pre><span class="t-key">POST</span> /api/notes/export
+Authorization: Bearer 3|kX9…
+Accept: application/json</pre></div>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>válasz · azonnal · 202 Accepted</span></div><pre>{
+  <span class="t-key">"message"</span>: <span class="t-str">"Export started. You will be notified when it is ready."</span>
+}</pre></div>
+</div>
+<p class="sample">A kérés nem várja meg az exportot. A munka a háttérben fut, és ha kész, értesítés jön (adatbázisba és e-mailben).</p>
+  </div>
+</header>
+<style>
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. dispatch, ShouldQueue, schedule)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#miert">1. Miért?</a><a href="#sor">2. A sor</a><a href="#job">3. Job</a><a href="#esemeny">4. Esemény</a><a href="#level">5. E-mail</a><a href="#ertesites">6. Értesítés</a><a href="#parancs">7. Parancs</a><a href="#utemezes">8. Ütemezés</a><a href="#teszt">9. Tesztelés</a><a href="#eles">10. Élesben</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.pu{background:#9fd3e6}.tag.pe{background:#ffb3cf}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.pair .cb pre{padding-right:16px;padding-top:44px}
+.pair .copy{top:30px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+</style>
+<main>
+<section class="sec" id="miert"><div class="wrap">
+<h2>1. Miért kell háttérben futtatni?</h2>
+<p class="point">Egy HTTP-kérésnek gyorsan kell válaszolnia. Ami sokáig tart vagy egy külső szolgáltatásra vár (e-mail, export, képfeldolgozás), azt érdemes a kérésből kivenni és a háttérben elvégezni.</p>
+
+<div class="two"><div class="card"><h4>A kérésben (szinkron)</h4><p>A kliens addig vár, amíg az e-mail-szerver válaszol. Ha az lassú vagy nem elérhető, a kérés lassú lesz vagy hibát ad, pedig a jegyzet megosztása rendben volt.</p></div><div class="card"><h4>A háttérben (aszinkron)</h4><p>A kérés csak felírja egy sorba (queue), hogy mit kell megcsinálni, és azonnal válaszol. Egy külön futó folyamat (worker) a sorból veszi ki és végzi el a feladatokat.</p></div></div>
+<ol class="steps"><li><b>Kérés:</b> a controller elindít egy feladatot (job) vagy eseményt (event).</li><li><b>Sor:</b> a feladat egy sorba kerül: itt a <code>jobs</code> táblába.</li><li><b>Válasz:</b> az API azonnal válaszol, gyakran <code>202 Accepted</code> kóddal.</li><li><b>Worker:</b> a <code>php artisan queue:work</code> folyamat kiveszi és lefuttatja a feladatot.</li></ol>
+<h3>Ebben a részben</h3>
+<div class="tbl"><table class=stack><thead><tr><th>Végpont / parancs</th><th>Mit csinál?</th></tr></thead><tbody><tr><td><code>POST /api/notes/{note}/share</code></td><td>megosztás e-mailben: esemény → háttérben futó listener → levél</td></tr><tr><td><code>POST /api/notes/export</code></td><td>CSV-export háttérfeladattal (job), a végén értesítés</td></tr><tr><td><code>GET /api/notifications</code>, <code>POST /api/notifications/read</code></td><td>értesítések lekérdezése, olvasottra állítása</td></tr><tr><td><code>php artisan notes:prune-exports</code></td><td>saját parancs a régi exportok törlésére, naponta ütemezve</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="sor"><div class="wrap">
+<h2>2. A sor (queue) beállítása</h2>
+<p class="point">A Laravel többféle sort ismer. Kezdéshez az adatbázis is elég: a feladatok a jobs táblába kerülnek.</p>
+
+<div class="cb"><div class="fn">.env</div><pre><code class="language-bash">QUEUE_CONNECTION=database</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th>Kapcsolat</th><th>Mit jelent?</th><th>Mikor?</th></tr></thead><tbody><tr><td><code>sync</code></td><td>nincs sor: azonnal, a kérésen belül fut</td><td>tesztekben (<code>phpunit.xml</code>), hibakereséskor</td></tr><tr><td><code>database</code></td><td>a <code>jobs</code> táblába kerül</td><td>tanuláshoz, kisebb éles rendszerekhez</td></tr><tr><td><code>redis</code></td><td>a Redis memóriában tárolja</td><td>nagyobb forgalomnál, gyorsabb</td></tr><tr><td><code>sqs</code> és mások</td><td>felhős sorszolgáltatás</td><td>felhőben futó rendszereknél</td></tr></tbody></table></div>
+<p>Az új Laravel-projekt már tartalmazza a <code>jobs</code>, a <code>job_batches</code> és a <code>failed_jobs</code> táblát (<code>…_create_jobs_table.php</code> migráció). A worker indítása fejlesztéskor:</p>
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan queue:work          # folyamatosan fut, figyeli a sort
+php artisan queue:work --once   # egyetlen feladat, utána kilép
+php artisan queue:failed        # a véglegesen sikertelen feladatok
+php artisan queue:retry all     # a sikertelenek újrapróbálása</code></pre></div>
+<div class="note warn"><p>Ha a worker nem fut, a feladatok csak gyűlnek a <code>jobs</code> táblában, és semmi nem történik. Fejlesztéskor ez a leggyakoribb „nem megy ki a levél” ok. A kód módosítása után a workert újra kell indítani, mert a régi kódot tartja a memóriában.</p></div>
+
+</div></section>
+<section class="sec" id="job"><div class="wrap">
+<h2>3. Háttérfeladat (job): CSV-export</h2>
+<p class="point">Egy job egy osztály, amelynek handle() metódusa a háttérben fut. A ShouldQueue interfész jelzi, hogy sorba kell tenni.</p>
+
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan make:job ExportNotesJob</code></pre></div>
+<div class="cb"><div class="fn">app/Jobs/ExportNotesJob.php</div><pre><code class="language-php">class ExportNotesJob implements ShouldQueue
+{
+    use Queueable;
+
+    // Hányszor próbálja újra hiba esetén, és mennyit várjon két próbálkozás között (mp)
+    public int $tries = 3;
+
+    public int $backoff = 60;
+
+    public function __construct(public User $user) {}
+
+    public function handle(): void
+    {
+        $lines = ['id,title,category,created_at'];
+
+        // cursor(): soronként tölti be a jegyzeteket, nem egyszerre az összeset
+        foreach ($this-&gt;user-&gt;notes()-&gt;with('category')-&gt;orderBy('id')-&gt;cursor() as $note) {
+            $lines[] = implode(',', [
+                $note-&gt;id,
+                '"'.str_replace('"', '""', $note-&gt;title).'"',
+                '"'.str_replace('"', '""', $note-&gt;category?-&gt;name ?? '').'"',
+                $note-&gt;created_at-&gt;toDateTimeString(),
+            ]);
+        }
+
+        $path = "exports/{$this-&gt;user-&gt;id}/notes-".now()-&gt;format('Ymd-His').'.csv';
+        Storage::put($path, implode("\n", $lines)."\n");
+
+        // Értesítés: adatbázisba (az API-n lekérdezhető) és e-mailben
+        $this-&gt;user-&gt;notify(new ExportReady($path, count($lines) - 1));
+    }
+}</code></pre></div>
+<div class="pair"><div class="cb"><div class="fn">app/Http/Controllers/ExportController.php</div><pre><code class="language-php">// POST /api/notes/export
+public function store(Request $request)
+{
+    // A feladat a sorba kerül, a válasz azonnal megy
+    ExportNotesJob::dispatch($request-&gt;user());
+
+    return response()-&gt;json([
+        'message' =&gt; 'Export started. You will be notified when it is ready.',
+    ], 202);
+}</code></pre></div><div class="cb"><div class="fn">az elkészült fájl (a tesztből)</div><pre><code class="language-bash">id,title,category,created_at
+1,"Shopping list","et",2026-12-12 16:57:15
+2,"Say ""hi""","cupiditate",2026-12-12 16:57:15</code></pre></div></div>
+<p>A konstruktor paramétere (<code>User $user</code>) a sorba csak <b>azonosítóként</b> kerül; a worker futáskor újra betölti az adatbázisból. Ezért a jobnak nem érdemes nagy adatot átadni: elég az, amiből a szükséges adat előállítható.</p>
+<h3>Hiba és újrapróbálás</h3>
+<p>Ha a <code>handle()</code> kivételt dob, a worker később újra megpróbálja (<code>$tries</code>, <code>$backoff</code>). Ha minden próbálkozás sikertelen, a feladat a <code>failed_jobs</code> táblába kerül, ahonnan <code>queue:retry</code>-jal újraindítható. Ezért a jobot úgy érdemes megírni, hogy többszöri lefutása se okozzon kárt (pl. ne küldjön kétszer levelet ugyanarról).</p>
+
+</div></section>
+<section class="sec" id="esemeny"><div class="wrap">
+<h2>4. Esemény és listener: megosztás e-mailben</h2>
+<p class="point">Az esemény (event) azt írja le, mi történt; a listener azt, mi legyen ennek hatására. Egy eseményre több listener is feliratkozhat, a controllernek nem kell tudnia róluk.</p>
+
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan make:event NoteShared
+php artisan make:listener SendNoteSharedMail --event=NoteShared --queued</code></pre></div>
+<div class="pair"><div class="cb"><div class="fn">app/Events/NoteShared.php</div><pre><code class="language-php">// Esemény: "egy jegyzetet megosztottak".
+// Csak adatot hordoz, nem csinál semmit.
+class NoteShared
+{
+    use Dispatchable, SerializesModels;
+
+    public function __construct(
+        public Note $note,
+        public User $sharedBy,
+        public string $email,
+    ) {}
+}</code></pre></div><div class="cb"><div class="fn">app/Listeners/SendNoteSharedMail.php</div><pre><code class="language-php">// ShouldQueue: a listener nem a kérés alatt fut,
+// hanem a háttérben (queue worker)
+class SendNoteSharedMail implements ShouldQueue
+{
+    public function handle(NoteShared $event): void
+    {
+        Mail::to($event-&gt;email)-&gt;send(
+            new NoteSharedMail($event-&gt;note, $event-&gt;sharedBy)
+        );
+    }
+}</code></pre></div></div>
+<div class="cb"><div class="fn">app/Http/Controllers/ShareNoteController.php</div><pre><code class="language-php">// POST /api/notes/{note}/share   {"email": "..."}
+public function __invoke(ShareNoteRequest $request, Note $note)
+{
+    // Csak jelezzük, hogy megtörtént; a levélküldés a háttérben fut
+    NoteShared::dispatch($note, $request-&gt;user(), $request-&gt;validated('email'));
+
+    // 202 Accepted: a kérést elfogadtuk, de a feldolgozás még nem fejeződött be
+    return response()-&gt;json(['message' =&gt; 'The note will be shared shortly.'], 202);
+}</code></pre></div>
+<p>A listenert nem kell sehol regisztrálni: a Laravel az <code>app/Listeners</code> mappában megtalálja, és a <code>handle()</code> paraméterének típusából tudja, melyik eseményre figyel. Ellenőrzés: <code>php artisan event:list</code>.</p>
+<div class="tbl"><table><thead><tr><th>Job</th><th>Event + listener</th></tr></thead><tbody><tr><td>egy konkrét feladat: „csináld meg ezt”</td><td>egy tény: „ez történt”, és bárki reagálhat rá</td></tr><tr><td>a hívó tudja, mi fog történni</td><td>a hívó nem tudja, hány listener van</td></tr><tr><td>pl. export, képátméretezés</td><td>pl. megosztás → levél, napló, statisztika</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="level"><div class="wrap">
+<h2>5. E-mail küldése: Mailable</h2>
+<p class="point">Egy levél egy Mailable osztály: a tárgyat az envelope(), a tartalmat a content() adja meg. A tartalom egy Blade-nézet, itt Markdown formában.</p>
+
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan make:mail NoteSharedMail --markdown=mail.note-shared</code></pre></div>
+<div class="pair"><div class="cb"><div class="fn">app/Mail/NoteSharedMail.php</div><pre><code class="language-php">class NoteSharedMail extends Mailable
+{
+    use Queueable, SerializesModels;
+
+    // A public tulajdonságok automatikusan
+    // elérhetők a nézetben
+    public function __construct(
+        public Note $note,
+        public User $sharedBy,
+    ) {}
+
+    public function envelope(): Envelope
+    {
+        $name = $this-&gt;sharedBy-&gt;name;
+
+        return new Envelope(
+            subject: "{$name} shared a note with you");
+    }
+
+    public function content(): Content
+    {
+        return new Content(markdown: 'mail.note-shared');
+    }
+}</code></pre></div><div class="cb"><div class="fn">resources/views/mail/note-shared.blade.php</div><pre><code class="language-html">&lt;x-mail::message&gt;
+# {{ $note-&gt;title }}
+
+{{ $sharedBy-&gt;name }} shared this note with you.
+
+{{ $note-&gt;body }}
+
+Thanks,&lt;br&gt;
+{{ config('app.name') }}
+&lt;/x-mail::message&gt;</code></pre></div></div>
+<h3>Fejlesztéskor: a levél a naplóba megy</h3>
+<div class="cb"><div class="fn">.env</div><pre><code class="language-bash">MAIL_MAILER=log</code></pre></div>
+<div class="cb"><div class="fn">storage/logs/laravel.log (részlet, a példaprojektből)</div><pre><code class="language-bash">[2026-12-12 16:46:27] local.DEBUG: From: Jegyzetfuzet API &lt;hello@example.com&gt;
+To: friend@example.com
+Subject: Test User shared a note with you
+...
+Test User shared this note with you.</code></pre></div>
+<p>Így valódi levél nem megy ki, de látszik, mi menne. Éles rendszerben SMTP-szerver vagy levélküldő szolgáltatás (Mailgun, Postmark, Amazon SES…) adatai kerülnek a <code>MAIL_…</code> sorokba; a kód nem változik. Fejlesztéshez kényelmes egy helyi „levélfogó” is (pl. Mailpit), amely webes felületen mutatja a leveleket.</p>
+
+</div></section>
+<section class="sec" id="ertesites"><div class="wrap">
+<h2>6. Értesítések (notification)</h2>
+<p class="point">Az értesítés egy üzenet a felhasználónak, amely több csatornán is kimehet: e-mailben, adatbázisba (az alkalmazásban megjelenítve), SMS-ben stb.</p>
+
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan make:notification ExportReady
+php artisan make:notifications-table   # a notifications tábla migrációja
+php artisan migrate</code></pre></div>
+<div class="cb"><div class="fn">app/Notifications/ExportReady.php</div><pre><code class="language-php">class ExportReady extends Notification
+{
+    use Queueable;
+
+    public function __construct(public string $path, public int $count) {}
+
+    // Milyen csatornákon menjen ki az értesítés
+    public function via(object $notifiable): array
+    {
+        return ['database', 'mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return (new MailMessage)
+            -&gt;subject('Your notes export is ready')
+            -&gt;line("{$this-&gt;count} notes were exported.")
+            -&gt;line('You can download the file in the application.');
+    }
+
+    // Ez kerül a notifications tábla data oszlopába (JSON-ként)
+    public function toArray(object $notifiable): array
+    {
+        return ['type' =&gt; 'export_ready', 'path' =&gt; $this-&gt;path, 'count' =&gt; $this-&gt;count];
+    }
+}</code></pre></div>
+<div class="pair"><div class="cb"><div class="fn">NotificationController</div><pre><code class="language-php">// GET /api/notifications
+public function index(Request $request)
+{
+    $notifications = $request-&gt;user()-&gt;notifications()-&gt;limit(20)-&gt;get();
+
+    return response()-&gt;json([
+        'unread' =&gt; $request-&gt;user()-&gt;unreadNotifications()-&gt;count(),
+        'data' =&gt; $notifications-&gt;map(fn ($n) =&gt; [
+            'id' =&gt; $n-&gt;id,
+            'data' =&gt; $n-&gt;data,
+            'read' =&gt; $n-&gt;read_at !== null,
+            'created' =&gt; $n-&gt;created_at-&gt;format('Y-m-d H:i'),
+        ]),
+    ]);
+}
+
+// POST /api/notifications/read
+public function markAllRead(Request $request)
+{
+    $request-&gt;user()-&gt;unreadNotifications-&gt;markAsRead();
+    return response()-&gt;noContent();
+}</code></pre></div><div class="cb"><div class="fn">válasz (a tesztből)</div><pre><code class="language-json">{
+  "unread": 1,
+  "data": [
+    {
+      "id": "b2ba762f-780a-4bb0-a65f-…",
+      "data": {
+        "type": "export_ready",
+        "path": "exports/1/notes-20261212-164803.csv",
+        "count": 1
+      },
+      "read": false,
+      "created": "2026-12-12 16:48"
+    }
+  ]
+}</code></pre></div></div>
+<p>A <code>$user->notify(...)</code> a <code>User</code> modell <code>Notifiable</code> traitjéből jön (az alap modellben benne van). A <code>notifications</code>, <code>unreadNotifications</code> kapcsolatok is innen származnak.</p>
+
+</div></section>
+<section class="sec" id="parancs"><div class="wrap">
+<h2>7. Saját Artisan-parancs</h2>
+<p class="point">Ismétlődő karbantartási feladatokra saját parancs készíthető. Ugyanúgy futtatható kézzel, mint ütemezve.</p>
+
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan make:command PruneExports</code></pre></div>
+<div class="cb"><div class="fn">app/Console/Commands/PruneExports.php</div><pre><code class="language-php">#[Signature('notes:prune-exports {--days=7 : Delete files older than this many days}')]
+#[Description('Delete exported CSV files older than the given number of days')]
+class PruneExports extends Command
+{
+    public function handle(): int
+    {
+        $limit = now()-&gt;subDays((int) $this-&gt;option('days'))-&gt;getTimestamp();
+        $deleted = 0;
+
+        foreach (Storage::allFiles('exports') as $file) {
+            if (Storage::lastModified($file) &lt; $limit) {
+                Storage::delete($file);
+                $deleted++;
+            }
+        }
+
+        $this-&gt;info("Deleted {$deleted} export file(s).");
+
+        return self::SUCCESS;
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn">terminál (a példaprojektből)</div><pre><code class="language-bash">$ php artisan notes:prune-exports
+Deleted 1 export file(s).
+
+$ php artisan notes:prune-exports --days=30</code></pre></div>
+<p>A <code>Signature</code> adja a parancs nevét és paramétereit: <code>{--days=7}</code> egy kapcsoló 7-es alapértékkel, a kettőspont utáni rész a súgó szövege (<code>php artisan notes:prune-exports --help</code>).</p>
+
+</div></section>
+<section class="sec" id="utemezes"><div class="wrap">
+<h2>8. Ütemezett feladatok (scheduler)</h2>
+<p class="point">A Laravel ütemezője egyetlen cron-bejegyzéssel tetszőleges számú időzített feladatot tud futtatni. Az ütemezés a kódban van, nem a szerver beállításaiban.</p>
+
+<div class="cb"><div class="fn">routes/console.php</div><pre><code class="language-php">use Illuminate\Support\Facades\Schedule;
+
+// Ütemezett feladatok: élesben a cron percenként futtatja a "php artisan schedule:run" parancsot
+Schedule::command('notes:prune-exports')-&gt;dailyAt('02:00');
+Schedule::command('sanctum:prune-expired --hours=24')-&gt;daily();</code></pre></div>
+<div class="cb"><div class="fn">terminál (a példaprojektből)</div><pre><code class="language-bash">$ php artisan schedule:list
+  0 2 * * *  php artisan notes:prune-exports ............ Next Due: 9 hours from now
+  0 0 * * *  php artisan sanctum:prune-expired --hours=24  Next Due: 7 hours from now</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th>Metódus</th><th>Mikor fut?</th></tr></thead><tbody><tr><td><code>->everyMinute()</code>, <code>->everyFiveMinutes()</code></td><td>percenként, ötpercenként</td></tr><tr><td><code>->hourly()</code>, <code>->daily()</code></td><td>óránként, éjfélkor</td></tr><tr><td><code>->dailyAt('02:00')</code></td><td>minden nap 2:00-kor</td></tr><tr><td><code>->weeklyOn(1, '8:00')</code></td><td>hétfőnként 8:00-kor</td></tr><tr><td><code>->withoutOverlapping()</code></td><td>nem indul el, ha az előző még fut</td></tr></tbody></table></div>
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash"># Fejlesztéskor: helyben, percenként futtatja az esedékes feladatokat
+php artisan schedule:work
+
+# Élesben: egy cron-sor a szerveren (crontab -e)
+* * * * * cd /var/www/jegyzetfuzet &amp;&amp; php artisan schedule:run &gt;&gt; /dev/null 2&gt;&amp;1</code></pre></div>
+<p>Ütemezni jobot is lehet: <code>Schedule::job(new ValamiJob)->hourly()</code>. Ilyenkor a feladat a sorba kerül, és a worker futtatja.</p>
+
+</div></section>
+<section class="sec" id="teszt"><div class="wrap">
+<h2>9. Háttérfeladatok tesztelése: fake-ek</h2>
+<p class="point">A tesztekben nem akarunk valódi levelet küldeni vagy sorra várni. A Laravel mindegyikhez ad egy „hamis” változatot, amely csak feljegyzi, mi történt volna.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Fake</th><th>Mit ellenőriz?</th></tr></thead><tbody><tr><td><code>Event::fake()</code></td><td>elindult-e az esemény (a listenerek nem futnak le)</td></tr><tr><td><code>Queue::fake()</code></td><td>sorba került-e a feladat (nem fut le)</td></tr><tr><td><code>Mail::fake()</code></td><td>elment volna-e a levél, kinek, milyen tárggyal</td></tr><tr><td><code>Notification::fake()</code></td><td>kapott-e értesítést, melyik csatornán</td></tr><tr><td><code>Storage::fake()</code></td><td>ideiglenes tároló (9. rész)</td></tr></tbody></table></div>
+<div class="cb"><div class="fn">tests/Feature/BackgroundTest.php (részlet)</div><pre><code class="language-php">test('megosztás: 202 és az esemény elindul', function () {
+    Event::fake();
+
+    $this-&gt;actingAs($this-&gt;user, 'sanctum')
+        -&gt;postJson("/api/notes/{$this-&gt;note-&gt;id}/share", ['email' =&gt; 'friend@example.com'])
+        -&gt;assertStatus(202);
+
+    Event::assertDispatched(NoteShared::class, fn ($e) =&gt; $e-&gt;email === 'friend@example.com');
+    Event::assertListening(NoteShared::class, SendNoteSharedMail::class);
+});
+
+test('megosztás: a levél tényleg elmegy (sync sor)', function () {
+    Mail::fake();
+
+    $this-&gt;actingAs($this-&gt;user, 'sanctum')
+        -&gt;postJson("/api/notes/{$this-&gt;note-&gt;id}/share", ['email' =&gt; 'friend@example.com']);
+
+    Mail::assertSent(NoteSharedMail::class, fn ($mail) =&gt;
+        $mail-&gt;hasTo('friend@example.com') &amp;&amp; $mail-&gt;hasSubject('Anna shared a note with you'));
+});
+
+test('export: a feladat a sorba kerül', function () {
+    Queue::fake();
+    $this-&gt;actingAs($this-&gt;user, 'sanctum')-&gt;postJson('/api/notes/export')-&gt;assertStatus(202);
+    Queue::assertPushed(ExportNotesJob::class, fn ($job) =&gt; $job-&gt;user-&gt;is($this-&gt;user));
+});
+
+test('export: a feladat fájlt ír és értesít', function () {
+    Storage::fake('local');
+    Notification::fake();
+
+    // A feladat közvetlen futtatása, sor nélkül
+    (new ExportNotesJob($this-&gt;user))-&gt;handle();
+
+    expect(Storage::allFiles("exports/{$this-&gt;user-&gt;id}"))-&gt;toHaveCount(1);
+    Notification::assertSentTo($this-&gt;user, ExportReady::class);
+});</code></pre></div>
+<div class="note"><p>A tesztkörnyezetben a <code>phpunit.xml</code> a <code>QUEUE_CONNECTION=sync</code> beállítást adja. Ezért a második tesztben a háttérben futó listener azonnal lefut, és a levél „elmegy” (a <code>Mail::fake()</code>-be). A sorba kerülést a <code>Queue::fake()</code> mellett lehet ellenőrizni.</p></div>
+<div class="cb"><div class="fn">parancs tesztelése</div><pre><code class="language-php">test('régi exportok törlése parancs', function () {
+    Storage::fake('local');
+    Storage::put('exports/1/old.csv', 'x');
+    Storage::put('exports/1/new.csv', 'y');
+    // A régi fájl módosítási idejét 10 nappal korábbra állítjuk
+    touch(Storage::path('exports/1/old.csv'), now()-&gt;subDays(10)-&gt;getTimestamp());
+
+    $this-&gt;artisan('notes:prune-exports')
+        -&gt;expectsOutput('Deleted 1 export file(s).')
+        -&gt;assertSuccessful();
+
+    Storage::assertMissing('exports/1/old.csv');
+    Storage::assertExists('exports/1/new.csv');
+});</code></pre></div>
+<p>A példaprojektben 9 teszt ellenőrzi ezt a részt (megosztás, hibás e-mail, idegen jegyzet, export, értesítések, parancs). Mind zöld.</p>
+
+</div></section>
+<section class="sec" id="eles"><div class="wrap">
+<h2>10. Élesben: a worker és a cron</h2>
+<p class="point">Élesben a workernek és az ütemezőnek folyamatosan futnia kell. Ha leáll, a feladatok nem futnak le, és ez sokáig észrevétlen maradhat.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Teendő</th><th>Hogyan?</th></tr></thead><tbody><tr><td>a worker mindig fusson, leállás után induljon újra</td><td>folyamatfigyelő: Supervisor vagy systemd (14. rész)</td></tr><tr><td>új kód telepítése után a worker töltse be az új kódot</td><td><code>php artisan queue:restart</code> a telepítés végén</td></tr><tr><td>az ütemező fusson</td><td>egy cron-sor: <code>* * * * * php artisan schedule:run</code></td></tr><tr><td>a sikertelen feladatok ne vesszenek el</td><td><code>failed_jobs</code> figyelése, <code>queue:retry</code></td></tr><tr><td>a feladat többszöri futása ne okozzon kárt</td><td>idempotens feladat: ellenőrizze, megtörtént-e már</td></tr><tr><td>nagy forgalomnál gyorsabb sor</td><td>Redis, több worker, külön sorok (<code>->onQueue('mail')</code>)</td></tr></tbody></table></div>
+<p>A Laravel <b>Horizon</b> csomag Redis-sor esetén webes felületet ad a sorok figyeléséhez. Az adatbázis-sorhoz nem kell.</p>
+
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mikor érdemes egy feladatot a háttérben futtatni?</summary><p>Ha sokáig tart vagy külső szolgáltatásra vár (e-mail, export, képfeldolgozás), és a kliensnek nem kell megvárnia az eredményt.</p></details><details><summary>Mit jelent a 202 Accepted?</summary><p>A kérést elfogadtuk, de a feldolgozás még nem fejeződött be.</p></details><details><summary>Mi történik, ha a worker nem fut?</summary><p>A feladatok a jobs táblában gyűlnek, és nem futnak le.</p></details><details><summary>Mi a különbség a job és az event + listener között?</summary><p>A job egy konkrét feladat; az esemény egy megtörtént tény, amelyre tetszőleges számú listener reagálhat, a hívó nem tud róluk.</p></details><details><summary>Mitől fut egy listener a háttérben?</summary><p>Az osztály implementálja a ShouldQueue interfészt.</p></details><details><summary>Miért nem megy ki valódi levél fejlesztéskor?</summary><p>Mert MAIL_MAILER=log: a levél a laravel.log fájlba kerül.</p></details><details><summary>Milyen csatornán megy ki az ExportReady értesítés?</summary><p>database és mail: a notifications táblába és e-mailben.</p></details><details><summary>Hogyan fut élesben az ütemező?</summary><p>Egy cron-sor percenként futtatja a php artisan schedule:run parancsot, ami lefuttatja az esedékes feladatokat.</p></details><details><summary>Mire való a Queue::fake() és a Mail::fake()?</summary><p>A tesztben nem futtatja le a feladatot / nem küldi el a levelet, csak feljegyzi, és ellenőrizhető, hogy megtörtént volna.</p></details><details><summary>Miért kell a telepítés után queue:restart?</summary><p>Mert a futó worker a régi kódot tartja a memóriában.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+</style>
+<footer><div class="wrap">Jegyzetfüzet API példa · Laravel 13 · a kódok egy futó projektben lefutottak, a kimenetek onnan valók. Előző rész: fájlfeltöltés · következő: biztonság élesben.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel API 12. rész: Dokumentáció és verziózás</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-pass{background:#137a43;color:#fff;padding:0 6px;font-weight:600}
+.t-fail{background:#ff2e7e;color:#06222e;padding:0 6px;font-weight:600}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<style>
+.er{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.er svg{display:block;min-width:640px;width:100%;height:auto}
+.req{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.lbl{font:600 13px Inter,sans-serif;color:#7fa6b3;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.t-key{color:#9fd3e6}.t-str{color:#ffd28a}.t-num{color:#ffb3cf}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Dokumentáció és verziózás</h1>
+    <p class="lead">OpenAPI-leírás és ellenőrzése, generálás a kódból, egységes hibaformátum, törő és nem törő változások, /api/v1 és /api/v2, elavulás jelzése, változásnapló.</p>
+    <p class="meta">Laravel REST API · 12. rész · Laravel 13 · példa: Jegyzetfüzet API</p>
+    <div class="req">
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>GET /api/v1/notes/1 · elavult verzió</span></div><pre>HTTP/1.1 200 OK
+Deprecation: <span class="t-str">@1796083200</span>
+Sunset: <span class="t-str">Wed, 30 Jun 2027 00:00:00 GMT</span>
+Link: <span class="t-str">&lt;/api/v2&gt;; rel="successor-version"</span>
+
+{ <span class="t-key">"data"</span>: { <span class="t-key">"category_id"</span>: <span class="t-num">1</span>, <span class="t-key">"category_name"</span>: <span class="t-str">"Personal"</span>, … } }</pre></div>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>GET /api/v2/notes/1 · új verzió</span></div><pre>HTTP/1.1 200 OK
+
+{ <span class="t-key">"data"</span>: {
+    <span class="t-key">"category"</span>: { <span class="t-key">"id"</span>: <span class="t-num">1</span>, <span class="t-key">"name"</span>: <span class="t-str">"Personal"</span> },
+    <span class="t-key">"created_at"</span>: <span class="t-str">"2026-12-12T16:57:58+00:00"</span>, … } }</pre></div>
+</div>
+<p class="sample">Egy API-t mások használnak: frontend, mobilalkalmazás, más cégek programjai. Nekik leírás kell, és idő, hogy alkalmazkodjanak a változásokhoz.</p>
+  </div>
+</header>
+<style>
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. openapi, apiPrefix, Sunset)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#miert">1. Miért?</a><a href="#tartalom">2. Mi legyen benne?</a><a href="#openapi">3. OpenAPI</a><a href="#megjelenites">4. Megjelenítés</a><a href="#generalas">5. Generálás</a><a href="#hibak">6. Hibaformátum</a><a href="#valtozas">7. Változások</a><a href="#verziozas">8. Verziózás</a><a href="#elavulas">9. Elavulás</a><a href="#naplo">10. Változásnapló</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.pu{background:#9fd3e6}.tag.pe{background:#ffb3cf}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.pair .cb pre{padding-right:16px;padding-top:44px}
+.pair .copy{top:30px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+</style>
+<main>
+<section class="sec" id="miert"><div class="wrap">
+<h2>1. Miért kell dokumentáció és verziózás?</h2>
+<p class="point">Amíg a backendet és a frontendet ugyanaz írja, a leírás a fejében van. Élesben más csapatok, más cégek, régebbi mobilalkalmazás-verziók hívják az API-t. A dokumentáció a megállapodás (szerződés), a verziózás pedig az, hogy ezt a megállapodást ne szegjük meg egyik napról a másikra.</p>
+
+<div class="two"><div class="card"><h4>Dokumentáció</h4><p>Leírja, milyen végpontok vannak, mit kell küldeni, mit kap vissza a kliens, és milyen hibák lehetnek. Jó esetben géppel is olvasható (OpenAPI), így abból tesztkérés, kliens-kód és interaktív felület is készülhet.</p></div><div class="card"><h4>Verziózás</h4><p>Ha egy változás miatt a meglévő kliensek elromlanának, az új viselkedés új verzióba kerül (<code>/api/v2</code>), a régi pedig egy ideig még működik, jelezve, hogy meg fog szűnni.</p></div></div>
+<h3>Ebben a részben</h3>
+<div class="tbl"><table class=stack><thead><tr><th>Téma</th><th>Eredmény a példaprojektben</th></tr></thead><tbody><tr><td>OpenAPI-leírás</td><td><code>docs/openapi.yaml</code>, géppel ellenőrizve</td></tr><tr><td>egységes hibaformátum</td><td>a 401/403/404/422/429 válaszok összefoglalása</td></tr><tr><td>visszafelé kompatibilis változás</td><td>mi tör el egy klienst, és mi nem</td></tr><tr><td>verziózás</td><td><code>/api/v1</code> és <code>/api/v2</code>, eltérő válaszszerkezettel</td></tr><tr><td>elavulás jelzése</td><td><code>Deprecation</code>, <code>Sunset</code>, <code>Link</code> fejlécek</td></tr></tbody></table></div>
+<div class="note"><p>A verziózást a példaprojekt egy külön másolatán próbáltuk ki, hogy a 7–11. rész tesztjei és útvonalai (<code>/api/notes</code>) változatlanok maradjanak. Egy új projektben érdemes rögtön <code>/api/v1</code>-gyel kezdeni.</p></div>
+
+</div></section>
+<section class="sec" id="tartalom"><div class="wrap">
+<h2>2. Mi legyen egy API dokumentációjában?</h2>
+<p class="point">A jó dokumentációból a kliens fejlesztője kérdezés nélkül meg tudja írni a hívásokat, és tudja, mire számíthat hiba esetén.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Rész</th><th>Példa a Jegyzetfüzet API-ból</th></tr></thead><tbody><tr><td>alapcím, verzió</td><td><code>http://localhost:8000/api</code>, 1.0.0</td></tr><tr><td>hitelesítés</td><td><code>POST /login</code> → token; utána <code>Authorization: Bearer …</code></td></tr><tr><td>végpontok</td><td>metódus + útvonal + rövid leírás</td></tr><tr><td>paraméterek</td><td>útvonal (<code>{note}</code>), lekérdezés (<code>?page=2</code>), törzs (JSON vagy multipart)</td></tr><tr><td>validálási szabályok</td><td><code>title</code>: kötelező, legfeljebb 100 karakter</td></tr><tr><td>válaszok példával</td><td>mezők, típusok, lehet-e <code>null</code>; lapozás szerkezete</td></tr><tr><td>hibák</td><td>minden lehetséges státuszkód és a hibaüzenet formája</td></tr><tr><td>korlátok</td><td>percenként 60 kérés, bejelentkezés: 5; fájl legfeljebb 2 MB</td></tr><tr><td>változásnapló</td><td>mi változott verzióról verzióra, mi szűnik meg és mikor</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="openapi"><div class="wrap">
+<h2>3. OpenAPI: géppel olvasható leírás</h2>
+<p class="point">Az OpenAPI (korábbi nevén Swagger) egy szabványos formátum REST API-k leírására, YAML vagy JSON fájlban. Ebből interaktív felület, tesztkérések, sőt kliens-kód is generálható.</p>
+
+<div class="cb"><div class="fn">docs/openapi.yaml (részlet: egy végpont)</div><pre><code class="language-yaml">openapi: 3.1.0
+info:
+  title: Jegyzetfüzet API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000/api
+
+# Alapból minden végpont tokent kér, ahol nem, ott "security: []"
+security:
+  - bearerAuth: []
+
+paths:
+  /notes/{note}:
+    parameters:
+      - name: note
+        in: path
+        required: true
+        description: A jegyzet azonosítója
+        schema: { type: integer }
+    get:
+      tags: [Notes]
+      summary: Egy jegyzet
+      responses:
+        '200':
+          description: A jegyzet
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Note' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }</code></pre></div>
+<div class="cb"><div class="fn">docs/openapi.yaml (részlet: közös elemek)</div><pre><code class="language-yaml">components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+
+  schemas:
+    Note:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        user_id: { type: integer, example: 1 }
+        category_id: { type: integer, example: 1 }
+        category_name: { type: string, example: Personal }
+        title: { type: string, example: Shopping list }
+        body: { type: string, example: 'Milk, bread' }
+
+  responses:
+    NotFound:
+      description: Nem létező azonosító
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: The requested resource was not found. }</code></pre></div>
+<p>A <code>$ref</code> egy közös elemre hivatkozik: így a <code>Note</code> szerkezetét és a hibaválaszokat csak egyszer kell leírni. A példaprojekt <code>docs/openapi.yaml</code> fájlja a bejelentkezést és a jegyzetek listázását, létrehozását, lekérését és törlését írja le, a példaértékek a valódi válaszokból valók.</p>
+<h3>Ellenőrzés</h3>
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">pip install openapi-spec-validator
+openapi-spec-validator docs/openapi.yaml</code></pre></div>
+<p>Az ellenőrző a formai hibákat találja meg. Egy valódi példa: a YAML-ben vessző után folytatódó szöveg idézőjel nélkül:</p>
+<div class="pair"><div class="cb"><div class="fn">hibás</div><pre><code class="language-yaml">'204': { description: Törölve, nincs tartalom }</code></pre></div><div class="cb"><div class="fn">javítva</div><pre><code class="language-yaml">'204': { description: 'Törölve, nincs tartalom' }</code></pre></div></div>
+<div class="cb"><div class="fn">az ellenőrző üzenete</div><pre><code class="language-bash">Unevaluated properties are not allowed ('nincs tartalom' was unexpected)</code></pre></div>
+<div class="note warn"><p>Az ellenőrző nem tudja, hogy a leírás egyezik-e azzal, amit az API valóban csinál. Ha a kód változik és a leírás nem, a dokumentáció „hazudik”. Ezért érdemes a leírást a kódból generálni (lásd lent), vagy a tesztekben a leírás szerint ellenőrizni a válaszokat.</p></div>
+
+</div></section>
+<section class="sec" id="megjelenites"><div class="wrap">
+<h2>4. A leírás megjelenítése és használata</h2>
+<p class="point">Az OpenAPI-fájlt ritkán olvassák nyersen. Több eszköz is kényelmes, kattintható felületet készít belőle.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Eszköz</th><th>Mire jó?</th></tr></thead><tbody><tr><td>Swagger UI / Swagger Editor</td><td>interaktív oldal: végpontok listája, „Try it out” gombbal kérés is küldhető</td></tr><tr><td>Redoc</td><td>olvasásra szánt, háromhasábos dokumentációs oldal</td></tr><tr><td>Postman, Insomnia</td><td>az OpenAPI-fájl importálható, kész kérésgyűjtemény lesz belőle</td></tr><tr><td>VS Code bővítmények</td><td>OpenAPI-szerkesztés kiegészítéssel és előnézettel</td></tr><tr><td>kódgenerátorok</td><td>kliens-kód (pl. TypeScript-szolgáltatás egy Angular frontendhez)</td></tr></tbody></table></div>
+<p>Ezeket az eszközöket a példaprojekt nem tartalmazza; a <code>docs/openapi.yaml</code> bármelyikbe betölthető.</p>
+
+</div></section>
+<section class="sec" id="generalas"><div class="wrap">
+<h2>5. Leírás generálása a kódból</h2>
+<p class="point">Kézzel írt leírásnál könnyű elfelejteni a frissítést. A Laravelhez vannak csomagok, amelyek a kódból állítják elő az OpenAPI-leírást.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Csomag</th><th>Hogyan működik?</th></tr></thead><tbody><tr><td><b>Scramble</b> (<code>dedoc/scramble</code>)</td><td>a kódból „kitalálja”: útvonalak, FormRequest-szabályok, Resource-mezők, státuszkódok. Szinte nem kell hozzá plusz kód.</td></tr><tr><td><b>L5-Swagger</b> (<code>darkaonline/l5-swagger</code>)</td><td>a leírást a kódba írt attribútumokból (megjegyzésekből) állítja össze. Pontosabb, de sok kézi munka.</td></tr></tbody></table></div>
+<div class="cb"><div class="fn">Scramble telepítése</div><pre><code class="language-bash">composer require dedoc/scramble
+
+# a leírás és a felület fejlesztéskor ezen a címen érhető el:
+#   http://localhost:8000/docs/api        (interaktív oldal)
+#   http://localhost:8000/docs/api.json   (OpenAPI JSON)</code></pre></div>
+<p>A Scramble a FormRequest <code>rules()</code> metódusából tudja, hogy a <code>title</code> kötelező szöveg legfeljebb 100 karakterrel, a Resource <code>toArray()</code> metódusából pedig a válasz mezőit. Ezért is érdemes a validálást FormRequestbe, a válasz alakját Resource-ba tenni (2–3. rész). Élesben a dokumentációs oldal alapból nem érhető el, csak ha engedélyezzük.</p>
+<div class="note warn"><p>A Scramble-t ebben a környezetben nem tudtuk kipróbálni (nincs hozzáférés a csomagtárhoz), ezért a pontos kimenetét itt nem mutatjuk. A telepítés és a címek a csomag dokumentációja szerintiek.</p></div>
+
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>6. Egységes hibaformátum</h2>
+<p class="point">A kliensnek egyszerűbb, ha minden hiba ugyanúgy néz ki: mindig van egy message mező, validálásnál pedig errors is. A példaprojekt hibaválaszai a 7. és 11. rész óta így néznek ki.</p>
+
+<div class="tbl"><table><thead><tr><th>Státusz</th><th>Mikor?</th><th>Törzs</th></tr></thead><tbody><tr><td>401</td><td>nincs, érvénytelen vagy lejárt token</td><td><code>{"message": "Authentication required."}</code></td></tr><tr><td>403</td><td>Policy vagy token-jogosultság tiltja</td><td><code>{"message": "You are not allowed to perform this action."}</code></td></tr><tr><td>404</td><td>nem létező azonosító vagy útvonal</td><td><code>{"message": "The requested resource was not found."}</code></td></tr><tr><td>422</td><td>hibás adatok</td><td><code>{"message": "…", "errors": {"title": ["…"]}}</code></td></tr><tr><td>429</td><td>túl sok kérés</td><td><code>{"message": "Too many login attempts. Please try again later."}</code> + <code>Retry-After</code></td></tr><tr><td>500</td><td>váratlan hiba (élesben)</td><td><code>{"message": "Server Error"}</code></td></tr></tbody></table></div>
+<div class="cb"><div class="fn">422 – a példaprojekt valódi válasza</div><pre><code class="language-json">{
+  "message": "The category id field is required. (and 2 more errors)",
+  "errors": {
+    "category_id": ["The category id field is required."],
+    "title": ["The title field is required."],
+    "body": ["The body field is required."]
+  }
+}</code></pre></div>
+<p>Ennél részletesebb szabvány is létezik a hibákra (<i>Problem Details</i>, RFC 9457: <code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code> mezőkkel). A lényeg nem a választott forma, hanem hogy <b>minden</b> végpont ugyanazt használja, és le legyen írva.</p>
+
+</div></section>
+<section class="sec" id="valtozas"><div class="wrap">
+<h2>7. Melyik változás tör el egy klienst?</h2>
+<p class="point">Nem minden változáshoz kell új verzió. Ami a meglévő klienseknek nem okoz hibát, az mehet a régi verzióba is.</p>
+
+<div class="tbl"><table><thead><tr><th>Visszafelé kompatibilis (mehet a meglévő verzióba)</th><th>Törő változás (új verzió kell)</th></tr></thead><tbody><tr><td>új végpont</td><td>végpont megszüntetése vagy átnevezése</td></tr><tr><td>új, <b>nem kötelező</b> mező a kérésben</td><td>új <b>kötelező</b> mező a kérésben</td></tr><tr><td>új mező a válaszban</td><td>mező törlése, átnevezése a válaszból</td></tr><tr><td>új, nem kötelező lekérdezési paraméter</td><td>mező típusának változása (pl. szám → szöveg, érték → objektum)</td></tr><tr><td>lazább validálás (pl. 100 → 200 karakter)</td><td>szigorúbb validálás (pl. 200 → 100 karakter)</td></tr><tr><td>hibaüzenet szövegének pontosítása</td><td>státuszkód megváltozása (pl. 200 → 201, 404 → 403)</td></tr><tr><td></td><td>alapértelmezett viselkedés változása (pl. lapméret, rendezés)</td></tr></tbody></table></div>
+<p>A példában a v2 a <code>category_id</code> és <code>category_name</code> helyett egy beágyazott <code>category</code> objektumot ad, és elhagyja a <code>user_id</code> mezőt. Ez törő változás: a v1-et használó kliens <code>note.category_name</code> értéke <code>undefined</code> lenne. Ezért került új verzióba.</p>
+<div class="note"><p>A jól megírt kliens figyelmen kívül hagyja az ismeretlen mezőket. Ezért számít az új mező a válaszban kompatibilisnek. Ezt a dokumentációban érdemes kimondani: „a válasz új mezőkkel bővülhet”.</p></div>
+
+</div></section>
+<section class="sec" id="verziozas"><div class="wrap">
+<h2>8. Verziózás Laravelben: /api/v1 és /api/v2</h2>
+<p class="point">A leggyakoribb és legátláthatóbb megoldás, ha a verzió az URL része. A Laravelben ez az útvonalak előtagjával (prefix) oldható meg.</p>
+
+<div class="tbl"><table><thead><tr><th>Módszer</th><th>Példa</th><th>Megjegyzés</th></tr></thead><tbody><tr><td>URL-ben</td><td><code>/api/v1/notes</code></td><td>jól látható, böngészőben, naplóban is; a leggyakoribb</td></tr><tr><td>fejlécben</td><td><code>Accept: application/vnd.jegyzetfuzet.v2+json</code></td><td>„tisztább” URL, de nehezebb kipróbálni</td></tr><tr><td>lekérdezésben</td><td><code>/api/notes?version=2</code></td><td>ritka, könnyű elfelejteni</td></tr></tbody></table></div>
+<div class="cb"><div class="fn">bootstrap/app.php</div><pre><code class="language-php">-&gt;withRouting(
+    web: __DIR__.'/../routes/web.php',
+    api: __DIR__.'/../routes/api.php',
+    // a meglévő végpontok az 1. verzió: /api/v1/...
+    apiPrefix: 'api/v1',
+    commands: __DIR__.'/../routes/console.php',
+    health: '/up',
+    // A 2. verzió külön útvonalfájlban: /api/v2/...
+    then: function () {
+        Route::middleware('api')
+            -&gt;prefix('api/v2')
+            -&gt;name('v2.')
+            -&gt;group(base_path('routes/api_v2.php'));
+    },
+)</code></pre></div>
+<div class="pair"><div class="cb"><div class="fn">routes/api_v2.php</div><pre><code class="language-php">// routes/api_v2.php
+use App\Http\Controllers\V2\NoteController;
+
+Route::middleware('auth:sanctum')-&gt;group(function () {
+    Route::apiResource('notes', NoteController::class)
+        -&gt;only(['index', 'show']);
+});</code></pre></div><div class="cb"><div class="fn">app/Http/Resources/V2/NoteResource.php</div><pre><code class="language-php">namespace App\Http\Resources\V2;
+
+// 2. verzió: a kategória beágyazott objektum
+class NoteResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' =&gt; $this-&gt;id,
+            'title' =&gt; $this-&gt;title,
+            'body' =&gt; $this-&gt;body,
+            'category' =&gt; $this-&gt;whenLoaded('category', fn () =&gt; [
+                'id' =&gt; $this-&gt;category-&gt;id,
+                'name' =&gt; $this-&gt;category-&gt;name,
+            ]),
+            'created_at' =&gt; $this-&gt;created_at-&gt;toIso8601String(),
+        ];
+    }
+}</code></pre></div></div>
+<div class="tbl"><table class=stack><thead><tr><th>Kérés</th><th>Eredmény (a tesztből)</th></tr></thead><tbody><tr><td><code>GET /api/v1/notes/1</code></td><td>200, v1-es szerkezet + elavulási fejlécek</td></tr><tr><td><code>GET /api/v2/notes/1</code></td><td>200, v2-es szerkezet, elavulási fejlécek nélkül</td></tr><tr><td><code>GET /api/notes/1</code></td><td>404: verzió nélkül már nincs ilyen útvonal</td></tr><tr><td><code>route('v2.notes.show', $note)</code></td><td><code>http://localhost:8000/api/v2/notes/1</code></td></tr></tbody></table></div>
+<p>A modellek, a Policy-k, a FormRequestek és az üzleti logika (6. rész) közösek; verziónként csak a controller és a Resource tér el, és csak ott, ahol a viselkedés változott. A v2 új controllerei a <code>App\Http\Controllers\V2</code> névtérbe kerülnek. A route-nevek ütközését a <code>->name('v2.')</code> előtag kerüli el.</p>
+
+</div></section>
+<section class="sec" id="elavulas"><div class="wrap">
+<h2>9. Az elavult verzió jelzése és megszüntetése</h2>
+<p class="point">Egy régi verziót nem szabad egyik napról a másikra kikapcsolni. Előbb jelezni kell, hogy elavult, és meddig működik még.</p>
+
+<div class="cb"><div class="fn">app/Http/Middleware/DeprecatedVersion.php</div><pre><code class="language-php">// Elavult API-verzió jelzése a válasz fejléceiben.
+// Használat: -&gt;middleware('deprecated:2027-06-30')  (a megszűnés napja)
+class DeprecatedVersion
+{
+    public function handle(Request $request, Closure $next, string $sunset): Response
+    {
+        $response = $next($request);
+
+        // Deprecation: az API elavult (RFC 9745: "@" + Unix-időbélyeg, mióta elavult)
+        $response-&gt;headers-&gt;set('Deprecation', '@'.Carbon::parse('2026-12-01')-&gt;getTimestamp());
+        // Sunset: ekkor szűnik meg (RFC 8594, HTTP-dátum formátumban)
+        $response-&gt;headers-&gt;set('Sunset', Carbon::parse($sunset)-&gt;toRfc7231String());
+        // Hol található az utód
+        $response-&gt;headers-&gt;set('Link', '&lt;/api/v2&gt;; rel="successor-version"');
+
+        return $response;
+    }
+}</code></pre></div>
+<div class="pair"><div class="cb"><div class="fn">bootstrap/app.php</div><pre><code class="language-php">$middleware-&gt;alias([
+    'abilities' =&gt; CheckAbilities::class,
+    'ability' =&gt; CheckForAnyAbility::class,
+    'deprecated' =&gt; DeprecatedVersion::class,
+]);</code></pre></div><div class="cb"><div class="fn">a middleware paramétere a dátum</div><pre><code class="language-php">// routes/api.php (v1)
+Route::middleware(['auth:sanctum', 'deprecated:2027-06-30'])
+    -&gt;group(function () {
+        // ...
+    });</code></pre></div></div>
+<div class="note warn"><p>A <code>$middleware->alias([...])</code> <b>felülírja</b> a korábbi hívás aliasait. Kipróbálva: ha a <code>deprecated</code> aliast egy második <code>alias()</code> hívásban adtuk meg, az első (<code>abilities</code>) eltűnt, és 500-as hiba lett. Minden alias egyetlen hívásba kerüljön.</p></div>
+<ol class="steps"><li>Az új verzió (v2) elkészül, dokumentálva, a változásnaplóban leírva.</li><li>A régi verzió (v1) elavult lesz: <code>Deprecation</code> és <code>Sunset</code> fejléc, értesítés a kliensek fejlesztőinek.</li><li>A naplóból (14. rész) figyelhető, ki hívja még a v1-et.</li><li>A <code>Sunset</code> napján a v1 megszűnik; ezután például <code>410 Gone</code> válasz jelezheti, hogy végleg eltűnt.</li></ol>
+
+</div></section>
+<section class="sec" id="naplo"><div class="wrap">
+<h2>10. Változásnapló (changelog)</h2>
+<p class="point">A változásnapló verziónként, dátummal felsorolja, mi változott. A kliens fejlesztője innen tudja meg, mire kell figyelnie.</p>
+
+<div class="cb"><div class="fn">CHANGELOG.md (minta)</div><pre><code class="language-bash"># Changelog
+
+## [2.0.0] – 2026-12-01
+### Changed (breaking)
+- GET /api/v2/notes, /api/v2/notes/{id}: `category_id` and `category_name`
+  replaced by a nested `category` object.
+- `user_id` removed from the note response.
+### Added
+- `created_at` (ISO 8601) in the note response.
+### Deprecated
+- API v1. Sunset: 2027-06-30.
+
+## [1.3.0] – 2026-11-20
+### Added
+- POST /api/tokens: read-only tokens.
+- 429 responses include `Retry-After`.</code></pre></div>
+<p>A verziószám a szemantikus verziózás (<i>semver</i>) szerint: <b>FŐ.MELLÉK.JAVÍTÁS</b>. Törő változásnál a fő szám nő (ez kerül az URL-be: <code>v2</code>), új funkciónál a mellék, hibajavításnál a javítási szám. Az OpenAPI-fájl <code>info.version</code> mezője ugyanezt a számot tartalmazza.</p>
+
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a haszna egy géppel olvasható (OpenAPI) leírásnak?</summary><p>Interaktív felület, Postman-gyűjtemény, kliens-kód készíthető belőle, és automatikusan ellenőrizhető.</p></details><details><summary>Mire való a $ref az OpenAPI-fájlban?</summary><p>Közös elemre (séma, válasz) hivatkozik, így azt csak egyszer kell leírni.</p></details><details><summary>Mit nem tud ellenőrizni az openapi-spec-validator?</summary><p>Azt, hogy a leírás egyezik-e az API valódi viselkedésével.</p></details><details><summary>Miért érdemes a validálást FormRequestbe, a válasz alakját Resource-ba tenni, ha a leírást a kódból generáljuk?</summary><p>Mert a generátor (pl. Scramble) ezekből olvassa ki a szabályokat és a mezőket.</p></details><details><summary>Törő változás-e egy új mező a válaszban? És egy új kötelező mező a kérésben?</summary><p>Az első nem (a kliens figyelmen kívül hagyja), a második igen (a régi kliens kérései 422-t kapnának).</p></details><details><summary>Hogyan kerül minden meglévő útvonal az /api/v1 alá?</summary><p>A bootstrap/app.php withRouting részében az apiPrefix: 'api/v1' beállítással.</p></details><details><summary>Mi közös és mi tér el két API-verzió között a példában?</summary><p>A modellek, Policy-k, üzleti logika közösek; a controller és a Resource tér el.</p></details><details><summary>Mit jelent a Deprecation és a Sunset fejléc?</summary><p>A Deprecation jelzi, hogy a végpont elavult; a Sunset megadja, mikor szűnik meg.</p></details><details><summary>Miért kell az összes middleware-aliast egyetlen alias() hívásban megadni?</summary><p>Mert a második hívás felülírja az elsőt.</p></details><details><summary>Melyik verziószám nő a semver szerint törő változásnál?</summary><p>A fő verziószám (pl. 1.3.0 → 2.0.0).</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+</style>
+<footer><div class="wrap">Jegyzetfüzet API példa · Laravel 13 · a kódok egy futó projektben lefutottak (a verziózás egy külön másolatban), a válaszok onnan valók. Előző rész: biztonság élesben · következő: adatbázis élesben és teljesítmény.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

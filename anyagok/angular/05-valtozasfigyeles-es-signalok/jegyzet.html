@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angular 5. rész: Változásfigyelés és signalok – jegyzet</title>
+<meta name="claude:search" content="Angular kezdő jegyzet, 5. rész: változásfigyelés zoneless módban, az OnPush alapértelmezés és a helyben módosított objektum hibája, az Eager stratégia, a signal, set, update, computed és effect, valamint új tömb és objektum a spread operátorral. Kereshető tananyag ábrával, kipróbált példákkal és ellenőrző kérdésekkel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<style>
+
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Változásfigyelés és signalok</h1>
+    <p class="lead">Mikor és mit rajzol újra az Angular 22, miért mutat egy kártya elavult adatot, és hogyan oldja meg az Eager stratégia, illetve a signal és a computed. A cél: minden változás biztosan megjelenjen.</p>
+    <p class="meta">Angular · 5. rész · Angular 22 · Tailwind CSS 4 · példa: Társasjáték-gyűjtemény</p>
+    <div class="dia"><svg viewBox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Az eseménykezelő új tömböt ad a games signalnak, ebből a computed értékek számolódnak újra, a sablon ezeket olvassa, és az Angular csak az érintett komponenseket rajzolja újra."><defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#0b6e8a"/></marker></defs><rect x="10" y="20" width="200" height="118" rx="10" fill="#ffffff" stroke="#06222e" stroke-width="2"/><rect x="10" y="20" width="200" height="36" rx="10" fill="#06222e"/><rect x="10" y="46" width="200" height="10" fill="#06222e"/><text x="24" y="44" font-family="Space Grotesk,Arial" font-weight="700" font-size="16" fill="#f4fafc">Esemény</text><text x="24" y="78" font-family="JetBrains Mono,monospace" font-size="13" fill="#06222e">onLentToggled(id)</text><text x="24" y="100" font-family="JetBrains Mono,monospace" font-size="13" fill="#06222e">onRatingChanged(…)</text><path d="M212 80 H268" stroke="#0b6e8a" stroke-width="3" marker-end="url(#a5)"/><text x="240" y="70" text-anchor="middle" font-family="Inter,Arial" font-size="12" font-weight="600" fill="#0b6e8a">set()</text><rect x="270" y="20" width="200" height="118" rx="10" fill="#ffffff" stroke="#d1105f" stroke-width="2"/><rect x="270" y="20" width="200" height="36" rx="10" fill="#d1105f"/><rect x="270" y="46" width="200" height="10" fill="#d1105f"/><text x="284" y="44" font-family="Space Grotesk,Arial" font-weight="700" font-size="16" fill="#f4fafc">signal</text><text x="284" y="78" font-family="JetBrains Mono,monospace" font-size="13" fill="#06222e">games</text><text x="284" y="100" font-family="JetBrains Mono,monospace" font-size="13" fill="#06222e">selectedId</text><path d="M472 80 H528" stroke="#0b6e8a" stroke-width="3" marker-end="url(#a5)"/><text x="500" y="70" text-anchor="middle" font-family="Inter,Arial" font-size="12" font-weight="600" fill="#0b6e8a">olvassa</text><rect x="530" y="20" width="200" height="118" rx="10" fill="#ffffff" stroke="#0b6e8a" stroke-width="2"/><rect x="530" y="20" width="200" height="36" rx="10" fill="#0b6e8a"/><rect x="530" y="46" width="200" height="10" fill="#0b6e8a"/><text x="544" y="44" font-family="Space Grotesk,Arial" font-weight="700" font-size="16" fill="#f4fafc">computed</text><text x="544" y="78" font-family="JetBrains Mono,monospace" font-size="13" fill="#06222e">selected</text><text x="544" y="100" font-family="JetBrains Mono,monospace" font-size="13" fill="#06222e">lentCount</text><text x="544" y="122" font-family="JetBrains Mono,monospace" font-size="13" fill="#06222e">averageRating</text><path d="M732 80 H788" stroke="#0b6e8a" stroke-width="3" marker-end="url(#a5)"/><text x="760" y="70" text-anchor="middle" font-family="Inter,Arial" font-size="12" font-weight="600" fill="#0b6e8a">olvassa</text><rect x="790" y="20" width="200" height="118" rx="10" fill="#ffffff" stroke="#06222e" stroke-width="2"/><rect x="790" y="20" width="200" height="36" rx="10" fill="#06222e"/><rect x="790" y="46" width="200" height="10" fill="#06222e"/><text x="804" y="44" font-family="Space Grotesk,Arial" font-weight="700" font-size="16" fill="#f4fafc">sablon</text><text x="804" y="78" font-family="JetBrains Mono,monospace" font-size="13" fill="#06222e">games()</text><text x="804" y="100" font-family="JetBrains Mono,monospace" font-size="13" fill="#06222e">lentCount()</text><text x="804" y="122" font-family="JetBrains Mono,monospace" font-size="13" fill="#06222e">[game]="game"</text><rect x="10" y="170" width="980" height="116" rx="10" fill="#dff1f7" stroke="#b9dbe6"/><text x="30" y="200" font-family="Space Grotesk,Arial" font-weight="700" font-size="16" fill="#06222e">Egy OnPush komponens (az Angular 22 alapértelmezése) akkor rajzolódik újra, ha</text><text x="30" y="228" font-family="Inter,Arial" font-size="14" fill="#06222e">1. megváltozik egy @Input-ja (új érték, objektumnál új referencia),</text><text x="30" y="252" font-family="Inter,Arial" font-size="14" fill="#06222e">2. benne (vagy egy gyerekében) esemény történt, pl. kattintás,</text><text x="30" y="276" font-family="Inter,Arial" font-size="14" fill="#06222e">3. megváltozott egy signal, amelyet a sablonja olvas.</text></svg></div><p class="sample">A signalos változat működése. A játékok listáját soha nem módosítja helyben: minden változás új tömböt és új objektumot ad, és ezt az Angular észreveszi.</p>
+  </div>
+</header>
+<style>
+
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. OnPush, Eager, signal, computed)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#hiba">2. A hiba</a><a href="#mukodes">3. Működés</a><a href="#eager">4. Eager</a><a href="#signal">5. signal</a><a href="#uj-objektum">6. Új objektum</a><a href="#computed">7. computed</a><a href="#teljes">8. Teljes kód</a><a href="#effect">9. effect</a><a href="#hibak">10. Gyakori hibák</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+
+</style>
+<main>
+<section class="sec" id="attekintes"><div class="wrap">
+<h2>1. Mi a változásfigyelés?</h2>
+<p class="point">A változásfigyelés (change detection) az a folyamat, amikor az Angular újra kiértékeli a sablonokat, és frissíti az oldal megváltozott részeit. A kérdés: mikor, és melyik komponensekben teszi ezt.</p>
+<p>Eddig minden magától működött: egy kattintás után a megváltozott adat megjelent. Ennek az az oka, hogy a változás mindig ugyanabban a komponensben látszott, ahol az esemény történt, vagy egy olyan gyerekben, amelynek megváltozott a bemenete.</p>
+<p>Ebben a részben egy apró bővítés után ez már nem lesz igaz. A rész megmutatja, miért, és két megoldást ad rá: az <code>Eager</code> stratégiát és a <b>signalokat</b>.</p>
+</div></section>
+<section class="sec" id="hiba"><div class="wrap">
+<h2>2. A hiba bemutatása</h2>
+<p class="point">A kártya mostantól az értékelést is mutatja csillagokkal. Ha a részleteknél változik az értékelés, a kártya nem frissül: a régi csillagok maradnak rajta.</p>
+<div class="cb"><div class="fn">components/game-card/game-card.html (új sor)</div><pre><code class="language-markup">&lt;p class="text-sm text-gray-500"&gt;{{ game.category }} · {{ playersText() }}&lt;/p&gt;
+&lt;p class="text-amber-500"&gt;{{ stars() }}&lt;/p&gt;</code></pre></div><div class="cb"><div class="fn">components/game-card/game-card.ts (új metódus)</div><pre><code class="language-typescript">protected stars(): string {
+  return '★'.repeat(this.game.rating) + '☆'.repeat(5 - this.game.rating);
+}</code></pre></div><p>A 4. rész kódja ezen kívül nem változott. Kipróbálva (Catan, 4 pont):</p><div class="tbl"><table class="stack"><thead><tr><th>Lépés</th><th>Részletek</th><th>Kártya</th></tr></thead><tbody><tr><td>1. „Részletek” a Catan kártyáján</td><td>Értékelés: 4/5</td><td>★★★★☆</td></tr><tr><td>2. „+” a részleteknél</td><td>Értékelés: 5/5</td><td><b>★★★★☆</b> (nem frissült)</td></tr><tr><td>3. „Csere” a Catan kártyáján</td><td>5/5</td><td>★★★★★ és „Kölcsönben” (most frissült)</td></tr></tbody></table></div><p>A szülő (<code>GameList</code>) helyesen átírta a <code>game.rating</code> mezőt. Az adat tehát jó, csak a kártya nem rajzolódott újra. A 3. lépésben a kártyán saját esemény történt, ezért ott már az új értéket mutatja.</p>
+</div></section>
+<section class="sec" id="mukodes"><div class="wrap">
+<h2>3. Hogyan dönti el az Angular, mit rajzol újra?</h2>
+<p class="point">Az Angular 22 két alapbeállítása: zoneless (nincs zone.js) és OnPush (egy komponens csak meghatározott esetekben kerül ellenőrzésre). A kettő együtt gyors, de a fejlesztőnek tudnia kell a szabályokat.</p>
+<div class="two"><div class="card"><h4>Régen: zone.js</h4><p>A <code>zone.js</code> minden böngészőeseményt (kattintás, időzítő, hálózati válasz) figyelt, és utána az <b>összes</b> komponenst ellenőrizte. Kényelmes volt, de lassú, és nem látszott, mi miért frissül.</p></div><div class="card"><h4>Ma: zoneless</h4><p>Nincs <code>zone.js</code>. Az Angular akkor indít frissítést, ha a sablonban kötött esemény fut le, vagy egy signal megváltozik, és akkor is csak a megjelölt komponenseket nézi meg.</p></div></div><h3>OnPush: mikor ellenőriz egy komponenst?</h3><div class="tbl"><table class="stack"><thead><tr><th>Eset</th><th>Példa</th><th>Frissül?</th></tr></thead><tbody><tr><td>megváltozik egy <code>@Input</code> (szám, szöveg: új érték; objektum: <b>új referencia</b>)</td><td><code>[selected]="game === selected"</code> igazból hamisra vált</td><td>igen</td></tr><tr><td>a komponensben (vagy a gyerekében) esemény történt</td><td>kattintás a kártya „Csere” gombján</td><td>igen, és a szülei is</td></tr><tr><td>egy signal megváltozott, amelyet a sablonja olvas</td><td><code>{{ lentCount() }}</code></td><td>igen</td></tr><tr><td>a kapott objektum <b>egy mezője</b> változott, máshol</td><td>a szülő átírja a <code>game.rating</code>-ot</td><td><b>nem</b>: a referencia ugyanaz</td></tr></tbody></table></div><p>A hiba a táblázat utolsó sora: a kártya ugyanazt a <code>game</code> objektumot kapta, mint előtte, csak egy mezője változott. Az Angular az <code>@Input</code>-ot referencia szerint hasonlítja (<code>===</code>), és ugyanaz az objektum önmagával mindig egyenlő.</p><div class="note"><p>Régebbi Angular verziókban az alapértelmezés a <code>Default</code> stratégia volt, amely mindig ellenőrzött. Ezért régi leírásokban ez a hiba nem jön elő. Az Angular 22-ben ugyanez a viselkedés <code>Eager</code> néven érhető el; a <code>Default</code> név elavult.</p></div>
+</div></section>
+<section class="sec" id="eager"><div class="wrap">
+<h2>4. Gyors megoldás: Eager stratégia</h2>
+<p class="point">Az Eager stratégiájú komponens minden frissítési körben ellenőrzi magát, akkor is, ha a bemenete nem változott. Egy sor beállítás, és a kártya újra helyesen működik.</p>
+<div class="cb"><div class="fn">components/game-card/game-card.ts (részlet)</div><pre><code class="language-typescript">import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { BoardGame } from '../../models/board-game.model';
+
+@Component({
+  imports: [],
+  selector: 'app-game-card',
+  styleUrl: './game-card.css',
+  templateUrl: './game-card.html',
+  // Minden frissítési körben ellenőrzi magát, akkor is, ha az @Input nem változott
+  changeDetection: ChangeDetectionStrategy.Eager,
+})</code></pre></div><p>Kipróbálva: a „+” után a kártyán azonnal ★★★★★ jelenik meg.</p><div class="two"><div class="card"><h4>Előnye</h4><p>Egyszerű, a kód többi része nem változik. Ha egy komponens olyan adatot mutat, amely máshol változik (pl. egy service-ben, 8. rész), sokszor ez a legkézenfekvőbb megoldás.</p></div><div class="card"><h4>Hátránya</h4><p>Lassabb: a komponens minden körben ellenőrződik, akkor is, ha semmi sem változott. Nagy listán ez érezhető lehet. Ráadásul elfedi, hogy az adat „csendben”, helyben változik.</p></div></div><p>A másik, modernebb megoldás: az adat ne helyben változzon, hanem minden változás új objektumot adjon, és a lista egy <b>signalban</b> legyen.</p>
+</div></section>
+<section class="sec" id="signal"><div class="wrap">
+<h2>5. A signal</h2>
+<p class="point">A signal egy érték „csomagolva”: aki olvassa, azt az Angular feljegyzi, és ha az érték megváltozik, értesíti. A sablon, amely egy signalt olvas, magától frissül.</p>
+<div class="cb"><div class="fn">a signal használata</div><pre><code class="language-typescript">import { signal } from '@angular/core';
+
+count = signal(0);                        // létrehozás kezdőértékkel
+games = signal&lt;BoardGame[]&gt;(GAMES);        // típussal
+selectedId = signal&lt;number | null&gt;(null);  // több lehetséges típus
+
+this.count();                    // olvasás: függvényhívás!
+this.count.set(5);               // új érték
+this.count.update((c) =&gt; c + 1); // új érték a régiből számolva</code></pre></div><div class="tbl"><table class="stack"><thead><tr><th>Művelet</th><th>Írásmód</th><th>Mikor?</th></tr></thead><tbody><tr><td>olvasás</td><td><code>games()</code></td><td>a kódban és a sablonban is zárójellel</td></tr><tr><td>új érték</td><td><code>games.set(újTömb)</code></td><td>ha az új érték kész</td></tr><tr><td>módosítás</td><td><code>games.update(régi =&gt; új)</code></td><td>ha az új érték a régiből számolódik</td></tr></tbody></table></div><div class="note warn"><p>A signal az új értéket <code>===</code>-vel hasonlítja a régihez. Ha ugyanazt a tömböt kapja vissza (pl. <code>push()</code> után), nem tekinti változásnak, és nem értesít senkit.</p></div>
+</div></section>
+<section class="sec" id="uj-objektum"><div class="wrap">
+<h2>6. Új tömb, új objektum</h2>
+<p class="point">A signalos lista tartalma soha nem módosul helyben (push, splice, game.lent = …). Helyette új tömb készül, és a megváltozott elemből új objektum, a többi elem változatlanul átkerül.</p>
+<h3>Spread operátor: másolás változtatással</h3><div class="cb"><div class="fn">példák</div><pre><code class="language-typescript">const copy = { ...game };                    // új objektum, ugyanazokkal a mezőkkel
+const changed = { ...game, lent: !game.lent }; // új objektum, a lent felülírva
+const longer = [...games, newGame];           // új tömb: a régi elemek + egy új</code></pre></div><h3>Két írásmód ugyanarra</h3><div class="cb"><div class="fn">set() és for ciklus</div><pre><code class="language-typescript">// set(): új tömböt építünk for ciklussal
+protected onLentToggled(id: number): void {
+  const newGames: BoardGame[] = [];
+  for (const game of this.games()) {
+    if (game.id === id) {
+      // Új objektum: a régi mezői (spread), a lent mező felülírva
+      newGames.push({ ...game, lent: !game.lent });
+    } else {
+      newGames.push(game);
+    }
+  }
+  this.games.set(newGames);
+}</code></pre></div><div class="cb"><div class="fn">update() és map()</div><pre><code class="language-typescript">// update(): a régi értékből számolja az újat. A map() minden elemből újat készít.
+protected onRatingChanged(change: RatingChange): void {
+  this.games.update((games) =&gt;
+    games.map((game) =&gt;
+      game.id === change.gameId
+        ? { ...game, rating: Math.min(5, Math.max(1, game.rating + change.delta)) }
+        : game,
+    ),
+  );
+}</code></pre></div><p>A <code>map()</code> a tömb minden eleméből egy új elemet készít, és ezekből új tömböt ad vissza; a <code>? :</code> dönti el, hogy az adott elem változik-e. A tömbmetódusokról a 6. rész szól részletesen.</p><h3>Miért működik így a kártya Eager nélkül?</h3><ol class="steps"><li>A „+” gombra a <code>GameList</code> új tömböt ad a <code>games</code> signalnak; benne a Catan egy <b>új</b> objektum, 5-ös értékeléssel.</li><li>A <code>games</code> signal megváltozott, és a <code>GameList</code> sablonja olvassa (<code>games()</code>), ezért a lista frissül.</li><li>A <code>@for</code> a Catan kártyájának az új objektumot adja <code>[game]</code>-ként. Ez új referencia, tehát az <code>@Input</code> változott.</li><li>A kártya OnPush, de a bemenete változott, ezért újrarajzolódik: ★★★★★.</li></ol><div class="note"><p>A kiválasztást is id tárolja (<code>selectedId</code>), nem maga az objektum: a változás után a régi objektum már nincs a listában, a <code>game === selected</code> összehasonlítás hamis lenne. Az id viszont ugyanaz marad.</p></div>
+</div></section>
+<section class="sec" id="computed"><div class="wrap">
+<h2>7. Számolt érték: computed</h2>
+<p class="point">A computed más signalokból számol egy értéket. Csak akkor számol újra, ha a benne olvasott signalok egyike megváltozott; addig az előző eredményt adja vissza.</p>
+<div class="cb"><div class="fn">components/game-list/game-list.ts (részlet)</div><pre><code class="language-typescript">// computed: más signalokból számolt érték. Csak akkor számol újra,
+// ha a benne olvasott signalok (games, selectedId) megváltoztak.
+protected selected = computed(() =&gt; {
+  for (const game of this.games()) {
+    if (game.id === this.selectedId()) {
+      return game;
+    }
+  }
+  return undefined;
+});
+
+protected lentCount = computed(() =&gt; {
+  let count = 0;
+  for (const game of this.games()) {
+    if (game.lent) {
+      count++;
+    }
+  }
+  return count;
+});
+
+protected averageRating = computed(() =&gt; {
+  const games = this.games();
+  if (games.length === 0) {
+    return 0;
+  }
+  let sum = 0;
+  for (const game of games) {
+    sum += game.rating;
+  }
+  return Math.round((sum / games.length) * 10) / 10;
+});</code></pre></div><div class="cb"><div class="fn">sablon</div><pre><code class="language-markup">&lt;p&gt;{{ games().length }} játék · {{ lentCount() }} kölcsönben · átlagos értékelés: {{ averageRating() }}&lt;/p&gt;
+
+@if (selected(); as game) {
+  &lt;app-game-details [game]="game" … /&gt;
+}</code></pre></div><div class="tbl"><table class="stack"><thead><tr><th></th><th>getter / metódus</th><th>computed</th></tr></thead><tbody><tr><td>Mikor számol?</td><td>minden olvasáskor (minden frissítéskor)</td><td>csak ha egy felhasznált signal változott</td></tr><tr><td>Írható?</td><td>—</td><td>nem: nincs <code>set()</code>, mindig a forrásokból számolódik</td></tr><tr><td>A sablonban</td><td><code>{{ lentCount }}</code> / <code>{{ lentCount() }}</code></td><td><code>{{ lentCount() }}</code></td></tr></tbody></table></div><p>Az <code>@if (selected(); as game)</code> a feltétel értékét elnevezi: a blokkon belül a <code>game</code> már a kiválasztott játék, nem kell még egyszer meghívni a <code>selected()</code>-et.</p>
+</div></section>
+<section class="sec" id="teljes"><div class="wrap">
+<h2>8. A teljes példa</h2>
+<p class="point">A GameList signalokkal; a GameCard és a GameDetails nem változott (OnPush, Eager nélkül).</p>
+<div class="cb"><div class="fn">src/app/components/game-list/game-list.ts</div><pre><code class="language-typescript">import { Component, computed, signal } from '@angular/core';
+import { BoardGame } from '../../models/board-game.model';
+import { RatingChange } from '../../models/rating-change.model';
+import { GAMES } from '../../data/games.data';
+import { GameCard } from '../game-card/game-card';
+import { GameDetails } from '../game-details/game-details';
+
+@Component({
+  imports: [GameCard, GameDetails],
+  selector: 'app-game-list',
+  styleUrl: './game-list.css',
+  templateUrl: './game-list.html',
+})
+export class GameList {
+  // A játékok listája signalban. Szabály: a tartalmát nem módosítjuk helyben,
+  // mindig új tömböt (és a megváltozott játékból új objektumot) adunk neki.
+  protected games = signal&lt;BoardGame[]&gt;(GAMES);
+
+  // Csak az id-t tároljuk, a játékot a computed keresi ki a friss listából
+  protected selectedId = signal&lt;number | null&gt;(null);
+
+  // computed: más signalokból számolt érték. Csak akkor számol újra,
+  // ha a benne olvasott signalok (games, selectedId) megváltoztak.
+  protected selected = computed(() =&gt; {
+    for (const game of this.games()) {
+      if (game.id === this.selectedId()) {
+        return game;
+      }
+    }
+    return undefined;
+  });
+
+  protected lentCount = computed(() =&gt; {
+    let count = 0;
+    for (const game of this.games()) {
+      if (game.lent) {
+        count++;
+      }
+    }
+    return count;
+  });
+
+  protected averageRating = computed(() =&gt; {
+    const games = this.games();
+    if (games.length === 0) {
+      return 0;
+    }
+    let sum = 0;
+    for (const game of games) {
+      sum += game.rating;
+    }
+    return Math.round((sum / games.length) * 10) / 10;
+  });
+
+  protected onSelect(game: BoardGame): void {
+    this.selectedId.set(game.id);
+  }
+
+  // set(): új tömböt építünk for ciklussal
+  protected onLentToggled(id: number): void {
+    const newGames: BoardGame[] = [];
+    for (const game of this.games()) {
+      if (game.id === id) {
+        // Új objektum: a régi mezői (spread), a lent mező felülírva
+        newGames.push({ ...game, lent: !game.lent });
+      } else {
+        newGames.push(game);
+      }
+    }
+    this.games.set(newGames);
+  }
+
+  // update(): a régi értékből számolja az újat. A map() minden elemből újat készít.
+  protected onRatingChanged(change: RatingChange): void {
+    this.games.update((games) =&gt;
+      games.map((game) =&gt;
+        game.id === change.gameId
+          ? { ...game, rating: Math.min(5, Math.max(1, game.rating + change.delta)) }
+          : game,
+      ),
+    );
+  }
+}</code></pre></div><div class="cb"><div class="fn">src/app/components/game-list/game-list.html</div><pre><code class="language-markup">&lt;!-- A signal értékét függvényhívással olvassuk: games(), lentCount() --&gt;
+&lt;p class="mb-4 text-gray-600"&gt;
+  {{ games().length }} játék · {{ lentCount() }} kölcsönben · átlagos értékelés: {{ averageRating() }}
+&lt;/p&gt;
+
+@if (selected(); as game) {
+  &lt;div class="mb-6"&gt;
+    &lt;app-game-details [game]="game" (ratingChanged)="onRatingChanged($event)" (closed)="selectedId.set(null)" /&gt;
+  &lt;/div&gt;
+}
+
+&lt;div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"&gt;
+  @for (game of games(); track game.id) {
+    &lt;app-game-card
+      [game]="game"
+      [selected]="game.id === selectedId()"
+      (selectGame)="onSelect($event)"
+      (lentToggled)="onLentToggled($event)" /&gt;
+  }
+&lt;/div&gt;</code></pre></div><div class="cb"><div class="fn">src/app/components/game-card/game-card.ts</div><pre><code class="language-typescript">import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { BoardGame } from '../../models/board-game.model';
+
+@Component({
+  imports: [],
+  selector: 'app-game-card',
+  styleUrl: './game-card.css',
+  templateUrl: './game-card.html',
+})
+export class GameCard {
+  // Bemenet a szülőtől. required: a szülő nem hagyhatja ki ([game]="..." kötelező)
+  @Input({ required: true }) game!: BoardGame;
+
+  // Nem kötelező bemenet alapértékkel
+  @Input() selected = false;
+
+  // Kimenetek: ezeken az eseményeken szól a kártya a szülőnek
+  @Output() selectGame = new EventEmitter&lt;BoardGame&gt;();
+  @Output() lentToggled = new EventEmitter&lt;number&gt;();
+
+  protected playersText(): string {
+    if (this.game.minPlayers === this.game.maxPlayers) {
+      return `${this.game.minPlayers} fő`;
+    }
+    return `${this.game.minPlayers}–${this.game.maxPlayers} fő`;
+  }
+
+  protected stars(): string {
+    return '★'.repeat(this.game.rating) + '☆'.repeat(5 - this.game.rating);
+  }
+
+  protected onDetails(): void {
+    this.selectGame.emit(this.game);
+  }
+
+  // A kártya nem módosítja a játékot, csak elküldi az id-t: a döntés a szülőé
+  protected onToggleLent(): void {
+    this.lentToggled.emit(this.game.id);
+  }
+}</code></pre></div><div class="cb"><div class="fn">src/app/components/game-card/game-card.html</div><pre><code class="language-markup">&lt;div class="h-full rounded-xl border bg-white p-4 shadow-sm"
+  [class.border-indigo-500]="selected" [class.ring-2]="selected" [class.ring-indigo-200]="selected"
+  [class.border-gray-200]="!selected"&gt;
+  &lt;h2 class="text-lg font-semibold text-gray-900"&gt;{{ game.name }}&lt;/h2&gt;
+  &lt;p class="text-sm text-gray-500"&gt;{{ game.category }} · {{ playersText() }}&lt;/p&gt;
+  &lt;p class="text-amber-500"&gt;{{ stars() }}&lt;/p&gt;
+
+  &lt;div class="mt-3 flex items-center gap-2"&gt;
+    @if (game.lent) {
+      &lt;span class="rounded bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700"&gt;Kölcsönben&lt;/span&gt;
+    } @else {
+      &lt;span class="rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700"&gt;Itthon&lt;/span&gt;
+    }
+    &lt;button class="ml-auto text-sm text-indigo-700 hover:underline" (click)="onToggleLent()"&gt;Csere&lt;/button&gt;
+    &lt;button class="text-sm text-indigo-700 hover:underline" (click)="onDetails()"&gt;Részletek&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</div></section>
+<section class="sec" id="effect"><div class="wrap">
+<h2>9. Kitekintés: effect</h2>
+<p class="point">Az effect egy függvény, amely lefut, valahányszor a benne olvasott signalok egyike megváltozik. Mellékhatásokra való: naplózás, mentés a böngésző tárolójába, egy külső könyvtár értesítése.</p>
+<div class="cb"><div class="fn">példa</div><pre><code class="language-typescript">constructor() {
+  // effect: lefut, ha a benne olvasott signal változik
+  effect(() =&gt; {
+    console.log('A számláló értéke:', this.count());
+  });
+}</code></pre></div><div class="note"><p>Egy másik signal értékét nem effectben kell beállítani: arra a <code>computed</code> való. Az effect a „kifelé” irányú dolgokra kell, amit a sablon nem tud elintézni.</p></div>
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>10. Gyakori hibák</h2>
+<p class="point">A signalos kódban a két leggyakoribb hiba: a zárójel elhagyása olvasáskor, és a tartalom helyben módosítása.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody><tr><td>a kártya régi adatot mutat</td><td>OnPush komponens, és a kapott objektum helyben változott</td><td>új objektum (spread), vagy <code>Eager</code></td></tr><tr><td>a <code>push()</code> után nem frissül a lista</td><td>a signal ugyanazt a tömböt tartalmazza</td><td><code>games.update(g =&gt; [...g, uj])</code></td></tr><tr><td>fordításkor <code>NG8109: lentCount is a function and should be invoked</code>, az oldalon <code>[Signal: …]</code></td><td>hiányzik a zárójel: <code>{{ lentCount }}</code></td><td><code>{{ lentCount() }}</code></td></tr><tr><td><code>Type 'WritableSignal&lt;BoardGame[]&gt;' must have a '[Symbol.iterator]()' method</code></td><td><code>@for (game of games; …)</code> zárójel nélkül</td><td><code>@for (game of games(); …)</code></td></tr><tr><td><code>Property 'set' does not exist on type 'Signal…'</code></td><td>computed értéket próbál írni</td><td>a forrás signalt kell módosítani</td></tr><tr><td>a kijelölés elveszik változás után</td><td>objektum-összehasonlítás (<code>===</code>) régi objektummal</td><td>id alapján: <code>game.id === selectedId()</code></td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mit jelent a változásfigyelés (change detection)?</summary><p>Azt a folyamatot, amikor az Angular újra kiértékeli a sablonokat, és frissíti az oldal megváltozott részeit.</p></details><details><summary>Mi a különbség a zone.js-es és a zoneless működés között?</summary><p>A zone.js minden böngészőeseményt figyelt és mindent ellenőrzött. Zoneless módban az Angular csak sablonbeli esemény vagy signal-változás után frissít, és csak a megjelölt komponenseket nézi.</p></details><details><summary>Mikor rajzolódik újra egy OnPush komponens?</summary><p>Ha megváltozik egy @Input-ja (objektumnál új referencia), ha benne vagy egy gyerekében esemény történt, vagy ha megváltozott egy signal, amelyet a sablonja olvas.</p></details><details><summary>Miért nem frissült a kártya, amikor a szülő átírta a game.rating mezőt?</summary><p>Mert a kártya ugyanazt az objektumot kapta, mint előtte; az @Input referencia szerint nem változott, és a kártyában nem történt esemény.</p></details><details><summary>Mit csinál a ChangeDetectionStrategy.Eager?</summary><p>A komponens minden frissítési körben ellenőrzi magát, akkor is, ha a bemenete nem változott.</p></details><details><summary>Hogyan olvasható egy signal értéke, és hogyan írható?</summary><p>Olvasás függvényhívással: games(); írás set()-tel vagy update()-tel.</p></details><details><summary>Miért nem elég a games().push(uj) egy signalos listánál?</summary><p>Mert a signal ugyanazt a tömböt tartalmazza, ezért nem érzékel változást; új tömböt kell adni neki.</p></details><details><summary>Mit csinál a { ...game, lent: true } kifejezés?</summary><p>Új objektumot készít a game összes mezőjével, a lent mezőt true-ra felülírva.</p></details><details><summary>Mi a különbség a computed és egy getter között?</summary><p>A getter minden olvasáskor újraszámol; a computed csak akkor, ha a benne olvasott signalok egyike megváltozott, és nem írható.</p></details><details><summary>Miért tárol a lista selectedId-t a kiválasztott objektum helyett?</summary><p>Mert változáskor új objektum jön létre; a régi objektumra mutató hivatkozás elavulna, az id viszont ugyanaz marad.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+</style>
+<footer><div class="wrap"><p>Társasjáték-gyűjtemény példa · Angular 22.3 · Tailwind CSS 4 · a kódok egy futó projektben lefordultak, és böngészőben ki lettek próbálva. Következő rész: Űrlapok ngModel-lel és szűrés.</p><p>A sorozat: <a href="../01-projekt-es-felepites/jegyzet.html" style="color:var(--teal)">1. Projekt és felépítés</a> · <a href="../02-sablon-es-adatkotes/jegyzet.html" style="color:var(--teal)">2. Sablon és adatkötés</a> · <a href="../03-vezerlesi-szerkezetek-es-modellek/jegyzet.html" style="color:var(--teal)">3. @if, @for és modellek</a> · <a href="../04-komponensek-kommunikacioja/jegyzet.html" style="color:var(--teal)">4. Komponensek kommunikációja</a> · <b>5. Változásfigyelés és signalok</b> · <a href="../06-urlapok-es-szures/jegyzet.html" style="color:var(--teal)">6. Űrlapok ngModel-lel és szűrés</a> · <a href="../07-urlap-validalas/jegyzet.html" style="color:var(--teal)">7. Űrlap-validálás</a> · <a href="../08-service-ek-es-crud/jegyzet.html" style="color:var(--teal)">8. Service-ek és CRUD</a> · <a href="../09-pipe-ok/jegyzet.html" style="color:var(--teal)">9. Pipe-ok</a> · <a href="../10-tartalomvetites-eletciklus-direktivak/jegyzet.html" style="color:var(--teal)">10. Tartalomvetítés, életciklus, direktívák</a> · <a href="../11-routing/jegyzet.html" style="color:var(--teal)">11. Routing</a> · <a href="../12-httpclient-es-rest-api/jegyzet.html" style="color:var(--teal)">12. HttpClient és REST API</a> · <a href="../13-reaktiv-urlapok/jegyzet.html" style="color:var(--teal)">13. Reaktív űrlapok</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

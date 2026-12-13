@@ -1,0 +1,145 @@
+@if (loading()) {
+  <p class="text-gray-500">Betöltés…</p>
+} @else if (id !== undefined && !editing()) {
+  <p class="text-rose-700">{{ error() }}</p>
+  <a routerLink="/games" class="text-indigo-700 hover:underline">← Vissza a listához</a>
+} @else {
+  <!-- [formGroup]: ez a <form> a komponens form csoportjához tartozik -->
+  <form [formGroup]="form" (ngSubmit)="onSubmit()"
+    class="grid grid-cols-1 gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm md:grid-cols-2">
+    <h2 class="text-xl font-semibold text-gray-900 md:col-span-2">
+      @if (editing(); as game) {
+        {{ game.name }} szerkesztése
+      } @else {
+        Új játék felvétele
+      }
+    </h2>
+
+    <!-- Név: szinkron és aszinkron validátorok -->
+    <div>
+      <label for="g-name" class="mb-1 block text-sm text-gray-700">Név *</label>
+      <!-- formControlName: a mező a form.controls.name vezérlőhöz kötődik (nincs ngModel, nincs name) -->
+      <input appAutofocus id="g-name" type="text" formControlName="name"
+        class="h-10 w-full rounded border border-gray-300 px-3"
+        [class.border-red-500]="name.invalid && name.touched">
+      @if (name.pending) {
+        <p class="mt-1 text-sm text-gray-500">Név ellenőrzése…</p>
+      }
+      @if (name.touched) {
+        @if (name.hasError('required')) {
+          <p class="mt-1 text-sm text-red-600">A név megadása kötelező.</p>
+        }
+        @if (name.hasError('minlength')) {
+          <p class="mt-1 text-sm text-red-600">
+            A név legalább {{ name.getError('minlength').requiredLength }} karakter legyen.
+          </p>
+        }
+        @if (name.hasError('nameTaken')) {
+          <p class="mt-1 text-sm text-red-600">Ilyen nevű játék már van a gyűjteményben.</p>
+        }
+      }
+    </div>
+
+    <div>
+      <label for="g-category" class="mb-1 block text-sm text-gray-700">Kategória *</label>
+      <select id="g-category" formControlName="category" class="h-10 w-full rounded border border-gray-300 px-3"
+        [class.border-red-500]="form.controls.category.invalid && form.controls.category.touched">
+        <option value="">-- Válassz --</option>
+        @for (c of gameService.categories(); track c) {
+          <option [value]="c">{{ c }}</option>
+        }
+      </select>
+      @if (form.controls.category.invalid && form.controls.category.touched) {
+        <p class="mt-1 text-sm text-red-600">Válassz kategóriát.</p>
+      }
+    </div>
+
+    <!-- formGroupName: a benne lévő mezők a players csoporthoz tartoznak -->
+    <div formGroupName="players" class="grid grid-cols-2 gap-3">
+      <div>
+        <label for="g-min" class="mb-1 block text-sm text-gray-700">Min. játékos *</label>
+        <input id="g-min" type="number" formControlName="min" class="h-10 w-full rounded border border-gray-300 px-3">
+      </div>
+      <div>
+        <label for="g-max" class="mb-1 block text-sm text-gray-700">Max. játékos *</label>
+        <input id="g-max" type="number" formControlName="max" class="h-10 w-full rounded border border-gray-300 px-3">
+      </div>
+      @if (form.controls.players.touched) {
+        @if (form.controls.players.controls.min.invalid || form.controls.players.controls.max.invalid) {
+          <p class="col-span-2 text-sm text-red-600">1 és 20 közötti számokat adj meg.</p>
+        } @else if (form.controls.players.hasError('playersRange')) {
+          <!-- A csoport hibája: a csoporton van, nem az egyes mezőkön -->
+          <p class="col-span-2 text-sm text-red-600">A maximum nem lehet kisebb a minimumnál.</p>
+        }
+      }
+    </div>
+
+    <div>
+      <label for="g-time" class="mb-1 block text-sm text-gray-700">Játékidő (perc) *</label>
+      <input id="g-time" type="number" formControlName="playTime" class="h-10 w-full rounded border border-gray-300 px-3">
+      @if (form.controls.playTime.invalid && form.controls.playTime.touched) {
+        <p class="mt-1 text-sm text-red-600">5 és 600 közötti számot adj meg.</p>
+      }
+    </div>
+
+    <div>
+      <label for="g-rating" class="mb-1 block text-sm text-gray-700">Értékelés</label>
+      <select id="g-rating" formControlName="rating" class="h-10 w-full rounded border border-gray-300 px-3">
+        @for (r of [1, 2, 3, 4, 5]; track r) {
+          <option [ngValue]="r">{{ r }} pont</option>
+        }
+      </select>
+    </div>
+
+    <div>
+      <label for="g-price" class="mb-1 block text-sm text-gray-700">Vételár (Ft) *</label>
+      <input id="g-price" type="number" formControlName="price" class="h-10 w-full rounded border border-gray-300 px-3">
+      @if (form.controls.price.invalid && form.controls.price.touched) {
+        <p class="mt-1 text-sm text-red-600">Adj meg egy 0 vagy nagyobb összeget.</p>
+      }
+    </div>
+
+    <div>
+      <label for="g-date" class="mb-1 block text-sm text-gray-700">Vásárlás napja *</label>
+      <input id="g-date" type="date" formControlName="purchasedAt" class="h-10 w-full rounded border border-gray-300 px-3">
+      @if (form.controls.purchasedAt.invalid && form.controls.purchasedAt.touched) {
+        <p class="mt-1 text-sm text-red-600">Add meg a vásárlás napját.</p>
+      }
+    </div>
+
+    <!-- Címkék: a tags vezérlő értéke egy tömb, a checkboxok ezt írják -->
+    <div class="md:col-span-2">
+      <p class="mb-1 text-sm text-gray-700">Címkék (legfeljebb {{ maxTags }})</p>
+      <div class="flex flex-wrap gap-x-4 gap-y-1">
+        @for (tag of tags; track tag) {
+          <label class="flex items-center gap-1 text-sm">
+            <input #cb type="checkbox"
+              [checked]="form.controls.tags.value.includes(tag)"
+              (change)="onTagChange(tag, cb.checked)">
+            {{ tag }}
+          </label>
+        }
+      </div>
+      @if (form.controls.tags.hasError('maxItems')) {
+        <p class="mt-1 text-sm text-red-600">
+          Legfeljebb {{ form.controls.tags.getError('maxItems').max }} címke választható
+          (most {{ form.controls.tags.getError('maxItems').actual }}).
+        </p>
+      }
+    </div>
+
+    <div class="flex items-center gap-2 md:col-span-2">
+      <!-- Nincs letiltva: hibás űrlapnál a gomb megmutatja az összes hibát -->
+      <button type="submit" class="rounded bg-indigo-600 px-6 py-2 text-white hover:bg-indigo-700 disabled:opacity-40"
+        [disabled]="saving()">
+        {{ saving() ? 'Mentés…' : editing() ? 'Módosítás mentése' : 'Felvétel' }}
+      </button>
+      <a [routerLink]="editing() ? ['/games', editing()!.id] : ['/games']"
+        class="rounded border border-gray-400 px-5 py-2 text-gray-700 hover:bg-gray-100">Mégse</a>
+      <span class="ml-auto text-sm text-gray-500">Az űrlap állapota: {{ form.status }}</span>
+    </div>
+    @if (error()) {
+      <p class="text-rose-700 md:col-span-2">{{ error() }}</p>
+    }
+  </form>
+}

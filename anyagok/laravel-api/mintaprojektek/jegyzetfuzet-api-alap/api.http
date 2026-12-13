@@ -1,0 +1,89 @@
+@base = http://localhost:8000/api
+
+### 1–2. rész: kategóriák (jegyzetszámmal)
+GET {{base}}/categories
+Accept: application/json
+
+### Új kategória: 201
+POST {{base}}/categories
+Accept: application/json
+Content-Type: application/json
+
+{
+    "name": "Kert",
+    "max_notes": 5
+}
+
+### Egy kategória a jegyzeteivel
+GET {{base}}/categories/1
+Accept: application/json
+
+### Kategória törlése, amelyben van jegyzet: 409
+DELETE {{base}}/categories/1
+Accept: application/json
+
+### Nem létező jegyzet: 404
+GET {{base}}/notes/9999
+Accept: application/json
+
+### 3. rész: új jegyzet címkékkel: 201
+POST {{base}}/notes
+Accept: application/json
+Content-Type: application/json
+
+{
+    "category_id": 1,
+    "title": "Bevásárlás",
+    "body": "Tej, kenyér",
+    "tags": [1, 2]
+}
+
+### Hibás adatok: 422
+POST {{base}}/notes
+Accept: application/json
+Content-Type: application/json
+
+{
+    "category_id": 999,
+    "title": "",
+    "tags": [1, 1]
+}
+
+### Részleges módosítás (PATCH)
+PATCH {{base}}/notes/1
+Accept: application/json
+Content-Type: application/json
+
+{
+    "title": "Új cím"
+}
+
+### 4. rész: keresés, szűrés, rendezés, lapozás
+GET {{base}}/notes?search=lista&sort=title&per_page=5
+Accept: application/json
+
+### Címkére szűrés, csak kitűzöttek
+GET {{base}}/notes?tag=fontos&pinned=1
+Accept: application/json
+
+### Hibás paraméterek: 422
+GET {{base}}/notes?sort=body&per_page=500&pinned=igen
+Accept: application/json
+
+### Egy kategória jegyzetei, lapozva
+GET {{base}}/categories/1/notes
+Accept: application/json
+
+### 5. rész: áthelyezés a „Kicsi” kategóriába (limit: 2) – teli kategóriánál 422, semmi nem kerül át
+POST {{base}}/notes/move
+Accept: application/json
+Content-Type: application/json
+
+{
+    "category_id": 6,
+    "note_ids": [1, 2, 3]
+}
+
+### Címkék
+GET {{base}}/tags
+Accept: application/json

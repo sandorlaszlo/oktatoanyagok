@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel API 11. rész: Biztonság élesben</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-pass{background:#137a43;color:#fff;padding:0 6px;font-weight:600}
+.t-fail{background:#ff2e7e;color:#06222e;padding:0 6px;font-weight:600}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<style>
+.er{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.er svg{display:block;min-width:640px;width:100%;height:auto}
+.req{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.lbl{font:600 13px Inter,sans-serif;color:#7fa6b3;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.t-key{color:#9fd3e6}.t-str{color:#ffd28a}.t-num{color:#ffb3cf}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Biztonság élesben</h1>
+    <p class="lead">Kérésszám-korlátozás, lejáró és korlátozott tokenek, CORS, jelszó-visszaállítás, hibaüzenetek, biztonsági fejlécek és az OWASP API Top 10.</p>
+    <p class="meta">Laravel REST API · 11. rész · Laravel 13 · példa: Jegyzetfüzet API</p>
+    <div class="req">
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>a 6. rossz jelszó egy percen belül</span></div><pre><span class="t-key">POST</span> /api/login
+{ "email": "anna@example.com", "password": "wrong" }</pre></div>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>válasz · 429 Too Many Requests</span></div><pre>Retry-After: <span class="t-num">60</span>
+X-RateLimit-Limit: <span class="t-num">5</span>
+X-RateLimit-Remaining: <span class="t-num">0</span>
+
+{ <span class="t-key">"message"</span>: <span class="t-str">"Too many login attempts. Please try again later."</span> }</pre></div>
+</div>
+<p class="sample">Valódi válasz a példaprojektből. Egy működő API még nem biztonságos API: ez a rész azt mutatja meg, mi kell még, mielőtt az interneten elérhetővé válik.</p>
+  </div>
+</header>
+<style>
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. throttle, abilities, cors)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#korlat">2. Korlátozás</a><a href="#lejarat">3. Token lejárat</a><a href="#abilities">4. Jogosultságok</a><a href="#cors">5. CORS</a><a href="#jelszo">6. Elfelejtett jelszó</a><a href="#debug">7. Hibaüzenetek</a><a href="#fejlecek">8. Fejlécek</a><a href="#owasp">9. OWASP</a><a href="#ellenorzes">10. Ellenőrzőlista</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.pu{background:#9fd3e6}.tag.pe{background:#ffb3cf}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.pair .cb pre{padding-right:16px;padding-top:44px}
+.pair .copy{top:30px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+</style>
+<main>
+<section class="sec" id="attekintes"><div class="wrap">
+<h2>1. Mitől lesz biztonságos egy éles API?</h2>
+<p class="point">A 7. részben a hitelesítés (ki vagy?) és a jogosultság (mit tehetsz?) került be. Élesben ennél több kell: korlátozni a kérések számát, lejáratni a tokeneket, szabályozni, honnan hívható az API, és nem kiadni belső információt.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Veszély</th><th>Védekezés ebben a részben</th></tr></thead><tbody><tr><td>jelszavak végigpróbálgatása, túlterhelés</td><td>kérésszám-korlátozás (rate limiting)</td></tr><tr><td>ellopott token korlátlan ideig használható</td><td>lejáró tokenek, visszavonás jelszócserekor</td></tr><tr><td>egy szkriptnek adott token mindent megtehet</td><td>token-jogosultságok (abilities)</td></tr><tr><td>egy idegen weboldal hívja az API-t a böngészőből</td><td>CORS beállítás</td></tr><tr><td>elfelejtett jelszó, e-mail-címek kifürkészése</td><td>jelszó-visszaállítás egységes válasszal</td></tr><tr><td>a hibaüzenet elárulja a kódot, jelszót, útvonalat</td><td><code>APP_DEBUG=false</code> élesben</td></tr><tr><td>böngészős támadások a válaszon keresztül</td><td>biztonsági fejlécek</td></tr></tbody></table></div>
+<p>A példaprojekt a 10. rész folytatása. Az új tesztek a <code>tests/Feature/SecurityTest.php</code> fájlban vannak.</p>
+
+</div></section>
+<section class="sec" id="korlat"><div class="wrap">
+<h2>2. Kérésszám-korlátozás (rate limiting)</h2>
+<p class="point">Egy kliens percenként csak meghatározott számú kérést küldhet. A korlátot a Laravel a gyorsítótárban (cache) számolja, és túllépéskor 429-es választ ad.</p>
+
+<div class="cb"><div class="fn">a korlátok megadása</div><pre><code class="language-php">// app/Providers/AppServiceProvider.php, boot()
+
+// Általános korlát az API-ra: percenként 60 kérés felhasználónként
+// (bejelentkezés nélkül IP-címenként)
+RateLimiter::for('api', function (Request $request) {
+    return Limit::perMinute(60)-&gt;by($request-&gt;user()?-&gt;id ?: $request-&gt;ip());
+});
+
+// Bejelentkezés: percenként 5 próbálkozás e-mail-cím + IP-cím párosonként
+// (a jelszó végigpróbálgatása ellen)
+RateLimiter::for('login', function (Request $request) {
+    return Limit::perMinute(5)
+        -&gt;by(strtolower((string) $request-&gt;input('email')).'|'.$request-&gt;ip())
+        -&gt;response(function (Request $request, array $headers) {
+            return response()-&gt;json(
+                ['message' =&gt; 'Too many login attempts. Please try again later.'],
+                429,
+                $headers,
+            );
+        });
+});</code></pre></div>
+<div class="pair"><div class="cb"><div class="fn">bootstrap/app.php</div><pre><code class="language-php">-&gt;withMiddleware(function (Middleware $middleware): void {
+    // az 'api' korlát minden /api/... útvonalra
+    $middleware-&gt;throttleApi();
+})</code></pre></div><div class="cb"><div class="fn">routes/api.php</div><pre><code class="language-php">Route::middleware('throttle:login')-&gt;group(function () {
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login']);
+    Route::post('forgot-password', [PasswordResetController::class, 'forgot']);
+    Route::post('reset-password', [PasswordResetController::class, 'reset']);
+});</code></pre></div></div>
+<div class="tbl"><table class=stack><thead><tr><th>Fejléc</th><th>Jelentés</th><th>Példa</th></tr></thead><tbody><tr><td><code>X-RateLimit-Limit</code></td><td>hány kérés engedélyezett az időszakban</td><td><code>60</code></td></tr><tr><td><code>X-RateLimit-Remaining</code></td><td>hány maradt még</td><td><code>59</code></td></tr><tr><td><code>Retry-After</code></td><td>429 esetén: hány másodperc múlva lehet újra</td><td><code>60</code></td></tr></tbody></table></div>
+<p>A <code>by(...)</code> adja meg, <b>mi alapján</b> számol. A bejelentkezésnél az e-mail-cím és az IP-cím együtt a kulcs: a teszt szerint a 6. rossz próbálkozás 429-et kap, de egy <b>másik</b> e-mail-címmel ugyanarról a gépről még lehet próbálkozni, és egy perc múlva újra a sajáttal is. A korlát nélküli alapértelmezett üzenet: <code>"Too Many Attempts."</code>.</p>
+<div class="note"><p>Több szerver esetén a számlálónak közös helyen kell lennie (adatbázis vagy Redis cache), különben szerverenként külön számol. A példaprojekt <code>CACHE_STORE=database</code> beállítással fut.</p></div>
+
+</div></section>
+<section class="sec" id="lejarat"><div class="wrap">
+<h2>3. Lejáró tokenek</h2>
+<p class="point">A 7. részben a token addig érvényes, amíg ki nem jelentkezünk. Ha ellopják, korlátlan ideig használható. Élesben a tokennek lejárati ideje van.</p>
+
+<div class="cb"><div class="fn">tokenenkénti lejárat</div><pre><code class="language-php">// AuthController::login (és register): a token 7 nap múlva lejár ('*' = minden jogosultság)
+$token = $user-&gt;createToken('api-token', ['*'], now()-&gt;addDays(7))-&gt;plainTextToken;</code></pre></div>
+<div class="cb"><div class="fn">globális lejárat (a config/sanctum.php fájlban)</div><pre><code class="language-php">// config/sanctum.php – minden tokenre érvényes felső határ percben (null = nincs)
+'expiration' =&gt; null,</code></pre></div>
+<p>A Sanctum mindkettőt ellenőrzi: a token akkor érvényes, ha a globális időn belül van <b>és</b> a saját <code>expires_at</code> ideje sem járt le. A lejárt tokenre a válasz <b>401</b>, ugyanaz, mint érvénytelen tokenre:</p>
+<div class="cb"><div class="fn">tests/Feature/SecurityTest.php (részlet)</div><pre><code class="language-php">test('token lejárat', function () {
+    $token = $this-&gt;postJson('/api/login', ['email' =&gt; 'anna@example.com', 'password' =&gt; 'password'])-&gt;json('token');
+    $this-&gt;withToken($token)-&gt;getJson('/api/user')-&gt;assertOk();
+
+    $this-&gt;travel(8)-&gt;days();                // időutazás a tesztben
+    $this-&gt;app['auth']-&gt;forgetGuards();      // a következő kérés újra ellenőrizze a tokent
+
+    $this-&gt;withToken($token)-&gt;getJson('/api/user')
+        -&gt;assertStatus(401);                 // {"message": "Authentication required."}
+});</code></pre></div>
+<p>A lejárt tokenek sorai az adatbázisban maradnak. A törlésükre a Sanctum parancsot ad, amelyet a 10. részben már ütemeztünk: <code>Schedule::command('sanctum:prune-expired --hours=24')->daily();</code></p>
+
+</div></section>
+<section class="sec" id="abilities"><div class="wrap">
+<h2>4. Token-jogosultságok (abilities)</h2>
+<p class="point">Egy tokenhez megadható, mire használható. Így egy külső szkript kaphat csak olvasásra jogosító tokent, amellyel akkor sem lehet módosítani, ha ellopják.</p>
+
+<div class="cb"><div class="fn">app/Http/Controllers/TokenController.php (részlet)</div><pre><code class="language-php">// POST /api/tokens   {"name": "backup script", "read_only": true}
+public function store(Request $request)
+{
+    $data = $request-&gt;validate([
+        'name' =&gt; ['required', 'string', 'max:100'],
+        'read_only' =&gt; ['boolean'],
+    ]);
+
+    // Csak olvasó token: módosítani nem tud (lásd az abilities middleware-t az útvonalaknál)
+    $abilities = ($data['read_only'] ?? false) ? ['notes:read'] : ['notes:read', 'notes:write'];
+
+    $token = $request-&gt;user()-&gt;createToken($data['name'], $abilities, now()-&gt;addDays(30));
+
+    return response()-&gt;json([
+        'token' =&gt; $token-&gt;plainTextToken, // csak most látható, később nem kérhető le újra
+        'abilities' =&gt; $abilities,
+        'expires' =&gt; $token-&gt;accessToken-&gt;expires_at-&gt;format('Y-m-d H:i'),
+    ], 201);
+}</code></pre></div>
+<p>A jogosultság ellenőrzésére a Sanctum két middleware-t ad, ezeket a <code>bootstrap/app.php</code> fájlban kell regisztrálni:</p>
+<div class="pair"><div class="cb"><div class="fn">bootstrap/app.php</div><pre><code class="language-php">$middleware-&gt;alias([
+    'abilities' =&gt; CheckAbilities::class,      // MINDEGYIK kell
+    'ability' =&gt; CheckForAnyAbility::class,    // BÁRMELYIK elég
+]);</code></pre></div><div class="cb"><div class="fn">routes/api.php (részlet)</div><pre><code class="language-php">// Módosítás: csak 'notes:write' jogosultságú tokennel
+Route::middleware('abilities:notes:write')-&gt;group(function () {
+    Route::apiResource('notes', NoteController::class)
+        -&gt;only(['store', 'update', 'destroy']);
+    // ... csatolmányok, megosztás, export
+});</code></pre></div></div>
+<div class="cb"><div class="fn">csak olvasó tokennel (a tesztből)</div><pre><code class="language-bash">POST /api/tokens       → 201 {"token": "1|2ijF…", "abilities": ["notes:read"], "expires": "2027-01-11 16:53"}
+GET  /api/notes        → 200 (olvasni lehet)
+POST /api/notes        → 403 {"message": "You are not allowed to perform this action."}</code></pre></div>
+<p>A bejelentkezéskor kapott token <code>['*']</code> jogosultságú, vagyis mindenre használható. Kódban a <code>$request->user()->tokenCan('notes:write')</code> hívással is ellenőrizhető.</p>
+<h3>Tesztelés: token is kell</h3>
+<p>A 7–10. rész tesztjei <code>actingAs($user, 'sanctum')</code> hívással jelentkeznek be. Ilyenkor a felhasználónak <b>nincs tokenje</b>, ezért az <code>abilities</code> middleware 401-et ad. Megoldás a <code>Sanctum::actingAs</code>, amely egy jogosultságokkal rendelkező „tesztes” tokent ad:</p>
+<div class="pair"><div class="cb"><div class="fn">új tesztekben</div><pre><code class="language-php">Sanctum::actingAs($this-&gt;user, ['notes:read']);
+$this-&gt;postJson('/api/notes', [...])
+    -&gt;assertForbidden();
+
+Sanctum::actingAs($this-&gt;user, ['*']);
+// innentől minden engedélyezett</code></pre></div><div class="cb"><div class="fn">a meglévő tesztekhez</div><pre><code class="language-php">// tests/TestCase.php
+// A régi tesztek változatlanul maradhatnak:
+// az actingAs($user, 'sanctum') "teljes jogú
+// tokennel" jelentkeztet be.
+public function actingAs(Authenticatable $user, $guard = null)
+{
+    if ($guard === 'sanctum') {
+        Sanctum::actingAs($user, ['*']);
+        return $this;
+    }
+    return parent::actingAs($user, $guard);
+}</code></pre></div></div>
+
+</div></section>
+<section class="sec" id="cors"><div class="wrap">
+<h2>5. CORS: ki hívhatja az API-t a böngészőből?</h2>
+<p class="point">Ha a frontend (pl. http://localhost:4200) más címen fut, mint az API (http://localhost:8000), a böngésző csak akkor engedi a kérést, ha az API ezt kifejezetten megengedi. Ezt a szabályt hívják CORS-nak.</p>
+
+<ol class="steps"><li>A böngésző egy másik címre küldene kérést (pl. <code>POST</code>, <code>Authorization</code> fejléccel).</li><li>Előbb egy <b>előzetes kérést</b> (preflight) küld <code>OPTIONS</code> metódussal: „szabad ezt?”</li><li>Az API a válasz fejléceiben megmondja, mely címről (origin), milyen metódussal és fejlécekkel szabad.</li><li>Ha a saját címe szerepel, a böngésző elküldi a valódi kérést. Ha nem, letiltja, és a JavaScript hibát kap.</li></ol>
+<div class="cb"><div class="fn">terminál: a beállítófájl létrehozása</div><pre><code class="language-bash">php artisan config:publish cors</code></pre></div>
+<div class="cb"><div class="fn">config/cors.php (részlet)</div><pre><code class="language-php">'paths' =&gt; ['api/*', 'sanctum/csrf-cookie'],
+'allowed_methods' =&gt; ['*'],
+// Csak a saját frontend hívhatja a böngészőből (pl. http://localhost:4200)
+'allowed_origins' =&gt; [env('FRONTEND_URL', 'http://localhost:4200')],
+'allowed_headers' =&gt; ['*'],
+// Ezeket a fejléceket a frontend JavaScript-kódja is kiolvashatja
+'exposed_headers' =&gt; ['Retry-After', 'X-RateLimit-Remaining'],</code></pre></div>
+<div class="cb"><div class="fn">előzetes kérés és válasz (a tesztből)</div><pre><code class="language-bash">OPTIONS /api/notes
+Origin: http://localhost:4200
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: authorization,content-type
+
+→ 204
+Access-Control-Allow-Origin: http://localhost:4200
+Access-Control-Allow-Methods: POST
+Access-Control-Allow-Headers: authorization,content-type</code></pre></div>
+<p>Idegen címről (<code>Origin: https://evil.example</code>) érkező előzetes kérésre a válaszban továbbra is <code>http://localhost:4200</code> szerepel, ezért a böngésző letiltja a kérést.</p>
+<div class="note warn"><p>A CORS a <b>böngészőt</b> szabályozza, nem az API-t védi. Egy szkript, a Postman vagy a curl nem kérdez előre, és nem is foglalkozik vele. A hitelesítést és a jogosultságot a CORS nem helyettesíti.</p></div>
+
+</div></section>
+<section class="sec" id="jelszo"><div class="wrap">
+<h2>6. Jelszó-visszaállítás API-n</h2>
+<p class="point">Az elfelejtett jelszó két lépésben áll vissza: e-mailben egy egyszer használható kód (token) érkezik, amellyel új jelszó adható meg. A Laravel ehhez kész „jelszó-brókert” ad.</p>
+
+<div class="pair"><div class="cb"><div class="fn">PasswordResetController (1)</div><pre><code class="language-php">// POST /api/forgot-password   {"email": "..."}
+public function forgot(Request $request)
+{
+    $request-&gt;validate(['email' =&gt; ['required', 'email']]);
+
+    // Levelet küld egy egyszer használható kóddal,
+    // ha van ilyen felhasználó
+    Password::sendResetLink($request-&gt;only('email'));
+
+    // Mindig ugyanazt válaszoljuk, így nem derül ki,
+    // hogy létezik-e a cím
+    return response()-&gt;json([
+        'message' =&gt; 'If the email address exists, a password reset link has been sent.',
+    ]);
+}</code></pre></div><div class="cb"><div class="fn">a link a levélben</div><pre><code class="language-php">// AppServiceProvider::boot()
+// A levélben lévő link a frontendre mutasson,
+// ne az API-ra
+ResetPassword::createUrlUsing(
+    function (User $user, string $token) {
+        return config('app.frontend_url')
+            .'/reset-password?token='.$token
+            .'&amp;email='.urlencode($user-&gt;email);
+    }
+);
+
+// A levélben (a tesztből):
+// http://localhost:4200/reset-password?token=3993c1…&amp;email=anna%40example.com</code></pre></div></div>
+<div class="cb"><div class="fn">PasswordResetController (2)</div><pre><code class="language-php">// POST /api/reset-password   {"token", "email", "password", "password_confirmation"}
+public function reset(Request $request)
+{
+    $request-&gt;validate([
+        'token' =&gt; ['required'],
+        'email' =&gt; ['required', 'email'],
+        'password' =&gt; ['required', 'string', 'min:8', 'confirmed'],
+    ]);
+
+    $status = Password::reset(
+        $request-&gt;only('email', 'password', 'password_confirmation', 'token'),
+        function (User $user, string $password) {
+            $user-&gt;password = $password; // a 'hashed' cast titkosítja
+            $user-&gt;save();
+
+            // Minden korábbi token érvénytelen: aki ellopta, már nem használhatja
+            $user-&gt;tokens()-&gt;delete();
+        },
+    );
+
+    if ($status !== Password::PASSWORD_RESET) {
+        throw ValidationException::withMessages(['email' =&gt; [__($status)]]);
+    }
+
+    return response()-&gt;json(['message' =&gt; 'Your password has been reset.']);
+}</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th>Eset</th><th>Válasz (a tesztből)</th></tr></thead><tbody><tr><td>létező vagy nem létező e-mail-cím</td><td>200, mindkettőre ugyanaz az üzenet</td></tr><tr><td>rossz kód</td><td>422, <code>"This password reset token is invalid."</code></td></tr><tr><td>jó kód</td><td>200, <code>"Your password has been reset."</code>, a régi tokenek 401-et kapnak</td></tr><tr><td>ugyanaz a kód másodszor</td><td>422: a kód egyszer használható</td></tr></tbody></table></div>
+<p>A kódok a <code>password_reset_tokens</code> táblában vannak (titkosítva), és alapból 60 perc után lejárnak (<code>config/auth.php</code>, <code>passwords.users.expire</code>). A bróker szándékosan lassít is egy kicsit (kb. 0,2 mp), hogy a válaszidőből se derüljön ki, létezik-e a cím; a tesztben ezt a <code>Sleep::fake()</code> kapcsolja ki.</p>
+
+</div></section>
+<section class="sec" id="debug"><div class="wrap">
+<h2>7. APP_DEBUG: mit lát a kliens egy hibából?</h2>
+<p class="point">Fejlesztéskor a hibaüzenet részletes: kivétel, fájl, sor, hívási lánc. Élesben ez veszélyes, mert belső információt árul el (útvonalakat, SQL-t, akár jelszót is).</p>
+
+<div class="pair"><div class="cb"><div class="fn">APP_DEBUG=true – 500</div><pre><code class="language-json">{
+  "message": "Database password is secret123",
+  "exception": "RuntimeException",
+  "file": "/home/.../routes/api.php",
+  "line": 12,
+  "trace": [ ... ]
+}</code></pre></div><div class="cb"><div class="fn">APP_DEBUG=false – 500</div><pre><code class="language-json">{
+  "message": "Server Error"
+}</code></pre></div></div>
+<div class="cb"><div class="fn">.env élesben</div><pre><code class="language-bash">APP_ENV=production
+APP_DEBUG=false</code></pre></div>
+<p>A kliensnek szóló, szándékos hibaüzenetek (422, 401, 403, 404, 429) <code>APP_DEBUG=false</code> mellett is megmaradnak: ezeket mi írtuk. Csak a <b>váratlan</b> (500-as) hibák válnak általánossá. A részletek ilyenkor a naplóba kerülnek (<code>storage/logs/laravel.log</code>, 14. rész).</p>
+
+</div></section>
+<section class="sec" id="fejlecek"><div class="wrap">
+<h2>8. Biztonsági fejlécek</h2>
+<p class="point">Néhány HTTP-fejléc megmondja a böngészőnek, hogyan bánjon a válasszal. Egy saját middleware minden API-válaszhoz hozzáadja őket.</p>
+
+<div class="cb"><div class="fn">app/Http/Middleware/SecurityHeaders.php</div><pre><code class="language-php">class SecurityHeaders
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $response = $next($request);
+
+        // A böngésző ne "találgassa" a tartalom típusát (pl. ne futtasson szkriptként egy szövegfájlt)
+        $response-&gt;headers-&gt;set('X-Content-Type-Options', 'nosniff');
+        // A válasz nem jeleníthető meg más oldal keretében (iframe)
+        $response-&gt;headers-&gt;set('X-Frame-Options', 'DENY');
+        // Más oldalra lépéskor ne küldje el az előző címet
+        $response-&gt;headers-&gt;set('Referrer-Policy', 'no-referrer');
+
+        return $response;
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn">létrehozás és regisztrálás</div><pre><code class="language-php">php artisan make:middleware SecurityHeaders
+
+// bootstrap/app.php: minden API-válaszra
+$middleware-&gt;api(append: [SecurityHeaders::class]);</code></pre></div>
+<p>A <code>$next($request)</code> előtti kód a kérés feldolgozása <b>előtt</b>, az utána lévő a válasz elkészülte <b>után</b> fut. Itt a kész válaszhoz adunk fejléceket. A HTTPS kikényszerítése (<code>Strict-Transport-Security</code>) általában a webszerver beállítása (14. rész).</p>
+
+</div></section>
+<section class="sec" id="owasp"><div class="wrap">
+<h2>9. OWASP API Security Top 10</h2>
+<p class="point">Az OWASP nevű szervezet összegyűjti az API-k leggyakoribb biztonsági hibáit. A lista jó ellenőrzőlista: hol tart a Jegyzetfüzet API?</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>#</th><th>Hiba (2023-as lista)</th><th>Mit jelent?</th><th>Hol foglalkoztunk vele?</th></tr></thead><tbody><tr><td>API1</td><td>Broken Object Level Authorization</td><td>más objektumához is hozzáfér (pl. <code>/notes/5</code>)</td><td>Policy, scoped binding (7., 9. rész)</td></tr><tr><td>API2</td><td>Broken Authentication</td><td>gyenge bejelentkezés, örök tokenek</td><td>Sanctum, korlát a loginra, lejárat (7., 11.)</td></tr><tr><td>API3</td><td>Broken Object Property Level Authorization</td><td>tiltott mezőt ír (pl. <code>is_admin</code>) vagy lát (jelszó)</td><td>validált adatok, <code>Fillable</code>, <code>Hidden</code>, Resource (2., 7.)</td></tr><tr><td>API4</td><td>Unrestricted Resource Consumption</td><td>korlátlan kérés, óriási fájl vagy oldal</td><td>rate limiting, fájlméret, lapozás (4., 9., 11.)</td></tr><tr><td>API5</td><td>Broken Function Level Authorization</td><td>sima felhasználó admin funkciót hív</td><td>Policy <code>before()</code>, admin-ellenőrzés (7.)</td></tr><tr><td>API6</td><td>Unrestricted Access to Sensitive Business Flows</td><td>üzleti folyamat tömeges kihasználása</td><td>üzleti szabályok, korlátok (6., 11.)</td></tr><tr><td>API7</td><td>Server Side Request Forgery</td><td>a szerver a kliens által megadott URL-t hívja meg</td><td>nem hívunk ilyet; ha kell: fehérlista</td></tr><tr><td>API8</td><td>Security Misconfiguration</td><td>debug mód, nyitott CORS, hiányzó fejlécek</td><td><code>APP_DEBUG</code>, CORS, fejlécek (11.)</td></tr><tr><td>API9</td><td>Improper Inventory Management</td><td>elfelejtett régi végpontok, verziók</td><td>dokumentáció, verziózás (12.)</td></tr><tr><td>API10</td><td>Unsafe Consumption of APIs</td><td>más API-k válaszában vakon megbízni</td><td>külső adatot is validálni kell</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="ellenorzes"><div class="wrap">
+<h2>10. Élesítés előtti biztonsági ellenőrzőlista</h2>
+<p class="point">Néhány pont, amelyet minden élesítés előtt érdemes végignézni. Sok közülük nem kód, hanem beállítás.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Pont</th><th>Hogyan ellenőrizhető?</th></tr></thead><tbody><tr><td><code>APP_ENV=production</code>, <code>APP_DEBUG=false</code></td><td>a szerver <code>.env</code> fájlja; <code>php artisan about</code></td></tr><tr><td>a <code>.env</code> nincs a verziókezelőben és nem érhető el a webről</td><td><code>.gitignore</code>; a webszerver gyökere a <code>public</code> mappa</td></tr><tr><td>egyedi <code>APP_KEY</code></td><td><code>php artisan key:generate</code> egyszer, a szerveren</td></tr><tr><td>csak HTTPS</td><td>webszerver-beállítás, tanúsítvány (pl. Let's Encrypt)</td></tr><tr><td>CORS csak a saját frontendre</td><td><code>config/cors.php</code></td></tr><tr><td>korlát a bejelentkezésre és az API-ra</td><td><code>RateLimiter::for</code>, <code>throttle</code></td></tr><tr><td>lejáró tokenek</td><td><code>createToken(..., expiresAt)</code> vagy <code>sanctum.expiration</code></td></tr><tr><td>ismert sérülékenységű csomag nincs</td><td><code>composer audit</code> (internetkapcsolat kell)</td></tr><tr><td>minden végponton van jogosultság-ellenőrzés</td><td>tesztek: 401, 403 esetek (8. rész)</td></tr></tbody></table></div>
+<p>A példaprojektben a rész 10 tesztje (korlátozás, lejárat, jogosultságok, CORS, fejlécek, jelszó-visszaállítás, debug mód) és az összes korábbi teszt zöld: 55 teszt.</p>
+
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mit jelent a 429-es státuszkód, és mit mond meg a Retry-After fejléc?</summary><p>Túl sok kérés érkezett; a Retry-After azt adja meg, hány másodperc múlva lehet újra próbálkozni.</p></details><details><summary>Miért az e-mail-cím és az IP-cím együtt a bejelentkezési korlát kulcsa?</summary><p>Így egy címre csak kevés próbálkozás jut, de egy támadó sem tudja egyetlen rossz próbálkozással kizárni a többi felhasználót.</p></details><details><summary>Hogyan adható meg egy token lejárati ideje?</summary><p>A createToken harmadik paraméterével (expiresAt), vagy globálisan a sanctum.expiration beállítással.</p></details><details><summary>Mi a különbség az abilities és az ability middleware között?</summary><p>Az abilities mindegyik felsorolt jogosultságot megköveteli, az ability bármelyik elég.</p></details><details><summary>Miért ad 401-et az abilities middleware egy actingAs($user, 'sanctum') teszt után?</summary><p>Mert ilyenkor nincs token; Sanctum::actingAs($user, [...]) kell.</p></details><details><summary>Mit véd és mit nem véd a CORS?</summary><p>Azt szabályozza, mely weboldalak hívhatják az API-t a böngészőből; szkriptek és Postman ellen nem véd, a hitelesítést nem helyettesíti.</p></details><details><summary>Miért ugyanaz a válasz létező és nem létező e-mail-címre a jelszó-visszaállításnál?</summary><p>Hogy ne lehessen kifürkészni, kinek van fiókja.</p></details><details><summary>Miért törlődik minden token jelszócserekor?</summary><p>Ha egy token illetéktelen kézbe került, az új jelszó beállítása után már ne legyen használható.</p></details><details><summary>Mit lát a kliens egy váratlan hibából APP_DEBUG=false mellett?</summary><p>Csak annyit: {"message": "Server Error"}; a részletek a naplóba kerülnek.</p></details><details><summary>Melyik OWASP-pont foglalkozik azzal, ha valaki más jegyzetét is eléri?</summary><p>API1: Broken Object Level Authorization.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+</style>
+<footer><div class="wrap">Jegyzetfüzet API példa · Laravel 13 · a kódok egy futó projektben lefutottak, a válaszok onnan valók. Előző rész: háttérfeladatok · következő: dokumentáció és verziózás.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

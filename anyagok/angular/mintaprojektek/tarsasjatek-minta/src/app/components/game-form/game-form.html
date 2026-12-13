@@ -1,0 +1,131 @@
+<div class="mb-6">
+  <div class="flex items-center gap-3">
+    <button class="rounded bg-emerald-600 px-5 py-2 text-white hover:bg-emerald-700" (click)="toggleForm()">
+      {{ formService.isOpen ? 'Űrlap bezárása' : '+ Új játék' }}
+    </button>
+    @if (formService.message) {
+      <span class="text-sm text-emerald-700">{{ formService.message }}</span>
+    }
+  </div>
+
+  @if (formService.isOpen) {
+    <form #form="ngForm" (ngSubmit)="onSubmit(form)"
+      class="mt-4 grid grid-cols-1 gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm md:grid-cols-2">
+      <!-- Cím: új felvétel vagy szerkesztés -->
+      <h2 class="text-xl font-semibold text-gray-900 md:col-span-2">
+        @if (formService.editing) {
+          {{ formService.editing.name }} szerkesztése
+        } @else {
+          Új játék felvétele
+        }
+      </h2>
+
+      <!-- Név: kötelező, 2–40 karakter, nem lehet foglalt -->
+      <div>
+        <label for="g-name" class="mb-1 block text-sm text-gray-700">Név *</label>
+        <!-- name="name": űrlapon belül kötelező, ezen a néven kerül be a mező a form-ba.
+             #name="ngModel": a mező állapota (valid, touched, errors) -->
+        <input id="g-name" name="name" type="text" class="h-10 w-full rounded border border-gray-300 px-3"
+          [(ngModel)]="formService.data.name" #name="ngModel" required minlength="2" maxlength="40"
+          [class.border-red-500]="(name.invalid || isNameTaken()) && name.touched">
+        @if (name.touched) {
+          @if (name.errors?.['required']) {
+            <p class="mt-1 text-sm text-red-600">A név megadása kötelező.</p>
+          }
+          @if (name.errors?.['minlength']) {
+            <p class="mt-1 text-sm text-red-600">A név legalább 2 karakter legyen.</p>
+          }
+          @if (isNameTaken()) {
+            <p class="mt-1 text-sm text-red-600">Ilyen nevű játék már van a gyűjteményben.</p>
+          }
+        }
+      </div>
+
+      <!-- Kategória: kötelező választás -->
+      <div>
+        <label for="g-category" class="mb-1 block text-sm text-gray-700">Kategória *</label>
+        <select id="g-category" name="category" class="h-10 w-full rounded border border-gray-300 px-3"
+          [(ngModel)]="formService.data.category" #category="ngModel" required
+          [class.border-red-500]="category.invalid && category.touched">
+          <option value="">-- Válassz --</option>
+          @for (c of categories; track c) {
+            <option [value]="c">{{ c }}</option>
+          }
+        </select>
+        @if (category.invalid && category.touched) {
+          <p class="mt-1 text-sm text-red-600">Válassz kategóriát.</p>
+        }
+      </div>
+
+      <!-- Játékosszám: két szám 1 és 20 között, és a max nem lehet kisebb a minnél -->
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="g-min" class="mb-1 block text-sm text-gray-700">Min. játékos *</label>
+          <input id="g-min" name="minPlayers" type="number" class="h-10 w-full rounded border border-gray-300 px-3"
+            [(ngModel)]="formService.data.minPlayers" #minPlayers="ngModel" required min="1" max="20"
+            [class.border-red-500]="minPlayers.invalid && minPlayers.touched">
+        </div>
+        <div>
+          <label for="g-max" class="mb-1 block text-sm text-gray-700">Max. játékos *</label>
+          <input id="g-max" name="maxPlayers" type="number" class="h-10 w-full rounded border border-gray-300 px-3"
+            [(ngModel)]="formService.data.maxPlayers" #maxPlayers="ngModel" required min="1" max="20"
+            [class.border-red-500]="(maxPlayers.invalid || playersInvalid()) && maxPlayers.touched">
+        </div>
+        @if ((minPlayers.invalid && minPlayers.touched) || (maxPlayers.invalid && maxPlayers.touched)) {
+          <p class="col-span-2 text-sm text-red-600">1 és 20 közötti számokat adj meg.</p>
+        }
+        @if (playersInvalid()) {
+          <p class="col-span-2 text-sm text-red-600">A maximum nem lehet kisebb a minimumnál.</p>
+        }
+      </div>
+
+      <!-- Játékidő: kötelező, 5–600 perc -->
+      <div>
+        <label for="g-time" class="mb-1 block text-sm text-gray-700">Játékidő (perc) *</label>
+        <input id="g-time" name="playTime" type="number" class="h-10 w-full rounded border border-gray-300 px-3"
+          [(ngModel)]="formService.data.playTime" #playTime="ngModel" required min="5" max="600"
+          [class.border-red-500]="playTime.invalid && playTime.touched">
+        @if (playTime.invalid && playTime.touched) {
+          <p class="mt-1 text-sm text-red-600">5 és 600 közötti számot adj meg.</p>
+        }
+      </div>
+
+      <!-- Értékelés: van alapértéke (3), ezért nem lehet üres -->
+      <div>
+        <label for="g-rating" class="mb-1 block text-sm text-gray-700">Értékelés</label>
+        <select id="g-rating" name="rating" class="h-10 w-full rounded border border-gray-300 px-3"
+          [(ngModel)]="formService.data.rating">
+          @for (r of [1, 2, 3, 4, 5]; track r) {
+            <option [ngValue]="r">{{ r }} pont</option>
+          }
+        </select>
+      </div>
+
+      <!-- Címkék: checkboxok, legfeljebb 3 választható -->
+      <div class="md:col-span-2">
+        <p class="mb-1 text-sm text-gray-700">Címkék (legfeljebb {{ maxTags }})</p>
+        <div class="flex flex-wrap gap-x-4 gap-y-1">
+          @for (tag of tags; track tag) {
+            <label class="flex items-center gap-1 text-sm">
+              <input #cb type="checkbox"
+                [checked]="formService.data.tags.includes(tag)"
+                [disabled]="formService.data.tags.length >= maxTags && !formService.data.tags.includes(tag)"
+                (change)="onTagChange(tag, cb.checked)">
+              {{ tag }}
+            </label>
+          }
+        </div>
+      </div>
+
+      <div class="flex gap-2 md:col-span-2">
+        <button type="submit" class="rounded bg-indigo-600 px-6 py-2 text-white hover:bg-indigo-700 disabled:opacity-40"
+          [disabled]="form.invalid || isNameTaken() || playersInvalid()">
+          {{ formService.editing ? 'Módosítás mentése' : 'Felvétel' }}
+        </button>
+        <!-- type="button": különben ez is elküldené az űrlapot -->
+        <button type="button" class="rounded border border-gray-400 px-5 py-2 text-gray-700 hover:bg-gray-100"
+          (click)="formService.close()">Mégse</button>
+      </div>
+    </form>
+  }
+</div>

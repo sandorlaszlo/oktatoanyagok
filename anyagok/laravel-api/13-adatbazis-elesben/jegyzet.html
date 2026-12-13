@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel API 13. rész: Adatbázis élesben</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-pass{background:#137a43;color:#fff;padding:0 6px;font-weight:600}
+.t-fail{background:#ff2e7e;color:#06222e;padding:0 6px;font-weight:600}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<style>
+.er{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.er svg{display:block;min-width:640px;width:100%;height:auto}
+.req{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.lbl{font:600 13px Inter,sans-serif;color:#7fa6b3;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.t-key{color:#9fd3e6}.t-str{color:#ffd28a}.t-num{color:#ffb3cf}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Adatbázis élesben és teljesítmény</h1>
+    <p class="lead">SQLite és MySQL, indexek és lekérdezési terv, N+1 és szigorú mód, soft delete és kuka, éles migráció, gyorsítótár, lassú lekérdezések, egyidejű módosítások, mentés.</p>
+    <p class="meta">Laravel REST API · 13. rész · Laravel 13 · példa: Jegyzetfüzet API</p>
+    <div class="req">
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>index nélkül · 20 000 jegyzet</span></div><pre>EXPLAIN QUERY PLAN select * from "notes"
+  where "user_id" = ? ... order by "created_at" desc limit 15
+
+<span class="t-str">SCAN notes</span>
+<span class="t-str">USE TEMP B-TREE FOR ORDER BY</span>
+
+200 lekérdezés: <span class="t-num">480 ms</span></pre></div>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>index (user_id, created_at) után</span></div><pre>EXPLAIN QUERY PLAN select * from "notes"
+  where "user_id" = ? ... order by "created_at" desc limit 15
+
+<span class="t-key">SEARCH notes USING INDEX</span>
+<span class="t-key">  notes_user_id_created_at_index (user_id=?)</span>
+
+200 lekérdezés: <span class="t-num">58 ms</span></pre></div>
+</div>
+<p class="sample">Valódi mérés a példaprojekt adatbázisán (SQLite). Ami 20 sorral gyors, az 20 000 vagy 2 millió sorral már nem biztos.</p>
+  </div>
+</header>
+<style>
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. index, with, SoftDeletes)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#motorok">2. SQLite és MySQL</a><a href="#index">3. Indexek</a><a href="#nplusz1">4. N+1</a><a href="#softdelete">5. Soft delete</a><a href="#migracio">6. Éles migráció</a><a href="#cache">7. Gyorsítótár</a><a href="#lassu">8. Lassú lekérdezések</a><a href="#egyideju">9. Egyidejűség</a><a href="#mentes">10. Mentés</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.pu{background:#9fd3e6}.tag.pe{background:#ffb3cf}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.pair .cb pre{padding-right:16px;padding-top:44px}
+.pair .copy{top:30px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+</style>
+<main>
+<section class="sec" id="attekintes"><div class="wrap">
+<h2>1. Ami élesben más</h2>
+<p class="point">Fejlesztéskor kevés adat van, egy felhasználó, és az adatbázis bármikor újra felépíthető (migrate:fresh --seed). Élesben sok adat van, sok egyidejű kérés, és az adatokat soha nem szabad elveszíteni.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Téma</th><th>Ebben a részben</th></tr></thead><tbody><tr><td>adatbázis-motor</td><td>SQLite és MySQL/MariaDB különbségei</td></tr><tr><td>sebesség</td><td>indexek, <code>EXPLAIN</code>, N+1 probléma</td></tr><tr><td>hibák korai észlelése</td><td>szigorú Eloquent (<code>Model::shouldBeStrict</code>)</td></tr><tr><td>törlés</td><td>soft delete, kuka, végleges törlés ütemezve</td></tr><tr><td>séma módosítása élő adatokon</td><td>éles migráció, tiltott parancsok</td></tr><tr><td>terhelés csökkentése</td><td>gyorsítótár (cache), lassú lekérdezések naplózása</td></tr><tr><td>egyidejű módosítás</td><td>tranzakció, zárolás</td></tr></tbody></table></div>
+<p>A példaprojekt a 11. rész folytatása. Az új tesztek a <code>tests/Feature/DatabaseTest.php</code> fájlban vannak.</p>
+
+</div></section>
+<section class="sec" id="motorok"><div class="wrap">
+<h2>2. SQLite fejlesztéskor, MySQL élesben</h2>
+<p class="point">A SQLite egyetlen fájl, nincs hozzá szerver: tanuláshoz és tesztekhez ideális. Élesben jellemzően MySQL, MariaDB vagy PostgreSQL fut. A Laravel elfedi a különbségek nagy részét, de nem mindet.</p>
+
+<div class="tbl"><table><thead><tr><th>Viselkedés</th><th>SQLite (kipróbálva)</th><th>MySQL / MariaDB</th></tr></thead><tbody><tr><td><code>string('title', 100)</code> hossza</td><td>nem ellenőrzi: 250 karakter is bekerült</td><td>szigorú módban hiba (túl hosszú adat)</td></tr><tr><td><code>unsigned</code> szám</td><td>negatív is bekerül</td><td>hiba szigorú módban</td></tr><tr><td><code>LIKE</code> kis- és nagybetű</td><td><code>shop%</code> megtalálja a <code>Shopping</code>-ot, de <code>ősz%</code> nem az <code>Őszi</code>-t (csak az angol ábécére érzéketlen)</td><td>a rendezéstől (collation) függ; a Laravel alapértelmezett <code>utf8mb4_unicode_ci</code> beállítása kis- és nagybetűre, ékezetre is érzéketlen</td></tr><tr><td>idegen kulcsok</td><td>a Laravel bekapcsolja (<code>DB_FOREIGN_KEYS=true</code>): hibás kulcs → hiba</td><td>mindig ellenőrzi (InnoDB)</td></tr><tr><td>index az idegen kulcson</td><td><b>nem</b> jön létre magától (lásd lent)</td><td>az InnoDB létrehozza</td></tr><tr><td><code>lockForUpdate()</code></td><td>a <code>for update</code> kimarad az SQL-ből</td><td><code>select … for update</code></td></tr><tr><td>egyidejű írás</td><td>íráskor az egész adatbázis zárolva</td><td>soronként zárol, sok egyidejű írást bír</td></tr></tbody></table></div>
+<p>Ezért fontos, hogy a validálás a kódban is meglegyen (3. rész): a <code>max:100</code> szabály adatbázistól függetlenül véd. Az éles rendszert pedig érdemes legalább egyszer ugyanazzal a motorral is tesztelni, amelyen futni fog.</p>
+<div class="cb"><div class="fn">.env – MySQL</div><pre><code class="language-bash">DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=jegyzetfuzet
+DB_USERNAME=jegyzetfuzet
+DB_PASSWORD=...</code></pre></div>
+
+</div></section>
+<section class="sec" id="index"><div class="wrap">
+<h2>3. Indexek: hogy ne kelljen minden sort végignézni</h2>
+<p class="point">Index nélkül az adatbázis minden lekérdezésnél végigolvassa a táblát (SCAN). Az index egy rendezett „tartalomjegyzék” egy vagy több oszlopra, amelyből a keresett sorok gyorsan megtalálhatók (SEARCH).</p>
+
+<div class="cb"><div class="fn">database/migrations/…_add_soft_deletes_and_index_to_notes_table.php (részlet)</div><pre><code class="language-php">Schema::table('notes', function (Blueprint $table) {
+    // Összetett index a leggyakoribb lekérdezéshez:
+    // "egy felhasználó jegyzetei, legújabb elöl"
+    $table-&gt;index(['user_id', 'created_at']);
+});</code></pre></div>
+<div class="tbl"><table><thead><tr><th>Index</th><th>Lekérdezési terv (<code>EXPLAIN QUERY PLAN</code>)</th><th>200 lekérdezés</th></tr></thead><tbody><tr><td>nincs</td><td><code>SCAN notes</code>, <code>USE TEMP B-TREE FOR ORDER BY</code></td><td>480 ms</td></tr><tr><td><code>(user_id)</code></td><td><code>SEARCH … USING INDEX notes_user_id_index</code>, <code>USE TEMP B-TREE FOR ORDER BY</code></td><td>70 ms</td></tr><tr><td><code>(user_id, created_at)</code></td><td><code>SEARCH … USING INDEX notes_user_id_created_at_index</code></td><td>58 ms</td></tr></tbody></table></div>
+<p>A mérés 20 000 jegyzeten és 200 felhasználón készült, a jegyzetlista lekérdezésével. A <code>TEMP B-TREE FOR ORDER BY</code> azt jelenti, hogy a talált sorokat még külön rendezni kellett; az összetett index ezt is megspórolja, mert a sorok már rendezve vannak benne.</p>
+<div class="cb"><div class="fn">a terv lekérdezése</div><pre><code class="language-sql">-- SQLite
+EXPLAIN QUERY PLAN select * from notes where user_id = 42 order by created_at desc limit 15;
+-- MySQL
+EXPLAIN select * from notes where user_id = 42 order by created_at desc limit 15;</code></pre></div>
+<div class="tbl"><table><thead><tr><th>Mire tegyünk indexet?</th><th>Mire ne?</th></tr></thead><tbody><tr><td>idegen kulcsok (SQLite-on a <code>constrained()</code> nem teszi meg)</td><td>minden oszlopra „biztos, ami biztos”: minden írás lassabb lesz</td></tr><tr><td>gyakori <code>where</code> és <code>order by</code> oszlopok</td><td>kevés különböző értékű oszlop önmagában (pl. igen/nem)</td></tr><tr><td>egyediség: <code>unique()</code> (pl. e-mail-cím)</td><td>ritkán futó lekérdezések, kis táblák</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="nplusz1"><div class="wrap">
+<h2>4. Az N+1 probléma és a szigorú mód</h2>
+<p class="point">Ha egy listán végigmenve minden elemnél külön lekérdezés tölti be a kapcsolódó adatot, 1 lekérdezés helyett N+1 lesz. Kis adatnál észrevehetetlen, éles adatnál lassú.</p>
+
+<div class="pair"><div class="cb"><div class="fn">lazy loading</div><pre><code class="language-php">foreach (Note::all() as $note) {
+    $note-&gt;category-&gt;name;
+}
+// 10 jegyzet: 11 lekérdezés
+// 1 a jegyzetekre + 10 a kategóriákra</code></pre></div><div class="cb"><div class="fn">eager loading</div><pre><code class="language-php">foreach (Note::with('category')-&gt;get() as $note) {
+    $note-&gt;category-&gt;name;
+}
+// 10 jegyzet: 2 lekérdezés
+// select * from "categories"
+//   where "categories"."id" in (1, 2, ..., 10)</code></pre></div></div>
+<p>A lekérdezések számát a tesztben a <code>DB::enableQueryLog()</code> és a <code>DB::getQueryLog()</code> mutatja meg (a fenti számok onnan valók). Ennél is jobb, ha a hiba magától kiderül:</p>
+<div class="cb"><div class="fn">app/Providers/AppServiceProvider.php</div><pre><code class="language-php">// AppServiceProvider::boot()
+// Fejlesztéskor és tesztben szigorú Eloquent:
+// - lazy loading (N+1) tiltása,
+// - nem létező / be nem töltött attribútum olvasása hiba,
+// - nem fillable mező tömeges kitöltése hiba (csendes kihagyás helyett)
+Model::shouldBeStrict(! $this-&gt;app-&gt;isProduction());</code></pre></div>
+<div class="tbl"><table><thead><tr><th>Hiba</th><th>Üzenet (a tesztből)</th></tr></thead><tbody><tr><td>lazy loading</td><td><code>Attempted to lazy load [category] on model [App\Models\Note] but lazy loading is disabled.</code></td></tr><tr><td>nem létező oszlop (<code>$note->pinned</code>)</td><td><code>The attribute [pinned] either does not exist or was not retrieved for model [App\Models\Note].</code></td></tr><tr><td>nem lekérdezett oszlop (<code>select('id', 'title')</code> után <code>->body</code>)</td><td>ugyanez a <code>[body]</code> mezőre</td></tr><tr><td>nem fillable mező a <code>create()</code>-ben</td><td><code>Add fillable property [pinned] to allow mass assignment on [App\Models\Note].</code></td></tr></tbody></table></div>
+<div class="note warn"><p>A szigorú mód bekapcsolása után a példaprojektben két valódi hiba is kiderült. (1) A 10. rész exportjának első változata egy nem létező <code>pinned</code> oszlopot olvasott, és csendben 0-t írt a CSV-be. (2) A gyárral (factory) létrehozott felhasználón nem volt <code>avatar_path</code>, ezért a profilkép-teszt hibát jelzett; a <code>UserFactory</code> kapott egy <code>'avatar_path' => null</code> sort. Élesben a szigorú mód ki van kapcsolva, ott a felhasználó ne kapjon emiatt hibát.</p></div>
+
+</div></section>
+<section class="sec" id="softdelete"><div class="wrap">
+<h2>5. Soft delete: kuka a végleges törlés helyett</h2>
+<p class="point">Élesben a véletlen törlés gyakori. Soft delete esetén a sor megmarad, csak a deleted_at oszlop kap értéket, és a lekérdezések automatikusan kihagyják.</p>
+
+<div class="pair"><div class="cb"><div class="fn">bekapcsolás</div><pre><code class="language-php">// migráció
+$table-&gt;softDeletes(); // deleted_at oszlop
+
+// modell
+class Note extends Model
+{
+    use HasFactory, Prunable, SoftDeletes;
+    // ...
+}</code></pre></div><div class="cb"><div class="fn">használat</div><pre><code class="language-php">$note-&gt;delete();        // a kukába (deleted_at = most)
+$note-&gt;restore();       // vissza
+$note-&gt;forceDelete();   // végleges törlés
+
+Note::all();            // a töröltek nélkül
+Note::withTrashed();    // a töröltekkel együtt
+Note::onlyTrashed();    // csak a töröltek
+$note-&gt;trashed();       // törölt-e</code></pre></div></div>
+<div class="cb"><div class="fn">routes/api.php (részlet)</div><pre><code class="language-php">// GET /api/trash
+Route::get('trash', [TrashController::class, 'index']);
+
+// withTrashed(): a {note} a törölt jegyzetek között is keres
+Route::post('trash/{note}/restore', [TrashController::class, 'restore'])-&gt;withTrashed();
+Route::delete('trash/{note}', [TrashController::class, 'destroy'])-&gt;withTrashed();</code></pre></div>
+<p>A <code>DELETE /api/notes/{note}</code> kódja nem változott, mégis csak a kukába tesz. Utána a jegyzet nem szerepel a listában, a <code>GET /api/notes/{id}</code> 404-et ad, a <code>GET /api/trash</code> viszont mutatja. A visszaállítást és a végleges törlést a <code>NotePolicy</code> <code>restore</code> és <code>forceDelete</code> metódusa engedélyezi.</p>
+<h3>Amire figyelni kell</h3>
+<div class="tbl"><table><thead><tr><th>Hely</th><th>Mi változik?</th></tr></thead><tbody><tr><td>modellesemény a fájlokhoz (9. rész)</td><td>a <code>deleting</code> helyett <code>forceDeleting</code>: a fájl csak végleges törléskor menjen</td></tr><tr><td>adatbázis <code>cascadeOnDelete</code></td><td>csak végleges törléskor fut le</td></tr><tr><td><code>unique</code> oszlopok</td><td>a törölt sor is „foglalja” az értéket</td></tr><tr><td>„van-e még jegyzete?” ellenőrzés</td><td>a kukában lévőket is számolni kell: <code>withTrashed()</code></td></tr></tbody></table></div>
+<p>Az utolsó pont a példaprojektben valódi hibát okozott: a kategória törlése csak a nem törölt jegyzeteket nézte, ezért egy olyan kategóriát próbált törölni, amelyre még a kukában lévő jegyzet hivatkozott. Az eredmény 500-as hiba lett:</p>
+<div class="cb"><div class="fn">a hiba</div><pre><code class="language-bash">SQLSTATE[23000]: Integrity constraint violation: 19 FOREIGN KEY constraint failed
+(Connection: sqlite, ..., SQL: delete from "categories" where "id" = 1)</code></pre></div>
+<div class="cb"><div class="fn">CategoryController::destroy – javítva</div><pre><code class="language-php">// 13. rész: a kukában lévő jegyzetek is hivatkoznak a kategóriára
+if ($category-&gt;notes()-&gt;withTrashed()-&gt;exists()) {
+    return response()-&gt;json(['message' =&gt; 'The category cannot be deleted because it has notes.'], 409);
+}</code></pre></div>
+<h3>A kuka ürítése ütemezve</h3>
+<div class="pair"><div class="cb"><div class="fn">Prunable trait</div><pre><code class="language-php">// Note modell
+// Melyik jegyzetek törlődjenek véglegesen:
+// a 30 napnál régebben a kukába tettek
+public function prunable(): Builder
+{
+    return static::onlyTrashed()
+        -&gt;where('deleted_at', '&lt;=', now()-&gt;subDays(30));
+}</code></pre></div><div class="cb"><div class="fn">futtatás és ütemezés</div><pre><code class="language-php">$ php artisan model:prune
+
+   INFO  Pruning [App\Models\Note] records.
+
+  App\Models\Note .......... 1 records
+
+// routes/console.php
+Schedule::command('model:prune')-&gt;daily();</code></pre></div></div>
+<p>A <code>Prunable</code> soronként <code>forceDelete()</code>-ot hív, ezért a fájlokat törlő modellesemény is lefut. (A gyorsabb <code>MassPrunable</code> egyetlen SQL-lel töröl, eseményeket nem futtat.)</p>
+
+</div></section>
+<section class="sec" id="migracio"><div class="wrap">
+<h2>6. Migráció élő adatokon</h2>
+<p class="point">Fejlesztéskor a migrate:fresh mindent töröl és újraépít. Élesben ez az összes adat elvesztése lenne. Ott csak előre haladó migrációk futhatnak, óvatosan.</p>
+
+<div class="cb"><div class="fn">védelem a kódban</div><pre><code class="language-php">// AppServiceProvider::boot()
+// Élesben tilos a teljes adatbázist törlő parancsok futtatása
+// (migrate:fresh, migrate:refresh, migrate:reset, db:wipe)
+DB::prohibitDestructiveCommands($this-&gt;app-&gt;isProduction());</code></pre></div>
+<div class="cb"><div class="fn">kipróbálva (a példaprojektben)</div><pre><code class="language-bash">$ php artisan migrate:fresh --force          # APP_ENV=production
+  WARN  This command is prohibited from running in this environment.
+
+$ php artisan migrate --no-interaction        # APP_ENV=production
+  APPLICATION IN PRODUCTION.
+  WARN  Command cancelled.
+
+$ php artisan migrate --force                 # éles telepítéskor így
+  INFO  Nothing to migrate.</code></pre></div>
+<div class="cb"><div class="fn">előtte: milyen SQL fog lefutni?</div><pre><code class="language-bash">$ php artisan migrate --pretend
+  2026_12_14_100000_add_soft_deletes_and_index_to_notes_table ..
+  ⇂ alter table "notes" add column "deleted_at" datetime
+  ⇂ create index "notes_user_id_created_at_index" on "notes" ("user_id", "created_at")</code></pre></div>
+<h3>Szabályok</h3>
+<div class="tbl"><table><thead><tr><th>Szabály</th><th>Miért?</th></tr></thead><tbody><tr><td>egy már lefutott migrációt <b>soha</b> nem módosítunk, újat írunk</td><td>az élő adatbázison a régi már lefutott, nem fut le újra</td></tr><tr><td>előtte mentés az adatbázisról</td><td>ha baj van, vissza lehessen állni</td></tr><tr><td>új oszlop: <code>nullable()</code> vagy <code>default()</code></td><td>a meglévő soroknak is kell érték</td></tr><tr><td>nagy táblán indexet, oszlopot csendes időszakban</td><td>a művelet zárolhatja a táblát</td></tr><tr><td><code>down()</code> megírása</td><td>hiba esetén <code>migrate:rollback</code></td></tr></tbody></table></div>
+<h3>Átnevezés leállás nélkül: bővít – átállít – szűkít</h3>
+<ol class="steps"><li><b>Bővítés:</b> új oszlop (pl. <code>content</code>) <code>nullable</code>-ként; a kód <b>mindkettőbe</b> ír.</li><li><b>Átmásolás:</b> a régi oszlop adatai átkerülnek az újba (migráció vagy parancs).</li><li><b>Átállás:</b> a kód már csak az újat olvassa; az API-ban szükség esetén új verzió (12. rész).</li><li><b>Szűkítés:</b> egy későbbi telepítéskor a régi oszlop törlése.</li></ol>
+<p>Így a telepítés egyik pillanatában sem fut olyan kód, amely egy nem létező oszlopra hivatkozna.</p>
+
+</div></section>
+<section class="sec" id="cache"><div class="wrap">
+<h2>7. Gyorsítótár (cache)</h2>
+<p class="point">Ami ritkán változik, de gyakran kérik, azt nem kell minden kérésnél az adatbázisból kiszámolni. A gyorsítótár egy ideig megjegyzi az eredményt.</p>
+
+<div class="cb"><div class="fn">CategoryController (részlet)</div><pre><code class="language-php">public function index()
+{
+    // A kategórialista ritkán változik, ezért 60 másodpercig
+    // a gyorsítótárból jön (a jegyzetek száma ennyit késhet)
+    $categories = Cache::remember('categories.index', 60, function () {
+        return Category::withCount('notes')-&gt;orderBy('name')-&gt;get();
+    });
+
+    return CategoryResource::collection($categories);
+}
+
+public function store(StoreCategoryRequest $request)
+{
+    $category = Category::create($request-&gt;validated());
+
+    // Új kategória: a tárolt lista elavult, töröljük
+    Cache::forget('categories.index');
+
+    return new CategoryResource($category);
+}</code></pre></div>
+<p>A teszt szerint az első <code>GET /api/categories</code> 1 lekérdezést futtat, a második 0-t. Új kategória után a <code>Cache::forget</code> miatt a lista azonnal frissül.</p>
+<div class="tbl"><table><thead><tr><th>Kérdés</th><th>Válasz a példában</th></tr></thead><tbody><tr><td>mit tárolunk?</td><td>a kategórialistát a jegyzetek számával</td></tr><tr><td>meddig?</td><td>60 másodpercig (<code>remember</code> második paramétere)</td></tr><tr><td>mikor töröljük korábban?</td><td>kategória létrehozásakor és törlésekor</td></tr><tr><td>mi lehet elavult?</td><td>a <code>notes_count</code> legfeljebb 60 másodpercig; ezt vállaljuk</td></tr><tr><td>hol tárolja?</td><td><code>CACHE_STORE=database</code> (élesben gyakran Redis); tesztben <code>array</code></td></tr></tbody></table></div>
+<div class="note"><p>„A számítástechnikában két nehéz dolog van: a gyorsítótár érvénytelenítése és az elnevezés.” Csak azt érdemes gyorsítótárazni, aminek a lekérése mérhetően lassú vagy nagyon gyakori, és ahol elfogadható, hogy egy ideig régi adat látszik.</p></div>
+
+</div></section>
+<section class="sec" id="lassu"><div class="wrap">
+<h2>8. Lassú lekérdezések naplózása</h2>
+<p class="point">Élesben nem tudjuk előre, melyik lekérdezés lesz lassú. Ha a lassúakat naplózzuk, kiderül, hova kell index vagy eager loading.</p>
+
+<div class="cb"><div class="fn">naplózás</div><pre><code class="language-php">// AppServiceProvider::boot()
+// Lassú lekérdezések naplózása (a határ a config/database.php-ban)
+DB::listen(function (QueryExecuted $query) {
+    if ($query-&gt;time &gt;= config('database.slow_query_ms')) {
+        Log::warning('Slow query', [
+            'sql' =&gt; $query-&gt;sql,
+            'time_ms' =&gt; $query-&gt;time,
+        ]);
+    }
+});
+
+// config/database.php
+'slow_query_ms' =&gt; (int) env('DB_SLOW_QUERY_MS', 100),</code></pre></div>
+<div class="cb"><div class="fn">teszt</div><pre><code class="language-php">test('lassú lekérdezés naplózása', function () {
+    config(['database.slow_query_ms' =&gt; 0]); // minden lekérdezés "lassú"
+    Log::spy();
+
+    Note::count();
+
+    Log::shouldHaveReceived('warning')
+        -&gt;withArgs(fn ($msg, $ctx) =&gt; $msg === 'Slow query' &amp;&amp; str_contains($ctx['sql'], 'count'));
+});</code></pre></div>
+<p>Fejlesztéskor a lekérdezéseket kényelmesebb egy eszközben nézni (pl. Laravel Telescope, Debugbar). Élesben ezek nem futnak; ott a napló marad (14. rész).</p>
+
+</div></section>
+<section class="sec" id="egyideju"><div class="wrap">
+<h2>9. Egyidejű módosítások</h2>
+<p class="point">Élesben ugyanazt a sort két kérés is módosíthatja ugyanabban a pillanatban. Ha mindkettő előbb olvas, aztán ír, az egyik módosítás elveszhet.</p>
+
+<ol class="steps"><li>A kérés: beolvassa a kategóriát, 9 jegyzet van benne (a korlát 10).</li><li>B kérés: ugyanekkor beolvassa, szintén 9-et lát.</li><li>Mindkettő létrehoz egy jegyzetet: a kategóriában 11 lesz, pedig a korlát 10.</li></ol>
+<div class="tbl"><table><thead><tr><th>Megoldás</th><th>Mikor?</th></tr></thead><tbody><tr><td>tranzakció (6. rész)</td><td>több módosítás együtt sikerüljön vagy egyik se</td></tr><tr><td>egyetlen SQL utasításban számolni (<code>increment</code>, feltételes <code>update</code>)</td><td>számláló, készlet: az adatbázis atomikusan hajtja végre</td></tr><tr><td>zárolás: <code>lockForUpdate()</code> tranzakción belül</td><td>olvasás után írás; a többi kérés megvárja a tranzakció végét</td></tr><tr><td>egyedi index (<code>unique</code>)</td><td>kétszeres létrehozás ellen; a második hibát kap</td></tr></tbody></table></div>
+<div class="cb"><div class="fn">zárolás</div><pre><code class="language-php">DB::transaction(function () use ($categoryId) {
+    // A sor zárolva marad a tranzakció végéig
+    $category = Category::whereKey($categoryId)-&gt;lockForUpdate()-&gt;firstOrFail();
+    // ... ellenőrzés és írás
+});
+
+// a generált SQL:
+// SQLite:  select * from "categories" where "categories"."id" = ?        (nincs zárolás)
+// MySQL:   select * from `categories` where `categories`.`id` = ? for update</code></pre></div>
+<p>SQLite-on a zárolás nem látszik az SQL-ben, mert ott írás közben az egész adatbázis zárolva van. MySQL-en a <code>for update</code> csak az érintett sorokat zárolja.</p>
+
+</div></section>
+<section class="sec" id="mentes"><div class="wrap">
+<h2>10. Mentés és visszaállítás</h2>
+<p class="point">Az éles adatbázisról rendszeresen mentés kell, és a mentést ki is kell próbálni: egy soha vissza nem állított mentés nem biztos, hogy működik.</p>
+
+<div class="tbl"><table><thead><tr><th>Kérdés</th><th>Javaslat</th></tr></thead><tbody><tr><td>milyen gyakran?</td><td>legalább naponta; fontos rendszernél gyakrabban</td></tr><tr><td>hova?</td><td>másik gépre vagy tárolóba, nem ugyanarra a szerverre</td></tr><tr><td>meddig őrizzük?</td><td>pl. 7 napi, 4 heti, 12 havi mentés</td></tr><tr><td>mit?</td><td>az adatbázist <b>és</b> a feltöltött fájlokat (<code>storage/app</code>, 9. rész)</td></tr><tr><td>ellenőrzés</td><td>időnként visszaállítás egy próbakörnyezetbe</td></tr></tbody></table></div>
+<p>MySQL-nél a mentés eszköze a <code>mysqldump</code>, a tárhelyszolgáltatók pedig gyakran automatikus mentést adnak. Laravelhez is van erre csomag (pl. <code>spatie/laravel-backup</code>), amely ütemezve menti az adatbázist és a fájlokat. Ezeket a példaprojekt nem tartalmazza.</p>
+
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mondj két különbséget a SQLite és a MySQL viselkedése között!</summary><p>Pl. a SQLite nem ellenőrzi a string hosszát; a LIKE ékezetes betűkre kis/nagybetű-érzékeny; az idegen kulcsra nem tesz indexet magától; a lockForUpdate nem kerül az SQL-be.</p></details><details><summary>Mit jelent a SCAN és a SEARCH a lekérdezési tervben?</summary><p>SCAN: az egész táblát végigolvassa; SEARCH: indexből keresi ki a sorokat.</p></details><details><summary>Miért gyorsabb az (user_id, created_at) index, mint a csak user_id-ra tett?</summary><p>Mert a sorok az indexben már rendezve vannak, nem kell külön rendezni (TEMP B-TREE FOR ORDER BY).</p></details><details><summary>Mi az N+1 probléma, és mi a megoldás?</summary><p>Listán végigmenve minden elem külön lekérdezéssel tölti be a kapcsolatot; megoldás: eager loading (with).</p></details><details><summary>Mit kapcsol be a Model::shouldBeStrict()?</summary><p>A lazy loading tiltását, a nem létező/be nem töltött attribútum olvasásának hibáját és a nem fillable mező tömeges kitöltésének hibáját.</p></details><details><summary>Mit csinál a delete() egy SoftDeletes traitet használó modellen?</summary><p>Csak kitölti a deleted_at oszlopot; a sor megmarad, a lekérdezések kihagyják.</p></details><details><summary>Miért forceDeleting eseményben töröljük a fájlokat?</summary><p>Mert a sima törlés után a jegyzet visszaállítható, és akkor a fájlokra is szükség van.</p></details><details><summary>Miért tilos élesben a migrate:fresh?</summary><p>Mert minden táblát töröl, az összes adat elveszne; a prohibitDestructiveCommands meg is akadályozza.</p></details><details><summary>Mire figyeljünk, ha gyorsítótárba teszünk egy listát?</summary><p>Meddig tároljuk, mikor töröljük (pl. módosításkor), és mennyi ideig elfogadható a régi adat.</p></details><details><summary>Mire való a lockForUpdate()?</summary><p>Tranzakción belül zárolja a beolvasott sorokat, így egy másik kérés nem módosíthatja őket a tranzakció végéig.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+</style>
+<footer><div class="wrap">Jegyzetfüzet API példa · Laravel 13 · a kódok egy futó projektben lefutottak, a mérések és üzenetek onnan valók. Előző rész: dokumentáció és verziózás · következő: telepítés és üzemeltetés.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

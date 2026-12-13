@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel API 9. rész: Fájlfeltöltés</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-pass{background:#137a43;color:#fff;padding:0 6px;font-weight:600}
+.t-fail{background:#ff2e7e;color:#06222e;padding:0 6px;font-weight:600}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<style>
+.er{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.er svg{display:block;min-width:640px;width:100%;height:auto}
+.req{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.lbl{font:600 13px Inter,sans-serif;color:#7fa6b3;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.t-key{color:#9fd3e6}.t-str{color:#ffd28a}.t-num{color:#ffb3cf}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Fájlfeltöltés és tárolás</h1>
+    <p class="lead">Csatolmányok és profilkép: validálás, privát és nyilvános tároló, letöltés jogosultsággal, törlés, tesztelés. A 7. rész projektjére épül.</p>
+    <p class="meta">Laravel REST API · 9. rész · Laravel 13 · példa: Jegyzetfüzet API</p>
+    <div class="req">
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>kérés: fájl feltöltése</span></div><pre><span class="t-key">POST</span> /api/notes/1/attachments
+Authorization: Bearer 3|kX9…
+Accept: application/json
+Content-Type: <span class="t-str">multipart/form-data</span>
+
+<span class="t-dim">file = szamla.pdf (300 KB)</span></pre></div>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>válasz · 201 Created</span></div><pre>{
+  <span class="t-key">"data"</span>: {
+    <span class="t-key">"id"</span>: <span class="t-num">1</span>,
+    <span class="t-key">"original_name"</span>: <span class="t-str">"szamla.pdf"</span>,
+    <span class="t-key">"mime_type"</span>: <span class="t-str">"application/pdf"</span>,
+    <span class="t-key">"size"</span>: <span class="t-num">307200</span>,
+    <span class="t-key">"download_url"</span>: <span class="t-str">".../api/notes/1/attachments/1/download"</span>
+  }
+}</pre></div>
+</div>
+<p class="sample">Valódi válasz a példaprojektből. A fájl maga nem kerül az adatbázisba: ott csak az adatai vannak, a tartalom a tárolón.</p>
+  </div>
+</header>
+<style>
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. store, mimes, Storage::fake)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#tarolok">2. Tárolók</a><a href="#migracio">3. Adatbázis</a><a href="#validalas">4. Validálás</a><a href="#mentes">5. Mentés</a><a href="#letoltes">6. Letöltés</a><a href="#torles">7. Törlés</a><a href="#avatar">8. Profilkép</a><a href="#kiprobalas">9. Kipróbálás</a><a href="#teszt">10. Tesztelés</a><a href="#eles">11. Élesben</a><a href="#kerdesek">12. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.pu{background:#9fd3e6}.tag.pe{background:#ffb3cf}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.pair .cb pre{padding-right:16px;padding-top:44px}
+.pair .copy{top:30px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+</style>
+<main>
+<section class="sec" id="attekintes"><div class="wrap">
+<h2>1. Fájlok egy REST API-ban</h2>
+<p class="point">Szinte minden éles alkalmazásban kell fájlt feltölteni: profilképet, számlát, csatolmányt. A fájl nem JSON-ban utazik, és nem az adatbázisba kerül. Ez a rész a 7. rész (jogosultság) projektjére épül.</p>
+
+<div class="two"><div class="card"><h4>Mi kerül az adatbázisba?</h4><p>Csak a fájl adatai: eredeti név, elérési út a tárolón belül, típus, méret. Egy <code>attachments</code> táblában, a jegyzethez kötve.</p></div><div class="card"><h4>Mi kerül a tárolóra?</h4><p>Maga a fájl, egy véletlen, egyedi néven. Fejlesztéskor ez a <code>storage/app</code> mappa, élesben lehet felhőtároló (S3) is.</p></div></div>
+<h3>Ebben a részben</h3>
+<div class="tbl"><table class=stack><thead><tr><th>Végpont</th><th>Mit csinál?</th></tr></thead><tbody><tr><td><code>POST /api/notes/{note}/attachments</code></td><td>fájl csatolása a jegyzethez (privát tároló)</td></tr><tr><td><code>GET /api/notes/{note}/attachments</code></td><td>a csatolmányok listája</td></tr><tr><td><code>GET /api/notes/{note}/attachments/{attachment}/download</code></td><td>letöltés jogosultság-ellenőrzéssel</td></tr><tr><td><code>DELETE /api/notes/{note}/attachments/{attachment}</code></td><td>csatolmány törlése (fájllal együtt)</td></tr><tr><td><code>POST /api/user/avatar</code>, <code>DELETE /api/user/avatar</code></td><td>profilkép (nyilvános tároló)</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="tarolok"><div class="wrap">
+<h2>2. Tárolók (disk): privát és nyilvános</h2>
+<p class="point">A Laravel a fájlokat „tárolókon” (disk) keresztül kezeli. A kód ugyanaz, akár a saját lemezre, akár egy felhőtárolóra ment: csak a beállítás más.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Tároló</th><th>Hol van?</th><th>Kívülről elérhető?</th><th>Mire?</th></tr></thead><tbody><tr><td><code>local</code> (alapértelmezett)</td><td><code>storage/app/private</code></td><td><b>nem</b>, csak az API-n keresztül</td><td>csatolmányok, számlák, exportok</td></tr><tr><td><code>public</code></td><td><code>storage/app/public</code></td><td>igen, a <code>/storage/…</code> címen</td><td>profilképek, nyilvános képek</td></tr><tr><td><code>s3</code></td><td>felhőtároló (Amazon S3, MinIO, Cloudflare R2…)</td><td>beállítástól függ</td><td>éles rendszer, több szerver</td></tr></tbody></table></div>
+<div class="cb"><div class="fn">config/filesystems.php</div><pre><code class="language-php">// config/filesystems.php (részlet)
+'local' =&gt; [
+    'driver' =&gt; 'local',
+    'root' =&gt; storage_path('app/private'),
+    'serve' =&gt; true,
+],
+'public' =&gt; [
+    'driver' =&gt; 'local',
+    'root' =&gt; storage_path('app/public'),
+    'url' =&gt; rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+    'visibility' =&gt; 'public',
+],</code></pre></div>
+<p>Az alapértelmezett tárolót a <code>.env</code> <code>FILESYSTEM_DISK</code> sora adja meg (<code>local</code>). A <code>public</code> tároló fájljai akkor érhetők el a böngészőből, ha létrehozzuk a hivatkozást a <code>public</code> mappában:</p>
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan storage:link
+# INFO The [public/storage] link has been connected to [storage/app/public].</code></pre></div>
+<div class="note warn"><p>Csatolmányt, számlát, bármit, ami nem mindenkié, <b>soha ne</b> tegyünk a <code>public</code> tárolóra: ott a jogosultság-ellenőrzés nélkül, a címet ismerő bárki letöltheti.</p></div>
+
+</div></section>
+<section class="sec" id="migracio"><div class="wrap">
+<h2>3. A csatolmányok táblája</h2>
+<p class="point">A fájl adatait egy külön tábla tárolja. Egy jegyzetnek több csatolmánya is lehet: egy-a-többhöz kapcsolat.</p>
+
+<div class="cb"><div class="fn">database/migrations/…_create_attachments_table.php</div><pre><code class="language-php">Schema::create('attachments', function (Blueprint $table) {
+    $table-&gt;id();
+    $table-&gt;foreignId('note_id')-&gt;constrained()-&gt;cascadeOnDelete();
+    // Az eredeti fájlnév csak megjelenítésre és letöltéshez kell
+    $table-&gt;string('original_name');
+    // Hol van a fájl a tárolón belül (pl. attachments/5/Xk3p….pdf)
+    $table-&gt;string('path');
+    $table-&gt;string('mime_type', 100);
+    $table-&gt;unsignedInteger('size'); // bájtban
+    $table-&gt;timestamps();
+});</code></pre></div>
+<div class="pair"><div class="cb"><div class="fn">app/Models/Attachment.php</div><pre><code class="language-php">#[Fillable(['note_id', 'original_name', 'path',
+    'mime_type', 'size'])]
+class Attachment extends Model
+{
+    use HasFactory;
+
+    public function note(): BelongsTo
+    {
+        return $this-&gt;belongsTo(Note::class);
+    }
+}</code></pre></div><div class="cb"><div class="fn">app/Models/Note.php (részlet)</div><pre><code class="language-php">// a Note modellben
+public function attachments(): HasMany
+{
+    return $this-&gt;hasMany(Attachment::class);
+}</code></pre></div></div>
+<div class="note"><p>Miért nem az eredeti néven mentjük a fájlt? Két felhasználó feltölthet ugyanolyan nevű fájlt, és a név tartalmazhat veszélyes részt is (pl. <code>../../</code>). A Laravel ezért egy véletlen, 40 karakteres nevet ad; az eredeti nevet csak az adatbázisban őrizzük.</p></div>
+
+</div></section>
+<section class="sec" id="validalas"><div class="wrap">
+<h2>4. A feltöltött fájl validálása</h2>
+<p class="point">Egy feltöltött fájlt mindig ellenőrizni kell: valóban fájl-e, milyen típusú és mekkora. A típust a Laravel a fájl tartalmából állapítja meg, nem a kiterjesztéséből.</p>
+
+<div class="cb"><div class="fn">app/Http/Requests/StoreAttachmentRequest.php</div><pre><code class="language-php">class StoreAttachmentRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        // Csatolni csak a saját (vagy adminként bármely) jegyzethez lehet
+        return $this-&gt;user()-&gt;can('update', $this-&gt;route('note'));
+    }
+
+    public function rules(): array
+    {
+        return [
+            // file: tényleg feltöltött fájl; mimes: a tartalom alapján megállapított típus;
+            // max: kilobájtban (2048 KB = 2 MB)
+            'file' =&gt; ['required', 'file', 'mimes:pdf,jpg,jpeg,png,txt', 'max:2048'],
+        ];
+    }
+}</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th>Szabály</th><th>Jelentés</th></tr></thead><tbody><tr><td><code>file</code></td><td>sikeresen feltöltött fájl (nem szöveg, nem hiányos feltöltés)</td></tr><tr><td><code>mimes:pdf,png</code></td><td>a tartalom alapján ilyen típusú</td></tr><tr><td><code>mimetypes:application/pdf</code></td><td>ugyanez, MIME-típussal megadva</td></tr><tr><td><code>max:2048</code></td><td>fájlnál <b>kilobájtban</b></td></tr><tr><td><code>image</code></td><td>kép: jpg, jpeg, png, gif, bmp, webp, avif, heic, heif (svg csak <code>image:allow_svg</code> esetén)</td></tr><tr><td><code>dimensions:min_width=100,min_height=100</code></td><td>kép mérete képpontban</td></tr></tbody></table></div>
+<div class="cb"><div class="fn">a példaprojekt valódi hibaüzenetei (422)</div><pre><code class="language-bash">3 MB-os pdf:        "The file field must not be greater than 2048 kilobytes."
+virus.exe:          "The file field must be a file of type: pdf, jpg, jpeg, png, txt."
+"nem fájl" szöveg:  "The file field must be a file."
+                    "The file field must be a file of type: pdf, jpg, jpeg, png, txt."
+50×50-es kép:       "The avatar field has invalid image dimensions." </code></pre></div>
+<div class="note"><p>A PHP-nak is van feltöltési korlátja (<code>php.ini</code>: <code>upload_max_filesize</code>, alapból 2 MB, és <code>post_max_size</code>, alapból 8 MB). Ha a fájl ennél nagyobb, a kérés el sem jut a validálásig. Éles szerveren ezt a webszerver beállításával együtt a várt fájlmérethez kell igazítani.</p></div>
+
+</div></section>
+<section class="sec" id="mentes"><div class="wrap">
+<h2>5. Mentés és a végpontok</h2>
+<p class="point">A feltöltött fájl a $request->file() hívással érhető el. A store() metódus elmenti egyedi néven, és visszaadja az elérési utat.</p>
+
+<div class="cb"><div class="fn">app/Http/Controllers/AttachmentController.php (részlet)</div><pre><code class="language-php">// POST /api/notes/{note}/attachments   (multipart/form-data, mező: file)
+public function store(StoreAttachmentRequest $request, Note $note)
+{
+    $file = $request-&gt;file('file');
+
+    // Egyedi, véletlen fájlnévvel menti a jegyzet saját mappájába,
+    // az alapértelmezett (privát) tárolóra: storage/app/private/attachments/{id}/...
+    $path = $file-&gt;store("attachments/{$note-&gt;id}");
+
+    $attachment = $note-&gt;attachments()-&gt;create([
+        'original_name' =&gt; $file-&gt;getClientOriginalName(),
+        'path' =&gt; $path,
+        'mime_type' =&gt; $file-&gt;getMimeType(),
+        'size' =&gt; $file-&gt;getSize(),
+    ]);
+
+    return new AttachmentResource($attachment);
+}</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th>Metódus</th><th>Eredmény</th></tr></thead><tbody><tr><td><code>$file->store('mappa')</code></td><td>egyedi néven az alapértelmezett tárolóra; visszaadja az utat</td></tr><tr><td><code>$file->store('avatars', 'public')</code></td><td>egy megadott tárolóra</td></tr><tr><td><code>$file->storeAs('mappa', 'nev.pdf')</code></td><td>megadott néven (óvatosan: felülírhat)</td></tr><tr><td><code>$file->getClientOriginalName()</code></td><td>a feltöltő gépén lévő név (csak megjelenítésre!)</td></tr><tr><td><code>$file->getMimeType()</code>, <code>getSize()</code></td><td>tartalom alapján megállapított típus, méret bájtban</td></tr></tbody></table></div>
+<h3>Az útvonalak</h3>
+<div class="cb"><div class="fn">routes/api.php (az auth:sanctum csoporton belül)</div><pre><code class="language-php">// scoped(): a {attachment} csak a {note} saját csatolmánya lehet, különben 404
+Route::apiResource('notes.attachments', AttachmentController::class)
+    -&gt;only(['index', 'store', 'destroy'])
+    -&gt;scoped(['attachment' =&gt; 'id']);
+Route::get('notes/{note}/attachments/{attachment}/download', [AttachmentController::class, 'download'])
+    -&gt;scopeBindings()
+    -&gt;name('notes.attachments.download');</code></pre></div>
+<p>A <code>notes.attachments</code> egy beágyazott erőforrás: az URL-ben a jegyzet és a csatolmány is szerepel. A <code>scoped</code> / <code>scopeBindings</code> miatt a Laravel ellenőrzi, hogy a csatolmány tényleg ehhez a jegyzethez tartozik-e. Kipróbálva: egy másik jegyzet csatolmányára a válasz <b>404</b>, még akkor is, ha az a másik jegyzet is a miénk.</p>
+
+</div></section>
+<section class="sec" id="letoltes"><div class="wrap">
+<h2>6. Letöltés jogosultság-ellenőrzéssel</h2>
+<p class="point">A privát tároló fájljai nem érhetők el közvetlenül. A letöltés egy API-végponton megy át, ahol a Policy eldönti, szabad-e.</p>
+
+<div class="cb"><div class="fn">AttachmentController (részlet)</div><pre><code class="language-php">// GET /api/notes/{note}/attachments/{attachment}/download
+public function download(Note $note, Attachment $attachment)
+{
+    Gate::authorize('view', $note);
+
+    // Az eredeti néven tölti le, a böngésző "mentés másként" ablakot nyit
+    return Storage::download($attachment-&gt;path, $attachment-&gt;original_name);
+}</code></pre></div>
+<div class="cb"><div class="fn">a válasz fejlécei (a példaprojektből)</div><pre><code class="language-bash">HTTP/1.1 200 OK
+Content-Type: application/pdf
+Content-Disposition: attachment; filename=szamla.pdf</code></pre></div>
+<p>Más felhasználó ugyanerre a címre <b>403</b>-at kap: a csatolmány jogosultsága a jegyzetéből jön, nem kell külön Policy.</p>
+<h3>Ideiglenes letöltési link</h3>
+<p>Ha a kliensnek (pl. egy <code>&lt;img&gt;</code> elemnek vagy egy e-mailnek) link kell, token nélkül, a privát tároló is tud aláírt, lejáró címet adni:</p>
+<div class="cb"><div class="fn">aláírt, 5 percig érvényes cím</div><pre><code class="language-php">Storage::temporaryUrl($attachment-&gt;path, now()-&gt;addMinutes(5));
+// http://localhost:8000/storage/attachments/1/Xk3p….pdf?expires=1797093712&amp;signature=c7e9…</code></pre></div>
+<p>Az aláírás miatt a cím nem módosítható, és lejárat után nem működik. S3 tárolónál ugyanez a hívás a felhőtároló saját aláírt címét adja.</p>
+
+</div></section>
+<section class="sec" id="torles"><div class="wrap">
+<h2>7. Törlés: a fájlról se feledkezzünk meg</h2>
+<p class="point">Az adatbázis sorát a cascadeOnDelete törli, a fájlt a tárolón viszont nem. Ha erről megfeledkezünk, a tárolón „árva” fájlok gyűlnek.</p>
+
+<div class="pair"><div class="cb"><div class="fn">egy csatolmány törlése</div><pre><code class="language-php">// DELETE /api/notes/{note}/attachments/{attachment}
+public function destroy(Note $note, Attachment $attachment)
+{
+    Gate::authorize('update', $note);
+
+    Storage::delete($attachment-&gt;path);
+    $attachment-&gt;delete();
+
+    return response()-&gt;noContent();
+}</code></pre></div><div class="cb"><div class="fn">egész jegyzet törlése: modellesemény</div><pre><code class="language-php">// a Note modellben
+protected static function booted(): void
+{
+    // A jegyzet törlésekor a csatolt fájlok is törlődjenek
+    // a tárolóról. (Az adatbázis sorait a cascadeOnDelete
+    // törli, a fájlokat nem.)
+    static::deleting(function (Note $note) {
+        Storage::deleteDirectory("attachments/{$note-&gt;id}");
+    });
+}</code></pre></div></div>
+<p>A <code>booted()</code> metódusban modelleseményre (itt: törlés előtt, <code>deleting</code>) lehet feliratkozni. Mivel minden jegyzet fájljai a saját mappájában vannak (<code>attachments/5/…</code>), elég a mappát törölni.</p>
+<div class="note warn"><p>A modellesemény csak akkor fut le, ha a modellen hívjuk a <code>delete()</code>-et. Egy tömeges törlés (<code>Note::where(…)->delete()</code>) vagy a Query Builder nem váltja ki (5. rész). Soft delete esetén pedig a fájlokat csak a végleges törléskor szabad eltávolítani (13. rész).</p></div>
+
+</div></section>
+<section class="sec" id="avatar"><div class="wrap">
+<h2>8. Nyilvános fájl: profilkép</h2>
+<p class="point">A profilkép mindenkinek látszhat, ezért a public tárolóra kerül, és a válaszban egy közvetlen URL jelenik meg.</p>
+
+<div class="cb"><div class="fn">app/Http/Controllers/AvatarController.php (részlet)</div><pre><code class="language-php">// POST /api/user/avatar   (multipart/form-data, mező: avatar)
+public function update(UpdateAvatarRequest $request)
+{
+    $user = $request-&gt;user();
+
+    // A régi kép törlése, ha volt
+    if ($user-&gt;avatar_path) {
+        Storage::disk('public')-&gt;delete($user-&gt;avatar_path);
+    }
+
+    // A profilkép nyilvános: a public tárolóra kerül
+    $user-&gt;avatar_path = $request-&gt;file('avatar')-&gt;store('avatars', 'public');
+    $user-&gt;save();
+
+    return new UserResource($user);
+}</code></pre></div>
+<div class="pair"><div class="cb"><div class="fn">UpdateAvatarRequest</div><pre><code class="language-php">'avatar' =&gt; ['required', 'image', 'max:1024',
+    'dimensions:min_width=100,min_height=100'],</code></pre></div><div class="cb"><div class="fn">URL a válaszhoz</div><pre><code class="language-php">// User modell
+public function avatarUrl(): ?string
+{
+    return $this-&gt;avatar_path
+        ? Storage::disk('public')-&gt;url($this-&gt;avatar_path)
+        : null;
+}
+// UserResource: 'avatar_url' =&gt; $this-&gt;avatarUrl(),</code></pre></div></div>
+<p>Az <code>avatar_path</code> oszlopot egy új migráció adja a <code>users</code> táblához (<code>nullable()</code>, mert a meglévő felhasználóknak nincs képük). A válaszban: <code>"avatar_url": "http://localhost:8000/storage/avatars/84qt….jpg"</code>.</p>
+
+</div></section>
+<section class="sec" id="kiprobalas"><div class="wrap">
+<h2>9. Kipróbálás: multipart kérés</h2>
+<p class="point">Fájlt nem lehet JSON-ban küldeni: a kérés multipart/form-data típusú, ahol minden mező külön „részben” utazik.</p>
+
+<div class="cb"><div class="fn">notes.http (VS Code REST Client)</div><pre><code class="language-bash">### Fájl csatolása
+POST {{base}}/notes/1/attachments
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=HATAR
+
+--HATAR
+Content-Disposition: form-data; name="file"; filename="szamla.pdf"
+Content-Type: application/pdf
+
+&lt; ./szamla.pdf
+--HATAR--
+
+### Letöltés
+GET {{base}}/notes/1/attachments/1/download
+Authorization: Bearer {{token}}</code></pre></div>
+<div class="cb"><div class="fn">ugyanez curl-lel</div><pre><code class="language-bash">curl -X POST http://localhost:8000/api/notes/1/attachments \
+  -H "Authorization: Bearer 3|kX9…" -H "Accept: application/json" \
+  -F "file=@szamla.pdf" </code></pre></div>
+<p>A <code>&lt; ./szamla.pdf</code> sor a <code>.http</code> fájl mellett lévő fájl tartalmát illeszti be. Postmanben: Body → form-data, a mező típusa <b>File</b>.</p>
+
+</div></section>
+<section class="sec" id="teszt"><div class="wrap">
+<h2>10. Fájlfeltöltés tesztelése</h2>
+<p class="point">A tesztek nem írnak a valódi lemezre: a Storage::fake() egy ideiglenes tárolót ad, az UploadedFile::fake() pedig valódi fájl nélkül gyárt feltöltött fájlt.</p>
+
+<div class="cb"><div class="fn">tests/Feature/AttachmentTest.php (részlet)</div><pre><code class="language-php">beforeEach(function () {
+    // Valódi lemez helyett ideiglenes, a teszt végén eltűnő tároló
+    Storage::fake('local');
+    Storage::fake('public');
+
+    $this-&gt;user = User::factory()-&gt;create();
+    $this-&gt;note = Note::factory()-&gt;for($this-&gt;user)-&gt;create();
+});
+
+test('pdf csatolható a saját jegyzethez', function () {
+    $file = UploadedFile::fake()-&gt;create('szamla.pdf', 300, 'application/pdf'); // 300 KB
+
+    $this-&gt;actingAs($this-&gt;user, 'sanctum')
+        -&gt;postJson("/api/notes/{$this-&gt;note-&gt;id}/attachments", ['file' =&gt; $file])
+        -&gt;assertCreated()
+        -&gt;assertJsonPath('data.original_name', 'szamla.pdf');
+
+    Storage::disk('local')-&gt;assertExists(Attachment::first()-&gt;path);
+});
+
+test('jegyzet törlésekor a fájlok is törlődnek', function () {
+    // ... feltöltés, majd:
+    $this-&gt;actingAs($this-&gt;user, 'sanctum')
+        -&gt;deleteJson("/api/notes/{$this-&gt;note-&gt;id}")-&gt;assertNoContent();
+
+    Storage::disk('local')-&gt;assertMissing($path);
+});</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th>Eszköz</th><th>Mire?</th></tr></thead><tbody><tr><td><code>UploadedFile::fake()->create('a.pdf', 300, 'application/pdf')</code></td><td>fájl megadott mérettel (KB) és típussal</td></tr><tr><td><code>UploadedFile::fake()->image('en.jpg', 200, 200)</code></td><td>valódi kép megadott méretben (GD kiterjesztés kell)</td></tr><tr><td><code>Storage::disk('local')->assertExists($path)</code> / <code>assertMissing</code></td><td>van / nincs ilyen fájl</td></tr><tr><td><code>->assertDownload('szamla.pdf')</code></td><td>letöltés-válasz ezzel a fájlnévvel</td></tr></tbody></table></div>
+<p>A példaprojektben 8 teszt ellenőrzi a feltöltést, a hibás fájlokat, a jogosultságot, a <code>scoped</code> 404-et, a letöltést, a törlést és a profilképet. Mind zöld.</p>
+
+</div></section>
+<section class="sec" id="eles"><div class="wrap">
+<h2>11. Amire élesben figyelni kell</h2>
+<p class="point">A fájlkezelés a biztonsági hibák egyik gyakori forrása. Néhány szabály, amelyet érdemes mindig betartani.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Szabály</th><th>Miért?</th></tr></thead><tbody><tr><td>típus <b>és</b> méret validálása, fehérlistával (<code>mimes:</code>)</td><td>feltöltött program vagy óriási fájl ellen</td></tr><tr><td>véletlen név a tárolón, az eredeti csak az adatbázisban</td><td>névütközés és útvonal-trükkök (<code>../</code>) ellen</td></tr><tr><td>privát tároló + letöltés az API-n át</td><td>a jogosultság minden letöltésnél érvényesül</td></tr><tr><td>a fájl törlése a rekorddal együtt</td><td>ne gyűljenek árva fájlok</td></tr><tr><td>több szervernél közös tároló (S3)</td><td>a lokális lemez szerverenként más</td></tr><tr><td>nagy fájlok feldolgozása háttérben</td><td>pl. képátméretezés, víruskeresés (10. rész)</td></tr><tr><td>tárolási kvóta felhasználónként (ha kell)</td><td>a lemez nem végtelen</td></tr></tbody></table></div>
+<h3>Felhőtároló</h3>
+<div class="cb"><div class="fn">.env (S3 esetén)</div><pre><code class="language-bash">FILESYSTEM_DISK=s3
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+AWS_DEFAULT_REGION=eu-central-1
+AWS_BUCKET=jegyzetfuzet-fajlok</code></pre></div>
+<p>Ehhez a <code>league/flysystem-aws-s3-v3</code> csomag kell (<code>composer require</code>). A controller kódja <b>nem változik</b>: a <code>store()</code>, a <code>download()</code> és a <code>temporaryUrl()</code> ugyanúgy működik. Ezt a példaprojektben nem próbáltuk ki, mert felhőfiók kell hozzá.</p>
+
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>12. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi kerül az adatbázisba egy feltöltött fájlból, és mi a tárolóra?</summary><p>Az adatbázisba a fájl adatai (eredeti név, elérési út, típus, méret), a tárolóra maga a fájl, egyedi néven.</p></details><details><summary>Mi a különbség a local és a public tároló között?</summary><p>A local (storage/app/private) kívülről nem érhető el, csak az API-n keresztül; a public (storage/app/public) a storage:link után a /storage/... címen bárki számára elérhető.</p></details><details><summary>Miért nem az eredeti néven mentjük a fájlt?</summary><p>Mert két fájlnak lehet ugyanaz a neve, és a név tartalmazhat veszélyes részt; a Laravel véletlen, egyedi nevet ad.</p></details><details><summary>Mit jelent a max:2048 fájlnál?</summary><p>2048 kilobájt, vagyis 2 MB a legnagyobb megengedett méret.</p></details><details><summary>Miért 404 a válasz, ha egy másik jegyzet csatolmányát próbáljuk törölni ennek a jegyzetnek az URL-jével?</summary><p>A scoped binding miatt a Laravel csak a jegyzet saját csatolmányai között keres.</p></details><details><summary>Hogyan tölthető le egy privát fájl?</summary><p>Egy API-végponton keresztül, ahol a Policy ellenőrzi a jogosultságot, majd a Storage::download() küldi el; vagy aláírt, lejáró címmel (temporaryUrl).</p></details><details><summary>Miért kell a fájlt külön törölni, ha a sor cascade-del törlődik?</summary><p>Mert a cascade csak az adatbázis sorait törli; a tárolón lévő fájlt a kódnak kell eltávolítania.</p></details><details><summary>Milyen típusú kérésben utazik a fájl?</summary><p>multipart/form-data kérésben, nem JSON-ban.</p></details><details><summary>Mit csinál a Storage::fake() a tesztben?</summary><p>Ideiglenes tárolót ad a valódi helyett, és ellenőrző metódusokat (assertExists, assertMissing).</p></details><details><summary>Mi változik a kódban, ha S3 tárolóra váltunk?</summary><p>Semmi: csak a beállítás (FILESYSTEM_DISK és az AWS adatok) és egy csomag telepítése.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+</style>
+<footer><div class="wrap">Jegyzetfüzet API példa · Laravel 13 · a kódok egy futó projektben lefutottak, a hibaüzenetek onnan valók. Előző rész: automatikus tesztek · következő: háttérfeladatok.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

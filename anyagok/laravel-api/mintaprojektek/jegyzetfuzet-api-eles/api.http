@@ -1,0 +1,162 @@
+@base = http://localhost:8000/api
+
+# A Jegyzetfüzet API 9–14. részhez tartozó kérései (VS Code REST Client).
+# Előbb a bejelentkezés fusson le: a token a többi kéréshez innen jön.
+
+### Bejelentkezés: 200 (test@example.com / password)
+# @name login
+POST {{base}}/login
+Content-Type: application/json
+Accept: application/json
+
+{
+    "email": "test@example.com",
+    "password": "password"
+}
+
+### Saját jegyzetek: 200
+GET {{base}}/notes
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### Új jegyzet a további kérésekhez: 201
+# @name note
+POST {{base}}/notes
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "category_id": 1,
+    "title": "Shopping list",
+    "body": "Milk, bread"
+}
+
+### 9. rész: fájl csatolása a jegyzethez: 201 (a fájl az api.http mellett van)
+# @name upload
+POST {{base}}/notes/{{note.response.body.data.id}}/attachments
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=HATAR
+
+--HATAR
+Content-Disposition: form-data; name="file"; filename="szamla.txt"
+Content-Type: text/plain
+
+< ./szamla.txt
+--HATAR--
+
+### 9. rész: a jegyzet csatolmányai: 200
+GET {{base}}/notes/{{note.response.body.data.id}}/attachments
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### 9. rész: letöltés eredeti néven: 200
+GET {{base}}/notes/{{note.response.body.data.id}}/attachments/{{upload.response.body.data.id}}/download
+Authorization: Bearer {{login.response.body.token}}
+
+### 9. rész: nem létező jegyzet: 404
+GET {{base}}/notes/9999/attachments
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### 10. rész: megosztás e-mailben (a levél a laravel.log-ba kerül): 202
+POST {{base}}/notes/{{note.response.body.data.id}}/share
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "email": "friend@example.com"
+}
+
+### 10. rész: hibás e-mail-cím: 422
+POST {{base}}/notes/{{note.response.body.data.id}}/share
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "email": "not-an-email"
+}
+
+### 10. rész: CSV-export indítása (php artisan queue:work kell hozzá): 202
+POST {{base}}/notes/export
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### 10. rész: értesítések: 200
+GET {{base}}/notifications
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### 11. rész: csak olvasó token: 201
+# @name readonly
+POST {{base}}/tokens
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "name": "backup script",
+    "read_only": true
+}
+
+### 11. rész: olvasó tokennel olvasni lehet: 200
+GET {{base}}/notes
+Authorization: Bearer {{readonly.response.body.token}}
+Accept: application/json
+
+### 11. rész: olvasó tokennel módosítani nem: 403
+POST {{base}}/notes
+Authorization: Bearer {{readonly.response.body.token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+    "category_id": 1,
+    "title": "Read only",
+    "body": "Should fail"
+}
+
+### 11. rész: saját tokenek listája: 200
+GET {{base}}/tokens
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### 11. rész: elfelejtett jelszó (a levél a laravel.log-ba kerül): 200
+POST {{base}}/forgot-password
+Content-Type: application/json
+Accept: application/json
+
+{
+    "email": "test@example.com"
+}
+
+### 13. rész: jegyzet törlése (a kukába kerül): 204
+DELETE {{base}}/notes/{{note.response.body.data.id}}
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### 13. rész: a kuka tartalma: 200
+GET {{base}}/trash
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### 13. rész: visszaállítás: 200
+POST {{base}}/trash/{{note.response.body.data.id}}/restore
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### 13. rész: kategórialista (60 mp-ig gyorsítótárból): 200
+GET {{base}}/categories
+Accept: application/json
+
+### 14. rész: állapotjelző: 200
+GET {{base}}/health
+Accept: application/json
+
+### Kijelentkezés: 204
+POST {{base}}/logout
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json

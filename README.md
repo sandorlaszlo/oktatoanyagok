@@ -1,0 +1,106 @@
+# Oktatóanyagok
+
+Elméleti jegyzetek és mintaprojektek a szoftverfejlesztő és -tesztelő képzéshez.
+Minden jegyzet önálló HTML-oldal, a mintaprojektek a jegyzetek példáit tartalmazzák futtatható formában.
+
+> A jegyzeteket a GitHub forrásként mutatja. Megtekintéshez töltsd le a `jegyzet.html` fájlt, és nyisd meg böngészőben.
+> Hamarosan egy weboldalon is elérhetők lesznek (lásd: [docs/oldalterv.md](docs/oldalterv.md)).
+
+## Kurzusok
+
+### Angular
+
+Angular frontend az alapoktól a REST API-ig, egy Társasjáték-gyűjtemény példaalkalmazáson.
+
+| # | Rész | Mintaprojekt |
+|---|---|---|
+| 1 | [Projekt és felépítés](anyagok/angular/01-projekt-es-felepites/jegyzet.html) | [tarsasjatek-minta](anyagok/angular/mintaprojektek/tarsasjatek-minta/) |
+| 2 | [Sablon és adatkötés](anyagok/angular/02-sablon-es-adatkotes/jegyzet.html) | [tarsasjatek-minta](anyagok/angular/mintaprojektek/tarsasjatek-minta/) |
+| 3 | [@if, @for és modellek](anyagok/angular/03-vezerlesi-szerkezetek-es-modellek/jegyzet.html) | [tarsasjatek-minta](anyagok/angular/mintaprojektek/tarsasjatek-minta/) |
+| 4 | [Komponensek kommunikációja](anyagok/angular/04-komponensek-kommunikacioja/jegyzet.html) | [tarsasjatek-minta](anyagok/angular/mintaprojektek/tarsasjatek-minta/) |
+| 5 | [Változásfigyelés és signalok](anyagok/angular/05-valtozasfigyeles-es-signalok/jegyzet.html) | [tarsasjatek-minta](anyagok/angular/mintaprojektek/tarsasjatek-minta/) |
+| 6 | [Űrlapok ngModel-lel és szűrés](anyagok/angular/06-urlapok-es-szures/jegyzet.html) | [tarsasjatek-minta](anyagok/angular/mintaprojektek/tarsasjatek-minta/) |
+| 7 | [Űrlap-validálás](anyagok/angular/07-urlap-validalas/jegyzet.html) | [tarsasjatek-minta](anyagok/angular/mintaprojektek/tarsasjatek-minta/) |
+| 8 | [Service-ek és CRUD](anyagok/angular/08-service-ek-es-crud/jegyzet.html) | [tarsasjatek-minta](anyagok/angular/mintaprojektek/tarsasjatek-minta/) |
+| 9 | [Pipe-ok](anyagok/angular/09-pipe-ok/jegyzet.html) | [tarsasjatek-minta-13](anyagok/angular/mintaprojektek/tarsasjatek-minta-13/) |
+| 10 | [Tartalomvetítés, életciklus, direktívák](anyagok/angular/10-tartalomvetites-eletciklus-direktivak/jegyzet.html) | [tarsasjatek-minta-13](anyagok/angular/mintaprojektek/tarsasjatek-minta-13/) |
+| 11 | [Routing](anyagok/angular/11-routing/jegyzet.html) | [tarsasjatek-minta-13](anyagok/angular/mintaprojektek/tarsasjatek-minta-13/) |
+| 12 | [HttpClient és REST API](anyagok/angular/12-httpclient-es-rest-api/jegyzet.html) | [tarsasjatek-minta-13](anyagok/angular/mintaprojektek/tarsasjatek-minta-13/) |
+| 13 | [Reaktív űrlapok](anyagok/angular/13-reaktiv-urlapok/jegyzet.html) | [tarsasjatek-minta-13](anyagok/angular/mintaprojektek/tarsasjatek-minta-13/) |
+
+### Laravel REST API
+
+Backend fejlesztés Laravellel: adatbázistól az éles üzemig, egy Jegyzetfüzet API példán.
+
+| # | Rész | Mintaprojekt |
+|---|---|---|
+| 1 | [Adatbázis](anyagok/laravel-api/01-adatbazis/jegyzet.html) | [jegyzetfuzet-api-alap](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-alap/) |
+| 2 | [Végpontok és Resource](anyagok/laravel-api/02-vegpontok-es-resource/jegyzet.html) | [jegyzetfuzet-api-alap](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-alap/) |
+| 3 | [Validálás](anyagok/laravel-api/03-validalas/jegyzet.html) | [jegyzetfuzet-api-alap](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-alap/) |
+| 4 | [Szűrés, rendezés, lapozás](anyagok/laravel-api/04-szures-rendezes-lapozas/jegyzet.html) | [jegyzetfuzet-api-alap](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-alap/) |
+| 5 | [Query Builder és Eloquent](anyagok/laravel-api/05-query-builder-es-eloquent/jegyzet.html) | [jegyzetfuzet-api-alap](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-alap/) |
+| 6 | [Üzleti logika](anyagok/laravel-api/06-uzleti-logika/jegyzet.html) | – |
+| 7 | [Bejelentkezés és jogosultság](anyagok/laravel-api/07-jogosultsag/jegyzet.html) | – |
+| 8 | [Automatikus tesztek](anyagok/laravel-api/08-teszteles/jegyzet.html) | – |
+| 9 | [Fájlfeltöltés](anyagok/laravel-api/09-fajlfeltoltes/jegyzet.html) | [jegyzetfuzet-api-eles](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-eles/) |
+| 10 | [Háttérfeladatok](anyagok/laravel-api/10-hatterfeladatok/jegyzet.html) | [jegyzetfuzet-api-eles](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-eles/) |
+| 11 | [Biztonság élesben](anyagok/laravel-api/11-biztonsag-elesben/jegyzet.html) | [jegyzetfuzet-api-eles](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-eles/) |
+| 12 | [Dokumentáció és verziózás](anyagok/laravel-api/12-dokumentacio-es-verziozas/jegyzet.html) | [jegyzetfuzet-api-eles](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-eles/) |
+| 13 | [Adatbázis élesben](anyagok/laravel-api/13-adatbazis-elesben/jegyzet.html) | [jegyzetfuzet-api-eles](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-eles/) |
+| 14 | [Telepítés és üzemeltetés](anyagok/laravel-api/14-telepites-es-uzemeltetes/jegyzet.html) | [jegyzetfuzet-api-eles](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-eles/) |
+
+### C# és MySQL
+
+Adatbázis-elérés C# WPF alkalmazásból MySQL-lel: lekérdezés, módosítás, tranzakció.
+
+| # | Rész | Mintaprojekt |
+|---|---|---|
+| 1 | [Adatbázis-elérés](anyagok/csharp-mysql/01-adatbazis-eleres/jegyzet.html) | [konyvtar](anyagok/csharp-mysql/mintaprojektek/konyvtar/) |
+
+### Reguláris kifejezések
+
+Interaktív regex-tananyag beépített tesztelővel, C#, PHP és JavaScript példákkal.
+
+| # | Rész | Mintaprojekt |
+|---|---|---|
+| 1 | [Reguláris kifejezések az alapoktól a haladó szintig](anyagok/regularis-kifejezesek/01-alapoktol-a-halado-szintig/jegyzet.html) | – |
+## A repó felépítése
+
+```
+anyagok/
+└─ <kurzus>/                  pl. laravel-api
+   ├─ kurzus.yml              a kurzus címe, leírása, sorrendje
+   ├─ NN-<resz>/              pl. 03-validalas
+   │  ├─ jegyzet.html         az elméleti jegyzet
+   │  └─ info.yml             cím, sorszám, a hozzá tartozó mintaprojekt
+   └─ mintaprojektek/
+      └─ <projekt>/           futtatható példa, saját README-vel
+docs/
+└─ oldalterv.md               a weboldal terve
+```
+
+## Új anyag hozzáadása
+
+1. Új rész: hozz létre egy `NN-<resz>` mappát a kurzus alatt (kisbetű, ékezet és szóköz nélkül).
+2. Tedd bele a jegyzetet `jegyzet.html` néven, mellé egy `info.yml`-t:
+   ```yaml
+   cim: "Validálás"
+   sorszam: 3
+   mintaprojekt: jegyzetfuzet-api-alap   # elhagyható
+   ```
+3. Új kurzusnál a kurzus mappájába egy `kurzus.yml` is kell:
+   ```yaml
+   cim: "Laravel REST API"
+   leiras: "Egy mondat a kurzusról."
+   technologiak: ["Laravel", "PHP"]
+   sorrend: 2
+   ```
+4. Mintaprojektnél `node_modules`, `vendor` és `.env` ne kerüljön fel (a projektek `.gitignore`-ja kizárja őket).
+
+## Mintaprojektek indítása
+
+Minden mintaprojekt mappájában van egy `README.md` a pontos lépésekkel. Röviden:
+
+- **Angular:** `npm install`, majd `npm start`
+- **Laravel:** `composer install`, `.env.example` → `.env`, `php artisan key:generate`, `php artisan serve`
+- **C# WPF + MySQL:** `konyvtar.sql` importálása phpMyAdminban, majd a `.slnx` megnyitása Visual Studióban

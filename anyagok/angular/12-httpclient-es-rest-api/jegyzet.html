@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angular 12. rész: HttpClient és REST API – jegyzet</title>
+<meta name="claude:search" content="Angular jegyzet, 12. rész: REST API json-serverrel, HttpClient service, Observable, subscribe, pipe, tap és map, betöltési és hibaállapot signalokkal, CRUD GET, POST, PUT, PATCH és DELETE kérésekkel, adatlap és űrlap szerverről, játékest id-kkel, valamint a későbbi Laravel API-ra cserélés teendői. Kereshető tananyag kipróbált kódokkal és ellenőrző kérdésekkel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<style>
+
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>HttpClient és REST API</h1>
+    <p class="lead">Adatok egy szerverről: json-server, HttpClient, Observable és subscribe, betöltési és hibaállapot, CRUD HTTP kérésekkel, signalos service, és előre a Laravel API-ra cserélés. A cél: a módosítások megmaradjanak, és az alkalmazás egy valódi backenddel dolgozzon.</p>
+    <p class="meta">Angular · 12. rész · Angular 22 · Tailwind CSS 4 · példa: Társasjáték-gyűjtemény</p>
+    <div class="dia"><svg viewBox="0 0 1000 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Az oldal komponens a GameService-t hívja, az a GameApiService-t, az a HttpClienttel HTTP kérést küld a json-servernek, amely a db.json fájlba ment; a válasz visszafelé jön, és a signalokba kerül."><defs><marker id="a12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#0b6e8a"/></marker><marker id="b12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#d1105f"/></marker></defs><rect x="10" y="40" width="170" height="120" rx="10" fill="#ffffff" stroke="#06222e" stroke-width="2"/><rect x="10" y="40" width="170" height="34" rx="10" fill="#06222e"/><rect x="10" y="64" width="170" height="10" fill="#06222e"/><text x="22" y="63" font-family="Space Grotesk,Arial" font-weight="700" font-size="15" fill="#f4fafc">Oldal komponens</text><text x="22" y="94" font-family="JetBrains Mono,monospace" font-size="12.5" fill="#06222e">ngOnInit()</text><text x="22" y="114" font-family="JetBrains Mono,monospace" font-size="12.5" fill="#06222e">subscribe()</text><text x="22" y="134" font-family="JetBrains Mono,monospace" font-size="12.5" fill="#06222e">loading() · error()</text><path d="M182 92 H278" stroke="#0b6e8a" stroke-width="2.5" marker-end="url(#a12)"/><path d="M278 108 H182" stroke="#d1105f" stroke-width="2.5" marker-end="url(#b12)"/><text x="230" y="84" text-anchor="middle" font-family="Inter,Arial" font-size="11.5" font-weight="600" fill="#0b6e8a">load(), add()</text><text x="230" y="126" text-anchor="middle" font-family="Inter,Arial" font-size="11.5" font-weight="600" fill="#d1105f">signal frissül</text><rect x="280" y="40" width="170" height="120" rx="10" fill="#ffffff" stroke="#0b6e8a" stroke-width="2"/><rect x="280" y="40" width="170" height="34" rx="10" fill="#0b6e8a"/><rect x="280" y="64" width="170" height="10" fill="#0b6e8a"/><text x="292" y="63" font-family="Space Grotesk,Arial" font-weight="700" font-size="15" fill="#f4fafc">GameService</text><text x="292" y="94" font-family="JetBrains Mono,monospace" font-size="12.5" fill="#06222e">games (signal)</text><text x="292" y="114" font-family="JetBrains Mono,monospace" font-size="12.5" fill="#06222e">filtered</text><text x="292" y="134" font-family="JetBrains Mono,monospace" font-size="12.5" fill="#06222e">tap() → frissítés</text><path d="M452 92 H548" stroke="#0b6e8a" stroke-width="2.5" marker-end="url(#a12)"/><path d="M548 108 H452" stroke="#d1105f" stroke-width="2.5" marker-end="url(#b12)"/><text x="500" y="84" text-anchor="middle" font-family="Inter,Arial" font-size="11.5" font-weight="600" fill="#0b6e8a">hívja</text><text x="500" y="126" text-anchor="middle" font-family="Inter,Arial" font-size="11.5" font-weight="600" fill="#d1105f">Observable</text><rect x="550" y="40" width="170" height="120" rx="10" fill="#ffffff" stroke="#d1105f" stroke-width="2"/><rect x="550" y="40" width="170" height="34" rx="10" fill="#d1105f"/><rect x="550" y="64" width="170" height="10" fill="#d1105f"/><text x="562" y="63" font-family="Space Grotesk,Arial" font-weight="700" font-size="15" fill="#f4fafc">GameApiService</text><text x="562" y="94" font-family="JetBrains Mono,monospace" font-size="12.5" fill="#06222e">http.get()</text><text x="562" y="114" font-family="JetBrains Mono,monospace" font-size="12.5" fill="#06222e">http.post() / put()</text><text x="562" y="134" font-family="JetBrains Mono,monospace" font-size="12.5" fill="#06222e">http.delete()</text><path d="M722 92 H818" stroke="#0b6e8a" stroke-width="2.5" marker-end="url(#a12)"/><path d="M818 108 H722" stroke="#d1105f" stroke-width="2.5" marker-end="url(#b12)"/><text x="770" y="84" text-anchor="middle" font-family="Inter,Arial" font-size="11.5" font-weight="600" fill="#0b6e8a">HTTP kérés</text><text x="770" y="126" text-anchor="middle" font-family="Inter,Arial" font-size="11.5" font-weight="600" fill="#d1105f">JSON válasz</text><rect x="820" y="40" width="170" height="120" rx="10" fill="#ffffff" stroke="#06222e" stroke-width="2"/><rect x="820" y="40" width="170" height="34" rx="10" fill="#06222e"/><rect x="820" y="64" width="170" height="10" fill="#06222e"/><text x="832" y="63" font-family="Space Grotesk,Arial" font-weight="700" font-size="15" fill="#f4fafc">json-server :3000</text><text x="832" y="94" font-family="JetBrains Mono,monospace" font-size="12.5" fill="#06222e">GET /games</text><text x="832" y="114" font-family="JetBrains Mono,monospace" font-size="12.5" fill="#06222e">POST · PUT · PATCH</text><text x="832" y="134" font-family="JetBrains Mono,monospace" font-size="12.5" fill="#06222e">DELETE → db.json</text><text x="10" y="210" font-family="Inter,Arial" font-size="13.5" fill="#3e5a66">A böngészőben futó Angular alkalmazás (localhost:4200) és a szerver (localhost:3000) két külön program. Később a json-server helyére</text><text x="10" y="230" font-family="Inter,Arial" font-size="13.5" fill="#3e5a66">egy Laravel API kerülhet: ehhez az api.config.ts-ben a címet és a GameApiService-t kell igazítani, a komponenseket nem.</text></svg></div><p class="sample">A 12. rész felépítése: az adat már nem egy fájlból jön, hanem HTTP kérésekkel egy szerverről.</p>
+  </div>
+</header>
+<style>
+
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. subscribe, HttpClient, PATCH, status 0)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#jsonserver">2. json-server</a><a href="#httpclient">3. HttpClient</a><a href="#observable">4. Observable</a><a href="#allapotok">5. Betöltés és hiba</a><a href="#crud">6. CRUD a szerveren</a><a href="#reszletek">7. Adatlap</a><a href="#urlap">8. Űrlap</a><a href="#jatekest">9. Játékest</a><a href="#eager">10. Eager nélkül</a><a href="#laravel">11. Laravel API-ra cserélve</a><a href="#teljes">12. Teljes kód</a><a href="#hibak">13. Gyakori hibák</a><a href="#kerdesek">14. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+
+</style>
+<main>
+<section class="sec" id="attekintes"><div class="wrap">
+<h2>1. Miért kell szerver?</h2>
+<p class="point">Eddig az adatok egy TypeScript fájlból jöttek, és minden módosítás elveszett az oldal újratöltésekor. Egy valódi alkalmazás egy szervertől kéri le és ott menti az adatokat, REST API-n keresztül, JSON formában.</p>
+<p>A szerver ebben a részben a <b>json-server</b>: egy kis program, amely egy <code>db.json</code> fájlból azonnal működő REST API-t készít. Így a frontend kódja ugyanaz lehet, mint egy igazi backendnél; a sorozat később Laravel API-ra cseréli.</p><div class="tbl"><table class="stack"><thead><tr><th>Kérés</th><th>Cím</th><th>Mit csinál?</th><th>Válasz</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/games</code></td><td>az összes játék</td><td>tömb</td></tr><tr><td><code>GET</code></td><td><code>/games/3</code></td><td>egy játék</td><td>objektum, vagy 404</td></tr><tr><td><code>POST</code></td><td><code>/games</code></td><td>új játék (a törzsben, id nélkül)</td><td>a mentett játék, id-vel</td></tr><tr><td><code>PUT</code></td><td><code>/games/3</code></td><td>a teljes játék cseréje</td><td>a mentett játék</td></tr><tr><td><code>PATCH</code></td><td><code>/games/3</code></td><td>csak a megadott mezők módosítása</td><td>a mentett játék</td></tr><tr><td><code>DELETE</code></td><td><code>/games/3</code></td><td>törlés</td><td>üres objektum</td></tr></tbody></table></div><div class="tbl"><table class="stack"><thead><tr><th>Fájl</th><th>Feladata</th></tr></thead><tbody><tr><td><code>api.config.ts</code></td><td>a szerver címe, egy helyen</td></tr><tr><td><code>services/game-api.service.ts</code></td><td>csak a HTTP kérések (új)</td></tr><tr><td><code>services/game.service.ts</code></td><td>az alkalmazás állapota signalokban: lista, betöltés, hiba (átírva)</td></tr><tr><td><code>services/evening.service.ts</code></td><td>a játékest id-ket tárol (átírva)</td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="jsonserver"><div class="wrap">
+<h2>2. A szerver: json-server</h2>
+<p class="point">A json-server egy npm csomag. A db.json fájl minden kulcsa (itt a games) egy erőforrás lesz a hozzá tartozó GET, POST, PUT, PATCH és DELETE kérésekkel. A módosításokat visszaírja a fájlba.</p>
+<div class="cb"><div class="fn">terminál (a projekt mappájában)</div><pre><code class="language-bash">npm install --save-dev json-server@0.17.4</code></pre></div><div class="cb"><div class="fn">db.json (a projekt gyökerében, részlet)</div><pre><code class="language-json">{
+  "games": [
+    {"id": 1, "name": "Catan", "category": "Stratégiai", "minPlayers": 3, "maxPlayers": 4, "playTime": 75, "rating": 4, "tags": ["kocka", "kereskedés"], "lent": false, "price": 14990, "purchasedAt": "2021-12-24"},
+    {"id": 2, "name": "Carcassonne", "category": "Családi", "minPlayers": 2, "maxPlayers": 5, "playTime": 40, "rating": 5, "tags": ["lapka", "térképépítés"], "lent": false, "price": 10990, "purchasedAt": "2020-07-10"},
+    …
+  ]
+}</code></pre></div><div class="cb"><div class="fn">package.json (részlet)</div><pre><code class="language-json">"scripts": {
+  "ng": "ng",
+  "start": "ng serve",
+  "api": "json-server --watch db.json --port 3000",
+  …
+}</code></pre></div><div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">npm run api        # 1. terminál: a szerver a http://localhost:3000 címen
+npm start          # 2. terminál: az Angular alkalmazás a http://localhost:4200 címen</code></pre></div><p>A szerver minden kérést kiír, pl. <code>GET /games 200 3.814 ms</code>. A <code>http://localhost:3000/games</code> cím böngészőben is megnyitható: ott a nyers JSON látszik.</p><div class="note"><p>Miért a 0.17.4-es verzió? A json-server legújabb (1.0 béta) változata minden id-t szöveggé alakít (<code>"id": "1"</code>), új rekordnál pedig véletlen szöveges id-t ad (pl. <code>"OHm3KhTxZgs"</code>). Kipróbálva mindkettő így viselkedik. A 0.17.4 számmal, sorban osztja ki az id-ket, mint egy adatbázis és a későbbi Laravel API, így a <code>BoardGame</code> modell <code>id: number</code> mezője maradhat.</p></div><div class="note"><p>Tipp: a <code>--delay 1000</code> kapcsolóval a szerver minden válasszal 1 másodpercet vár. Így kipróbálható, hogyan néz ki az alkalmazás, amíg az adat úton van.</p></div>
+</div></section>
+<section class="sec" id="httpclient"><div class="wrap">
+<h2>3. HTTP kérések: HttpClient</h2>
+<p class="point">A HttpClient az Angular beépített service-e a HTTP kérésekhez. Minden metódusa egy Observable-t ad vissza, és a válasz JSON-ját magától objektummá alakítja.</p>
+<div class="cb"><div class="fn">src/app/api.config.ts</div><pre><code class="language-typescript">// A backend címe. Egyetlen helyen van, így a később Laravelre cserélve
+// csak ezt kell átírni (pl. 'http://localhost:8000/api').
+export const API_URL = 'http://localhost:3000';</code></pre></div><div class="cb"><div class="fn">src/app/app.config.ts (részlet)</div><pre><code class="language-typescript">// A HttpClient beállításai. Az Angular 22-ben nélküle is működik, de itt lehet majd
+// kiegészíteni (pl. interceptorral a bejelentkezéshez). Alapból a fetch API-t használja.
+provideHttpClient(),</code></pre></div><div class="cb"><div class="fn">src/app/services/game-api.service.ts</div><pre><code class="language-typescript">import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { BoardGame, NewBoardGame } from '../models/board-game.model';
+import { API_URL } from '../api.config';
+
+// Csak a HTTP kérések: minden metódus egy Observable-t ad vissza.
+// A kérés csak akkor megy el, amikor valaki feliratkozik rá (subscribe).
+@Injectable({
+  providedIn: 'root',
+})
+export class GameApiService {
+  private http = inject(HttpClient);
+  private url = `${API_URL}/games`;
+
+  // GET /games
+  getAll(): Observable&lt;BoardGame[]&gt; {
+    return this.http.get&lt;BoardGame[]&gt;(this.url);
+  }
+
+  // GET /games/3
+  getById(id: number): Observable&lt;BoardGame&gt; {
+    return this.http.get&lt;BoardGame&gt;(`${this.url}/${id}`);
+  }
+
+  // POST /games – a válasz a mentett játék, már id-vel
+  create(game: NewBoardGame): Observable&lt;BoardGame&gt; {
+    return this.http.post&lt;BoardGame&gt;(this.url, game);
+  }
+
+  // PUT /games/3 – a teljes játékot cseréli
+  update(id: number, game: NewBoardGame): Observable&lt;BoardGame&gt; {
+    return this.http.put&lt;BoardGame&gt;(`${this.url}/${id}`, game);
+  }
+
+  // PATCH /games/3 – csak a megadott mezőket módosítja
+  patch(id: number, changes: Partial&lt;BoardGame&gt;): Observable&lt;BoardGame&gt; {
+    return this.http.patch&lt;BoardGame&gt;(`${this.url}/${id}`, changes);
+  }
+
+  // DELETE /games/3
+  delete(id: number): Observable&lt;void&gt; {
+    return this.http.delete&lt;void&gt;(`${this.url}/${id}`);
+  }
+}</code></pre></div><div class="cb"><div class="fn">models/board-game.model.ts (új típus)</div><pre><code class="language-typescript">// Új játék küldésekor még nincs id: azt a szerver adja
+export type NewBoardGame = Omit&lt;BoardGame, 'id'&gt;;</code></pre></div><div class="tbl"><table class="stack"><thead><tr><th>Részlet</th><th>Jelentése</th></tr></thead><tbody><tr><td><code>http.get&lt;BoardGame[]&gt;(url)</code></td><td>a <code>&lt;…&gt;</code> megmondja a TypeScriptnek, milyen adat jön (ellenőrizni nem ellenőrzi!)</td></tr><tr><td><code>http.post(url, game)</code></td><td>a második paraméter a kérés törzse; JSON-ként megy el</td></tr><tr><td><code>Omit&lt;BoardGame, 'id'&gt;</code></td><td>a <code>BoardGame</code> minden mezője, kivéve az <code>id</code>-t</td></tr><tr><td><code>`${this.url}/${id}`</code></td><td>sablonszöveg: <code>http://localhost:3000/games/3</code></td></tr></tbody></table></div><div class="note"><p>Kipróbálva: az Angular 22-ben a HttpClient a <code>provideHttpClient()</code> sor nélkül is működik. A sor mégis maradjon: itt lehet majd beállítani például egy interceptort, amely minden kéréshez hozzáteszi a bejelentkezési tokent.</p></div>
+</div></section>
+<section class="sec" id="observable"><div class="wrap">
+<h2>4. Observable és subscribe</h2>
+<p class="point">Az Observable egy később érkező érték (vagy értékek sorozata). A HTTP kérés nem azonnal ad választ: az Observable megígéri, hogy szól, ha megjött. A szólást a subscribe() kéri.</p>
+<div class="cb"><div class="fn">feliratkozás</div><pre><code class="language-typescript">this.api.getAll().subscribe({
+  next: (games) =&gt; {
+    // megjött a válasz: games egy BoardGame[] tömb
+  },
+  error: (err: HttpErrorResponse) =&gt; {
+    // hiba: a szerver nem érhető el, 404, 500…
+  },
+});</code></pre></div><div class="tbl"><table class="stack"><thead><tr><th>Fogalom</th><th>Jelentése</th></tr></thead><tbody><tr><td><code>subscribe({ next, error })</code></td><td>feliratkozás: a <code>next</code> a válasszal, az <code>error</code> a hibával fut le</td></tr><tr><td><code>pipe(...)</code></td><td>átalakító lépések a válasz és a feliratkozó között</td></tr><tr><td><code>tap(x =&gt; …)</code></td><td>mellékhatás (pl. a lista frissítése); a választ nem változtatja</td></tr><tr><td><code>map(x =&gt; …)</code></td><td>átalakítja a választ (a Laravel-fejezetben)</td></tr></tbody></table></div><div class="note warn"><p>Az Observable <b>lusta</b>: amíg senki nem iratkozik fel rá, a kérés el sem indul. Kipróbálva: ha a kártya „Csere” gombja csak <code>this.gameService.toggleLent(this.game)</code>, <code>.subscribe()</code> nélkül, akkor egyetlen kérés sem megy a szerverre, és semmi sem változik.</p></div><p>Az Observable és a signal más-más célra való: az Observable egy esemény (megjött a válasz), a signal egy aktuális érték (a játékok listája most). Ebben a részben a válasz a <code>next</code>-ben signalba kerül, és a sablonok a signalt olvassák.</p>
+</div></section>
+<section class="sec" id="allapotok"><div class="wrap">
+<h2>5. Betöltés, hiba, adat: három állapot</h2>
+<p class="point">Amíg a válasz úton van, az oldalnak jeleznie kell, hogy tölt; ha hiba történt, érthető üzenet kell. A GameService ezért három signalt tart: a listát, a betöltés jelzőt és a hibaüzenetet.</p>
+<div class="cb"><div class="fn">services/game.service.ts (részlet)</div><pre><code class="language-typescript">// Írni csak a service tudja, kívülről a csak olvasható változat látszik
+private gamesState = signal&lt;BoardGame[]&gt;([]);
+private loadingState = signal(false);
+private errorState = signal&lt;string | null&gt;(null);
+
+readonly games = this.gamesState.asReadonly();
+readonly loading = this.loadingState.asReadonly();
+readonly error = this.errorState.asReadonly();</code></pre></div><div class="cb"><div class="fn">services/game.service.ts (részlet)</div><pre><code class="language-typescript">// READ: a lista betöltése. Itt a service iratkozik fel, és az eredményt a signalokba írja.
+load(): void {
+  this.loadingState.set(true);
+  this.errorState.set(null);
+  this.api.getAll().subscribe({
+    next: (games) =&gt; {
+      this.gamesState.set(games);
+      this.loadingState.set(false);
+    },
+    error: (err: HttpErrorResponse) =&gt; {
+      this.errorState.set(this.errorMessage(err));
+      this.loadingState.set(false);
+    },
+  });
+}</code></pre></div><div class="cb"><div class="fn">services/game.service.ts (részlet)</div><pre><code class="language-typescript">// Érthető hibaüzenet a HTTP hibából
+errorMessage(err: HttpErrorResponse): string {
+  if (err.status === 0) {
+    return 'A szerver nem érhető el. Fut a json-server?';
+  }
+  if (err.status === 404) {
+    return 'Nincs ilyen játék.';
+  }
+  return `Hiba történt (${err.status} ${err.statusText}).`;
+}</code></pre></div><div class="pair"><div class="cb"><div class="fn">src/app/pages/game-list-page/game-list-page.ts</div><pre><code class="language-typescript">import { Component, OnInit, inject } from '@angular/core';
+import { GameService } from '../../services/game.service';
+import { GameFilterModel } from '../../models/game-filter.model';
+import { GameFilter } from '../../components/game-filter/game-filter';
+import { GameList } from '../../components/game-list/game-list';
+
+@Component({
+  imports: [GameFilter, GameList],
+  selector: 'app-game-list-page',
+  styleUrl: './game-list-page.css',
+  templateUrl: './game-list-page.html',
+})
+export class GameListPage implements OnInit {
+  protected gameService = inject(GameService);
+
+  // Az oldal megnyitásakor mindig friss adat a szerverről
+  ngOnInit(): void {
+    this.gameService.load();
+  }
+
+  protected onFilterChanged(filter: GameFilterModel): void {
+    this.gameService.setFilter(filter);
+  }
+}</code></pre></div><div class="cb"><div class="fn">src/app/pages/game-list-page/game-list-page.html</div><pre><code class="language-markup">&lt;app-game-filter [categories]="gameService.categories()" (filterChanged)="onFilterChanged($event)" /&gt;
+
+&lt;!-- Három állapot: töltődik, hiba történt, megvan az adat --&gt;
+@if (gameService.loading()) {
+  &lt;p class="py-8 text-center text-gray-500"&gt;Betöltés…&lt;/p&gt;
+} @else if (gameService.error(); as message) {
+  &lt;div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-800"&gt;
+    &lt;p&gt;{{ message }}&lt;/p&gt;
+    &lt;button class="mt-2 rounded bg-rose-600 px-4 py-1 text-white hover:bg-rose-700" (click)="gameService.load()"&gt;Újra&lt;/button&gt;
+  &lt;/div&gt;
+} @else {
+  &lt;app-game-list /&gt;
+}</code></pre></div></div><figure class="shot"><div class="bar"><i></i><i></i><i></i><span>localhost:4200</span></div><img src="data:image/jpeg;base64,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" alt="Leállított json-server mellett: a 0-s állapotkód helyett érthető üzenet és egy „Újra” gomb."></figure><p class="sample">Leállított json-server mellett: a 0-s állapotkód helyett érthető üzenet és egy „Újra” gomb.</p><div class="tbl"><table class="stack"><thead><tr><th></th><th>Mit jelent?</th></tr></thead><tbody><tr><td><code>asReadonly()</code></td><td>a signal csak olvasható változata: a komponensek nem tudják átírni, csak a service</td></tr><tr><td><code>err.status === 0</code></td><td>nem jött válasz: a szerver nem fut, vagy a böngésző letiltotta a kérést (CORS)</td></tr><tr><td><code>err.status === 404</code></td><td>nincs ilyen erőforrás (pl. <code>/games/99</code>)</td></tr></tbody></table></div><p>Kipróbálva <code>--delay 3000</code>-rel: az első 3 másodpercben a „Betöltés…” felirat látszik, utána a lista.</p>
+</div></section>
+<section class="sec" id="crud"><div class="wrap">
+<h2>6. Felvétel, módosítás, törlés</h2>
+<p class="point">A módosító műveletek a szervernek küldik a kérést, és csak a sikeres válasz után frissítik a listát, a szerver válaszával. Visszaadják az Observable-t, így a hívó dönti el, mi történjen utána.</p>
+<div class="cb"><div class="fn">services/game.service.ts (részlet)</div><pre><code class="language-typescript">// A módosító műveletek Observable-t adnak vissza: a hívó iratkozik fel,
+// így ő dönti el, mi történjen siker (pl. navigálás) vagy hiba esetén.
+// A tap() a sikeres válasz után frissíti a listát, a választ nem változtatja.
+
+// CREATE
+add(game: NewBoardGame): Observable&lt;BoardGame&gt; {
+  return this.api.create(game).pipe(
+    tap((created) =&gt; this.gamesState.update((games) =&gt; [...games, created])),
+  );
+}
+
+// UPDATE: a szerver válasza (a mentett játék) kerül a régi helyére
+update(id: number, game: NewBoardGame): Observable&lt;BoardGame&gt; {
+  return this.api.update(id, game).pipe(tap((saved) =&gt; this.replace(saved)));
+}
+
+toggleLent(game: BoardGame): Observable&lt;BoardGame&gt; {
+  return this.api.patch(game.id, { lent: !game.lent }).pipe(tap((saved) =&gt; this.replace(saved)));
+}
+
+// DELETE
+remove(game: BoardGame): Observable&lt;void&gt; {
+  return this.api.delete(game.id).pipe(
+    tap(() =&gt; this.gamesState.update((games) =&gt; games.filter((g) =&gt; g.id !== game.id))),
+  );
+}</code></pre></div><div class="cb"><div class="fn">components/game-card/game-card.ts (részlet)</div><pre><code class="language-typescript">// subscribe nélkül a kérés el sem indulna!
+protected onToggleLent(): void {
+  this.gameService.toggleLent(this.game).subscribe({
+    error: (err: HttpErrorResponse) =&gt; alert(this.gameService.errorMessage(err)),
+  });
+}</code></pre></div><div class="two"><div class="card"><h4>Miért a szerver válaszát teszi a listába?</h4><p>Mert az a hiteles: új játéknál abban van az id, amelyet a szerver adott, módosításnál pedig az, ami ténylegesen mentésre került.</p></div><div class="card"><h4>Miért csak a válasz után?</h4><p>Ha a kérés hibára fut, a lista nem mutat olyat, ami a szerveren nincs meg. (Az azonnali frissítést „optimista frissítésnek” nevezik; az bonyolultabb.)</p></div></div><p>A „Csere” gomb <code>PATCH</code>-et küld (csak a <code>lent</code> mező), az űrlap <code>PUT</code>-ot (a teljes játék). Kipróbálva a <code>db.json</code> is frissül: a módosítás újraindítás után is megmarad.</p>
+</div></section>
+<section class="sec" id="reszletek"><div class="wrap">
+<h2>7. Az adatlap: lekérés id alapján</h2>
+<p class="point">Az adatlap a játékot közvetlenül a szervertől kéri (GET /games/3). Így egy könyvjelzőből vagy frissítés után is működik, amikor a lista még nincs betöltve.</p>
+<div class="cb"><div class="fn">pages/game-details-page/game-details-page.ts (részlet)</div><pre><code class="language-typescript">// A szerver válasza aszinkron érkezik: signalokban tároljuk, hogy a sablon frissüljön
+protected game = signal&lt;BoardGame | null&gt;(null);
+protected loading = signal(true);
+protected error = signal&lt;string | null&gt;(null);
+
+// Setter bemenet: minden id-változáskor lefut (akkor is, ha a komponens újrahasznosul),
+// és lekéri a játékot a szerverről: GET /games/3
+@Input() set id(value: string) {
+  this.loading.set(true);
+  this.error.set(null);
+  this.api.getById(Number(value)).subscribe({
+    next: (game) =&gt; {
+      this.game.set(game);
+      this.loading.set(false);
+    },
+    error: (err: HttpErrorResponse) =&gt; {
+      this.game.set(null);
+      this.error.set(this.gameService.errorMessage(err));
+      this.loading.set(false);
+    },
+  });
+}</code></pre></div><div class="cb"><div class="fn">pages/game-details-page/game-details-page.ts (részlet)</div><pre><code class="language-typescript">protected onDelete(game: BoardGame): void {
+  if (!confirm(`Biztosan törlöd: ${game.name}?`)) {
+    return;
+  }
+  // Csak a sikeres törlés UTÁN navigálunk el
+  this.gameService.remove(game).subscribe({
+    next: () =&gt; this.router.navigate(['/games']),
+    error: (err: HttpErrorResponse) =&gt; this.error.set(this.gameService.errorMessage(err)),
+  });
+}</code></pre></div><ul><li><b>Setter bemenet</b> (<code>@Input() set id(value)</code>): minden id-változáskor lefut, akkor is, ha a komponens újrahasznosul (11. rész). A 11. részben ugyanezt a getter oldotta meg; itt egy kérést kell indítani, ezért setter.</li><li>A választ <b>signalokba</b> írja. Kipróbálva: ha a válasz egy sima mezőbe kerül, a játék megérkezik (a konzol kiírja), de az oldal a „Betöltés…” feliratnál marad. A HTTP válasz nem sablonbeli esemény, zoneless módban nem indít frissítést (ugyanaz, mint a stopper időzítőjénél a 10. részben).</li><li>A <code>/games/99</code> címen a szerver 404-et ad, és az oldal a „Nincs ilyen játék.” üzenetet mutatja.</li></ul>
+</div></section>
+<section class="sec" id="urlap"><div class="wrap">
+<h2>8. Az űrlap: betöltés és mentés</h2>
+<p class="point">Szerkesztéskor az űrlap a szervertől kéri le a játékot, mentéskor PUT vagy POST kérést küld, és csak a sikeres válasz után navigál tovább. Mentés közben a gomb le van tiltva.</p>
+<div class="cb"><div class="fn">pages/game-form-page/game-form-page.ts (részlet)</div><pre><code class="language-typescript">// Signalok: a szerver válasza aszinkron érkezik, a változásuk frissíti a sablont
+protected editing = signal&lt;BoardGame | null&gt;(null);
+protected loading = signal(false);
+protected saving = signal(false);
+protected error = signal&lt;string | null&gt;(null);
+
+// Az űrlap mezőihez kötött adat (ngModel) marad sima mező
+protected data: GameFormModel = this.emptyData();</code></pre></div><div class="cb"><div class="fn">pages/game-form-page/game-form-page.ts (részlet)</div><pre><code class="language-typescript">protected onSubmit(form: NgForm): void {
+  if (form.invalid || this.isNameTaken() || this.playersInvalid() || this.saving()) {
+    return;
+  }
+  const values: NewBoardGame = {
+    name: this.data.name.trim(),
+    category: this.data.category,
+    minPlayers: this.data.minPlayers!,
+    maxPlayers: this.data.maxPlayers!,
+    playTime: this.data.playTime!,
+    rating: this.data.rating,
+    tags: this.data.tags,
+    price: this.data.price!,
+    purchasedAt: this.data.purchasedAt,
+    lent: this.editing()?.lent ?? false,
+  };
+
+  const editing = this.editing();
+  // Ugyanaz a feliratkozás mindkét esetre: PUT szerkesztésnél, POST új játéknál
+  const request = editing ? this.gameService.update(editing.id, values) : this.gameService.add(values);
+
+  this.saving.set(true);
+  this.error.set(null);
+  request.subscribe({
+    // A szerver válaszában már ott az id (új játéknál is)
+    next: (saved) =&gt; this.router.navigate(['/games', saved.id]),
+    error: (err: HttpErrorResponse) =&gt; {
+      this.error.set(this.gameService.errorMessage(err));
+      this.saving.set(false);
+    },
+  });
+}</code></pre></div><ul><li>A <code>request</code> változó vagy a <code>PUT</code>, vagy a <code>POST</code> Observable-je; a feliratkozás mindkettőnél ugyanaz. Új játéknál a navigáláshoz szükséges id a szerver válaszából jön.</li><li>A <code>data</code> (az ngModel-hez kötött adat) sima mező maradt. A betöltésnél előbb ez kap értéket, utána az <code>editing</code> signal: a signal változása az egész sablont újrarajzolja, így a mezők is kitöltődnek.</li><li>A <code>saving</code> signal letiltja a gombot, és „Mentés…” feliratot ad neki: így egy dupla kattintás sem küld két kérést.</li></ul>
+</div></section>
+<section class="sec" id="jatekest"><div class="wrap">
+<h2>9. A játékest id-ket tárol</h2>
+<p class="point">A 8. rész végén a signalos játékest-panel nem vette észre, ha egy benne lévő játékot átneveztek. A szerveres változatban a GameService minden módosításkor új objektumot tesz a listába, a játékest pedig csak id-ket tárol, és a friss listából keresi ki a játékokat.</p>
+<div class="cb"><div class="fn">src/app/services/evening.service.ts</div><pre><code class="language-typescript">import { Injectable, computed, inject, signal } from '@angular/core';
+import { BoardGame } from '../models/board-game.model';
+import { GameService } from './game.service';
+
+// A játékest csak az id-ket tárolja. A játékokat a GameService friss listájából keresi ki,
+// így egy módosított játék új adatai (pl. új név) itt is azonnal megjelennek,
+// a törölt játék pedig magától eltűnik.
+@Injectable({
+  providedIn: 'root',
+})
+export class EveningService {
+  readonly maxSize = 5;
+
+  private gameService = inject(GameService);
+  private ids = signal&lt;number[]&gt;([]);
+
+  private games = computed(() =&gt; {
+    const all = this.gameService.games();
+    const result: BoardGame[] = [];
+    for (const id of this.ids()) {
+      const game = all.find((g) =&gt; g.id === id);
+      if (game) {
+        result.push(game);
+      }
+    }
+    return result;
+  });
+
+  readonly isFull = computed(() =&gt; this.games().length &gt;= this.maxSize);
+
+  readonly totalTime = computed(() =&gt; this.games().reduce((sum, game) =&gt; sum + game.playTime, 0));
+
+  getGames(): BoardGame[] {
+    return this.games();
+  }
+
+  isIn(game: BoardGame): boolean {
+    return this.ids().includes(game.id);
+  }
+
+  add(game: BoardGame): void {
+    if (this.isFull() || this.isIn(game)) {
+      return;
+    }
+    this.ids.update((ids) =&gt; [...ids, game.id]);
+  }
+
+  remove(game: BoardGame): void {
+    this.ids.update((ids) =&gt; ids.filter((id) =&gt; id !== game.id));
+  }
+}</code></pre></div><p>Kipróbálva: a játékestben lévő Carcassonne-t az űrlapon „Carcassonne Big Box”-ra nevezve a játékest oldalán azonnal az új név látszik. Ha egy játékot törölnek, a <code>computed</code> nem találja a listában, így a játékestből is eltűnik; a <code>GameService</code>-nek ehhez már nem kell az <code>EveningService</code>.</p><div class="note"><p>A játékest a böngésző memóriájában van, nem a szerveren: az oldal újratöltésekor kiürül. Ha meg kellene maradnia, a szerveren (pl. egy <code>evening</code> erőforrásban) vagy a böngésző <code>localStorage</code>-ában kellene tárolni.</p></div>
+</div></section>
+<section class="sec" id="eager"><div class="wrap">
+<h2>10. Nincs több Eager</h2>
+<p class="point">A 8. részben a lista, a kártya és a játékest-panel Eager stratégiát kapott, mert a service sima mezőit olvasták. Most minden állapot signal, ezért mindhárom visszaállhat az alapértelmezett OnPush-ra.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Komponens</th><th>Mit olvas?</th><th>Miért frissül magától?</th></tr></thead><tbody><tr><td><code>GameList</code></td><td><code>gameService.filtered()</code>, <code>totalValue()</code></td><td>signalok (computed)</td></tr><tr><td><code>GameCard</code></td><td><code>game</code> bemenet, <code>eveningService.isIn(game)</code></td><td>módosításkor új objektumot kap; az <code>isIn</code> az <code>ids</code> signalt olvassa</td></tr><tr><td><code>EveningPanel</code></td><td><code>getGames()</code>, <code>totalTime()</code></td><td>computed signalok</td></tr></tbody></table></div><p>Ez a signalok fő előnye: nem kell kitalálni, melyik komponensnek kell Eager, mert minden komponens frissül, amelyik egy megváltozott signalt olvas.</p>
+</div></section>
+<section class="sec" id="laravel"><div class="wrap">
+<h2>11. Előre: mi változik Laravel API-nál?</h2>
+<p class="point">A json-server helyére később egy Laravel API kerül. Mivel a HTTP kérések egy service-ben vannak, a komponenseken nem kell változtatni; a különbségeket a GameApiService-ben kell kezelni.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Különbség</th><th>json-server</th><th>Laravel API</th><th>Teendő az Angularban</th></tr></thead><tbody><tr><td>Cím</td><td><code>http://localhost:3000</code></td><td><code>http://localhost:8000/api</code></td><td>az <code>API_URL</code> átírása</td></tr><tr><td>Válasz formája</td><td>a tömb vagy objektum közvetlenül</td><td>API Resource esetén <code>{ "data": … }</code> burkolóban</td><td><code>map(response =&gt; response.data)</code></td></tr><tr><td>Mezőnevek</td><td><code>minPlayers</code></td><td>többnyire <code>min_players</code> (snake_case)</td><td>a Resource-ban camelCase kulcsok, vagy átalakítás a service-ben</td></tr><tr><td>Validálási hiba</td><td>nincs (mindent elment)</td><td><code>422</code>, az <code>err.error.errors</code>-ben mezőnként</td><td>a hibák kiírása az űrlapon</td></tr><tr><td>CORS</td><td>alapból engedélyezve</td><td>a Laravel CORS beállítása dönti el</td><td>a backend oldalon kell engedni a <code>localhost:4200</code>-at</td></tr><tr><td>Bejelentkezés</td><td>nincs</td><td>pl. Sanctum token</td><td>interceptor (későbbi rész)</td></tr></tbody></table></div><div class="cb"><div class="fn">példa: a data burkoló levétele map()-pel (lefordítva, a kész projektben nincs benne)</div><pre><code class="language-typescript">import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
+import { BoardGame } from '../models/board-game.model';
+import { API_URL } from '../api.config';
+
+// Laravel API Resource válasza: { "data": [ ... ] }
+interface ApiResponse&lt;T&gt; {
+  data: T;
+}
+
+@Injectable({ providedIn: 'root' })
+export class LaravelGameApiService {
+  private http = inject(HttpClient);
+  private url = `${API_URL}/games`;
+
+  getAll(): Observable&lt;BoardGame[]&gt; {
+    return this.http.get&lt;ApiResponse&lt;BoardGame[]&gt;&gt;(this.url).pipe(
+      // A map() a választ alakítja át: a burkoló objektumból csak a tömb kell
+      map((response) =&gt; response.data),
+    );
+  }
+}</code></pre></div>
+</div></section>
+<section class="sec" id="teljes"><div class="wrap">
+<h2>12. A teljes példa</h2>
+<p class="point">A legfontosabb új és átírt fájlok.</p>
+<div class="cb"><div class="fn">src/app/services/game.service.ts</div><pre><code class="language-typescript">import { Injectable, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Observable, tap } from 'rxjs';
+import { BoardGame, NewBoardGame } from '../models/board-game.model';
+import { GameFilterModel, emptyFilter } from '../models/game-filter.model';
+import { GameApiService } from './game-api.service';
+
+// A játékok állapota az alkalmazásban. Az adat a szerverről jön (GameApiService),
+// és signalokban tárolódik, így minden sablon magától frissül, amikor megérkezik.
+@Injectable({
+  providedIn: 'root',
+})
+export class GameService {
+  private api = inject(GameApiService);
+
+  // Írni csak a service tudja, kívülről a csak olvasható változat látszik
+  private gamesState = signal&lt;BoardGame[]&gt;([]);
+  private loadingState = signal(false);
+  private errorState = signal&lt;string | null&gt;(null);
+
+  readonly games = this.gamesState.asReadonly();
+  readonly loading = this.loadingState.asReadonly();
+  readonly error = this.errorState.asReadonly();
+
+  private filter = signal&lt;GameFilterModel&gt;(emptyFilter());
+
+  // A szűrés a böngészőben marad, mint eddig
+  readonly filtered = computed(() =&gt; {
+    const f = this.filter();
+    const name = f.name.trim().toLowerCase();
+    return this.games().filter(
+      (game) =&gt;
+        game.name.toLowerCase().includes(name) &amp;&amp;
+        (f.category === '' || game.category === f.category) &amp;&amp;
+        (f.players === null || (game.minPlayers &lt;= f.players &amp;&amp; f.players &lt;= game.maxPlayers)) &amp;&amp;
+        (f.maxTime === null || game.playTime &lt;= f.maxTime) &amp;&amp;
+        (!f.onlyAvailable || !game.lent),
+    );
+  });
+
+  readonly categories = computed(() =&gt;
+    this.games()
+      .map((game) =&gt; game.category)
+      .filter((category, index, all) =&gt; all.indexOf(category) === index)
+      .sort(),
+  );
+
+  readonly totalValue = computed(() =&gt; this.filtered().reduce((sum, game) =&gt; sum + game.price, 0));
+
+  readonly averageRating = computed(() =&gt; {
+    const games = this.filtered();
+    return games.length === 0 ? 0 : games.reduce((sum, game) =&gt; sum + game.rating, 0) / games.length;
+  });
+
+  // READ: a lista betöltése. Itt a service iratkozik fel, és az eredményt a signalokba írja.
+  load(): void {
+    this.loadingState.set(true);
+    this.errorState.set(null);
+    this.api.getAll().subscribe({
+      next: (games) =&gt; {
+        this.gamesState.set(games);
+        this.loadingState.set(false);
+      },
+      error: (err: HttpErrorResponse) =&gt; {
+        this.errorState.set(this.errorMessage(err));
+        this.loadingState.set(false);
+      },
+    });
+  }
+
+  // A módosító műveletek Observable-t adnak vissza: a hívó iratkozik fel,
+  // így ő dönti el, mi történjen siker (pl. navigálás) vagy hiba esetén.
+  // A tap() a sikeres válasz után frissíti a listát, a választ nem változtatja.
+
+  // CREATE
+  add(game: NewBoardGame): Observable&lt;BoardGame&gt; {
+    return this.api.create(game).pipe(
+      tap((created) =&gt; this.gamesState.update((games) =&gt; [...games, created])),
+    );
+  }
+
+  // UPDATE: a szerver válasza (a mentett játék) kerül a régi helyére
+  update(id: number, game: NewBoardGame): Observable&lt;BoardGame&gt; {
+    return this.api.update(id, game).pipe(tap((saved) =&gt; this.replace(saved)));
+  }
+
+  toggleLent(game: BoardGame): Observable&lt;BoardGame&gt; {
+    return this.api.patch(game.id, { lent: !game.lent }).pipe(tap((saved) =&gt; this.replace(saved)));
+  }
+
+  // DELETE
+  remove(game: BoardGame): Observable&lt;void&gt; {
+    return this.api.delete(game.id).pipe(
+      tap(() =&gt; this.gamesState.update((games) =&gt; games.filter((g) =&gt; g.id !== game.id))),
+    );
+  }
+
+  setFilter(filter: GameFilterModel): void {
+    this.filter.set({ ...filter });
+  }
+
+  isNameTaken(name: string, exceptId: number | null = null): boolean {
+    const lower = name.trim().toLowerCase();
+    return this.games().some((g) =&gt; g.name.toLowerCase() === lower &amp;&amp; g.id !== exceptId);
+  }
+
+  // Érthető hibaüzenet a HTTP hibából
+  errorMessage(err: HttpErrorResponse): string {
+    if (err.status === 0) {
+      return 'A szerver nem érhető el. Fut a json-server?';
+    }
+    if (err.status === 404) {
+      return 'Nincs ilyen játék.';
+    }
+    return `Hiba történt (${err.status} ${err.statusText}).`;
+  }
+
+  private replace(saved: BoardGame): void {
+    this.gamesState.update((games) =&gt; games.map((g) =&gt; (g.id === saved.id ? saved : g)));
+  }
+}</code></pre></div><div class="cb"><div class="fn">src/app/pages/game-details-page/game-details-page.ts</div><pre><code class="language-typescript">import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { CurrencyPipe, DatePipe, LowerCasePipe } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { BoardGame } from '../../models/board-game.model';
+import { GameApiService } from '../../services/game-api.service';
+import { GameService } from '../../services/game.service';
+import { EveningService } from '../../services/evening.service';
+import { PlayTimePipe } from '../../pipes/play-time.pipe';
+import { PlayersPipe } from '../../pipes/players.pipe';
+import { RatingStars } from '../../components/rating-stars/rating-stars';
+
+@Component({
+  imports: [RouterLink, CurrencyPipe, DatePipe, LowerCasePipe, PlayTimePipe, PlayersPipe, RatingStars],
+  selector: 'app-game-details-page',
+  styleUrl: './game-details-page.css',
+  templateUrl: './game-details-page.html',
+})
+export class GameDetailsPage implements OnInit {
+  private api = inject(GameApiService);
+  private gameService = inject(GameService);
+  private router = inject(Router);
+  protected eveningService = inject(EveningService);
+
+  // A szerver válasza aszinkron érkezik: signalokban tároljuk, hogy a sablon frissüljön
+  protected game = signal&lt;BoardGame | null&gt;(null);
+  protected loading = signal(true);
+  protected error = signal&lt;string | null&gt;(null);
+
+  // Setter bemenet: minden id-változáskor lefut (akkor is, ha a komponens újrahasznosul),
+  // és lekéri a játékot a szerverről: GET /games/3
+  @Input() set id(value: string) {
+    this.loading.set(true);
+    this.error.set(null);
+    this.api.getById(Number(value)).subscribe({
+      next: (game) =&gt; {
+        this.game.set(game);
+        this.loading.set(false);
+      },
+      error: (err: HttpErrorResponse) =&gt; {
+        this.game.set(null);
+        this.error.set(this.gameService.errorMessage(err));
+        this.loading.set(false);
+      },
+    });
+  }
+
+  // A hasonló játékokhoz a teljes lista kell
+  protected similar = computed(() =&gt; {
+    const game = this.game();
+    if (!game) {
+      return [];
+    }
+    return this.gameService.games().filter((g) =&gt; g.category === game.category &amp;&amp; g.id !== game.id);
+  });
+
+  ngOnInit(): void {
+    // Ha közvetlenül erre a címre érkezett (pl. könyvjelzőből), a lista még üres
+    if (this.gameService.games().length === 0) {
+      this.gameService.load();
+    }
+  }
+
+  protected onDelete(game: BoardGame): void {
+    if (!confirm(`Biztosan törlöd: ${game.name}?`)) {
+      return;
+    }
+    // Csak a sikeres törlés UTÁN navigálunk el
+    this.gameService.remove(game).subscribe({
+      next: () =&gt; this.router.navigate(['/games']),
+      error: (err: HttpErrorResponse) =&gt; this.error.set(this.gameService.errorMessage(err)),
+    });
+  }
+}</code></pre></div><div class="cb"><div class="fn">src/app/pages/game-form-page/game-form-page.ts</div><pre><code class="language-typescript">import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { FormsModule, NgForm } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { BoardGame, NewBoardGame } from '../../models/board-game.model';
+import { GameApiService } from '../../services/game-api.service';
+import { GameFormModel } from '../../models/game-form.model';
+import { GameService } from '../../services/game.service';
+import { TAGS } from '../../data/games.data';
+import { AutofocusDirective } from '../../directives/autofocus.directive';
+
+// Két útvonal használja: /games/new (új játék) és /games/:id/edit (szerkesztés).
+// A GameFormService-re már nincs szükség: az URL mondja meg, mit kell csinálni.
+@Component({
+  imports: [FormsModule, RouterLink, AutofocusDirective],
+  selector: 'app-game-form-page',
+  styleUrl: './game-form-page.css',
+  templateUrl: './game-form-page.html',
+})
+export class GameFormPage implements OnInit {
+  // Csak szerkesztésnél van értéke (az útvonal :id paramétere)
+  @Input() id?: string;
+
+  private api = inject(GameApiService);
+  protected gameService = inject(GameService);
+  private router = inject(Router);
+
+  protected readonly tags = TAGS;
+  protected readonly maxTags = 3;
+
+  // Signalok: a szerver válasza aszinkron érkezik, a változásuk frissíti a sablont
+  protected editing = signal&lt;BoardGame | null&gt;(null);
+  protected loading = signal(false);
+  protected saving = signal(false);
+  protected error = signal&lt;string | null&gt;(null);
+
+  // Az űrlap mezőihez kötött adat (ngModel) marad sima mező
+  protected data: GameFormModel = this.emptyData();
+
+  // ngOnInit-ben már megvan az id bemenet (a konstruktorban még nem)
+  ngOnInit(): void {
+    // A kategóriákhoz és a névellenőrzéshez a teljes lista kell
+    if (this.gameService.games().length === 0) {
+      this.gameService.load();
+    }
+    if (this.id === undefined) {
+      return;
+    }
+    // Szerkesztés: a játék lekérése a szerverről (GET /games/3)
+    this.loading.set(true);
+    this.api.getById(Number(this.id)).subscribe({
+      next: (game) =&gt; {
+        // Előbb az adat, utána a signal: a signal változása rajzolja újra a sablont
+        this.data = {
+          name: game.name,
+          category: game.category,
+          minPlayers: game.minPlayers,
+          maxPlayers: game.maxPlayers,
+          playTime: game.playTime,
+          rating: game.rating,
+          tags: [...game.tags],
+          price: game.price,
+          purchasedAt: game.purchasedAt,
+        };
+        this.editing.set(game);
+        this.loading.set(false);
+      },
+      error: (err: HttpErrorResponse) =&gt; {
+        this.error.set(this.gameService.errorMessage(err));
+        this.loading.set(false);
+      },
+    });
+  }
+
+  protected isNameTaken(): boolean {
+    return this.gameService.isNameTaken(this.data.name, this.editing()?.id ?? null);
+  }
+
+  protected playersInvalid(): boolean {
+    return this.data.minPlayers !== null &amp;&amp; this.data.maxPlayers !== null &amp;&amp; this.data.maxPlayers &lt; this.data.minPlayers;
+  }
+
+  protected onTagChange(tag: string, checked: boolean): void {
+    if (checked) {
+      this.data.tags = [...this.data.tags, tag];
+    } else {
+      this.data.tags = this.data.tags.filter((t) =&gt; t !== tag);
+    }
+  }
+
+  protected onSubmit(form: NgForm): void {
+    if (form.invalid || this.isNameTaken() || this.playersInvalid() || this.saving()) {
+      return;
+    }
+    const values: NewBoardGame = {
+      name: this.data.name.trim(),
+      category: this.data.category,
+      minPlayers: this.data.minPlayers!,
+      maxPlayers: this.data.maxPlayers!,
+      playTime: this.data.playTime!,
+      rating: this.data.rating,
+      tags: this.data.tags,
+      price: this.data.price!,
+      purchasedAt: this.data.purchasedAt,
+      lent: this.editing()?.lent ?? false,
+    };
+
+    const editing = this.editing();
+    // Ugyanaz a feliratkozás mindkét esetre: PUT szerkesztésnél, POST új játéknál
+    const request = editing ? this.gameService.update(editing.id, values) : this.gameService.add(values);
+
+    this.saving.set(true);
+    this.error.set(null);
+    request.subscribe({
+      // A szerver válaszában már ott az id (új játéknál is)
+      next: (saved) =&gt; this.router.navigate(['/games', saved.id]),
+      error: (err: HttpErrorResponse) =&gt; {
+        this.error.set(this.gameService.errorMessage(err));
+        this.saving.set(false);
+      },
+    });
+  }
+
+  private emptyData(): GameFormModel {
+    return { name: '', category: '', minPlayers: null, maxPlayers: null, playTime: null, rating: 3, tags: [], price: null, purchasedAt: '' };
+  }
+}</code></pre></div><div class="cb"><div class="fn">pages/game-form-page/game-form-page.html (az eleje és a vége)</div><pre><code class="language-markup">@if (loading()) {
+  &lt;p class="text-gray-500"&gt;Betöltés…&lt;/p&gt;
+} @else if (id !== undefined &amp;&amp; !editing()) {
+  &lt;!-- Szerkesztés, de nem sikerült betölteni a játékot --&gt;
+  &lt;p class="text-rose-700"&gt;{{ error() }}&lt;/p&gt;
+  &lt;a routerLink="/games" class="text-indigo-700 hover:underline"&gt;← Vissza a listához&lt;/a&gt;
+} @else {</code></pre></div><div class="cb"><div class="fn">src/app/components/game-list/game-list.html</div><pre><code class="language-markup">@let games = gameService.filtered();
+@let all = gameService.games();
+
+&lt;p class="mb-4 text-gray-600"&gt;
+  {{ games.length }} / {{ all.length }} játék ({{ (all.length ? games.length / all.length : 0) | percent }})
+  · összérték: {{ gameService.totalValue() | currency: 'HUF' : 'symbol' : '1.0-0' }}
+  · átlagos értékelés: {{ gameService.averageRating() | number: '1.1-1' }}
+&lt;/p&gt;
+
+&lt;div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"&gt;
+  @for (game of games; track game.id) {
+    &lt;app-game-card [game]="game" /&gt;
+  } @empty {
+    &lt;p class="col-span-full py-8 text-center text-gray-500"&gt;Nincs a szűrésnek megfelelő játék.&lt;/p&gt;
+  }
+&lt;/div&gt;</code></pre></div>
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>13. Gyakori hibák</h2>
+<p class="point">A HTTP-s hibák többsége a szerverhez (fut-e, engedi-e a kérést) és az Observable-ökhöz (feliratkozás, időzítés) kapcsolódik.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody><tr><td>semmi nem történik, kérés sincs</td><td>hiányzik a <code>subscribe()</code></td><td>feliratkozás (a hívó vagy a service)</td></tr><tr><td>„A szerver nem érhető el” (<code>status 0</code>), <code>ERR_CONNECTION_REFUSED</code></td><td>nem fut a json-server</td><td><code>npm run api</code> egy második terminálban</td></tr><tr><td>a konzolon <code>CORS policy</code> hiba</td><td>a szerver nem engedi a <code>localhost:4200</code> kéréseit</td><td>a backend CORS beállítása (a json-server alapból engedi)</td></tr><tr><td>az adat megjön, de az oldal nem frissül</td><td>a válasz sima mezőbe került</td><td>signal</td></tr><tr><td><code>Cannot read properties of undefined</code> betöltéskor</td><td>a sablon a válasz előtt olvas</td><td><code>@if</code> a betöltött adatra, „Betöltés…” állapot</td></tr><tr><td>új játéknál szöveges, furcsa id</td><td>json-server 1.0 béta</td><td><code>json-server@0.17.4</code></td></tr><tr><td>a lista nem frissül mentés után</td><td>a lista nem kapta meg a választ</td><td><code>tap()</code> a service-ben, vagy újratöltés</td></tr><tr><td>dupla mentés</td><td>dupla kattintás, két kérés</td><td>a gomb letiltása mentés közben (<code>saving</code>)</td></tr><tr><td>a db.json nem változik</td><td>rossz fájl, vagy a szerver más mappából fut</td><td>a projekt gyökeréből: <code>npm run api</code></td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>14. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mit csinál a json-server?</summary><p>Egy db.json fájlból REST API-t készít: minden kulcs egy erőforrás lesz GET, POST, PUT, PATCH és DELETE kérésekkel, és a módosításokat visszaírja a fájlba.</p></details><details><summary>Miért a json-server 0.17.4-es verziója?</summary><p>Mert az 1.0 béta minden id-t szöveggé alakít és véletlen szöveges id-t ad, a 0.17.4 viszont számmal, sorban osztja ki őket, mint egy adatbázis.</p></details><details><summary>Mi a különbség a PUT és a PATCH között?</summary><p>A PUT a teljes erőforrást cseréli, a PATCH csak a megadott mezőket módosítja.</p></details><details><summary>Mit ad vissza a HttpClient get() metódusa?</summary><p>Egy Observable-t, amely a válasz megérkezésekor adja ki az adatot.</p></details><details><summary>Mi történik, ha egy HTTP Observable-re senki nem iratkozik fel?</summary><p>Semmi: a kérés el sem indul, mert az Observable lusta.</p></details><details><summary>Mire való a tap() a GameService-ben?</summary><p>Mellékhatásra: a sikeres válasz után frissíti a listát, a választ pedig változatlanul továbbadja a feliratkozónak.</p></details><details><summary>Miért kell a választ signalba írni, és nem sima mezőbe?</summary><p>Mert a HTTP válasz nem sablonbeli esemény; zoneless módban egy sima mező változása után nincs frissítés, a signal változása viszont frissíti a sablont.</p></details><details><summary>Mit jelent a 0-s állapotkód egy HTTP hibában?</summary><p>Hogy nem jött válasz: a szerver nem fut, vagy a böngésző letiltotta a kérést (pl. CORS).</p></details><details><summary>Miért tárol a játékest id-ket objektumok helyett?</summary><p>Mert így mindig a GameService friss listájából keresi ki a játékokat: egy módosított játék új adatai és a törlés is azonnal látszanak.</p></details><details><summary>Mit kell majd változtatni, ha a json-server helyére Laravel API kerül?</summary><p>Az API_URL-t, és a GameApiService-ben a válasz formáját (pl. data burkoló, mezőnevek); a komponensek változatlanok maradhatnak.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+</style>
+<footer><div class="wrap"><p>Társasjáték-gyűjtemény példa · Angular 22.3 · Tailwind CSS 4 · a kódok egy futó projektben lefordultak, és böngészőben ki lettek próbálva. Következő rész: Reaktív űrlapok.</p><p>A sorozat: <a href="../01-projekt-es-felepites/jegyzet.html" style="color:var(--teal)">1. Projekt és felépítés</a> · <a href="../02-sablon-es-adatkotes/jegyzet.html" style="color:var(--teal)">2. Sablon és adatkötés</a> · <a href="../03-vezerlesi-szerkezetek-es-modellek/jegyzet.html" style="color:var(--teal)">3. @if, @for és modellek</a> · <a href="../04-komponensek-kommunikacioja/jegyzet.html" style="color:var(--teal)">4. Komponensek kommunikációja</a> · <a href="../05-valtozasfigyeles-es-signalok/jegyzet.html" style="color:var(--teal)">5. Változásfigyelés és signalok</a> · <a href="../06-urlapok-es-szures/jegyzet.html" style="color:var(--teal)">6. Űrlapok ngModel-lel és szűrés</a> · <a href="../07-urlap-validalas/jegyzet.html" style="color:var(--teal)">7. Űrlap-validálás</a> · <a href="../08-service-ek-es-crud/jegyzet.html" style="color:var(--teal)">8. Service-ek és CRUD</a> · <a href="../09-pipe-ok/jegyzet.html" style="color:var(--teal)">9. Pipe-ok</a> · <a href="../10-tartalomvetites-eletciklus-direktivak/jegyzet.html" style="color:var(--teal)">10. Tartalomvetítés, életciklus, direktívák</a> · <a href="../11-routing/jegyzet.html" style="color:var(--teal)">11. Routing</a> · <b>12. HttpClient és REST API</b> · <a href="../13-reaktiv-urlapok/jegyzet.html" style="color:var(--teal)">13. Reaktív űrlapok</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

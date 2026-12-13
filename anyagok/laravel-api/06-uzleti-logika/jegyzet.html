@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel API 6. rész: Üzleti logika</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-pass{background:#137a43;color:#fff;padding:0 6px;font-weight:600}
+.t-fail{background:#ff2e7e;color:#06222e;padding:0 6px;font-weight:600}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<style>
+.er{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.er svg{display:block;min-width:640px;width:100%;height:auto}
+.req{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.lbl{font:600 13px Inter,sans-serif;color:#7fa6b3;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.t-key{color:#9fd3e6}.t-str{color:#ffd28a}.t-num{color:#ffb3cf}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Üzleti logika: szabályok, tranzakció, 409</h1>
+    <p class="lead">Saját 422-es hibák, 409 Conflict, tranzakció, számláló oszlopok és időalapú szabályok. A cél: az adatbázis soha ne kerüljön félkész vagy szabálytalan állapotba.</p>
+    <p class="meta">Laravel REST API · 6. rész · Laravel 13 · példa: Jegyzetfüzet API</p>
+    <div class="req">
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>kérés: 3 jegyzet áthelyezése</span></div><pre><span class="t-key">POST</span> /api/notes/move
+
+{
+  <span class="t-key">"category_id"</span>: <span class="t-num">4</span>,
+  <span class="t-key">"note_ids"</span>: [<span class="t-num">5</span>, <span class="t-num">8</span>, <span class="t-num">13</span>]
+}
+
+<span class="t-dim">a 4-es kategóriában még 2 hely van</span></pre></div>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>válasz · 422</span></div><pre>{
+  <span class="t-key">"message"</span>: <span class="t-str">"The category is full (free places: 2)."</span>,
+  <span class="t-key">"errors"</span>: {
+    <span class="t-key">"category_id"</span>: [
+      <span class="t-str">"The category is full (free places: 2)."</span>
+    ]
+  }
+}
+
+<span class="t-ok">egyik jegyzet sem került át: vagy mind, vagy egyik sem</span></pre></div>
+</div>
+<p class="sample">Az adatok formailag helyesek, a validálás átengedi őket. Az üzleti szabály (a kategória limitje) mégis megakadályozza a műveletet, a tranzakció miatt maradéktalanul.</p>
+  </div>
+</header>
+<style>
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. transaction, 409, decrement)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#mi-ez">1. Üzleti szabály</a><a href="#sajat-422">2. Saját 422</a><a href="#409">3. 409 Conflict</a><a href="#tranzakcio">4. Tranzakció</a><a href="#letrehozas">5. Létrehozás</a><a href="#szamlalo">6. Számláló oszlop</a><a href="#ido">7. Idő és díj</a><a href="#hol">8. Hol a helye?</a><a href="#hibak">9. Gyakori hibák</a><a href="#kerdesek">10. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.pu{background:#9fd3e6}.tag.pe{background:#ffb3cf}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.pair .cb pre{padding-right:16px;padding-top:44px}
+.pair .copy{top:30px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+</style>
+<main>
+<section class="sec" id="mi-ez"><div class="wrap">
+<h2>1. Mi az üzleti szabály?</h2>
+<p class="point">A validálás azt ellenőrzi, hogy a kérés adatai formailag jók-e. Az üzleti szabály azt, hogy a művelet az adatbázis jelenlegi állapotában végrehajtható-e. Ugyanaz a kérés egyszer sikerülhet, máskor nem.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Feladat</th><th>Üzleti szabály</th></tr></thead><tbody><tr><td>Jegyzetfüzet (példa)</td><td>egy kategóriában legfeljebb <code>max_notes</code> jegyzet lehet; jegyzettel rendelkező kategória nem törölhető</td></tr><tr><td>Mozi</td><td>csak akkor foglalható jegy, ha van elég szabad hely és a vetítés még nem kezdődött el; foglaláskor a szabad helyek száma csökken</td></tr><tr><td>Parkoló</td><td>teli parkolóba nem lehet behajtani; távozáskor díjat kell számolni, és a szabad helyek száma nő</td></tr></tbody></table></div>
+<div class="two"><div class="card"><h4>Validálás (3. rész)</h4><p>Formai: kötelező-e, szám-e, létezik-e a kategória. A kérés adataiból eldönthető.</p></div><div class="card"><h4>Üzleti szabály</h4><p>Állapotfüggő: van-e még hely, elkezdődött-e már. Ehhez az adatbázist kell megnézni, a művelet pillanatában.</p></div></div>
+<p>Az üzleti szabály a controller kódjába kerül (nagyobb projektben külön „service” osztályba). Ebben a részben három eszköz kell hozzá: <b>saját 422-es hiba</b>, <b>409 Conflict</b> és <b>tranzakció</b>.</p>
+
+</div></section>
+<section class="sec" id="sajat-422"><div class="wrap">
+<h2>2. Saját 422-es hiba: ValidationException</h2>
+<p class="point">Ha az üzleti szabály nem teljesül, a kliens ugyanolyan formájú választ kapjon, mint egy validációs hibánál. Erre való a ValidationException::withMessages.</p>
+
+<div class="cb"><div class="fn">NoteController (részlet)</div><pre><code class="language-php">use Illuminate\Validation\ValidationException;
+
+// Közös ellenőrzés: elfér-e még $count jegyzet a kategóriában?
+private function ensureCategoryHasRoom(Category $category, int $count): void
+{
+    $free = $category-&gt;max_notes - $category-&gt;notes()-&gt;count();
+
+    if ($count &gt; $free) {
+        // 422, ugyanolyan formátumban, mint a validációs hibák
+        throw ValidationException::withMessages([
+            'category_id' =&gt; "The category is full (free places: {$free}).",
+        ]);
+    }
+}</code></pre></div>
+<ul>
+<li>A <code>throw</code> azonnal megszakítja a metódust: utána semmi nem fut le.</li>
+<li>A Laravel a kivételt magától 422-es JSON válasszá alakítja, <code>message</code> és <code>errors</code> mezővel.</li>
+<li>A kulcs (<code>category_id</code>) az a mező, amelyhez a hiba tartozik: egy frontend így a megfelelő mező mellé tudja írni.</li>
+<li>A szabály egy külön metódusban van, mert több végpont is használja (létrehozás, módosítás, áthelyezés).</li>
+</ul>
+<div class="cb"><div class="fn">POST /api/notes egy teli kategóriába → 422</div><pre><code class="language-json">{
+  "message": "The category is full (free places: 0).",
+  "errors": {
+    "category_id": ["The category is full (free places: 0)."]
+  }
+}</code></pre></div>
+
+</div></section>
+<section class="sec" id="409"><div class="wrap">
+<h2>3. 409 Conflict: a művelet ütközik az állapottal</h2>
+<p class="point">A 409 akkor jó választás, ha nem a kérés adataival van baj, hanem az erőforrás állapota miatt nem hajtható végre a művelet, például egy törlés.</p>
+
+<div class="cb"><div class="fn">CategoryController::destroy</div><pre><code class="language-php">// DELETE /api/categories/{category}
+public function destroy(Category $category)
+{
+    // Ha van benne jegyzet, 409 Conflict (különben az adatbázis dobna 500-as hibát)
+    if ($category-&gt;notes()-&gt;exists()) {
+        return response()-&gt;json([
+            'message' =&gt; 'The category cannot be deleted because it has notes.',
+        ], 409);
+    }
+
+    $category-&gt;delete();
+
+    return response()-&gt;noContent(); // 204
+}</code></pre></div>
+<h3>422 vagy 409?</h3>
+<div class="tbl"><table class=stack><thead><tr><th>Helyzet</th><th>Kód</th><th>Miért?</th></tr></thead><tbody><tr><td>nincs elég hely a kategóriában / a vetítésen</td><td>422</td><td>a kérés egy mezőjének értéke (darabszám, kategória) a jelenlegi állapot mellett nem fogadható el</td></tr><tr><td>a vetítés már elkezdődött</td><td>422</td><td>a kérésben megadott vetítés nem választható</td></tr><tr><td>nem üres kategória törlése</td><td>409</td><td>nincs hibás mező; az erőforrás állapota tiltja a műveletet</td></tr><tr><td>már lezárt parkolás újbóli lezárása</td><td>409</td><td>az erőforrás már abban az állapotban van</td></tr></tbody></table></div>
+<div class="note"><p>Hogy egy helyzet 422 vagy 409, abban a gyakorlatban nincs teljes egyetértés. A feladatlap mindig megmondja az elvárt kódot, és egy projekten belül következetesen kell használni.</p></div>
+
+</div></section>
+<section class="sec" id="tranzakcio"><div class="wrap">
+<h2>4. Tranzakció: vagy minden, vagy semmi</h2>
+<p class="point">Egy művelet gyakran több adatbázis-módosításból áll (új jegyzet + a címkéi; foglalás + tételei + a szabad helyek csökkentése). Ha félúton hiba történik, nem maradhat félkész állapot. A tranzakció ezt garantálja.</p>
+
+<div class="cb"><div class="fn">a szerkezet</div><pre><code class="language-php">use Illuminate\Support\Facades\DB;
+
+DB::transaction(function () {
+    // 1. módosítás
+    // 2. módosítás
+    // ...ha bármelyik lépés kivételt dob, MINDEN módosítás visszavonódik
+});</code></pre></div>
+<ol class="steps"><li>A <code>DB::transaction</code> elindít egy tranzakciót.</li><li>Lefut a függvény: minden módosítás csak „ideiglenesen” kerül az adatbázisba.</li><li>Ha a függvény hiba nélkül véget ér: a módosítások véglegesek (commit).</li><li>Ha a függvényben kivétel keletkezik (pl. <code>ValidationException</code>): minden módosítás visszavonódik (rollback), és a kivétel továbbmegy – a kliens a 422-es választ kapja.</li></ol>
+<h3>Áthelyezés több jegyzettel</h3>
+<div class="cb"><div class="fn">NoteController::move</div><pre><code class="language-php">// POST /api/notes/move  { "category_id": 3, "note_ids": [5, 8, 13] }
+public function move(MoveNotesRequest $request)
+{
+    $data = $request-&gt;validated();
+
+    // Vagy mind átkerül, vagy egyik sem
+    DB::transaction(function () use ($data) {
+        $category = Category::find($data['category_id']);
+
+        // Csak azokat számoljuk, amelyek most még nem ebben a kategóriában vannak
+        $moving = Note::whereIn('id', $data['note_ids'])
+            -&gt;where('category_id', '!=', $category-&gt;id)
+            -&gt;count();
+
+        $this-&gt;ensureCategoryHasRoom($category, $moving);
+
+        Note::whereIn('id', $data['note_ids'])-&gt;update(['category_id' =&gt; $category-&gt;id]);
+    });
+
+    $notes = Note::with(['category', 'tags'])-&gt;whereIn('id', $data['note_ids'])-&gt;get();
+
+    return NoteResource::collection($notes);
+}</code></pre></div>
+<p>Kipróbálva: egy kategóriába, ahol 2 szabad hely van, 3 jegyzetet áthelyezni → 422, és utána mindhárom jegyzet a régi kategóriájában maradt. 2 jegyzettel → 200, mindkettő átkerült.</p>
+<div class="note warn"><p>A függvényen belüli <code>return response()->json(…, 422)</code> <b>nem</b> vonja vissza a módosításokat: a tranzakció szempontjából a függvény sikeresen véget ért. Visszavonás csak <b>kivétel</b> (<code>throw</code>) esetén történik. Ezt a példaprojektben ellenőriztük.</p></div>
+
+</div></section>
+<section class="sec" id="letrehozas"><div class="wrap">
+<h2>5. Létrehozás tranzakcióval</h2>
+<p class="point">A jegyzet létrehozása két lépés: a jegyzet sora és a címkék sorai a kapcsolótáblában. Előtte pedig az ellenőrzés: van-e még hely a kategóriában.</p>
+
+<div class="cb"><div class="fn">NoteController::store</div><pre><code class="language-php">// POST /api/notes
+public function store(StoreNoteRequest $request)
+{
+    $data = $request-&gt;validated();
+
+    $note = DB::transaction(function () use ($data) {
+        $category = Category::find($data['category_id']);
+        $this-&gt;ensureCategoryHasRoom($category, 1);
+
+        $note = Note::create($data);
+        // A pivot sorok: a megadott címkék
+        $note-&gt;tags()-&gt;sync($data['tags'] ?? []);
+
+        return $note;
+    });
+
+    return new NoteResource($note-&gt;load(['category', 'tags']));
+}</code></pre></div>
+<ul>
+<li>A <code>DB::transaction</code> visszaadja a függvény visszatérési értékét: így jut ki a <code>$note</code>.</li>
+<li>A sorrend: <b>előbb ellenőrzés, utána módosítás</b>. Így a legtöbb esetben nem is kell visszavonni semmit.</li>
+<li>A <code>$data['tags'] ?? []</code>: ha a kérésben nincs <code>tags</code>, üres lista.</li>
+<li>Módosításnál ugyanez a minta: ha a jegyzet másik kategóriába kerül, ott is kell, hogy legyen hely.</li>
+</ul>
+<div class="cb"><div class="fn">NoteController::update (részlet)</div><pre><code class="language-php">// Másik kategóriába kerül? Ott is kell, hogy legyen hely
+if (isset($data['category_id']) &amp;&amp; $data['category_id'] != $note-&gt;category_id) {
+    $category = Category::find($data['category_id']);
+    $this-&gt;ensureCategoryHasRoom($category, 1);
+}</code></pre></div>
+
+</div></section>
+<section class="sec" id="szamlalo"><div class="wrap">
+<h2>6. Számláló oszlop: increment és decrement</h2>
+<p class="point">A példában a szabad helyek számát mindig kiszámoljuk (limit − jegyzetek száma). Sok feladatban (Mozi, Parkoló) viszont egy oszlop tárolja: free_seats, free_spaces. Ilyenkor azt minden művelet után frissíteni kell.</p>
+
+<div class="cb"><div class="fn">increment / decrement</div><pre><code class="language-php">// Foglalás: a szabad helyek száma csökken
+$screening-&gt;decrement('free_seats', $tickets);
+
+// Lemondás: visszanő
+$screening-&gt;increment('free_seats', $tickets);
+
+// Parkoló: behajtáskor -1, távozáskor +1
+$parkingLot-&gt;decrement('free_spaces');
+$parkingLot-&gt;increment('free_spaces');</code></pre></div>
+<p>Az <code>increment</code> és a <code>decrement</code> egyetlen SQL-utasítással módosítja az oszlopot (<code>free_seats = free_seats - 2</code>), és a modell objektumot is frissíti.</p>
+<div class="two"><div class="card"><h4>Kiszámolt érték</h4><p>mindig pontos, nem kell frissíteni; minden lekérdezéskor számolni kell (<code>count()</code>, <code>withCount</code>).</p></div><div class="card"><h4>Tárolt számláló</h4><p>gyorsan olvasható, szűrhető (<code>?available=1</code>); minden módosításnál frissíteni kell, és el is romolhat.</p></div></div>
+<div class="note warn"><p>Az SQLite nem kényszeríti ki az <code>unsigned</code> típust: egy ellenőrzés nélküli <code>decrement</code> negatív számot is beír (kipróbálva: 2-ből 10-et levonva −8 lett). A szabályt ezért mindig a kódban kell ellenőrizni, a módosítás <b>előtt</b>, ugyanabban a tranzakcióban.</p></div>
+<h3>A teljes minta egy foglalásnál</h3>
+<div class="cb"><div class="fn">vázlat egy Mozi-szerű foglaláshoz (nem a példaprojekt része)</div><pre><code class="language-php">DB::transaction(function () use ($data, $booking) {
+    foreach ($data['screenings'] as $i =&gt; $item) {
+        $screening = Screening::find($item['screening_id']);
+
+        if ($screening-&gt;starts_at-&gt;isPast()) {
+            throw ValidationException::withMessages([
+                "screenings.$i.screening_id" =&gt; 'The screening has already started.',
+            ]);
+        }
+        if ($screening-&gt;free_seats &lt; $item['tickets']) {
+            throw ValidationException::withMessages([
+                "screenings.$i.tickets" =&gt; "Not enough free seats (free seats: {$screening-&gt;free_seats}).",
+            ]);
+        }
+
+        $booking-&gt;screenings()-&gt;attach($screening-&gt;id, [
+            'tickets' =&gt; $item['tickets'],
+            'unit_price' =&gt; $screening-&gt;ticket_price,
+        ]);
+        $screening-&gt;decrement('free_seats', $item['tickets']);
+    }
+});</code></pre></div>
+<p>A hiba kulcsa (<code>screenings.0.tickets</code>) pontosan megmondja, melyik tétellel volt a baj, ugyanúgy, mint a tömbvalidálásnál.</p>
+
+</div></section>
+<section class="sec" id="ido"><div class="wrap">
+<h2>7. Időpontok és díjszámítás</h2>
+<p class="point">Gyakori üzleti szabály, hogy valami elkezdődött-e már, vagy mennyi ideig tartott. A datetime castolt mezők Carbon objektumok, ezekkel egyszerűen számolhatunk.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Kód</th><th>Jelentés</th></tr></thead><tbody><tr><td><code>$screening->starts_at->isPast()</code></td><td>a kezdés már elmúlt</td></tr><tr><td><code>$screening->starts_at->isFuture()</code></td><td>még a jövőben van</td></tr><tr><td><code>now()</code></td><td>a jelenlegi időpont</td></tr><tr><td><code>$arrived->diffInMinutes($left)</code></td><td>eltelt percek (lebegőpontos szám; fordított sorrendben negatív!)</td></tr><tr><td><code>$date->format('Y-m-d H:i')</code></td><td>formázás a válaszhoz</td></tr></tbody></table></div>
+<div class="cb"><div class="fn">díjszámítás egy Parkoló-szerű feladatban</div><pre><code class="language-php">// Megkezdett órák × óradíj
+$minutes = $parking-&gt;arrived_at-&gt;diffInMinutes(now());
+$hours = (int) ceil($minutes / 60);
+$fee = $hours * $parkingLot-&gt;hourly_rate;
+
+// 10:00 → 11:20: 80 perc → 2 megkezdett óra</code></pre></div>
+<div class="note"><p>A <code>diffInMinutes</code> a Laravel jelenlegi Carbon-verziójában előjeles: <code>$korabbi->diffInMinutes($kesobbi)</code> pozitív (80), fordítva negatív (−80). Mindig a korábbi időpontból kell indulni.</p></div>
+<p>Az <code>after:now</code> validálás (3. rész) csak a létrehozás pillanatában ellenőrzi, hogy a vetítés a jövőben van-e. Hogy foglaláskor elkezdődött-e már, azt a foglalásnál üzleti szabályként újra meg kell nézni.</p>
+
+</div></section>
+<section class="sec" id="hol"><div class="wrap">
+<h2>8. Validálás vagy üzleti szabály?</h2>
+<p class="point">Egy szabály akkor validálás, ha a kérés adataiból és egy egyszerű létezésvizsgálatból eldönthető. Ha a művelet pillanatnyi állapotától függ, üzleti szabály, és a tranzakción belül a helye.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Szabály</th><th>Hová?</th></tr></thead><tbody><tr><td>a cím kötelező, legfeljebb 100 karakter</td><td>FormRequest</td></tr><tr><td>a kategória létezik</td><td>FormRequest (<code>exists</code>)</td></tr><tr><td>a kategóriában van még hely</td><td>controller, tranzakcióban</td></tr><tr><td>a vetítés kezdete jövőbeli (létrehozáskor)</td><td>FormRequest (<code>after:now</code>)</td></tr><tr><td>a vetítés még nem kezdődött el (foglaláskor)</td><td>controller, tranzakcióban</td></tr><tr><td>van elég szabad hely</td><td>controller, tranzakcióban</td></tr><tr><td>a kategória nem törölhető, ha van benne jegyzet</td><td>controller, 409</td></tr></tbody></table></div>
+<p>Miért nem jó a „van még hely” ellenőrzést a FormRequestbe tenni? Mert a validálás és a mentés között eltelik egy kis idő, és a két lépés nem egy tranzakcióban van. A tranzakción belüli ellenőrzés a mentéssel együtt történik.</p>
+
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>9. Gyakori hibák</h2>
+<p class="point">Az üzleti logika hibái gyakran nem okoznak azonnali hibaüzenetet, csak rossz adatot: negatív helyszámot, félig mentett foglalást.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody><tr><td>a hiba után is megmaradt a félkész rekord</td><td><code>return</code> a tranzakción belül, nem <code>throw</code></td><td><code>throw ValidationException::withMessages(…)</code></td></tr><tr><td>félkész adat egy kivétel után</td><td>a lépések nincsenek tranzakcióban</td><td><code>DB::transaction</code></td></tr><tr><td>negatív szabad helyszám</td><td>ellenőrzés nélküli <code>decrement</code></td><td>előbb ellenőrizni, utána csökkenteni</td></tr><tr><td>lemondás után nem nő a helyszám</td><td>elmaradt az <code>increment</code></td><td>törlés előtt visszaadni a helyeket, tranzakcióban</td></tr><tr><td>500 törléskor</td><td>nincs előzetes ellenőrzés, az idegen kulcs véd</td><td><code>exists()</code> → 409</td></tr><tr><td>a hibaüzenet nem a megfelelő mezőhöz tartozik</td><td>rossz kulcs a <code>withMessages</code>-ben</td><td>a kérés mezőnevét használni (<code>screenings.0.tickets</code>)</td></tr><tr><td>negatív díj</td><td>fordított sorrend a <code>diffInMinutes</code>-ben</td><td>a korábbi időpontból indulni</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>10. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a különbség a validálás és az üzleti szabály között?</summary><p>A validálás a kérés adatainak formáját ellenőrzi; az üzleti szabály azt, hogy a művelet az adatbázis pillanatnyi állapotában végrehajtható-e.</p></details><details><summary>Hogyan adható vissza saját 422-es hiba?</summary><p>throw ValidationException::withMessages(['mező' => 'üzenet']); a Laravel ugyanolyan formájú választ ad, mint a validációs hibáknál.</p></details><details><summary>Mikor 409 a válasz?</summary><p>Ha nem a kérés adataival van baj, hanem az erőforrás állapota tiltja a műveletet, pl. jegyzettel rendelkező kategória törlése.</p></details><details><summary>Mit garantál a tranzakció?</summary><p>A benne lévő módosítások vagy mind végrehajtódnak, vagy kivétel esetén mind visszavonódnak.</p></details><details><summary>Miért nem elég egy return response()->json(..., 422) a tranzakción belül?</summary><p>Mert a függvény ilyenkor sikeresen ér véget, és a tranzakció véglegesíti a módosításokat. Visszavonás csak kivétel esetén történik.</p></details><details><summary>Mit ad vissza a DB::transaction?</summary><p>A benne lévő függvény visszatérési értékét, így pl. az új rekord kijuttatható belőle.</p></details><details><summary>Mire való az increment és a decrement?</summary><p>Egy számláló oszlopot növel vagy csökkent egyetlen SQL-utasítással, és a modellt is frissíti.</p></details><details><summary>Miért kell a decrement előtt ellenőrizni?</summary><p>Mert az SQLite nem kényszeríti ki az unsigned típust, így negatív szám is bekerülhet. A szabályt a kódnak kell betartatnia.</p></details><details><summary>Hogyan számolható a megkezdett órák száma?</summary><p>ceil(percek / 60), ahol a perceket a korábbi időpontból indított diffInMinutes adja.</p></details><details><summary>Miért a tranzakción belül kell ellenőrizni, hogy van-e hely?</summary><p>Mert így az ellenőrzés és a mentés együtt történik; a validálás és a mentés között az állapot megváltozhat.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+</style>
+<footer><div class="wrap">Jegyzetfüzet API példa · Laravel 13 · a tranzakciós viselkedést és a hibaüzeneteket egy futó projektben ellenőriztük. Előző rész: Query Builder és Eloquent · következő: bejelentkezés és jogosultság.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

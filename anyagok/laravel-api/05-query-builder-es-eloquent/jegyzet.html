@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel API 5. rész: Query Builder és Eloquent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-pass{background:#137a43;color:#fff;padding:0 6px;font-weight:600}
+.t-fail{background:#ff2e7e;color:#06222e;padding:0 6px;font-weight:600}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<style>
+.er{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.er svg{display:block;min-width:640px;width:100%;height:auto}
+.req{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.lbl{font:600 13px Inter,sans-serif;color:#7fa6b3;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.t-key{color:#9fd3e6}.t-str{color:#ffd28a}.t-num{color:#ffb3cf}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Query Builder és Eloquent ORM</h1>
+    <p class="lead">A Laravel lekérdezés-építője részletesen, az Eloquenttel összehasonlítva: mit ad vissza, milyen SQL-t generál, hogyan kell JOIN-olni, összesíteni, írni az adatbázisba, és mikor melyiket érdemes választani.</p>
+    <p class="meta">Laravel REST API · 5. rész · Laravel 13 · példa: Jegyzetfüzet API</p>
+    <div class="req">
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>ugyanaz a lekérdezés háromféleképpen</span></div><pre><span class="t-dim">// 1. nyers SQL</span>
+DB::select(<span class="t-str">'select * from notes where is_pinned = ?'</span>, [<span class="t-num">1</span>]);
+
+<span class="t-dim">// 2. Query Builder</span>
+DB::table(<span class="t-str">'notes'</span>)-&gt;where(<span class="t-str">'is_pinned'</span>, <span class="t-num">true</span>)-&gt;get();
+
+<span class="t-dim">// 3. Eloquent ORM</span>
+Note::where(<span class="t-str">'is_pinned'</span>, <span class="t-num">true</span>)-&gt;get();</pre></div>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>egy sor az eredményből</span></div><pre><span class="t-dim">// Query Builder: stdClass, nyers adat</span>
+{ <span class="t-key">"is_pinned"</span>: <span class="t-num">1</span>,
+  <span class="t-key">"created_at"</span>: <span class="t-str">"2026-12-10 07:41:23"</span>,
+  <span class="t-key">"updated_at"</span>: <span class="t-str">"2026-12-10 07:41:23"</span> }
+
+<span class="t-dim">// Eloquent: Note modell, cast és Hidden után</span>
+{ <span class="t-key">"is_pinned"</span>: <span class="t-num">true</span>,
+  <span class="t-key">"created_at"</span>: <span class="t-str">"2026-12-10T07:41:23.000000Z"</span> }</pre></div>
+</div>
+<p class="sample">Valódi eredmények a példaprojektből (rövidítve). Az SQL mindhárom esetben ugyanaz; a különbség abban van, mit kapunk vissza, és mit végez el helyettünk a Laravel.</p>
+  </div>
+</header>
+<style>
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. join, insert, having, toSql)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#harom-szint">1. Három szint</a><a href="#elso">2. Első lekérdezések</a><a href="#sql">3. A generált SQL</a><a href="#eredmeny">4. Mit kapunk vissza?</a><a href="#feltetelek">5. Feltételek</a><a href="#join">6. Join vagy kapcsolat</a><a href="#osszesites">7. Összesítés</a><a href="#iras">8. Írás</a><a href="#raw">9. Nyers SQL és biztonság</a><a href="#lapozas">10. Lapozás és sok adat</a><a href="#atiras">11. Átírási példa</a><a href="#mikor">12. Mikor melyiket?</a><a href="#hibak">13. Gyakori hibák</a><a href="#kerdesek">14. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.pu{background:#9fd3e6}.tag.pe{background:#ffb3cf}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.pair .cb pre{padding-right:16px;padding-top:44px}
+.pair .copy{top:30px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+</style>
+<main>
+<section class="sec" id="harom-szint"><div class="wrap">
+<h2>1. Három szint: SQL, Query Builder, Eloquent</h2>
+<p class="point">A Laravel háromféleképpen enged az adatbázishoz nyúlni. Mindhárom ugyanazt az adatbázist és ugyanazt az SQL-t használja; abban különböznek, mennyi munkát vállal át a keretrendszer.</p>
+
+<div class="tbl"><table><thead><tr><th></th><th>Nyers SQL</th><th>Query Builder</th><th>Eloquent ORM</th></tr></thead><tbody><tr><td>Kiindulás</td><td><code>DB::select('select …')</code></td><td><code>DB::table('notes')</code></td><td><code>Note::query()</code>, <code>Note::where(…)</code></td></tr><tr><td>Mit írunk?</td><td>SQL-szöveget</td><td>PHP-metódusláncot, táblanévvel</td><td>PHP-metódusláncot, modellel</td></tr><tr><td>Egy sor típusa</td><td><code>stdClass</code></td><td><code>stdClass</code></td><td>modell (<code>App\Models\Note</code>)</td></tr><tr><td>Lista típusa</td><td>tömb</td><td><code>Collection</code></td><td><code>Eloquent\Collection</code></td></tr><tr><td>Kapcsolatok (<code>with</code>, <code>whereHas</code>)</td><td>nincs, JOIN-t kell írni</td><td>nincs, JOIN-t kell írni</td><td>van</td></tr><tr><td>Cast, <code>#[Hidden]</code>, <code>#[Fillable]</code></td><td>nincs</td><td>nincs</td><td>van</td></tr><tr><td><code>created_at</code>, <code>updated_at</code> kitöltése</td><td>kézzel</td><td>kézzel</td><td>magától</td></tr><tr><td>Paraméterkötés (SQL injection ellen)</td><td><code>?</code> jelekkel, kézzel</td><td>magától</td><td>magától</td></tr></tbody></table></div>
+<p>A <b>Query Builder</b> (lekérdezés-építő) egy PHP-osztály, amely metódushívásokból SQL-t állít össze. Az <b>Eloquent ORM</b> (objektum-relációs leképezés) erre épül: minden Eloquent lekérdezés a háttérben egy Query Buildert használ, és az eredmény sorait modellobjektumokká alakítja.</p>
+<div class="note"><p>Ezért ugyanazok a metódusnevek működnek mindkettőben: <code>where</code>, <code>orderBy</code>, <code>paginate</code>, <code>count</code>… Ami az előző részekben az Eloquentnél szerepelt, annak a nagy része a Query Builderre is igaz.</p></div>
+
+</div></section>
+<section class="sec" id="elso"><div class="wrap">
+<h2>2. Az első lekérdezések egymás mellett</h2>
+<p class="point">Ugyanazok a feladatok Query Builderrel és Eloquenttel. A különbség az első sorban van: táblanév vagy modell.</p>
+
+<div class="pair"><div class="cb"><div class="fn">Query Builder</div><pre><code class="language-php">use Illuminate\Support\Facades\DB;
+
+// minden sor
+DB::table('notes')-&gt;get();
+
+// egy sor azonosító alapján
+DB::table('notes')-&gt;find(1);
+
+// feltétellel
+DB::table('notes')
+    -&gt;where('is_pinned', true)
+    -&gt;orderBy('title')
+    -&gt;get();
+
+// az első találat
+DB::table('notes')-&gt;where('category_id', 2)-&gt;first();</code></pre></div><div class="cb"><div class="fn">Eloquent</div><pre><code class="language-php">use App\Models\Note;
+
+// minden sor
+Note::all();
+
+// egy sor azonosító alapján
+Note::find(1);
+
+// feltétellel
+Note::where('is_pinned', true)
+    -&gt;orderBy('title')
+    -&gt;get();
+
+// az első találat
+Note::where('category_id', 2)-&gt;first();</code></pre></div></div>
+<h3>Egy érték, egy oszlop, egy szám</h3>
+<div class="tbl"><table class=stack><thead><tr><th>Kód (mindkettőben működik)</th><th>Eredmény</th></tr></thead><tbody><tr><td><code>DB::table('notes')->where('id', 1)->value('title')</code></td><td>egyetlen érték: <code>"Bevásárlólista"</code></td></tr><tr><td><code>DB::table('categories')->pluck('name')</code></td><td>egy oszlop listája: <code>["Munka", "Otthon", "Üres"]</code></td></tr><tr><td><code>DB::table('categories')->pluck('name', 'id')</code></td><td>kulcs–érték párok: <code>{"2": "Munka", "1": "Otthon"}</code></td></tr><tr><td><code>DB::table('notes')->where('is_pinned', true)->count()</code></td><td>darabszám</td></tr><tr><td><code>DB::table('notes')->where('category_id', 3)->exists()</code></td><td><code>true</code> / <code>false</code></td></tr></tbody></table></div>
+<div class="note"><p>Hiányzó találatnál a <code>find()</code> és a <code>first()</code> mindkettőben <code>null</code>-t ad. A <code>findOrFail()</code> csak Eloquentben van, a <code>firstOrFail()</code> mindkettőben. A route model binding (2. rész) csak modellel működik.</p></div>
+
+</div></section>
+<section class="sec" id="sql"><div class="wrap">
+<h2>3. Mit küld el az adatbázisnak?</h2>
+<p class="point">Mindkét eszköz SQL-t állít elő. Ezt meg is lehet nézni: hibakeresésnél és tanuláskor is hasznos.</p>
+
+<div class="cb"><div class="fn">toSql() és toRawSql()</div><pre><code class="language-php">DB::table('notes')-&gt;where('is_pinned', true)-&gt;orderBy('title')-&gt;toSql();
+// select * from "notes" where "is_pinned" = ? order by "title" asc
+
+Note::where('is_pinned', true)-&gt;orderBy('title')-&gt;toSql();
+// select * from "notes" where "is_pinned" = ? order by "title" asc
+
+DB::table('notes')-&gt;where('is_pinned', true)-&gt;where('title', 'like', '%lista%')-&gt;toRawSql();
+// select * from "notes" where "is_pinned" = 1 and "title" like '%lista%'</code></pre></div>
+<ul>
+<li>A két SQL betűre ugyanaz: az Eloquent a Query Builderre épül.</li>
+<li>A <code>toSql()</code> a <code>?</code> helyőrzőkkel mutatja a lekérdezést: az értékek külön utaznak (paraméterkötés, lásd a 9. fejezetet).</li>
+<li>A <code>toRawSql()</code> a behelyettesített értékekkel mutatja. Csak megjelenítésre való, futtatásra nem.</li>
+</ul>
+<h3>Az összes lefutott lekérdezés</h3>
+<div class="cb"><div class="fn">lekérdezésnapló</div><pre><code class="language-php">DB::enableQueryLog();
+
+// ... a vizsgált kód ...
+
+dump(DB::getQueryLog());   // minden lekérdezés SQL-lel, értékekkel és idővel</code></pre></div>
+<p>Ezzel mértük a 2. részben az N+1 problémát (21 lekérdezés helyett 3).</p>
+
+</div></section>
+<section class="sec" id="eredmeny"><div class="wrap">
+<h2>4. Mit kapunk vissza? stdClass vagy modell</h2>
+<p class="point">A Query Builder nyers adatot ad: egy stdClass objektumot, amelynek a mezői pontosan az adatbázis oszlopai. Az Eloquent modellt ad, amelyen a modell minden beállítása érvényesül.</p>
+
+<div class="pair"><div class="cb"><div class="fn">Query Builder</div><pre><code class="language-php">$row = DB::table('notes')-&gt;find(1);
+
+get_class($row);        // stdClass
+$row-&gt;is_pinned;        // 1
+$row-&gt;created_at;       // "2026-12-10 07:41:23" (szöveg)
+$row-&gt;category;         // hiba: nincs ilyen mező</code></pre></div><div class="cb"><div class="fn">Eloquent</div><pre><code class="language-php">$note = Note::find(1);
+
+get_class($note);       // App\Models\Note
+$note-&gt;is_pinned;       // true (cast)
+$note-&gt;created_at;      // Carbon dátumobjektum
+$note-&gt;category-&gt;name;  // "Otthon" (kapcsolat)</code></pre></div></div>
+<div class="tbl"><table><thead><tr><th>Modellbeállítás (1. rész)</th><th>Eloquentben</th><th>Query Builderben</th></tr></thead><tbody><tr><td><code>casts()</code>: <code>is_pinned</code> → boolean</td><td><code>true</code> / <code>false</code></td><td><code>1</code> / <code>0</code></td></tr><tr><td><code>datetime</code> cast, időbélyegek</td><td>Carbon: <code>->format()</code>, <code>->isPast()</code></td><td>szöveg</td></tr><tr><td><code>#[Hidden(['updated_at'])]</code></td><td>nem kerül a JSON-ba</td><td>benne van</td></tr><tr><td>kapcsolatok (<code>category</code>, <code>tags</code>)</td><td>elérhetők</td><td>nincsenek</td></tr><tr><td>API Resource (<code>whenLoaded</code>, <code>whenCounted</code>)</td><td>modellre készült</td><td>nem rá készült</td></tr></tbody></table></div>
+<p>A különbség a JSON válaszban is látszik:</p>
+<div class="pair"><div class="cb"><div class="fn">Query Builder sor JSON-ként</div><pre><code class="language-json">{"id":1,"category_id":1,"title":"Bevásárlólista",
+ "body":"Tej","is_pinned":1,
+ "created_at":"2026-12-10 07:41:23",
+ "updated_at":"2026-12-10 07:41:23"}</code></pre></div><div class="cb"><div class="fn">Eloquent modell JSON-ként</div><pre><code class="language-json">{"id":1,"category_id":1,"title":"Bevásárlólista",
+ "body":"Tej","is_pinned":true,
+ "created_at":"2026-12-10T07:41:23.000000Z"}</code></pre></div></div>
+<div class="note"><p>Egy Eloquent lekérdezés is adhat nyers sorokat: <code>Note::where(…)->toBase()->get()</code> stdClass objektumokat ad. Ritkán kell, de jól mutatja, hogy a kettő egymásra épül.</p></div>
+
+</div></section>
+<section class="sec" id="feltetelek"><div class="wrap">
+<h2>5. Feltételek és a zárójelezés</h2>
+<p class="point">A where-családot a 4. részben már láttuk; mindkét eszközben ugyanúgy működik. Egy dologra viszont külön figyelni kell: az orWhere zárójelezésére.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Metódus</th><th>SQL</th></tr></thead><tbody><tr><td><code>where('max_notes', '>=', 10)</code></td><td><code>where max_notes >= 10</code></td></tr><tr><td><code>whereIn('id', [1, 2, 3])</code> / <code>whereNotIn(…)</code></td><td><code>where id in (1, 2, 3)</code></td></tr><tr><td><code>whereNull('left_at')</code> / <code>whereNotNull(…)</code></td><td><code>where left_at is null</code></td></tr><tr><td><code>whereBetween('max_notes', [5, 10])</code></td><td><code>where max_notes between 5 and 10</code></td></tr><tr><td><code>whereDate('created_at', '2026-12-10')</code></td><td>csak a dátumrész egyezzen</td></tr><tr><td><code>whereColumn('updated_at', '>', 'created_at')</code></td><td>két oszlop összehasonlítása</td></tr><tr><td><code>orWhere(…)</code></td><td><code>or …</code></td></tr></tbody></table></div>
+<h3>A leggyakoribb hiba: orWhere zárójel nélkül</h3>
+<p>Feladat: az 1-es kategória azon jegyzetei, amelyek ki vannak tűzve <b>vagy</b> a címükben szerepel a „lista” szó.</p>
+<div class="pair"><div class="cb"><div class="fn">rossz: más kategória is bejön</div><pre><code class="language-php">DB::table('notes')
+    -&gt;where('category_id', 1)
+    -&gt;where('is_pinned', true)
+    -&gt;orWhere('title', 'like', '%lista%')
+    -&gt;count();   // 2 – hibás!
+
+// ... where "category_id" = 1
+//     and "is_pinned" = 1
+//     or "title" like '%lista%'</code></pre></div><div class="cb"><div class="fn">jó: zárójel függvénnyel</div><pre><code class="language-php">DB::table('notes')
+    -&gt;where('category_id', 1)
+    -&gt;where(function ($q) {
+        $q-&gt;where('is_pinned', true)
+          -&gt;orWhere('title', 'like', '%lista%');
+    })
+    -&gt;count();   // 1 – helyes
+
+// ... where "category_id" = 1
+//     and ("is_pinned" = 1 or "title" like '%lista%')</code></pre></div></div>
+<p>SQL-ben az <code>and</code> erősebb, mint az <code>or</code>, ezért az első változat így értelmeződik: „(1-es kategória ÉS kitűzött) VAGY a címben lista van”. A más kategóriában lévő „Heti lista” is bekerül. A <code>where(function ($q) { … })</code> zárójelet tesz a feltételek köré. Eloquentben pontosan ugyanez a helyzet.</p>
+
+</div></section>
+<section class="sec" id="join"><div class="wrap">
+<h2>6. JOIN a Query Builderben, kapcsolat az Eloquentben</h2>
+<p class="point">Ha egy jegyzet mellé a kategória nevét is ki kell írni, a Query Builderben JOIN kell, Eloquentben a kapcsolatot töltjük be. Az eredmény ugyanaz, az út más.</p>
+
+<div class="pair"><div class="cb"><div class="fn">Query Builder: join</div><pre><code class="language-php">DB::table('notes')
+    -&gt;join('categories',
+        'notes.category_id', '=', 'categories.id')
+    -&gt;select('notes.id', 'notes.title',
+        'categories.name as category_name')
+    -&gt;orderBy('notes.id')
+    -&gt;get();
+
+// 1 lekérdezés, lapos sorok:
+// {"id":1,"title":"Bevásárlólista",
+//  "category_name":"Otthon"}</code></pre></div><div class="cb"><div class="fn">Eloquent: with</div><pre><code class="language-php">Note::with('category')
+    -&gt;orderBy('id')
+    -&gt;get();
+
+// 2 lekérdezés (jegyzetek + kategóriák),
+// beágyazott modellek:
+// $note-&gt;category-&gt;name   // "Otthon"
+
+// a JSON formáját a Resource adja
+// (2. rész)</code></pre></div></div>
+<div class="tbl"><table class=stack><thead><tr><th>Join-fajta</th><th>Jelentés</th></tr></thead><tbody><tr><td><code>join(…)</code></td><td>belső illesztés: csak azok a jegyzetek, amelyeknek van kategóriájuk</td></tr><tr><td><code>leftJoin(…)</code></td><td>bal oldali illesztés: a bal tábla minden sora, akkor is, ha nincs párja (a hiányzó mezők <code>null</code>-ok)</td></tr></tbody></table></div>
+<div class="note warn"><p>JOIN után mindig adjuk meg a <code>select()</code>-et! Ha két táblában ugyanaz az oszlopnév (<code>id</code>, <code>created_at</code>), a <code>select *</code> eredményében a későbbi tábla értéke felülírja a korábbit. Kipróbálva: a 2-es jegyzet sorában az <code>id</code> 1 lett, mert a kategória azonosítója felülírta. A <code>categories.name as category_name</code> pedig átnevezi az oszlopot.</p></div>
+
+<h3>Darabszám kategóriánként: leftJoin + groupBy vagy withCount</h3>
+<div class="pair"><div class="cb"><div class="fn">Query Builder</div><pre><code class="language-php">DB::table('categories')
+    -&gt;leftJoin('notes',
+        'notes.category_id', '=', 'categories.id')
+    -&gt;select('categories.id', 'categories.name',
+        DB::raw('count(notes.id) as notes_count'))
+    -&gt;groupBy('categories.id', 'categories.name')
+    -&gt;get();
+// Munka 1 · Otthon 2 · Üres 0</code></pre></div><div class="cb"><div class="fn">Eloquent</div><pre><code class="language-php">Category::withCount('notes')-&gt;get();
+// Munka 1 · Otthon 2 · Üres 0
+
+// a generált SQL egy allekérdezés:
+// select "categories".*,
+//   (select count(*) from "notes"
+//    where "categories"."id" = "notes"."category_id")
+//   as "notes_count"
+// from "categories"</code></pre></div></div>
+<ul>
+<li><code>leftJoin</code> kell, különben az üres kategória kimarad (belső illesztéssel csak Munka és Otthon jött vissza).</li>
+<li><code>count(notes.id)</code> és nem <code>count(*)</code>: az üres kategória egyetlen sorában a <code>notes.id</code> <code>null</code>, ezért 0-t számol, a <code>count(*)</code> 1-et adna.</li>
+<li>A <code>groupBy</code>-ban szerepeljen minden nem összesített oszlop, amelyet a <code>select</code> kiír.</li>
+</ul>
+
+<h3>Több-a-többhöz: két JOIN a kapcsolótáblán át</h3>
+<div class="pair"><div class="cb"><div class="fn">Query Builder</div><pre><code class="language-php">// azok a jegyzetek, amelyeknek van „fontos” címkéje
+DB::table('notes')
+    -&gt;join('note_tag',
+        'notes.id', '=', 'note_tag.note_id')
+    -&gt;join('tags',
+        'tags.id', '=', 'note_tag.tag_id')
+    -&gt;where('tags.name', 'fontos')
+    -&gt;pluck('notes.title');</code></pre></div><div class="cb"><div class="fn">Eloquent</div><pre><code class="language-php">Note::whereHas('tags', function ($q) {
+    $q-&gt;where('name', 'fontos');
+})-&gt;pluck('title');
+
+// a háttérben where exists (...) allekérdezés
+// (4. rész)</code></pre></div></div>
+<div class="note warn"><p>Kapcsolótáblás JOIN-nál egy jegyzet annyiszor szerepel, ahány sora van a kapcsolótáblában. Kipróbálva: a két címkével rendelkező jegyzet kétszer jött vissza. Ha a feltétel nem szűr egyetlen címkére, kell a <code>distinct()</code>, vagy JOIN helyett <code>whereExists</code> (lásd a 11. fejezetet).</p></div>
+
+</div></section>
+<section class="sec" id="osszesites"><div class="wrap">
+<h2>7. Összesítő függvények és csoportosítás</h2>
+<p class="point">Statisztikához (darabszám, átlag, összeg) a Query Builder a természetes eszköz: az eredmény úgyis csak szám vagy egy-két oszlop, nincs szükség modellre.</p>
+
+<div class="cb"><div class="fn">egy szám</div><pre><code class="language-php">DB::table('categories')-&gt;count();             // 3
+DB::table('categories')-&gt;sum('max_notes');     // 20
+DB::table('categories')-&gt;avg('max_notes');     // 6.666666666666667
+DB::table('categories')-&gt;max('max_notes');     // 10
+DB::table('categories')-&gt;min('max_notes');     // 5</code></pre></div>
+<p>Ezek Eloquentben is működnek (<code>Category::avg('max_notes')</code>), és ugyanazt az SQL-t küldik.</p>
+<h3>groupBy és having</h3>
+<div class="cb"><div class="fn">csoportosítás</div><pre><code class="language-php">// azok a kategóriák, amelyekben legalább 2 jegyzet van
+DB::table('notes')
+    -&gt;select('category_id', DB::raw('count(*) as db'))
+    -&gt;groupBy('category_id')
+    -&gt;having('db', '&gt;=', 2)
+    -&gt;get();
+// [{"category_id":1,"db":2}]</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th>Rész</th><th>Mikor szűr?</th></tr></thead><tbody><tr><td><code>where</code></td><td>a csoportosítás <b>előtt</b>, az egyes sorokra</td></tr><tr><td><code>groupBy</code></td><td>csoportokba rendezi a sorokat</td></tr><tr><td><code>having</code></td><td>a csoportosítás <b>után</b>, az összesített értékre (pl. darabszám)</td></tr></tbody></table></div>
+<p>A <code>DB::raw('count(*) as db')</code> nyers SQL-részletet tesz a lekérdezésbe. Ugyanez rövidebben: <code>->selectRaw('category_id, count(*) as db')</code>.</p>
+
+</div></section>
+<section class="sec" id="iras"><div class="wrap">
+<h2>8. Beszúrás, módosítás, törlés: itt a legnagyobb a különbség</h2>
+<p class="point">Olvasásnál a két eszköz eredménye hasonló. Íráskor viszont a Query Builder szó szerint azt írja be, amit kap: nincs Fillable, nincs időbélyeg, nincs alapérték a modellből.</p>
+
+<h3>Beszúrás</h3>
+<div class="pair"><div class="cb"><div class="fn">Query Builder</div><pre><code class="language-php">$id = DB::table('notes')-&gt;insertGetId([
+    'category_id' =&gt; 1,
+    'title' =&gt; 'QB jegyzet',
+    'body' =&gt; 'Y',
+]);
+
+// a beszúrt sor:
+// {"id":4, ..., "is_pinned":0,
+//  "created_at":null, "updated_at":null}</code></pre></div><div class="cb"><div class="fn">Eloquent</div><pre><code class="language-php">$note = Note::create([
+    'category_id' =&gt; 1,
+    'title' =&gt; 'Eloquent jegyzet',
+    'body' =&gt; 'Y',
+]);
+
+// created_at, updated_at kitöltve,
+// is_pinned: false ($attributes),
+// a válasz modell</code></pre></div></div>
+<div class="tbl"><table class=stack><thead><tr><th></th><th>Query Builder <code>insert</code></th><th>Eloquent <code>create</code></th></tr></thead><tbody><tr><td><code>created_at</code>, <code>updated_at</code></td><td><b>üres marad</b>, ha nem adjuk meg</td><td>magától kitöltődik</td></tr><tr><td>nem létező mező (pl. <code>hacker</code>)</td><td><b>adatbázis-hiba</b> (500): <code>table notes has no column named hacker</code></td><td>csendben kimarad (Fillable)</td></tr><tr><td>kívülről küldött <code>id</code></td><td>beíródik</td><td>kimarad (nincs a Fillable-ben)</td></tr><tr><td>visszatérési érték</td><td><code>insert</code>: <code>true</code>; <code>insertGetId</code>: az új azonosító</td><td>az új modell</td></tr></tbody></table></div>
+<div class="note warn"><p>Ezért kérésből érkező adatot Query Builderrel csak úgy szabad beszúrni, hogy a mezőket mi soroljuk fel, a validált adatokból (<code>$request->validated()</code>, 3. rész), és az időbélyegeket is mi adjuk meg: <code>'created_at' => now(), 'updated_at' => now()</code>.</p></div>
+
+<h3>Módosítás</h3>
+<div class="pair"><div class="cb"><div class="fn">Query Builder</div><pre><code class="language-php">$affected = DB::table('notes')
+    -&gt;where('category_id', 1)
+    -&gt;update(['is_pinned' =&gt; true]);
+
+// $affected: 3 (ennyi sor változott)
+// updated_at: NEM változik</code></pre></div><div class="cb"><div class="fn">Eloquent</div><pre><code class="language-php">// egy modell
+$note-&gt;update(['is_pinned' =&gt; true]);
+
+// sok sor egyszerre, modell betöltése nélkül
+Note::where('category_id', 1)
+    -&gt;update(['is_pinned' =&gt; true]);
+
+// updated_at: frissül</code></pre></div></div>
+<p>Kipróbálva: a Query Builder <code>update</code> után az <code>updated_at</code> nem változott, az Eloquent tömeges <code>update</code> után igen. Mindkettő a módosított sorok számát adja vissza. Az <code>increment</code> és a <code>decrement</code> (6. rész) a Query Builderben is megvan: <code>DB::table('categories')->where('id', 1)->increment('max_notes', 5)</code>.</p>
+
+<h3>Törlés</h3>
+<div class="pair"><div class="cb"><div class="fn">Query Builder</div><pre><code class="language-php">DB::table('tags')
+    -&gt;where('name', 'like', 'qb%')
+    -&gt;delete();          // 2 (törölt sorok)</code></pre></div><div class="cb"><div class="fn">Eloquent</div><pre><code class="language-php">$note-&gt;delete();             // egy modell
+Note::destroy([3, 5]);       // azonosítók
+Note::where('…')-&gt;delete();  // feltétellel</code></pre></div></div>
+<p>Az idegen kulcsok (<code>restrictOnDelete</code>, <code>cascadeOnDelete</code>) mindkét esetben ugyanúgy működnek, hiszen azokat az adatbázis érvényesíti: egy jegyzettel rendelkező kategória Query Builderrel sem törölhető. A tranzakció (<code>DB::transaction</code>, 6. rész) is ugyanúgy visszavonja a Query Builder módosításait.</p>
+
+</div></section>
+<section class="sec" id="raw"><div class="wrap">
+<h2>9. Nyers SQL és a paraméterkötés</h2>
+<p class="point">Néha egyszerűbb SQL-t írni. Ilyenkor az értékeket soha nem szabad a szövegbe fűzni: a ? helyőrző és a külön átadott értékek védenek az SQL injection ellen.</p>
+
+<div class="cb"><div class="fn">paraméterkötés</div><pre><code class="language-php">// helyes: az érték külön utazik
+DB::select('select id, title from notes where category_id = ? order by id', [2]);
+// [{"id":3,"title":"Heti lista"}]
+
+// a Query Builder ugyanígy köti az értékeket
+DB::table('notes')-&gt;where('title', $search)-&gt;count();</code></pre></div>
+<h3>Mi történik, ha összefűzzük?</h3>
+<div class="pair"><div class="cb"><div class="fn">paraméterkötéssel</div><pre><code class="language-php">$s = "x' OR '1'='1";
+
+DB::table('notes')
+    -&gt;where('title', $s)
+    -&gt;count();
+
+// 0 – a teljes szöveget címként keresi</code></pre></div><div class="cb"><div class="fn">összefűzve: SQL injection</div><pre><code class="language-php">$s = "x' OR '1'='1";
+
+DB::select("select * from notes
+            where title = '$s'");
+
+// 4 sor – az összes jegyzet!
+// where title = 'x' OR '1'='1'</code></pre></div></div>
+<p>Az összefűzött változatban a kliens által küldött szöveg az SQL része lett, és a feltétel mindig igaz. Ugyanígy egy törlés vagy módosítás feltételét is meg lehetne kerülni.</p>
+<div class="tbl"><table class=stack><thead><tr><th>Nyers rész</th><th>Biztonságos használat</th></tr></thead><tbody><tr><td><code>DB::select($sql, [$ertek])</code></td><td><code>?</code> helyőrzők, értékek a tömbben</td></tr><tr><td><code>whereRaw('lower(title) = ?', [$s])</code></td><td>ugyanígy</td></tr><tr><td><code>selectRaw('upper(title) as t')</code></td><td>csak állandó szöveg, felhasználói adat nélkül</td></tr><tr><td><code>DB::raw('count(*) as db')</code></td><td>csak állandó szöveg</td></tr><tr><td><code>orderBy($oszlop)</code></td><td>az oszlopnév nem köthető paraméterként: fehérlista kell (4. rész, <code>in:</code>)</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="lapozas"><div class="wrap">
+<h2>10. Lapozás és nagy adatmennyiség</h2>
+<p class="point">A paginate() a Query Builderben is működik. Nagyon sok sor feldolgozásához pedig mindkét eszköz tud darabolni.</p>
+
+<div class="cb"><div class="fn">lapozás Query Builderrel</div><pre><code class="language-php">$notes = DB::table('notes')-&gt;select('id', 'title')-&gt;orderBy('id')-&gt;paginate(2);
+
+return response()-&gt;json($notes);
+// {"current_page":1,"data":[{"id":1,"title":"Bevásárlólista"},
+//  {"id":2,"title":"Heti lista"}],"first_page_url":"...","from":1,
+//  "last_page":2, ...,"total":4}</code></pre></div>
+<p>A válasz szerkezete eltér attól, amit a 4. részben a Resource-gyűjtemény adott: ott a lapozási adatok <code>links</code> és <code>meta</code> alá kerültek, itt a <code>data</code> mellett, egy szinten vannak. Az API Resource-ok modellekre készültek; Query Builder eredményét egyszerűen <code>response()->json(…)</code>-nal érdemes visszaadni.</p>
+<h3>Sok sor feldolgozása</h3>
+<div class="tbl"><table class=stack><thead><tr><th>Kód</th><th>Mit csinál?</th></tr></thead><tbody><tr><td><code>->chunk(500, function ($rows) { … })</code></td><td>500-asával tölti be és dolgozza fel a sorokat; kell hozzá <code>orderBy</code></td></tr><tr><td><code>->lazy()</code></td><td>ugyanez, de egy sima <code>foreach</code>-csel bejárható</td></tr><tr><td><code>->cursor()</code></td><td>egyesével olvas, a legkevesebb memóriával</td></tr></tbody></table></div>
+<p>Ezek mindkét eszközben megvannak. Exportnál, statisztikánál, adatjavító szkriptnél hasznosak; egy lista végpontban a lapozás a jó megoldás.</p>
+
+</div></section>
+<section class="sec" id="atiras"><div class="wrap">
+<h2>11. A 4. rész lista végpontja Query Builderrel</h2>
+<p class="point">Érdemes egyszer végigírni ugyanazt a feladatot mindkét eszközzel: így látszik, mit végez el az Eloquent a háttérben.</p>
+
+<div class="pair"><div class="cb"><div class="fn">Query Builder</div><pre><code class="language-php">$rows = DB::table('notes')
+    -&gt;join('categories',
+        'categories.id', '=', 'notes.category_id')
+    -&gt;select('notes.id', 'notes.title',
+        'notes.is_pinned',
+        'categories.name as category_name')
+    -&gt;when($search, fn ($q) =&gt;
+        $q-&gt;where('notes.title', 'like', "%{$search}%"))
+    -&gt;when($tag, fn ($q) =&gt;
+        $q-&gt;whereExists(function ($sub) use ($tag) {
+            $sub-&gt;select(DB::raw(1))
+                -&gt;from('note_tag')
+                -&gt;join('tags',
+                    'tags.id', '=', 'note_tag.tag_id')
+                -&gt;whereColumn('note_tag.note_id',
+                    'notes.id')
+                -&gt;where('tags.name', $tag);
+        }))
+    -&gt;orderBy('notes.title')
+    -&gt;paginate(10);</code></pre></div><div class="cb"><div class="fn">Eloquent</div><pre><code class="language-php">$notes = Note::with('category')
+    -&gt;when($search, fn ($q) =&gt;
+        $q-&gt;where('title', 'like', "%{$search}%"))
+    -&gt;when($tag, fn ($q) =&gt;
+        $q-&gt;whereHas('tags', fn ($t) =&gt;
+            $t-&gt;where('name', $tag)))
+    -&gt;orderBy('title')
+    -&gt;paginate(10);</code></pre></div></div>
+<div class="pair"><div class="cb"><div class="fn">eredmény: 1 lekérdezés + darabszám</div><pre><code class="language-json">[{"id":1,"title":"Bevásárlólista",
+  "is_pinned":1,"category_name":"Munka"},
+ {"id":2,"title":"Heti lista",
+  "is_pinned":0,"category_name":"Otthon"}]</code></pre></div><div class="cb"><div class="fn">eredmény: modellek</div><pre><code class="language-bash">[1, "Bevásárlólista", true,  "Munka"]
+[2, "Heti lista",     false, "Otthon"]
+
+// ugyanazok a jegyzetek,
+// a kategória külön lekérdezéssel jön</code></pre></div></div>
+<p>Mindkét változatot lefuttattuk (keresés: „lista”, címke: „fontos”), és ugyanaz a két jegyzet jött vissza. A Query Builder változatnál:</p>
+<ul>
+<li>minden oszlopnév elé oda kell írni a tábla nevét (<code>notes.title</code>), mert a JOIN után a <code>title</code> több táblában is lehetne;</li>
+<li>a <code>whereHas</code> helyett <code>whereExists</code> kell, a kapcsolótáblával együtt kézzel megírva – ezt az allekérdezést készíti el az Eloquent magától;</li>
+<li>az <code>is_pinned</code> <code>1</code>/<code>0</code> marad, mert nincs cast;</li>
+<li>cserébe egyetlen lekérdezés hozza a kategória nevét is, és a válasz pontosan azokat a mezőket tartalmazza, amelyeket kiválasztottunk.</li>
+</ul>
+
+</div></section>
+<section class="sec" id="mikor"><div class="wrap">
+<h2>12. Mikor melyiket?</h2>
+<p class="point">A kurzus feladataiban az Eloquent a fő eszköz. A Query Builder ott jön jól, ahol nincs szükség modellre: statisztikánál, összetett JOIN-oknál, nagy tömegű műveleteknél.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Helyzet</th><th>Javasolt eszköz</th><th>Miért?</th></tr></thead><tbody><tr><td>CRUD végpont (lista, létrehozás, módosítás, törlés)</td><td>Eloquent</td><td>Fillable, cast, időbélyegek, route model binding, Resource</td></tr><tr><td>kapcsolódó adatok a válaszban</td><td>Eloquent (<code>with</code>, <code>withCount</code>)</td><td>kevesebb kód, nincs oszlopnév-ütközés</td></tr><tr><td>statisztika, kimutatás (darabszám, átlag, csoportosítás)</td><td>Query Builder</td><td>csak számok kellenek, modell nélkül</td></tr><tr><td>összetett JOIN-os lekérdezés, amelyhez nincs kapcsolat</td><td>Query Builder</td><td>pontosan az kerül a válaszba, ami kell</td></tr><tr><td>kapcsolótábla saját oszlopainak közvetlen kezelése</td><td>Query Builder vagy <code>withPivot</code></td><td>a kapcsolótáblának általában nincs modellje</td></tr><tr><td>nagyon sok sor módosítása egyszerre</td><td>tömeges <code>update</code> (bármelyikkel)</td><td>nem tölt be egyesével modelleket</td></tr><tr><td>különleges SQL, amit egyik sem tud</td><td>nyers SQL, <code>?</code> helyőrzőkkel</td><td>paraméterkötés kötelező</td></tr></tbody></table></div>
+<p>A kettő keverhető is: egy Eloquent lekérdezésben is használható <code>join</code>, <code>selectRaw</code> vagy <code>DB::raw</code>, és a <code>toBase()</code> bármikor nyers sorokat ad.</p>
+
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>13. Gyakori hibák</h2>
+<p class="point">A legtöbb hiba abból adódik, hogy a Query Builder eredményét modellként kezeljük, vagy elfelejtjük, mit csinált helyettünk eddig az Eloquent.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody><tr><td><code>Undefined property: stdClass::$category</code></td><td>Query Builder eredményén nincsenek kapcsolatok</td><td>JOIN és <code>select</code>, vagy Eloquent <code>with</code></td></tr><tr><td><code>Call to a member function format() on string</code></td><td>a dátum szöveg, nem Carbon</td><td><code>Carbon::parse($row->created_at)</code>, vagy Eloquent</td></tr><tr><td><code>"is_pinned": 1</code> a válaszban</td><td>nincs cast</td><td>Eloquent, vagy átalakítás a válasz előtt</td></tr><tr><td>üres <code>created_at</code> a beszúrt sorban</td><td><code>insert</code> nem tölti ki</td><td><code>'created_at' => now()</code>, vagy <code>create()</code></td></tr><tr><td>rossz <code>id</code> a JOIN után</td><td>oszlopnév-ütközés <code>select *</code> mellett</td><td><code>select('notes.id', …)</code></td></tr><tr><td><code>ambiguous column name: id</code></td><td>két táblában is van ilyen oszlop</td><td>táblanév az oszlop elé: <code>notes.id</code></td></tr><tr><td>ugyanaz a jegyzet többször a listában</td><td>JOIN a kapcsolótáblán át</td><td><code>distinct()</code> vagy <code>whereExists</code></td></tr><tr><td>túl sok találat <code>orWhere</code>-rel</td><td>hiányzó zárójel</td><td><code>where(function ($q) { … })</code></td></tr><tr><td>az üres kategória kimarad a darabszámos listából</td><td><code>join</code> a <code>leftJoin</code> helyett</td><td><code>leftJoin</code> + <code>count(notes.id)</code></td></tr><tr><td>SQL injection</td><td>érték összefűzése az SQL-szövegbe</td><td><code>?</code> helyőrző és értéktömb</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>14. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a kapcsolat a Query Builder és az Eloquent között?</summary><p>Az Eloquent a Query Builderre épül: minden Eloquent lekérdezés a háttérben Query Buildert használ, és a kapott sorokat modellobjektumokká alakítja.</p></details><details><summary>Milyen típusú objektumot ad vissza a DB::table('notes')->first()?</summary><p>stdClass objektumot, amelynek a mezői az adatbázis oszlopai, átalakítás nélkül.</p></details><details><summary>Miért 1 és nem true az is_pinned értéke Query Builderrel?</summary><p>Mert a cast a modell beállítása; a Query Builder nem használ modellt, így a nyers adatbázis-értéket (0/1) adja vissza.</p></details><details><summary>Hogyan nézhető meg egy lekérdezés SQL-je?</summary><p>toSql() a ? helyőrzőkkel, toRawSql() a behelyettesített értékekkel; az összes lefutott lekérdezés a DB::enableQueryLog() és a DB::getQueryLog() segítségével.</p></details><details><summary>Mi a hiba ebben: ->where('category_id', 1)->where('is_pinned', true)->orWhere('title', 'like', '%lista%')?</summary><p>Az and erősebb, mint az or, így más kategória jegyzetei is bekerülnek. A két utolsó feltételt egy where(function ($q) { … }) zárójelbe kell tenni.</p></details><details><summary>Miért kell select() a JOIN után?</summary><p>Mert az azonos nevű oszlopok (id, created_at) közül a későbbi tábla értéke felülírja a korábbit, és a válaszba fölösleges mezők is kerülnek.</p></details><details><summary>Miért leftJoin és count(notes.id) kell a kategóriánkénti darabszámhoz?</summary><p>A leftJoin miatt a jegyzet nélküli kategória is megmarad; a count(notes.id) a null értéket nem számolja, így ott 0-t ad (a count(*) 1-et adna).</p></details><details><summary>Mi a különbség a where és a having között?</summary><p>A where a csoportosítás előtt az egyes sorokat szűri, a having a csoportosítás után az összesített értékeket.</p></details><details><summary>Mit nem csinál meg a DB::table(...)->insert() az Eloquent create()-hez képest?</summary><p>Nem tölti ki a created_at és updated_at mezőt, nem szűri a mezőket a Fillable szerint, és nem használja a modell alapértékeit.</p></details><details><summary>Hogyan véd a paraméterkötés az SQL injection ellen?</summary><p>Az érték nem kerül bele az SQL-szövegbe, hanem külön utazik; az adatbázis mindig adatként kezeli, soha nem SQL-utasításként.</p></details><details><summary>Milyen helyzetben jobb választás a Query Builder?</summary><p>Statisztikánál, csoportosításnál, összetett JOIN-oknál, nagy tömegű műveleteknél, ahol nincs szükség modellre.</p></details><details><summary>Mivel helyettesíthető a whereHas a Query Builderben?</summary><p>Egy whereExists allekérdezéssel (vagy JOIN-nal és distinct()-tel), amelyben a kapcsolótáblát is kézzel kell összekötni.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+</style>
+<footer><div class="wrap">Jegyzetfüzet API példa · Laravel 13 · minden eredményt és SQL-t egy futó projektben ellenőriztünk. Előző rész: szűrés, rendezés, lapozás · következő: üzleti logika. Kapcsolódik az 1. részhez (adatbázis) is.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

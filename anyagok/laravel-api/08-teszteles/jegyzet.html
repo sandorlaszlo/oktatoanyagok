@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel API 8. rész: Automatikus tesztek – jegyzet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+/* VOICE work: tananyag kezdőknek, lassú tempó, sok példa
+   IDEA a tesztfuttató kimenete: zöld pipák és egy piros kereszt, amelyből a hiba kiolvasható
+   PICTURE egy terminál, benne egy valódi tesztfutás eredménye
+   COLOUR jég alap, tinta szöveg, zöld a sikeres, rózsaszín a bukott tesztekhez
+   TYPE Space Grotesk címek + Inter szöveg + JetBrains Mono kód
+   LAYOUT cím felül, alatta teljes szélességű terminál; utána keresés és fejezetlinkek; PHPUnit és Pest kód egymás mellett, mobilon egymás alatt */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-pass{background:#137a43;color:#fff;padding:0 6px;font-weight:600}
+.t-fail{background:#ff2e7e;color:#06222e;padding:0 6px;font-weight:600}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Automatikus tesztek Laravelben: PHPUnit és Pest</h1>
+    <p class="lead">Egy automatikus teszt kódból kipróbál egy kis darabot a programból, és ellenőrzi, hogy azt kapta-e, amit vártunk. Egy paranccsal lefut az összes, és pár másodperc alatt kiderül, ha valami elromlott. Ez a jegyzet lépésről lépésre mutatja be, minden példát <b>PHPUnit</b> és <b>Pest</b> formában is.</p>
+    <p class="meta">Laravel REST API · 8. rész · Laravel 13 · PHPUnit · Pest · Unit és Feature tesztek · példa: Jegyzetfüzet API</p>
+    <div class="term" role="img" aria-label="Egy tesztfutás eredménye: négy sikeres és egy bukott teszt, a bukott teszt hibaüzenetével.">
+      <div class="bar"><i></i><i></i><i></i><span>php artisan test</span></div>
+<pre><span class="t-pass">PASS</span> Tests\Unit\ReadingTimeTest
+  <span class="t-ok">✓</span> üres szöveg is legalább 1 perc                          <span class="t-dim">0.01s</span>
+  <span class="t-ok">✓</span> 200 szó 1 perc, 201 szó már 2 perc
+
+<span class="t-fail">FAIL</span> Tests\Feature\NoteTest
+  <span class="t-ok">✓</span> vendég nem érheti el a jegyzeteket                      <span class="t-dim">0.12s</span>
+  <span class="t-ok">✓</span> az új jegyzet a bejelentkezett felhasználóé lesz
+  <span class="t-x">⨯</span> más jegyzetét nem lehet törölni
+
+<span class="t-fail">FAILED</span> Tests\Feature\NoteTest &gt; más jegyzetét nem lehet törölni
+  Expected response status code [403] but received 204.
+  Failed asserting that 204 is identical to 403.
+
+  <span class="t-dim">Tests:</span>    <span class="t-x">1 failed</span>, <span class="t-ok">4 passed</span> (9 assertions)</pre>
+    </div>
+    <p class="sample">Minta kimenet. A piros sor azt jelenti: a controllerből kimaradt a jogosultság-ellenőrzés, ezért más jegyzetét is törölni lehetett.</p>
+  </div>
+</header>
+
+<style>
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. assertSame, dataset, actingAs)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc">
+      <a href="#miert">1. Miért?</a><a href="#fogalmak">2. Fogalmak</a><a href="#ketto">3. PHPUnit és Pest</a><a href="#unit">4. Első Unit teszt</a><a href="#tobb">5. Több bemenet</a><a href="#feature">6. Feature teszt</a><a href="#adatok">7. Adatok</a><a href="#bejelentkezes">8. Bejelentkezés</a><a href="#ellenorzesek">9. Ellenőrzések</a><a href="#teljes">10. Teljes példa</a><a href="#modszer">11. Követelményből teszt</a><a href="#piros">12. Ha piros</a><a href="#jo">13. Jó teszt</a><a href="#puska">14. Puska</a><a href="#kerdesek">15. Kérdések</a>
+    </div>
+  </div>
+</nav>
+
+<style>
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.pu{background:#9fd3e6}.tag.pe{background:#ffb3cf}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.pair .cb pre{padding-right:16px;padding-top:44px}
+.pair .copy{top:30px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+</style>
+<main>
+
+<!-- ============ 1 ============ -->
+<section class="sec" id="miert"><div class="wrap">
+<h2>1. Miért érdemes automatikusan tesztelni?</h2>
+<p class="point">Eddig a végpontokat kézzel próbáltuk ki, .http fájlokkal vagy Postmannel. Ez működik, de minden módosítás után újra végig kellene kattintgatni mindent.</p>
+<div class="two">
+<div class="card"><h4>Kézi tesztelés</h4><p>Elküldünk egy kérést, ránézünk a válaszra, és eldöntjük, jó-e. Lassú, könnyű kihagyni egy esetet, és mindig újra kell csinálni.</p></div>
+<div class="card"><h4>Automatikus teszt</h4><p>Leírjuk egyszer kódban, mit kell kapni. Utána a gép bármikor, másodpercek alatt ellenőrzi az összeset, mindig ugyanúgy.</p></div>
+</div>
+<ul>
+<li><b>Regresszió:</b> egy új funkció könnyen elront egy régit. A tesztek ezt azonnal jelzik.</li>
+<li><b>Bátorság a módosításhoz:</b> ha minden teszt zöld, a változtatás nagy valószínűséggel nem rontott el semmit.</li>
+<li><b>Élő dokumentáció:</b> a tesztek nevei együtt kiadják, mit kell tudnia a programnak (pl. „más jegyzetét nem lehet törölni”).</li>
+</ul>
+</div></section>
+
+<!-- ============ 2 ============ -->
+<section class="sec" id="fogalmak"><div class="wrap">
+<h2>2. Alapfogalmak</h2>
+<p class="point">Néhány szót érdemes tisztázni, mielőtt kódot írnánk.</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Fogalom</th><th>Jelentés</th></tr></thead>
+<tbody>
+<tr><td><b>Teszt (teszteset)</b></td><td>Egy kis program, amely kipróbál egy dolgot, és ellenőrzi az eredményt. Egy tesztfájlban több teszt is lehet.</td></tr>
+<tr><td><b>Assert (állítás)</b></td><td>Egy ellenőrzés a teszten belül, pl. „a státuszkód 201”. Ha nem teljesül, a teszt elbukik.</td></tr>
+<tr><td><b>Zöld / piros</b></td><td>Zöld: minden állítás teljesült. Piros: legalább egy nem, vagy hiba történt.</td></tr>
+<tr><td><b>Unit teszt</b></td><td>Egyetlen osztályt vagy függvényt vizsgál, a Laravel többi része nélkül. Gyors.</td></tr>
+<tr><td><b>Feature teszt</b></td><td>Egy teljes kérést küld az alkalmazásnak (útvonal, middleware, Policy, controller, adatbázis), és a választ vizsgálja. Az API-hoz ez kell.</td></tr>
+<tr><td><b>Tesztkörnyezet</b></td><td>A tesztek saját beállításokkal és saját, ideiglenes adatbázissal futnak, a fejlesztői adatokat nem érintik.</td></tr>
+<tr><td><b>Factory</b></td><td>Tesztadatot gyárt egy sorban, pl. <code>User::factory()-&gt;create()</code>.</td></tr>
+<tr><td><b>Előkészítés – Kérés – Ellenőrzés</b></td><td>A teszt három része (angolul Arrange – Act – Assert): adatok létrehozása, a vizsgált művelet, az eredmény ellenőrzése.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<!-- ============ 3 ============ -->
+<section class="sec" id="ketto"><div class="wrap">
+<h2>3. PHPUnit és Pest: mi a kapcsolat?</h2>
+<p class="point">A PHPUnit a PHP régi, szabványos tesztkeretrendszere. A Pest a PHPUnitra épül: ugyanaz fut a háttérben, csak rövidebben lehet leírni a teszteket.</p>
+<div class="two">
+<div class="card"><h4>PHPUnit</h4><p>Minden tesztfájl egy osztály, minden teszt egy metódus. A metódus neve <code>test_</code>-tel kezdődik. Ellenőrzés: <code>$this-&gt;assertSame(...)</code>.</p></div>
+<div class="card"><h4>Pest</h4><p>Nincs osztály: minden teszt egy <code>test('leírás', function () { ... })</code> hívás. Ellenőrzés: <code>expect($ertek)-&gt;toBe(...)</code>, de a PHPUnit assertjei is működnek.</p></div>
+</div>
+<p>Egy projektben a kettő megfér egymás mellett: a Pest a PHPUnit-osztályokat is lefuttatja. Új Laravel projektnél a telepítő megkérdezi, melyiket kérjük; a Pest az alapértelmezett.</p>
+
+<h3>Hol vannak a tesztek?</h3>
+<div class="tree">tests/
+├── Feature/            ← Feature tesztek (kérések az API-nak)
+│   └── NoteTest.php
+├── Unit/               ← Unit tesztek (egy-egy osztály)
+│   └── ReadingTimeTest.php
+├── Pest.php            ← Pest beállításai (csak Pest esetén)
+└── TestCase.php        ← a Laravel-es tesztek ősosztálya
+phpunit.xml             ← a tesztkörnyezet beállításai (mindkettőnél)</div>
+
+<h3>Új tesztfájl és futtatás</h3>
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash"># Feature teszt (a tests/Feature mappába)
+php artisan make:test NoteTest
+
+# Unit teszt (a tests/Unit mappába)
+php artisan make:test ReadingTimeTest --unit
+
+# Ha a projektben Pest van, ezek Pest-fájlt készítenek.
+# PHPUnit-osztályt a --phpunit kapcsolóval kérhetünk:
+php artisan make:test NoteTest --phpunit
+
+# Az összes teszt futtatása
+php artisan test
+
+# Csak azok, amelyek nevében szerepel a szó
+php artisan test --filter=jegyzet
+
+# Egy fájl
+php artisan test tests/Feature/NoteTest.php
+
+# Megáll az első bukott tesztnél
+php artisan test --stop-on-failure</code></pre></div>
+<p>A <code>php artisan test</code> mindkét fajta tesztet futtatja. Közvetlenül is indítható: <code>./vendor/bin/pest</code> vagy <code>./vendor/bin/phpunit</code> (Windows-on <code>vendor\bin\pest</code>).</p>
+</div></section>
+
+<!-- ============ 4 ============ -->
+<section class="sec" id="unit"><div class="wrap">
+<h2>4. Az első Unit teszt lépésről lépésre</h2>
+<p class="point">Egy egyszerű osztállyal kezdjük, amelynek nincs köze adatbázishoz vagy kéréshez: kiszámolja, hány perc alatt olvasható el egy jegyzet.</p>
+
+<h3>A vizsgált osztály</h3>
+<div class="cb"><div class="fn">app/Support/ReadingTime.php</div><pre><code class="language-php">namespace App\Support;
+
+class ReadingTime
+{
+    /**
+     * Hány perc alatt olvasható el egy szöveg (legalább 1 perc).
+     */
+    public static function minutes(string $text, int $wordsPerMinute = 200): int
+    {
+        // A szöveget szóközök (és sortörések) mentén szavakra bontjuk
+        $words = preg_split('/\s+/', trim($text), -1, PREG_SPLIT_NO_EMPTY);
+
+        return max(1, (int) ceil(count($words) / $wordsPerMinute));
+    }
+}</code></pre></div>
+<p>Mit várunk tőle? Üres szövegre 1 percet (legalább 1). 200 szóra 1 percet, 201 szóra már 2-t (megkezdett perc). Ezeket írjuk le tesztként.</p>
+
+<h3>A teszt két formában</h3>
+<div class="pair">
+<div class="cb"><div class="fn"><span class="tag pu">PHPUnit</span> tests/Unit/ReadingTimeTest.php</div><pre><code class="language-php">namespace Tests\Unit;
+
+use App\Support\ReadingTime;
+use PHPUnit\Framework\TestCase;
+
+class ReadingTimeTest extends TestCase
+{
+    public function test_ures_szoveg_is_legalabb_1_perc(): void
+    {
+        $this-&gt;assertSame(1, ReadingTime::minutes(''));
+    }
+
+    public function test_200_szo_1_perc_201_szo_2_perc(): void
+    {
+        $text200 = str_repeat('szó ', 200);
+        $text201 = str_repeat('szó ', 201);
+
+        $this-&gt;assertSame(1, ReadingTime::minutes($text200));
+        $this-&gt;assertSame(2, ReadingTime::minutes($text201));
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn"><span class="tag pe">Pest</span> tests/Unit/ReadingTimeTest.php</div><pre><code class="language-php">use App\Support\ReadingTime;
+
+test('üres szöveg is legalább 1 perc', function () {
+    expect(ReadingTime::minutes(''))-&gt;toBe(1);
+});
+
+test('200 szó 1 perc, 201 szó már 2 perc', function () {
+    $text200 = str_repeat('szó ', 200);
+    $text201 = str_repeat('szó ', 201);
+
+    expect(ReadingTime::minutes($text200))-&gt;toBe(1);
+    expect(ReadingTime::minutes($text201))-&gt;toBe(2);
+});</code></pre></div>
+</div>
+
+<h3>Soronként: PHPUnit</h3>
+<ol class="steps">
+<li><code>namespace Tests\Unit;</code> – a tesztosztályok a <code>Tests</code> névtérben vannak, a mappaszerkezetnek megfelelően.</li>
+<li><code>use PHPUnit\Framework\TestCase;</code> – Unit tesztnél a PHPUnit saját ősosztálya elég: nincs szükség a Laravelre. (Feature tesztnél a <code>Tests\TestCase</code> kell, lásd a 6. fejezetet.)</li>
+<li><code>class ReadingTimeTest extends TestCase</code> – az osztály neve <code>Test</code>-re végződik, és egyezik a fájlnévvel.</li>
+<li><code>public function test_...(): void</code> – a PHPUnit csak azokat a metódusokat futtatja tesztként, amelyek neve <code>test</code>-tel kezdődik (vagy <code>#[Test]</code> attribútum áll előttük). Ékezetet a metódusnévben ne használjunk.</li>
+<li><code>$this-&gt;assertSame(1, ...)</code> – <b>először a várt érték, utána a kapott.</b> Ha fordítva írjuk, a teszt ugyanúgy működik, de bukáskor zavaros lesz az üzenet.</li>
+</ol>
+<h3>Soronként: Pest</h3>
+<ol class="steps">
+<li>Nincs névtér és osztály: a fájl csak <code>test()</code> hívásokat tartalmaz.</li>
+<li><code>test('üres szöveg is legalább 1 perc', function () { ... })</code> – az első paraméter a teszt neve, szabad szöveg, ékezettel is. A második egy névtelen függvény, ez a teszt maga.</li>
+<li><code>expect(kapott)-&gt;toBe(várt)</code> – itt fordított a sorrend: előbb a kapott érték, majd hogy minek kell lennie. Így szinte mondatként olvasható: „várom, hogy … legyen 1”.</li>
+<li>A <code>test()</code> helyett <code>it()</code> is írható: <code>it('üres szövegre 1-et ad', ...)</code>. A kimenetben ilyenkor „it üres szövegre 1-et ad” jelenik meg.</li>
+</ol>
+
+<div class="note"><p><b><code>assertSame</code> vagy <code>assertEquals</code>?</b> Az <code>assertSame</code> a típust is nézi (mint a <code>===</code>), az <code>assertEquals</code> nem (mint a <code>==</code>): neki az <code>1</code> és a <code>'1'</code> egyforma. Pestben ugyanez a <code>toBe</code> és a <code>toEqual</code>. Alapból a szigorúbbat érdemes használni.</p></div>
+
+<h3>Futtatás, és mi történik, ha elrontjuk?</h3>
+<p>A <code>php artisan test</code> zöld pipákat mutat. Most rontsuk el szándékosan az osztályt: a <code>ceil</code> (felfelé kerekítés) helyett írjunk <code>floor</code>-t (lefelé kerekítés). Ekkor ezt kapjuk:</p>
+<div class="term" style="margin:14px 0"><div class="bar"><i></i><i></i><i></i><span>php artisan test tests/Unit/ReadingTimeTest.php</span></div><pre><span class="t-fail">FAIL</span> Tests\Unit\ReadingTimeTest
+  <span class="t-ok">✓</span> üres szöveg is legalább 1 perc
+  <span class="t-x">⨯</span> 200 szó 1 perc, 201 szó már 2 perc
+
+<span class="t-fail">FAILED</span> Tests\Unit\ReadingTimeTest &gt; 200 szó 1 perc, 201 szó már 2 perc
+  Failed asserting that 1 is identical to 2.
+
+  at tests/Unit/ReadingTimeTest.php:14</pre></div>
+<ul>
+<li><b>Melyik teszt bukott el?</b> A <code>⨯</code>-szel jelölt: „200 szó 1 perc, 201 szó már 2 perc”.</li>
+<li><b>Mi volt a baj?</b> „Failed asserting that 1 is identical to 2.”: a kapott érték 1, a várt 2. A 201 szavas szövegre 1 perc jött ki 2 helyett.</li>
+<li><b>Hol?</b> A tesztfájl 14. sorában, vagyis a második ellenőrzésnél.</li>
+</ul>
+<p>Visszaírva a <code>ceil</code>-t, a teszt újra zöld. Ez a tesztelés lényege: a hibát a gép találta meg, nem nekünk kellett észrevenni.</p>
+</div></section>
+
+<!-- ============ 5 ============ -->
+<section class="sec" id="tobb"><div class="wrap">
+<h2>5. Ugyanaz a teszt több bemenettel</h2>
+<p class="point">Ha ugyanazt kell kipróbálni többféle adattal, nem kell a tesztet lemásolni: az adatokat külön lehet megadni, és a teszt mindegyikkel lefut.</p>
+<div class="pair">
+<div class="cb"><div class="fn"><span class="tag pu">PHPUnit</span> data provider</div><pre><code class="language-php">use PHPUnit\Framework\Attributes\DataProvider;
+
+// A metódus static, és a tesztadatokat adja vissza
+public static function sebessegek(): array
+{
+    return [
+        'lassú olvasó' =&gt; [450, 150, 3],
+        'gyors olvasó' =&gt; [450, 300, 2],
+        'pont kerek'   =&gt; [600, 300, 2],
+    ];
+}
+
+#[DataProvider('sebessegek')]
+public function test_az_olvasasi_sebesseg_megadhato(
+    int $words, int $speed, int $expected
+): void {
+    $text = str_repeat('szó ', $words);
+
+    $this-&gt;assertSame($expected, ReadingTime::minutes($text, $speed));
+}</code></pre></div>
+<div class="cb"><div class="fn"><span class="tag pe">Pest</span> dataset</div><pre><code class="language-php">test('az olvasási sebesség megadható',
+    function (int $words, int $speed, int $expected) {
+        $text = str_repeat('szó ', $words);
+
+        expect(ReadingTime::minutes($text, $speed))
+            -&gt;toBe($expected);
+    }
+)-&gt;with([
+    'lassú olvasó' =&gt; [450, 150, 3],
+    'gyors olvasó' =&gt; [450, 300, 2],
+    'pont kerek'   =&gt; [600, 300, 2],
+]);</code></pre></div>
+</div>
+<p>Minden sor egy külön tesztként fut, a kimenetben a sor nevével együtt (pl. „gyors olvasó”). Ha egy sor elbukik, pontosan látszik, melyik. A tömbben a számok sorrendje a függvény paramétereinek sorrendje.</p>
+</div></section>
+
+<!-- ============ 6 ============ -->
+<section class="sec" id="feature"><div class="wrap">
+<h2>6. Feature teszt: kérés az API-nak</h2>
+<p class="point">A Feature teszt úgy küld kérést az alkalmazásnak, mintha egy kliens tenné. Szerver nem kell hozzá: a Laravel a kérést a memóriában dolgozza fel, és visszaadja a választ.</p>
+
+<h3>A tesztkörnyezet</h3>
+<p>A tesztek nem a fejlesztői adatbázison futnak. A <code>phpunit.xml</code> néhány beállítást felülír:</p>
+<div class="cb"><div class="fn">phpunit.xml (részlet)</div><pre><code class="language-markup">&lt;env name="APP_ENV" value="testing"/&gt;
+&lt;env name="BCRYPT_ROUNDS" value="4"/&gt;
+&lt;env name="DB_CONNECTION" value="sqlite"/&gt;
+&lt;env name="DB_DATABASE" value=":memory:"/&gt;</code></pre></div>
+<ul>
+<li><code>:memory:</code> – az adatbázis a memóriában jön létre, és a futás végén eltűnik.</li>
+<li><code>BCRYPT_ROUNDS=4</code> – a jelszó-hash gyorsabb, így a tesztek is gyorsabbak.</li>
+</ul>
+
+<h3>RefreshDatabase: minden teszt tiszta lappal</h3>
+<p>A memóriában lévő adatbázis kezdetben üres, még táblák sincsenek benne. A <code>RefreshDatabase</code> lefuttatja a migrációkat, és minden teszt után visszavon minden változást. Így minden teszt üres táblákkal indul, és a tesztek nem zavarják egymást.</p>
+<div class="pair">
+<div class="cb"><div class="fn"><span class="tag pu">PHPUnit</span> minden tesztosztályban</div><pre><code class="language-php">use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class NoteTest extends TestCase
+{
+    use RefreshDatabase;
+
+    // ...
+}</code></pre></div>
+<div class="cb"><div class="fn"><span class="tag pe">Pest</span> egyszer, a tests/Pest.php-ban</div><pre><code class="language-php">pest()-&gt;extend(TestCase::class)
+    -&gt;use(RefreshDatabase::class)
+    -&gt;in('Feature');
+
+// Minden tests/Feature alatti Pest-tesztre
+// érvényes: Tests\TestCase + RefreshDatabase</code></pre></div>
+</div>
+<div class="note warn"><p><b>Két gyakori hiba.</b> Ha a <code>RefreshDatabase</code> kimarad, a teszt ezzel bukik el: <code>no such table: users</code>. Ha a Feature tesztosztály a <code>PHPUnit\Framework\TestCase</code>-ből öröklődik a <code>Tests\TestCase</code> helyett, akkor nem indul el a Laravel, és a <code>$this-&gt;getJson()</code> nem létező metódus lesz.</p></div>
+<p>A seederek nem futnak le. Ez szándékos: minden teszt maga hozza létre az adatait, így pontosan tudjuk, mi van az adatbázisban.</p>
+
+<h3>Az első Feature teszt</h3>
+<p>Követelmény: a kategóriák listája bejelentkezés nélkül is elérhető, és minden kategóriánál ott van a jegyzetek száma.</p>
+<div class="pair">
+<div class="cb"><div class="fn"><span class="tag pu">PHPUnit</span> tests/Feature/CategoryTest.php</div><pre><code class="language-php">namespace Tests\Feature;
+
+use App\Models\Category;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CategoryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_a_kategoriak_listaja_nyilvanos(): void
+    {
+        // Előkészítés: 3 kategória az adatbázisban
+        Category::factory()-&gt;count(3)-&gt;create();
+
+        // Kérés
+        $response = $this-&gt;getJson('/api/categories');
+
+        // Ellenőrzés
+        $response-&gt;assertStatus(200)
+            -&gt;assertJsonCount(3, 'data')
+            -&gt;assertJsonStructure([
+                'data' =&gt; [['id', 'name', 'notes_count']],
+            ]);
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn"><span class="tag pe">Pest</span> tests/Feature/CategoryTest.php</div><pre><code class="language-php">use App\Models\Category;
+
+test('a kategóriák listája nyilvános', function () {
+    // Előkészítés: 3 kategória az adatbázisban
+    Category::factory()-&gt;count(3)-&gt;create();
+
+    // Kérés
+    $response = $this-&gt;getJson('/api/categories');
+
+    // Ellenőrzés
+    $response-&gt;assertStatus(200)
+        -&gt;assertJsonCount(3, 'data')
+        -&gt;assertJsonStructure([
+            'data' =&gt; [['id', 'name', 'notes_count']],
+        ]);
+});</code></pre></div>
+</div>
+<p>A <code>$this</code> Pestben is működik: a Pest a háttérben egy <code>Tests\TestCase</code> osztályba csomagolja a függvényt, ezért ugyanazok a metódusok érhetők el.</p>
+
+<h3>Kérések küldése</h3>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Metódus</th><th>HTTP</th><th>Példa</th></tr></thead>
+<tbody>
+<tr><td><code>getJson($url)</code></td><td>GET</td><td><code>$this-&gt;getJson('/api/notes')</code></td></tr>
+<tr><td><code>postJson($url, $adatok)</code></td><td>POST</td><td><code>$this-&gt;postJson('/api/notes', ['title' =&gt; 'Bevásárlás'])</code></td></tr>
+<tr><td><code>patchJson($url, $adatok)</code></td><td>PATCH</td><td><code>$this-&gt;patchJson("/api/notes/{$note-&gt;id}", ['title' =&gt; 'Új'])</code></td></tr>
+<tr><td><code>putJson($url, $adatok)</code></td><td>PUT</td><td>mint a patchJson, az összes mezővel</td></tr>
+<tr><td><code>deleteJson($url)</code></td><td>DELETE</td><td><code>$this-&gt;deleteJson("/api/notes/{$note-&gt;id}")</code></td></tr>
+</tbody></table></div>
+<p>A <code>...Json</code> változatok JSON-ként küldik az adatot, és beállítják az <code>Accept: application/json</code> fejlécet, így a hibák is JSON-ban jönnek. API teszteléséhez mindig ezeket érdemes használni.</p>
+<p>Az URL-be változót idézőjelben lehet beírni: <code>"/api/notes/{$note-&gt;id}"</code>. Aposztrófok között a <code>{$note-&gt;id}</code> nem helyettesítődne be.</p>
+</div></section>
+
+<!-- ============ 7 ============ -->
+<section class="sec" id="adatok"><div class="wrap">
+<h2>7. Tesztadatok factory-val</h2>
+<p class="point">Mivel minden teszt üres adatbázissal indul, minden szükséges adatot a tesztnek kell létrehoznia. Erre valók a factory-k.</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Kód</th><th>Mit csinál?</th></tr></thead>
+<tbody>
+<tr><td><code>User::factory()-&gt;create()</code></td><td>egy véletlen felhasználó, elmentve az adatbázisba</td></tr>
+<tr><td><code>User::factory()-&gt;make()</code></td><td>egy felhasználó objektum, <b>nem</b> mentve (ritkán kell)</td></tr>
+<tr><td><code>User::factory()-&gt;admin()-&gt;create()</code></td><td>admin felhasználó a factory <code>admin()</code> állapotával</td></tr>
+<tr><td><code>Note::factory()-&gt;count(3)-&gt;create()</code></td><td>3 jegyzet; mindegyikhez a factory új felhasználót és kategóriát is készít</td></tr>
+<tr><td><code>Note::factory()-&gt;for($user)-&gt;create()</code></td><td>jegyzet, amely a megadott felhasználóé</td></tr>
+<tr><td><code>Category::factory()-&gt;create(['name' =&gt; 'Munka'])</code></td><td>a tömbben megadott értékek felülírják a véletlen értékeket</td></tr>
+</tbody></table></div>
+
+<h3>Közös előkészítés minden tesztnek</h3>
+<p>Ha egy fájl minden tesztjének ugyanaz kell (pl. egy bejelentkezett felhasználó), azt elég egyszer leírni.</p>
+<div class="pair">
+<div class="cb"><div class="fn"><span class="tag pu">PHPUnit</span> setUp()</div><pre><code class="language-php">private User $user;
+
+// Minden teszt előtt lefut
+protected function setUp(): void
+{
+    parent::setUp(); // ez nem maradhat el!
+
+    $this-&gt;user = User::factory()-&gt;create();
+}
+
+public function test_a_sajat_jegyzet_modosithato(): void
+{
+    $note = Note::factory()-&gt;for($this-&gt;user)-&gt;create();
+    // ...
+}</code></pre></div>
+<div class="cb"><div class="fn"><span class="tag pe">Pest</span> beforeEach()</div><pre><code class="language-php">// Minden teszt előtt lefut ebben a fájlban
+beforeEach(function () {
+    $this-&gt;user = User::factory()-&gt;create();
+});
+
+test('a saját jegyzet módosítható', function () {
+    $note = Note::factory()-&gt;for($this-&gt;user)-&gt;create();
+    // ...
+});</code></pre></div>
+</div>
+<p>A <code>setUp()</code>-ban a <code>parent::setUp()</code> indítja el a Laravelt és a <code>RefreshDatabase</code>-t; ha kimarad, semmi sem működik.</p>
+</div></section>
+
+<!-- ============ 8 ============ -->
+<section class="sec" id="bejelentkezes"><div class="wrap">
+<h2>8. Bejelentkezett felhasználó a tesztben</h2>
+<p class="point">A védett végpontokhoz token kell. A tesztben nem kell valódi bejelentkezés: egy sorral megmondható, ki nevében menjen a kérés.</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Kód</th><th>Mikor?</th></tr></thead>
+<tbody>
+<tr><td><code>$this-&gt;actingAs($user, 'sanctum')</code></td><td>szinte mindig: a következő kérés úgy megy, mintha <code>$user</code> érvényes tokennel jelentkezett volna be. A <code>'sanctum'</code> a guard neve.</td></tr>
+<tr><td><code>$this-&gt;withToken($token)</code></td><td>ha valódi token kell (pl. a kijelentkezés tesztjénél): <code>Authorization: Bearer ...</code> fejlécet küld</td></tr>
+<tr><td>egyik sem</td><td>vendégként: így tesztelhető a 401</td></tr>
+</tbody></table></div>
+
+<h3>A tiltott esetek tesztje</h3>
+<div class="pair">
+<div class="cb"><div class="fn"><span class="tag pu">PHPUnit</span></div><pre><code class="language-php">public function test_vendeg_nem_erheti_el_a_jegyzeteket(): void
+{
+    $this-&gt;getJson('/api/notes')-&gt;assertStatus(401);
+}
+
+public function test_mas_jegyzetet_nem_lehet_torolni(): void
+{
+    $user = User::factory()-&gt;create();
+    $note = Note::factory()-&gt;create(); // másé
+
+    $this-&gt;actingAs($user, 'sanctum')
+        -&gt;deleteJson("/api/notes/{$note-&gt;id}")
+        -&gt;assertForbidden(); // 403
+
+    // tényleg nem törlődött
+    $this-&gt;assertDatabaseHas('notes', ['id' =&gt; $note-&gt;id]);
+}</code></pre></div>
+<div class="cb"><div class="fn"><span class="tag pe">Pest</span></div><pre><code class="language-php">test('vendég nem érheti el a jegyzeteket', function () {
+    $this-&gt;getJson('/api/notes')-&gt;assertStatus(401);
+});
+
+test('más jegyzetét nem lehet törölni', function () {
+    $user = User::factory()-&gt;create();
+    $note = Note::factory()-&gt;create(); // másé
+
+    $this-&gt;actingAs($user, 'sanctum')
+        -&gt;deleteJson("/api/notes/{$note-&gt;id}")
+        -&gt;assertForbidden(); // 403
+
+    // tényleg nem törlődött
+    $this-&gt;assertDatabaseHas('notes', ['id' =&gt; $note-&gt;id]);
+});</code></pre></div>
+</div>
+<p>A <code>Note::factory()-&gt;create()</code> egy új, harmadik felhasználót is létrehoz a jegyzethez, ezért az biztosan nem <code>$user</code>-é.</p>
+
+<h3>Kijelentkezés tesztje valódi tokennel</h3>
+<div class="cb"><div class="fn"><span class="tag pe">Pest</span> (PHPUnit-ban ugyanez egy test_ metódusban)</div><pre><code class="language-php">test('kijelentkezés után a token nem működik', function () {
+    $user = User::factory()-&gt;create();
+    $token = $user-&gt;createToken('api-token')-&gt;plainTextToken;
+
+    $this-&gt;withToken($token)-&gt;postJson('/api/logout')-&gt;assertNoContent();
+
+    // Egy teszten belül a Laravel megjegyzi a bejelentkezett felhasználót: ezt el kell felejteni
+    $this-&gt;app['auth']-&gt;forgetGuards();
+
+    $this-&gt;withToken($token)-&gt;getJson('/api/user')-&gt;assertUnauthorized();
+});</code></pre></div>
+</div></section>
+
+<!-- ============ 9 ============ -->
+<section class="sec" id="ellenorzesek"><div class="wrap">
+<h2>9. Ellenőrzések: a válasz és az adatbázis</h2>
+<p class="point">A státuszkód önmagában kevés. Érdemes a válasz tartalmát és az adatbázis állapotát is ellenőrizni.</p>
+<h3>A válasz</h3>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Ellenőrzés</th><th>Jelentés</th></tr></thead>
+<tbody>
+<tr><td><code>assertStatus(201)</code></td><td>pontosan ez a státuszkód</td></tr>
+<tr><td><code>assertOk()</code> · <code>assertCreated()</code> · <code>assertNoContent()</code></td><td>200 · 201 · 204</td></tr>
+<tr><td><code>assertUnauthorized()</code> · <code>assertForbidden()</code> · <code>assertNotFound()</code></td><td>401 · 403 · 404</td></tr>
+<tr><td><code>assertJsonPath('data.title', 'Bevásárlás')</code></td><td>a JSON adott mezőjének értéke (a pontok a beágyazást jelölik)</td></tr>
+<tr><td><code>assertJsonPath('data.0.user_id', 5)</code></td><td>egy lista első elemének mezője (a sorszám 0-tól indul)</td></tr>
+<tr><td><code>assertJsonCount(2, 'data')</code></td><td>a <code>data</code> tömbben pontosan 2 elem van</td></tr>
+<tr><td><code>assertJsonStructure(['data' =&gt; ['id', 'title']])</code></td><td>ezek a mezők megvannak (az értékük mindegy)</td></tr>
+<tr><td><code>assertJsonFragment(['title' =&gt; 'Bevásárlás'])</code></td><td>valahol a válaszban szerepel ez a kulcs-érték pár</td></tr>
+<tr><td><code>assertJsonValidationErrors(['title', 'body'])</code></td><td>422, és ezekre a mezőkre jött validációs hiba</td></tr>
+</tbody></table></div>
+<h3>Az adatbázis és a modell</h3>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Ellenőrzés</th><th>Jelentés</th></tr></thead>
+<tbody>
+<tr><td><code>assertDatabaseHas('notes', ['title' =&gt; 'Bevásárlás'])</code></td><td>van ilyen sor</td></tr>
+<tr><td><code>assertDatabaseMissing('notes', ['id' =&gt; $note-&gt;id])</code></td><td>nincs ilyen sor (pl. törlés után)</td></tr>
+<tr><td><code>assertDatabaseCount('categories', 0)</code></td><td>pontosan ennyi sor van (pl. tiltott létrehozás után 0)</td></tr>
+<tr><td><code>$note-&gt;fresh()</code></td><td>újra beolvassa a rekordot. A <code>$note</code> változóban még a teszt elején beolvasott, régi adat van.</td></tr>
+</tbody></table></div>
+<div class="pair">
+<div class="cb"><div class="fn"><span class="tag pu">PHPUnit</span></div><pre><code class="language-php">$this-&gt;assertSame('Új cím', $note-&gt;fresh()-&gt;title);</code></pre></div>
+<div class="cb"><div class="fn"><span class="tag pe">Pest</span></div><pre><code class="language-php">expect($note-&gt;fresh()-&gt;title)-&gt;toBe('Új cím');</code></pre></div>
+</div>
+<p>A válaszon hívott ellenőrzések (<code>assertStatus</code>, <code>assertJsonPath</code> stb.) Pestben és PHPUnit-ban <b>pontosan ugyanazok</b>, és láncolhatók: <code>$response-&gt;assertOk()-&gt;assertJsonCount(2, 'data')</code>.</p>
+</div></section>
+
+<!-- ============ 10 ============ -->
+<section class="sec" id="teljes"><div class="wrap">
+<h2>10. Egy teljes tesztfájl mindkét formában</h2>
+<p class="point">A jegyzetek legfontosabb szabályai egy fájlban. A két változat ugyanazt ellenőrzi.</p>
+<div class="pair">
+<div class="cb"><div class="fn"><span class="tag pu">PHPUnit</span> tests/Feature/NoteTest.php</div><pre><code class="language-php">namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Note;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class NoteTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this-&gt;user = User::factory()-&gt;create();
+    }
+
+    public function test_vendeg_nem_erheti_el(): void
+    {
+        $this-&gt;getJson('/api/notes')-&gt;assertStatus(401);
+    }
+
+    public function test_uj_jegyzet_a_bejelentkezette(): void
+    {
+        $other = User::factory()-&gt;create();
+        $category = Category::factory()-&gt;create();
+
+        $response = $this-&gt;actingAs($this-&gt;user, 'sanctum')
+            -&gt;postJson('/api/notes', [
+                'category_id' =&gt; $category-&gt;id,
+                'title' =&gt; 'Bevásárlás',
+                'body' =&gt; 'Tej, kenyér',
+                'user_id' =&gt; $other-&gt;id,
+            ]);
+
+        $response-&gt;assertStatus(201)
+            -&gt;assertJsonPath('data.user_id', $this-&gt;user-&gt;id);
+
+        $this-&gt;assertDatabaseHas('notes', [
+            'title' =&gt; 'Bevásárlás',
+            'user_id' =&gt; $this-&gt;user-&gt;id,
+        ]);
+    }
+
+    public function test_listaban_csak_a_sajatok(): void
+    {
+        Note::factory()-&gt;count(2)-&gt;for($this-&gt;user)-&gt;create();
+        Note::factory()-&gt;count(3)-&gt;create();
+
+        $this-&gt;actingAs($this-&gt;user, 'sanctum')
+            -&gt;getJson('/api/notes')
+            -&gt;assertOk()
+            -&gt;assertJsonCount(2, 'data');
+    }
+
+    public function test_hibas_adatra_422(): void
+    {
+        $this-&gt;actingAs($this-&gt;user, 'sanctum')
+            -&gt;postJson('/api/notes', ['title' =&gt; ''])
+            -&gt;assertStatus(422)
+            -&gt;assertJsonValidationErrors(['category_id', 'title', 'body']);
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn"><span class="tag pe">Pest</span> tests/Feature/NoteTest.php</div><pre><code class="language-php">use App\Models\Category;
+use App\Models\Note;
+use App\Models\User;
+
+beforeEach(function () {
+    $this-&gt;user = User::factory()-&gt;create();
+});
+
+test('vendég nem érheti el', function () {
+    $this-&gt;getJson('/api/notes')-&gt;assertStatus(401);
+});
+
+test('új jegyzet a bejelentkezetté', function () {
+    $other = User::factory()-&gt;create();
+    $category = Category::factory()-&gt;create();
+
+    $response = $this-&gt;actingAs($this-&gt;user, 'sanctum')
+        -&gt;postJson('/api/notes', [
+            'category_id' =&gt; $category-&gt;id,
+            'title' =&gt; 'Bevásárlás',
+            'body' =&gt; 'Tej, kenyér',
+            'user_id' =&gt; $other-&gt;id,
+        ]);
+
+    $response-&gt;assertStatus(201)
+        -&gt;assertJsonPath('data.user_id', $this-&gt;user-&gt;id);
+
+    $this-&gt;assertDatabaseHas('notes', [
+        'title' =&gt; 'Bevásárlás',
+        'user_id' =&gt; $this-&gt;user-&gt;id,
+    ]);
+});
+
+test('listában csak a sajátok', function () {
+    Note::factory()-&gt;count(2)-&gt;for($this-&gt;user)-&gt;create();
+    Note::factory()-&gt;count(3)-&gt;create();
+
+    $this-&gt;actingAs($this-&gt;user, 'sanctum')
+        -&gt;getJson('/api/notes')
+        -&gt;assertOk()
+        -&gt;assertJsonCount(2, 'data');
+});
+
+test('hibás adatra 422', function () {
+    $this-&gt;actingAs($this-&gt;user, 'sanctum')
+        -&gt;postJson('/api/notes', ['title' =&gt; ''])
+        -&gt;assertStatus(422)
+        -&gt;assertJsonValidationErrors(['category_id', 'title', 'body']);
+});</code></pre></div>
+</div>
+<p>Pestben a <code>RefreshDatabase</code> és a <code>Tests\TestCase</code> a <code>tests/Pest.php</code>-ból jön, ezért nincs a fájlban.</p>
+</div></section>
+
+<!-- ============ 11 ============ -->
+<section class="sec" id="modszer"><div class="wrap">
+<h2>11. Hogyan lesz egy követelményből teszt?</h2>
+<p class="point">A tesztet nem a kódból, hanem a követelményből érdemes írni: mit kell tudnia a programnak, és mit nem szabad megengednie.</p>
+<ol class="steps">
+<li><b>Fogalmazzuk meg egy mondatban,</b> lehetőleg a „ki mit tehet” táblázat egy sorából. Pl.: „Sima felhasználó nem hozhat létre kategóriát.”</li>
+<li><b>Ez lesz a teszt neve.</b> Pestben szó szerint: <code>test('sima felhasználó nem hozhat létre kategóriát', …)</code>; PHPUnit-ban ékezet nélkül: <code>test_sima_felhasznalo_nem_hozhat_letre_kategoriat</code>.</li>
+<li><b>Előkészítés:</b> milyen adat kell hozzá? Egy sima felhasználó: <code>User::factory()-&gt;create()</code>.</li>
+<li><b>Kérés:</b> mit csinál a felhasználó? <code>actingAs($user, 'sanctum')-&gt;postJson('/api/categories', ['name' =&gt; 'Munka'])</code>.</li>
+<li><b>Ellenőrzés:</b> mi a helyes eredmény? A válasz 403, <b>és</b> nem jött létre kategória: <code>assertDatabaseCount('categories', 0)</code>.</li>
+<li><b>Futtatás:</b> zöldnek kell lennie. Utána érdemes kipróbálni, hogy el is tud bukni (13. fejezet).</li>
+</ol>
+<div class="pair">
+<div class="cb"><div class="fn"><span class="tag pu">PHPUnit</span></div><pre><code class="language-php">public function test_sima_felhasznalo_nem_hozhat_letre_kategoriat(): void
+{
+    $user = User::factory()-&gt;create();
+
+    $this-&gt;actingAs($user, 'sanctum')
+        -&gt;postJson('/api/categories', ['name' =&gt; 'Munka'])
+        -&gt;assertStatus(403);
+
+    $this-&gt;assertDatabaseCount('categories', 0);
+}</code></pre></div>
+<div class="cb"><div class="fn"><span class="tag pe">Pest</span></div><pre><code class="language-php">test('sima felhasználó nem hozhat létre kategóriát', function () {
+    $user = User::factory()-&gt;create();
+
+    $this-&gt;actingAs($user, 'sanctum')
+        -&gt;postJson('/api/categories', ['name' =&gt; 'Munka'])
+        -&gt;assertStatus(403);
+
+    $this-&gt;assertDatabaseCount('categories', 0);
+});</code></pre></div>
+</div>
+<h3>Mit érdemes tesztelni egy végpontnál?</h3>
+<ul>
+<li>a sikeres esetet (201 / 200 / 204) és hogy az adatbázis tényleg megváltozott-e;</li>
+<li>vendégként (401), illetve olyan felhasználóval, akinek nincs joga (403), és hogy ilyenkor <b>nem</b> változott az adatbázis;</li>
+<li>hibás adatokkal (422 és a hibás mezők);</li>
+<li>az üzleti szabályokat (pl. a szabad helyek száma csökken, a lista csak a sajátokat tartalmazza).</li>
+</ul>
+</div></section>
+
+<!-- ============ 12 ============ -->
+<section class="sec" id="piros"><div class="wrap">
+<h2>12. Ha piros: a hibaüzenetek olvasása</h2>
+<p class="point">A bukott teszt üzenete szinte mindig megmondja, mi a baj. Érdemes figyelmesen végigolvasni, mielőtt bármit átírnánk.</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Üzenet</th><th>Mit jelent?</th><th>Mit érdemes nézni?</th></tr></thead>
+<tbody>
+<tr><td><code>Expected response status code [403] but received 204.</code></td><td>403-at vártunk, de a művelet sikerült (204)</td><td>hiányzik a jogosultság-ellenőrzés (<code>Gate::authorize</code>, Policy)</td></tr>
+<tr><td><code>Expected response status code [201] but received 422.</code></td><td>validációs hiba jött</td><td>a tesztben küldött adatok: hiányzik egy kötelező mező?</td></tr>
+<tr><td><code>... but received 500.</code></td><td>kivétel történt a kódban</td><td><code>$response-&gt;dump()</code> kiírja a választ, benne a hibaüzenettel</td></tr>
+<tr><td><code>Failed asserting that 1 is identical to 2.</code></td><td>az érték 1 lett, 2-t vártunk</td><td>a számolás logikáját</td></tr>
+<tr><td><code>no such table: users</code></td><td>nincsenek táblák a teszt-adatbázisban</td><td>hiányzik a <code>RefreshDatabase</code></td></tr>
+<tr><td><code>Call to undefined method ... getJson()</code></td><td>a teszt nem a Laravel ősosztályából öröklődik</td><td><code>Tests\TestCase</code>, ne <code>PHPUnit\Framework\TestCase</code></td></tr>
+<tr><td><code>Failed asserting that a row in the table [notes] matches the attributes</code></td><td>nincs ilyen sor az adatbázisban</td><td>a <code>user_id</code> vagy más mező nem azt az értéket kapta, amit vártunk</td></tr>
+</tbody></table></div>
+<h3>Hasznos eszközök hibakereséshez</h3>
+<div class="cb"><div class="fn">teszten belül</div><pre><code class="language-php">$response = $this-&gt;actingAs($user, 'sanctum')-&gt;postJson('/api/notes', [...]);
+
+$response-&gt;dump();   // kiírja a válasz tartalmát, a teszt fut tovább
+dd($note-&gt;fresh());  // kiírja az értéket, és megállítja a tesztet</code></pre></div>
+<p>A <code>php artisan test --filter=…</code> csak a vizsgált tesztet futtatja, így nem kell a többi kimenetét átnézni. A hiba javítása után a <code>dump()</code> és a <code>dd()</code> sorokat törölni kell.</p>
+</div></section>
+
+<!-- ============ 13 ============ -->
+<section class="sec" id="jo"><div class="wrap">
+<h2>13. Mitől jó egy teszt?</h2>
+<p class="point">Egy zöld teszt csak akkor ér valamit, ha piros lenne, amikor a kód hibás.</p>
+<ul>
+<li><b>Egy dolgot vizsgál,</b> és a neve megmondja, mit.</li>
+<li><b>A tiltott esetet is ellenőrzi:</b> a 401 és a 403 legalább annyira fontos, mint a 200.</li>
+<li><b>Az adatbázist is megnézi:</b> egy 403-as válasz mellett is létrejöhetett volna a rekord.</li>
+<li><b>Független:</b> nem a seeder adataira és nem egy másik teszt eredményére épít, ezért bármilyen sorrendben lefut.</li>
+<li><b>Gyors:</b> csak annyi adatot hoz létre, amennyi kell.</li>
+</ul>
+<div class="note"><p><b>Teszteld a tesztet.</b> Ha elkészült egy teszt, rontsuk el szándékosan azt a kódot, amelyet véd: pl. vegyük ki a controllerből a <code>Gate::authorize('delete', $note);</code> sort. A tesztnek pirosra kell váltania („Expected response status code [403] but received 204.”). Ha zöld marad, a teszt nem azt ellenőrzi, amit kellene. A végén a sort vissza kell írni.</p></div>
+</div></section>
+
+<!-- ============ 14 ============ -->
+<section class="sec" id="puska"><div class="wrap">
+<h2>14. Puska: PHPUnit és Pest egymás mellett</h2>
+<p class="point">Ugyanaz a dolog a két formában.</p>
+<div class="tbl"><table>
+<thead><tr><th>Mit?</th><th>PHPUnit</th><th>Pest</th></tr></thead>
+<tbody>
+<tr><td>Egy teszt</td><td><code>public function test_valami(): void { … }</code></td><td><code>test('valami', function () { … });</code></td></tr>
+<tr><td>Egyenlő (típussal)</td><td><code>$this-&gt;assertSame(2, $x)</code></td><td><code>expect($x)-&gt;toBe(2)</code></td></tr>
+<tr><td>Egyenlő (típus nélkül)</td><td><code>$this-&gt;assertEquals(2, $x)</code></td><td><code>expect($x)-&gt;toEqual(2)</code></td></tr>
+<tr><td>Igaz / hamis</td><td><code>assertTrue($x)</code> · <code>assertFalse($x)</code></td><td><code>toBeTrue()</code> · <code>toBeFalse()</code></td></tr>
+<tr><td>Üres érték</td><td><code>assertNull($x)</code></td><td><code>toBeNull()</code></td></tr>
+<tr><td>Elemszám</td><td><code>assertCount(3, $tomb)</code></td><td><code>expect($tomb)-&gt;toHaveCount(3)</code></td></tr>
+<tr><td>Tartalmazza</td><td><code>assertContains('a', $tomb)</code></td><td><code>expect($tomb)-&gt;toContain('a')</code></td></tr>
+<tr><td>Minden teszt előtt</td><td><code>protected function setUp(): void</code></td><td><code>beforeEach(function () { … })</code></td></tr>
+<tr><td>Több bemenet</td><td><code>#[DataProvider('nev')]</code> + static metódus</td><td><code>-&gt;with([...])</code></td></tr>
+<tr><td>Adatbázis frissítése</td><td><code>use RefreshDatabase;</code> az osztályban</td><td><code>-&gt;use(RefreshDatabase::class)</code> a Pest.php-ban</td></tr>
+<tr><td>Kérés, válasz ellenőrzése</td><td colspan="2">ugyanaz: <code>$this-&gt;getJson(...)-&gt;assertStatus(...)</code>, <code>assertJsonPath</code>, <code>assertDatabaseHas</code>…</td></tr>
+<tr><td>Új tesztfájl</td><td><code>php artisan make:test NoteTest --phpunit</code></td><td><code>php artisan make:test NoteTest --pest</code></td></tr>
+</tbody></table></div>
+</div></section>
+
+<!-- ============ 15 ============ -->
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>15. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a különbség a Unit és a Feature teszt között?</summary><p>A Unit teszt egyetlen osztályt vagy függvényt vizsgál a Laravel nélkül. A Feature teszt egy teljes kérést küld az alkalmazásnak (útvonal, middleware, Policy, controller, adatbázis), és a választ vizsgálja.</p></details>
+<details><summary>Mi a kapcsolat a PHPUnit és a Pest között?</summary><p>A Pest a PHPUnitra épül: ugyanaz futtatja a teszteket, csak rövidebb a szintaxis. Egy projektben a kettő megfér egymás mellett, és a PHPUnit assertjei Pestben is használhatók.</p></details>
+<details><summary>Miért nem fut le egy PHPUnit metódus tesztként?</summary><p>Mert a neve nem <code>test</code>-tel kezdődik, és nincs előtte <code>#[Test]</code> attribútum, vagy nem <code>public</code>.</p></details>
+<details><summary>Milyen sorrendben kell megadni az értékeket az <code>assertSame</code>-ben és az <code>expect</code>-ben?</summary><p><code>assertSame(várt, kapott)</code>; <code>expect(kapott)-&gt;toBe(várt)</code>.</p></details>
+<details><summary>Mi a különbség az <code>assertSame</code> és az <code>assertEquals</code> között?</summary><p>Az <code>assertSame</code> a típust is ellenőrzi (<code>===</code>), az <code>assertEquals</code> nem (<code>==</code>). Pestben: <code>toBe</code> és <code>toEqual</code>.</p></details>
+<details><summary>Mire való a <code>RefreshDatabase</code>, és hol kell megadni?</summary><p>Minden teszt előtt létrehozza a táblákat, és a teszt után visszavon minden változást, így minden teszt üres adatbázissal indul. PHPUnit-ban minden tesztosztályban <code>use RefreshDatabase;</code>, Pestben egyszer a <code>tests/Pest.php</code>-ban.</p></details>
+<details><summary>Miért nem a seeder adataival dolgozik a teszt?</summary><p>A seeder nem fut le a tesztekben, és a teszt akkor megbízható, ha pontosan tudjuk, milyen adatok vannak. Ezért minden teszt maga hozza létre factory-val, amire szüksége van.</p></details>
+<details><summary>Mit csinál az <code>actingAs($user, 'sanctum')</code>?</summary><p>A következő kérést úgy küldi, mintha <code>$user</code> érvényes tokennel jelentkezett volna be. Így nem kell a tesztben valódi bejelentkezés.</p></details>
+<details><summary>Miért érdemes egy 403-as teszt végén az adatbázist is ellenőrizni?</summary><p>Mert a kód a válasz előtt már elmenthette vagy törölhette a rekordot. A <code>assertDatabaseHas</code> / <code>assertDatabaseCount</code> bizonyítja, hogy tényleg nem történt változás.</p></details>
+<details><summary>Mire való a <code>fresh()</code>?</summary><p>Újra beolvassa a rekordot az adatbázisból. A változóban a teszt elején beolvasott, régi adat van, ezért a kérés utáni állapotot <code>fresh()</code>-sel kell lekérni.</p></details>
+<details><summary>Mit jelent: „Expected response status code [403] but received 204.”?</summary><p>403-at (tiltás) vártunk, de a művelet sikerült (204). Valószínűleg hiányzik a jogosultság-ellenőrzés a controllerből vagy a Policy-ból.</p></details>
+<details><summary>Hogyan lehet ellenőrizni, hogy egy teszt tényleg vizsgál valamit?</summary><p>Szándékosan el kell rontani azt a kódot, amelyet a teszt véd, és megnézni, hogy pirosra vált-e. Ha zöld marad, a teszt hibás.</p></details>
+</div></section>
+</main>
+
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+</style>
+<footer><div class="wrap">Jegyzetfüzet API példa · Laravel 13, PHPUnit, Pest · a példák egy futó projektben lefutottak. Előzmény: a bejelentkezés és jogosultság jegyzet.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# és MySQL: adatbázis-elérés – jegyzet</title>
+<meta name="claude:search" content="Tanulói jegyzet arról, hogyan ér el egy C# WPF program MySQL-adatbázist a MySql.Data csomaggal. Fejezetenként halad a kapcsolati sztringtől a CRUD-műveleteken, paramétereken, NULL-kezelésen és hibakezelésen át a keresésig, a JOIN-ig és a tranzakcióig. Kereshető, fejezetmenüs oldal másolható kódblokkokkal, táblázatokkal és ellenőrző kérdésekkel; ADO.NET oktatási segédanyag egy könyvtár-nyilvántartó példán.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-pass{background:#137a43;color:#fff;padding:0 6px;font-weight:600}
+.t-fail{background:#ff2e7e;color:#06222e;padding:0 6px;font-weight:600}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+
+
+.er{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.er svg{display:block;min-width:640px;width:100%;height:auto}
+.req{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.lbl{font:600 13px Inter,sans-serif;color:#7fa6b3;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.t-key{color:#9fd3e6}.t-str{color:#ffd28a}.t-num{color:#ffb3cf}
+
+
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.pu{background:#9fd3e6}.tag.pe{background:#ffb3cf}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.pair .cb pre{padding-right:16px;padding-top:44px}
+.pair .copy{top:30px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+
+
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+
+.tag.ok{background:#4fd18b}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>C# és MySQL: adatbázis-elérés</h1>
+    <p class="lead">WPF CRUD-alkalmazás MySQL-adatbázissal, JSON-fájl helyett: kapcsolat, paraméterezett SQL, a reader sorainak objektummá alakítása, NULL-kezelés, keresés, két tábla JOIN-nal és tranzakció.</p>
+    <p class="meta">13.A · C# CRUD · .NET 10 WPF · MySql.Data 9.4 · MySQL / MariaDB (XAMPP) · példa: Könyvtár</p>
+    <div class="req">
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>minden művelet ugyanaz a minta</span></div><pre><span class="t-dim">// kapcsolat → parancs → paraméter → végrehajtás</span>
+using (var conn = new MySqlConnection(connectionString))
+{
+    conn.Open();
+    using (var cmd = conn.CreateCommand())
+    {
+        cmd.CommandText =
+            <span class="t-str">"DELETE FROM konyvek WHERE Id = @Id"</span>;
+        cmd.Parameters.AddWithValue(<span class="t-str">"@Id"</span>, konyv.Id);
+        cmd.ExecuteNonQuery();
+    }
+}</pre></div>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Konyv.Betoltes() – 12 könyv, rövidítve</span></div><pre><span class="t-dim">Id  Cim                    MufajNev  Megjegyzes</span>
+ <span class="t-num">8</span>  <span class="t-str">A hobbit</span>               Fantasy   <span class="t-str">Illusztrált kiadás</span>
+<span class="t-num">12</span>  <span class="t-str">A kis herceg</span>           <span class="t-x">null</span>      <span class="t-str">Még nincs besorolva</span>
+ <span class="t-num">5</span>  <span class="t-str">A kőszívű ember fiai</span>   Regény    <span class="t-str">Két kötetben</span>
+ <span class="t-num">2</span>  <span class="t-str">A Pál utcai fiúk</span>       Ifjúsági  <span class="t-str">Kötelező olvasmány</span>
+ <span class="t-num">3</span>  <span class="t-str">Abigél</span>                 Ifjúsági  <span class="t-x">null</span>
+<span class="t-dim">…</span></pre></div>
+</div>
+<p class="sample">Valódi eredmény a mintaprojektből. Az adatbázisbeli NULL a C#-ban null lesz, de a readerben még DBNull.Value (10. fejezet).</p>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. LIKE, DBNull, tranzakció, LastInsertedId)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#miert">1. Miért adatbázis?</a><a href="#kornyezet">2. Környezet</a><a href="#adonet">3. ADO.NET</a><a href="#kapcsolati">4. Kapcsolati sztring</a><a href="#pelda">5. A példa</a><a href="#crud">6. CRUD</a><a href="#vegrehajtas">7. Execute… metódusok</a><a href="#parameterek">8. Paraméterek</a><a href="#using">9. using</a><a href="#tipusok">10. Típusok és NULL</a><a href="#szinkron">11. Lista és adatbázis</a><a href="#hibakezeles">12. Hibakezelés</a><a href="#kereses">13. Keresés, szűrés</a><a href="#ket-tabla">14. Két tábla, JOIN</a><a href="#tranzakcio">15. Tranzakció</a><a href="#hibak">16. Gyakori hibák</a><a href="#recept">17. Recept: JSON → MySQL</a><a href="#kerdesek">18. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="miert"><div class="wrap">
+<h2>1. Miért adatbázis a JSON-fájl helyett?</h2>
+<p class="point">Az eddigi feladatokban az adatok egy JSON-fájlban voltak: induláskor a teljes fájl bekerült egy listába, és minden módosítás után a teljes lista visszaíródott. Kis adatmennyiségnél és egyetlen felhasználónál ez működik, valódi alkalmazásokban viszont adatbázis-kezelő rendszer (pl. MySQL, MariaDB) tárolja az adatokat.</p>
+<div class="tbl"><table class=stack><thead><tr><th>Szempont</th><th>JSON-fájl</th><th>Adatbázis (MySQL)</th></tr></thead><tbody><tr><td>Módosítás</td><td>A teljes fájl újraírása</td><td>Csak az érintett sor (<code>INSERT</code> / <code>UPDATE</code> / <code>DELETE</code>)</td></tr><tr><td>Több felhasználó</td><td>Nem kezeli, felülírják egymást</td><td>Egyszerre több kliens is dolgozhat</td></tr><tr><td>Adatok ellenőrzése</td><td>Nincs, bármi bekerülhet</td><td>Típusok, <code>NOT NULL</code>, <code>PRIMARY KEY</code>, <code>CHECK</code>, idegen kulcs</td></tr><tr><td>Azonosító (Id)</td><td>A program számolja (<code>Max + 1</code>)</td><td>Az adatbázis generálja (<code>AUTO_INCREMENT</code>)</td></tr><tr><td>Keresés, összesítés</td><td>Csak a programban (LINQ)</td><td>SQL-lel is (<code>WHERE</code>, <code>GROUP BY</code>, <code>SUM</code>…)</td></tr><tr><td>Kapcsolódó adatok</td><td>Beágyazott listák, ismétlődő adatok</td><td>Külön táblák, <code>JOIN</code> (14. fejezet)</td></tr><tr><td>Hol van az adat?</td><td>A program mellett, helyben</td><td>Szerveren, hálózaton keresztül is elérhető</td></tr></tbody></table></div><p>A C# program ettől kezdve nem fájlt olvas és ír, hanem SQL-utasításokat küld a szervernek, és az eredményt objektumokká alakítja. A felület (WPF ablakok, DataGrid, kötések) szinte változatlan marad.</p>
+</div></section>
+<section class="sec" id="kornyezet"><div class="wrap">
+<h2>2. A szükséges környezet</h2>
+<p class="point">Kell egy futó adatbázis-szerver, benne az adatbázissal, és a C# projektbe egy MySQL-meghajtó (NuGet-csomag).</p>
+<h3>Adatbázis-szerver</h3><ul><li><b>XAMPP</b>: a vezérlőpulton el kell indítani a <b>MySQL</b> modult (valójában MariaDB, ami MySQL-kompatibilis). Alapértelmezett port: <b>3306</b>.</li><li>Alapértelmezett felhasználó: <code>root</code>, jelszó: <b>üres</b>. Ez csak fejlesztői gépen elfogadható.</li><li>Kezelőfelület: <b>phpMyAdmin</b>, <code>http://localhost/phpmyadmin</code>. Az <b>Importálás</b> fülön betölthető a <code>.sql</code> fájl, amely létrehozza az adatbázist és a táblákat, és feltölti őket adatokkal.</li><li>Iskolai vagy távoli szerver esetén a szerver nevét, az adatbázis nevét, a felhasználót és a jelszót a rendszergazdától kapjuk. Ilyenkor új adatbázist általában nem lehet létrehozni, ezért a <code>.sql</code> fájlból a <code>CREATE DATABASE</code> és <code>USE</code> sorokat ki kell kommentezni, és a saját adatbázisunkat kiválasztva kell importálni.</li></ul><h3>NuGet-csomag: MySql.Data</h3><p>A .NET alapból nem tartalmaz MySQL-meghajtót, ezért egy NuGet-csomagot kell telepíteni. Az Oracle hivatalos csomagja a <b>MySql.Data</b>.</p><ul><li>Visual Studio: jobb klikk a projekten → <b>Manage NuGet Packages…</b> → Browse → <code>MySql.Data</code> → Install.</li><li>Parancssorból: <code>dotnet add package MySql.Data</code></li></ul><p>Telepítés után a <code>.csproj</code> fájlba egy ilyen sor kerül (a verziószám eltérhet):</p><div class="cb"><div class="fn">Konyvtar.csproj</div><pre><code class="language-xml">&lt;Project Sdk="Microsoft.NET.Sdk"&gt;
+
+  &lt;PropertyGroup&gt;
+    &lt;OutputType&gt;WinExe&lt;/OutputType&gt;
+    &lt;TargetFramework&gt;net10.0-windows&lt;/TargetFramework&gt;
+    &lt;Nullable&gt;enable&lt;/Nullable&gt;
+    &lt;ImplicitUsings&gt;enable&lt;/ImplicitUsings&gt;
+    &lt;UseWPF&gt;true&lt;/UseWPF&gt;
+  &lt;/PropertyGroup&gt;
+
+  &lt;ItemGroup&gt;
+    &lt;PackageReference Include="MySql.Data" Version="9.4.0" /&gt;
+  &lt;/ItemGroup&gt;
+
+&lt;/Project&gt;</code></pre></div><p>Abban a forrásfájlban, amelyik az adatbázist használja, meg kell adni a névteret:</p><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">using MySql.Data.MySqlClient;</code></pre></div><div class="note"><p>Létezik egy másik, közösségi csomag is (<b>MySqlConnector</b>), amely ugyanilyen nevű osztályokat ad (<code>MySqlConnection</code>, <code>MySqlCommand</code>…), csak a névtere <code>MySqlConnector</code>. A két csomagot nem szabad keverni: ha a <code>using</code> sor és a telepített csomag nem egyezik, a fordító nem találja az osztályokat. Ez a jegyzet a <b>MySql.Data</b> csomagot használja.</p></div>
+</div></section>
+<section class="sec" id="adonet"><div class="wrap">
+<h2>3. Az ADO.NET építőkövei</h2>
+<p class="point">Az ADO.NET a .NET szabványos adatelérési technológiája. Minden adatbázishoz ugyanazok a fogalmak tartoznak, csak az osztálynevek előtagja más (SQL Servernél SqlConnection, MySQL-nél MySqlConnection).</p>
+<div class="tbl"><table class=stack><thead><tr><th>Osztály</th><th>Szerepe</th><th>Példa</th></tr></thead><tbody><tr><td><code>MySqlConnection</code></td><td>Kapcsolat az adatbázis-szerverrel. <code>Open()</code> nyitja, <code>Dispose()</code> / <code>Close()</code> zárja.</td><td><code>new MySqlConnection(connectionString)</code></td></tr><tr><td><code>MySqlCommand</code></td><td>Egy végrehajtandó SQL-utasítás (<code>CommandText</code>) egy adott kapcsolaton.</td><td><code>new MySqlCommand("SELECT …", conn)</code> vagy <code>conn.CreateCommand()</code></td></tr><tr><td><code>Parameters</code></td><td>Az utasításban szereplő <code>@név</code> helyőrzők értékei.</td><td><code>cmd.Parameters.AddWithValue("@Cim", konyv.Cim)</code></td></tr><tr><td><code>MySqlDataReader</code></td><td>Egy SELECT eredményének soronkénti, csak előre haladó olvasása.</td><td><code>cmd.ExecuteReader()</code> + <code>while (reader.Read())</code></td></tr><tr><td><code>MySqlTransaction</code></td><td>Több utasítás összefogása: vagy mind végrehajtódik, vagy egyik sem.</td><td><code>conn.BeginTransaction()</code> (15. fejezet)</td></tr><tr><td><code>MySqlException</code></td><td>Adatbázis-hiba esetén dobott kivétel.</td><td><code>catch (MySqlException ex)</code> (12. fejezet)</td></tr></tbody></table></div><p>Minden adatbázis-művelet ugyanazt a mintát követi:</p><ol class="steps"><li>Kapcsolat létrehozása a kapcsolati sztringgel, majd megnyitása (<code>conn.Open()</code>).</li><li>Parancs létrehozása az SQL-utasítással.</li><li>Paraméterek megadása (ha vannak).</li><li>Végrehajtás: <code>ExecuteReader()</code>, <code>ExecuteNonQuery()</code> vagy <code>ExecuteScalar()</code>.</li><li>Az eredmény feldolgozása (pl. a sorok átalakítása objektumokká).</li><li>A kapcsolat lezárása: ezt a <code>using</code> blokk automatikusan elvégzi.</li></ol><div class="cb"><div class="fn">a minta kódban</div><pre><code class="language-csharp">using (var conn = new MySqlConnection(connectionString))            // 1. kapcsolat
+{
+    conn.Open();
+    using (var cmd = new MySqlCommand("SELECT * FROM konyvek WHERE Id = @Id", conn))  // 2. parancs
+    {
+        cmd.Parameters.AddWithValue("@Id", 3);                          // 3. paraméter
+        using (var reader = cmd.ExecuteReader())                        // 4. végrehajtás
+        {
+            while (reader.Read())
+            {
+                Console.WriteLine(reader["Cim"]);                       // 5. feldolgozás
+            }
+        }
+    }
+}                                                                       // 6. lezárás</code></pre></div>
+</div></section>
+<section class="sec" id="kapcsolati"><div class="wrap">
+<h2>4. A kapcsolati sztring (connection string)</h2>
+<p class="point">A kapcsolati sztring mondja meg, hol van a szerver, melyik adatbázist kell használni, és milyen felhasználóval. Kulcs=érték párokból áll, pontosvesszővel elválasztva.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">private static string connectionString = "Server=localhost; Database=konyvtar; Uid=root; Pwd=;";</code></pre></div><div class="tbl"><table class=stack><thead><tr><th>Kulcs</th><th>Jelentése</th><th>Példa</th></tr></thead><tbody><tr><td><code>Server</code></td><td>A szerver neve vagy IP-címe</td><td><code>localhost</code>, <code>192.168.1.10</code></td></tr><tr><td><code>Port</code></td><td>Port (elhagyható, ha 3306)</td><td><code>Port=3307</code></td></tr><tr><td><code>Database</code></td><td>Az adatbázis neve</td><td><code>konyvtar</code></td></tr><tr><td><code>Uid</code></td><td>Felhasználónév (User Id)</td><td><code>root</code></td></tr><tr><td><code>Pwd</code></td><td>Jelszó (Password), itt üres</td><td><code>Pwd=;</code></td></tr><tr><td><code>CharSet</code></td><td>A kapcsolat karakterkészlete (elhagyható)</td><td><code>CharSet=utf8mb4;</code></td></tr></tbody></table></div><p>A kulcsok kis- és nagybetűre nem érzékenyek, és több névváltozatuk is van (<code>Uid</code> = <code>User Id</code>, <code>Pwd</code> = <code>Password</code>). A szóközök a pontosvesszők után nem számítanak.</p><p>A sztring <b>egyetlen statikus mezőben</b> van az adatelérő osztályban: minden metódus ugyanazt használja, és csak egy helyen kell átírni. Ha több adatelérő osztály is lesz (14. fejezet), egy közös <code>Adatbazis</code> osztályba kerül.</p><div class="note warn"><p><b>Figyelem:</b> éles programban a kapcsolati sztring (főleg a jelszó) nem kerül bele a forráskódba, hanem konfigurációs fájlba, és nem kerül fel a verziókezelőbe (GitHub). Iskolai feladatnál a beégetett sztring elfogadható, de saját szerveres jelszót nyilvános tárolóba nem szabad feltölteni.</p></div>
+</div></section>
+<section class="sec" id="pelda"><div class="wrap">
+<h2>5. A példaprogram felépítése</h2>
+<p class="point">A jegyzet egy egyszerű könyvnyilvántartó példáján mutatja be az adatbázis-elérést. Az adatbázis neve konyvtar, az első fejezetekben egyetlen táblája van, a konyvek.</p>
+<div class="cb"><div class="fn">konyvtar.sql (részlet)</div><pre><code class="language-sql">CREATE DATABASE konyvtar
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_hungarian_ci;
+USE konyvtar;
+
+CREATE TABLE konyvek (
+    Id          INT           NOT NULL AUTO_INCREMENT,
+    Cim         VARCHAR(100)  NOT NULL,
+    Szerzo      VARCHAR(100)  NOT NULL,
+    KiadasEve   INT           NOT NULL,
+    Ar          DECIMAL(10,2) NOT NULL,
+    Kolcsonozve BOOLEAN       NOT NULL DEFAULT FALSE,
+    Megjegyzes  VARCHAR(255)  NULL,
+    PRIMARY KEY (Id)
+) ENGINE = InnoDB;</code></pre></div><ul><li>Az <code>Id</code> <b>AUTO_INCREMENT</b>: az új sor azonosítóját az adatbázis adja, a programnak nem kell számolnia.</li><li>A <code>Megjegyzes</code> <b>NULL</b> is lehet (nem kötelező kitölteni). Ennek kezelését a 10. fejezet mutatja be.</li><li>Az oszlopnevek <b>megegyeznek a C# tulajdonságok neveivel</b>, így a leképezés átlátható.</li><li>Az <code>utf8mb4</code> karakterkészlet tárolja helyesen az ékezetes betűket (ő, ű), a <code>utf8mb4_hungarian_ci</code> rendezés pedig a magyar ábécé szerint rendez, és keresésnél nem különbözteti meg a kis- és nagybetűt.</li><li>Az <code>InnoDB</code> tárolómotor kell az idegen kulcsokhoz és a tranzakciókhoz (14. és 15. fejezet).</li></ul><p>A program szerkezete:</p><div class="tbl"><table><thead><tr><th>Fájl</th><th>Feladata</th></tr></thead><tbody><tr><td><code>Konyv.cs</code></td><td>Modell (tulajdonságok) <b>és</b> adatelérés: konstruktor a readerből, statikus <code>Betoltes</code>, <code>Beszuras</code>, <code>Modositas</code>, <code>Torles</code> metódus, a privát <code>EgyKonyv</code> visszaolvasó, valamint <code>Masolat()</code>.</td></tr><tr><td><code>MainWindow.xaml(.cs)</code></td><td>Felület. Betöltéskor <code>konyvek = Konyv.Betoltes();</code>, a gombok a <code>Konyv</code> osztály megfelelő metódusát hívják, majd frissítik a memóriabeli listát és a DataGridet.</td></tr><tr><td><code>KonyvWindow.xaml(.cs)</code></td><td>Új vagy módosított könyv adatainak bekérése és ellenőrzése. Az adatbázisról semmit sem tud.</td></tr></tbody></table></div><div class="note"><p>A lényeg: <b>az SQL-utasítások csak a <code>Konyv</code> osztályban vannak</b>, a felület semmit sem tud az adatbázisról. Ha később másik adatbázisra kellene váltani, csak ezt az osztályt kellene átírni.</p></div><p>A modell tulajdonságai:</p><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public class Konyv
+{
+    public int Id { get; set; }
+    public string Cim { get; set; } = "";
+    public string Szerzo { get; set; } = "";
+    public int KiadasEve { get; set; } = DateTime.Today.Year;
+    public decimal Ar { get; set; }
+    public bool Kolcsonozve { get; set; }
+    public string? Megjegyzes { get; set; }   // NULL is lehet az adatbázisban
+
+    public Konyv()
+    {
+    }
+
+    // ... konstruktor a readerből (6.2), Masolat(), adatelérő metódusok ...
+}</code></pre></div>
+</div></section>
+<section class="sec" id="crud"><div class="wrap">
+<h2>6. A CRUD-műveletek lépésről lépésre</h2>
+<p class="point">Minden művelet egy statikus metódus a Konyv osztályban. Mindegyik saját kapcsolatot nyit, végrehajtja az SQL-utasítást, és lezárja a kapcsolatot.</p>
+<h3>6.1 Lekérdezés: SELECT (Betoltes)</h3><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static List&lt;Konyv&gt; Betoltes()
+{
+    var lista = new List&lt;Konyv&gt;();
+    using (var conn = new MySqlConnection(connectionString))
+    {
+        conn.Open();
+        using (var cmd = new MySqlCommand("SELECT * FROM konyvek", conn))
+        using (var reader = cmd.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                lista.Add(new Konyv(reader));
+            }
+        }
+    }
+    return lista;
+}</code></pre></div><ul><li><code>ExecuteReader()</code> lefuttatja a SELECT-et, és egy readert ad vissza, amely az eredménytábla <b>első sora előtt</b> áll.</li><li><code>reader.Read()</code> a következő sorra lép: <code>true</code>, ha van még sor, <code>false</code>, ha elfogyott. Ezért <code>while</code> ciklusban kell használni.</li><li>Minden sorból egy új <code>Konyv</code> objektum készül a readert váró konstruktorral, és bekerül a listába.</li><li>A metódus <b>statikus</b>: nem egy könyvhöz tartozik, hanem az összeshez, ezért <code>Konyv.Betoltes()</code> formában kell hívni.</li><li>Rendezett listához elég az SQL-t bővíteni: <code>SELECT * FROM konyvek ORDER BY Cim</code>.</li></ul><h3>6.2 Sor átalakítása objektummá: konstruktor a readerből</h3><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public Konyv(MySqlDataReader reader)
+{
+    Id = Convert.ToInt32(reader["Id"]);
+    Cim = reader["Cim"].ToString()!;
+    Szerzo = reader["Szerzo"].ToString()!;
+    KiadasEve = Convert.ToInt32(reader["KiadasEve"]);
+    Ar = Convert.ToDecimal(reader["Ar"]);
+    Kolcsonozve = Convert.ToBoolean(reader["Kolcsonozve"]);
+    Megjegyzes = reader["Megjegyzes"] == DBNull.Value ? null : reader["Megjegyzes"].ToString();
+}</code></pre></div><ul><li><code>reader["Oszlopnév"]</code> az aktuális sor adott oszlopának értékét adja vissza <code>object</code> típusként, ezért <b>át kell alakítani</b>: szövegnél <code>ToString()</code>, számnál <code>Convert.ToInt32</code> / <code>Convert.ToDecimal</code>, dátumnál <code>Convert.ToDateTime</code>, logikai értéknél <code>Convert.ToBoolean</code>.</li><li>Az oszlopnév az SQL eredményéből jön: ha nincs ilyen oszlop, <code>IndexOutOfRangeException</code> a kivétel (<code>Could not find specified column in results: …</code>).</li><li>A <code>!</code> (null-forgiving operátor) csak a fordító figyelmeztetését némítja el, futáskor nem csinál semmit.</li><li>Mivel van egy paraméteres konstruktor, a paraméter nélkülit (<code>public Konyv() { }</code>) is ki kell írni: az kell az „Új könyv” gombhoz.</li><li>Az átalakítás típusos olvasókkal is megoldható (<code>reader.GetInt32("Id")</code>), lásd a 10. fejezetet.</li></ul><h3>6.3 Beszúrás: INSERT (Beszuras)</h3><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static Konyv Beszuras(Konyv konyv)
+{
+    using (var conn = new MySqlConnection(connectionString))
+    {
+        conn.Open();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText =
+                "INSERT INTO konyvek (Cim, Szerzo, KiadasEve, Ar, Kolcsonozve, Megjegyzes) " +
+                "VALUES (@Cim, @Szerzo, @KiadasEve, @Ar, @Kolcsonozve, @Megjegyzes)";
+            cmd.Parameters.AddWithValue("@Cim", konyv.Cim);
+            cmd.Parameters.AddWithValue("@Szerzo", konyv.Szerzo);
+            cmd.Parameters.AddWithValue("@KiadasEve", konyv.KiadasEve);
+            cmd.Parameters.AddWithValue("@Ar", konyv.Ar);
+            cmd.Parameters.AddWithValue("@Kolcsonozve", konyv.Kolcsonozve);
+            cmd.Parameters.AddWithValue("@Megjegyzes", (object?)konyv.Megjegyzes ?? DBNull.Value);
+            cmd.ExecuteNonQuery();
+
+            int ujId = (int)cmd.LastInsertedId;   // az adatbázis által generált Id
+            return EgyKonyv(conn, ujId);
+        }
+    }
+}</code></pre></div><ul><li>Az <code>Id</code> nem szerepel az INSERT-ben, mert azt az adatbázis generálja (<code>AUTO_INCREMENT</code>).</li><li>Az értékek <b>nem</b> kerülnek bele közvetlenül a szövegbe: az SQL-ben <code>@név</code> helyőrzők vannak, az értékeket a <code>Parameters</code> gyűjtemény adja át (8. fejezet).</li><li><code>ExecuteNonQuery()</code> olyan utasításokhoz való, amelyek nem adnak vissza táblát (INSERT, UPDATE, DELETE). A visszatérési értéke az érintett sorok száma.</li><li>Az újonnan generált azonosítót a <code>cmd.LastInsertedId</code> tulajdonság adja meg (<code>long</code> típusú), közvetlenül az <code>ExecuteNonQuery()</code> után. SQL-lel ugyanez: <code>SELECT LAST_INSERT_ID()</code> + <code>ExecuteScalar()</code> (ez <code>ulong</code> típusú értéket ad, ezért <code>Convert.ToInt32</code> kell).</li><li>A beszúrás után a metódus <b>visszaolvassa</b> az új rekordot, és azt adja vissza. Így a programban pontosan az az adat jelenik meg, ami ténylegesen az adatbázisba került: a generált Id, az alapértelmezett értékek, a kerekített szám (a <code>DECIMAL(10,2)</code> oszlopba írt <code>1234.567</code> visszaolvasva <code>1234.57</code>).</li></ul><h3>6.4 Módosítás: UPDATE (Modositas)</h3><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static Konyv Modositas(Konyv konyv)
+{
+    using (var conn = new MySqlConnection(connectionString))
+    {
+        conn.Open();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "UPDATE konyvek " +
+                              "SET Cim = @Cim, " +
+                              "    Szerzo = @Szerzo, " +
+                              "    KiadasEve = @KiadasEve, " +
+                              "    Ar = @Ar, " +
+                              "    Kolcsonozve = @Kolcsonozve, " +
+                              "    Megjegyzes = @Megjegyzes " +
+                              "WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@Id", konyv.Id);
+            cmd.Parameters.AddWithValue("@Cim", konyv.Cim);
+            cmd.Parameters.AddWithValue("@Szerzo", konyv.Szerzo);
+            cmd.Parameters.AddWithValue("@KiadasEve", konyv.KiadasEve);
+            cmd.Parameters.AddWithValue("@Ar", konyv.Ar);
+            cmd.Parameters.AddWithValue("@Kolcsonozve", konyv.Kolcsonozve);
+            cmd.Parameters.AddWithValue("@Megjegyzes", (object?)konyv.Megjegyzes ?? DBNull.Value);
+            cmd.ExecuteNonQuery();
+
+            return EgyKonyv(conn, konyv.Id);
+        }
+    }
+}</code></pre></div><ul><li>A <code>WHERE</code> feltétel az elsődleges kulcsra szűr. <b>WHERE nélkül az UPDATE a tábla összes sorát átírná!</b></li><li>Az <code>Id</code> a <code>SET</code> részben nem szerepel, mert az nem változhat.</li><li>A szöveg több sorba tördelve, <code>+</code> jelekkel van összefűzve. Figyelni kell a <b>szóközökre</b> a darabok határán (pl. <code>"    Ar = @Ar, "</code>), különben összeragadnak a szavak (16. fejezet).</li><li>A paraméterek sorrendje a <code>Parameters</code> gyűjteményben tetszőleges, a név alapján párosulnak.</li></ul><h3>6.5 Törlés: DELETE (Torles)</h3><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static void Torles(Konyv konyv)
+{
+    using (var conn = new MySqlConnection(connectionString))
+    {
+        conn.Open();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "DELETE FROM konyvek WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@Id", konyv.Id);
+            cmd.ExecuteNonQuery();
+        }
+    }
+}</code></pre></div><p>Itt is elengedhetetlen a <code>WHERE</code>. A törlés előtti megerősítést (<code>MessageBox</code>) a felület kéri, nem az adatelérő osztály.</p><h3>Egy oszlop módosítása</h3><p>Ha egy gomb csak egyetlen adatot változtat (pl. „Visszahozás”), nem kell a teljes UPDATE: elég egy rövid, célzott metódus.</p><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static void Visszahozas(Konyv konyv)
+{
+    using (var conn = new MySqlConnection(connectionString))
+    {
+        conn.Open();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "UPDATE konyvek SET Kolcsonozve = FALSE WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@Id", konyv.Id);
+            cmd.ExecuteNonQuery();
+        }
+    }
+}</code></pre></div><h3>6.6 Egy rekord visszaolvasása (EgyKonyv)</h3><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">private static Konyv EgyKonyv(MySqlConnection conn, int id)
+{
+    using (var cmd = new MySqlCommand("SELECT * FROM konyvek WHERE Id = @Id", conn))
+    {
+        cmd.Parameters.AddWithValue("@Id", id);
+        using (var reader = cmd.ExecuteReader())
+        {
+            if (reader.Read())
+            {
+                return new Konyv(reader);
+            }
+            else
+            {
+                throw new InvalidOperationException($"Nincs {id} azonosítójú könyv az adatbázisban.");
+            }
+        }
+    }
+}</code></pre></div><ul><li><b>Privát</b> segédmetódus, amelyet a beszúrás és a módosítás hív.</li><li>A már megnyitott kapcsolatot kapja paraméterként, így nem kell új kapcsolatot nyitni.</li><li>Ha közben valaki más törölte a rekordot, a módosítás 0 sort érint, és a visszaolvasás kivételt dob: így a felhasználó értesül róla.</li><li>A paraméter neve tetszőleges, csak az SQL-ben és az <code>AddWithValue</code>-ban egyezzen.</li></ul>
+</div></section>
+<section class="sec" id="vegrehajtas"><div class="wrap">
+<h2>7. A végrehajtó metódusok összehasonlítása</h2>
+<p class="point">Hogy melyik Execute… metódus kell, az attól függ, mit ad vissza az SQL-utasítás: táblát, semmit, vagy egyetlen értéket.</p>
+<div class="tbl"><table class=stack><thead><tr><th>Metódus</th><th>Mire való?</th><th>Visszatérési érték</th><th>Példa</th></tr></thead><tbody><tr><td><code>ExecuteReader()</code></td><td>Több sort / oszlopot visszaadó SELECT</td><td><code>MySqlDataReader</code></td><td><code>SELECT * FROM konyvek</code></td></tr><tr><td><code>ExecuteNonQuery()</code></td><td>Adatmódosítás, nincs eredménytábla</td><td><code>int</code>: az érintett sorok száma</td><td>INSERT, UPDATE, DELETE</td></tr><tr><td><code>ExecuteScalar()</code></td><td>Egyetlen értéket visszaadó lekérdezés</td><td><code>object?</code>: az első sor első oszlopa</td><td><code>SELECT COUNT(*) FROM konyvek</code></td></tr></tbody></table></div><h3>ExecuteScalar: darabszám, összeg, létezés</h3><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static long KolcsonzottDarab()
+{
+    using (var conn = new MySqlConnection(connectionString))
+    {
+        conn.Open();
+        using (var cmd = new MySqlCommand("SELECT COUNT(*) FROM konyvek WHERE Kolcsonozve = TRUE", conn))
+        {
+            return (long)cmd.ExecuteScalar()!;   // MySQL-ben a COUNT eredménye long
+        }
+    }
+}</code></pre></div><p>Az <code>object</code> típusú eredményt át kell alakítani, és a típusa a függvénytől függ. A közvetlen <code>(int)</code> típuskényszerítés <code>long</code> értékre kivételt dob (<code>Unable to cast object of type 'System.Int64' to type 'System.Int32'</code>), a <code>Convert.ToInt32(…)</code> viszont működik.</p><div class="tbl"><table class=stack><thead><tr><th>Lekérdezés</th><th>Mit ad vissza az ExecuteScalar?</th><th>Átalakítás</th></tr></thead><tbody><tr><td><code>SELECT COUNT(*) …</code></td><td><code>long</code> (Int64)</td><td><code>(long)eredmeny</code> vagy <code>Convert.ToInt32(eredmeny)</code></td></tr><tr><td><code>SELECT SUM(Ar) …</code></td><td><code>decimal</code>; ha nincs egy sor sem: <code>DBNull.Value</code></td><td>előbb <code>DBNull</code> ellenőrzés, aztán <code>Convert.ToDecimal</code></td></tr><tr><td><code>SELECT SUM(KiadasEve) …</code> (INT oszlop)</td><td><code>decimal</code> (a SUM egész oszlopon is decimal!)</td><td><code>Convert.ToInt32</code></td></tr><tr><td><code>SELECT AVG(Ar) …</code></td><td><code>decimal</code></td><td><code>Convert.ToDouble</code> / <code>Convert.ToDecimal</code></td></tr><tr><td><code>SELECT MAX(KiadasEve) …</code></td><td>az oszlop típusa (<code>int</code>); üres táblán <code>DBNull.Value</code></td><td><code>Convert.ToInt32</code></td></tr><tr><td><code>SELECT Cim FROM konyvek WHERE Id = 999</code></td><td><code>null</code> (nincs egy sor sem)</td><td>ellenőrzés: <code>== null</code></td></tr><tr><td><code>SELECT LAST_INSERT_ID()</code></td><td><code>ulong</code> (UInt64)</td><td><code>Convert.ToInt32</code></td></tr></tbody></table></div><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">// A SUM üres halmazra NULL-t ad, ami a C#-ban DBNull.Value
+public static decimal Osszertek()
+{
+    using (var conn = new MySqlConnection(connectionString))
+    {
+        conn.Open();
+        using (var cmd = new MySqlCommand("SELECT SUM(Ar) FROM konyvek", conn))
+        {
+            object? eredmeny = cmd.ExecuteScalar();
+            if (eredmeny == null || eredmeny == DBNull.Value)
+            {
+                return 0;
+            }
+            return Convert.ToDecimal(eredmeny);
+        }
+    }
+}</code></pre></div><h3>Az ExecuteNonQuery visszatérési értéke</h3><p>A visszaadott szám segítségével ellenőrizhető, hogy történt-e valami: ha egy <code>WHERE Id = @Id</code> feltételű UPDATE vagy DELETE <code>0</code>-t ad, akkor nincs ilyen azonosítójú sor. A 15. fejezet tranzakciója is erre épül.</p><div class="note"><p>A MySql.Data alapértelmezetten a <b>feltételnek megfelelő</b> sorok számát adja vissza, akkor is, ha az érték nem változott (<code>UPDATE konyvek SET Ar = Ar WHERE Id = 2</code> → <code>1</code>). Ha csak a ténylegesen megváltozott sorok kellenek, a kapcsolati sztringbe <code>UseAffectedRows=true;</code> kell (ekkor ugyanez <code>0</code>).</p></div>
+</div></section>
+<section class="sec" id="parameterek"><div class="wrap">
+<h2>8. Paraméterezett lekérdezések és az SQL injection</h2>
+<p class="point">Az értékeket soha nem szabad beleírni az SQL-szövegbe: mindig paraméterként kell átadni őket.</p>
+<p>Elsőre kézenfekvőnek tűnhet az értékeket egyszerűen beleírni az SQL-szövegbe:</p><div class="pair"><div class="cb"><div class="fn"><span class="tag pe">ROSSZ</span>összefűzés – soha ne így!</div><pre><code class="language-csharp">cmd.CommandText =
+    $"DELETE FROM konyvek WHERE Cim = '{txtCim.Text}'";</code></pre></div><div class="cb"><div class="fn"><span class="tag ok">JÓ</span>paraméterrel</div><pre><code class="language-csharp">cmd.CommandText = "DELETE FROM konyvek WHERE Cim = @Cim";
+cmd.Parameters.AddWithValue("@Cim", txtCim.Text);</code></pre></div></div><p>Ha a felhasználó a szövegmezőbe ezt írja: <code>x' OR '1'='1</code>, akkor az elkészült utasítás <code>… WHERE Cim = 'x' OR '1'='1'</code> lesz. A feltétel minden sorra igaz, <b>a teljes tábla törlődik</b> (a mintaadatbázison kipróbálva: mind a 12 sor). Ezt nevezik <b>SQL injection</b> támadásnak.</p><p>Paraméterrel az érték nem kerül bele az SQL-szövegbe, hanem külön utazik a szerverhez, és mindig adatként kezelődik, soha nem utasításként.</p><h3>A paraméterek további előnyei</h3><ul><li>Az aposztrófot tartalmazó szöveg (pl. <code>O'Neil</code>) sem rontja el az utasítást. Összefűzve: <code>You have an error in your SQL syntax … near 'Neil''</code>.</li><li>Nem kell foglalkozni a formátumokkal: a <b>tizedesvessző/pont</b> és a <b>dátumformátum</b> helyesen kerül át, mert az érték típusosan megy a szerverhez.</li><li>Az SQL-szöveg olvashatóbb, és ugyanaz marad akármilyen értékekkel.</li></ul><h3>Miért veszélyes a tizedesvessző?</h3><p>Magyar területi beállítás mellett a C# a <code>decimal</code> és <code>double</code> számokat tizedesvesszővel alakítja szöveggé. Összefűzéskor ez a vessző az SQL-ben elválasztójel lesz:</p><div class="tbl"><table class=stack><thead><tr><th>Összefűzött SQL (magyar gépen)</th><th>Eredmény</th></tr></thead><tbody><tr><td><code>$"UPDATE konyvek SET Ar = {1234.5m} WHERE Id = 1"</code><br>→ <code>… SET Ar = 1234,5 WHERE …</code></td><td>szintaktikai hiba: <code>near '5 WHERE Id = 1'</code></td></tr><tr><td><code>$"INSERT INTO … VALUES ('x', 'y', 2000, {1234.5m})"</code></td><td><code>Column count doesn't match value count</code> (öt értéket lát a négy oszlophoz)</td></tr><tr><td><code>$"SELECT {1234.5m} * 2"</code></td><td><b>nincs hiba</b>, de két oszlopot ad: <code>1234</code> és <code>10</code>. Csendes, rossz eredmény!</td></tr><tr><td><code>$"… WHERE Datum = '{DateTime.Today}'"</code></td><td><code>'2026. 12. 11. 0:00:00'</code>: a MySQL nem érti dátumként</td></tr></tbody></table></div><p>Paraméterrel mindhárom eset helyes, a gép területi beállításától függetlenül.</p><h3>AddWithValue vagy Add típussal</h3><p>Az <code>AddWithValue</code> a C# érték típusából találja ki az SQL-típust; ez az esetek többségében megfelelő. Ha pontosan meg kell adni a típust (pl. csak dátum, időpont nélkül), az <code>Add</code> metódus a <code>MySqlDbType</code> felsorolással használható:</p><div class="cb"><div class="fn">típus megadásával</div><pre><code class="language-csharp">cmd.Parameters.Add("@Ar", MySqlDbType.Decimal).Value = konyv.Ar;
+cmd.Parameters.Add("@Datum", MySqlDbType.Date).Value = DateTime.Today;
+cmd.Parameters.Add("@Cim", MySqlDbType.VarChar, 100).Value = konyv.Cim;</code></pre></div><h3>Szabályok</h3><ul><li>A paraméternév <code>@</code> jellel kezdődik, és az SQL-ben és az <code>AddWithValue</code>-ban ugyanúgy kell írni. A MySql.Data a kis- és nagybetűt nem különbözteti meg (<code>@Id</code> = <code>@id</code>), de érdemes egyformán írni.</li><li>Egy paraméter többször is szerepelhet az SQL-ben, elég egyszer megadni (13. fejezet: <code>Cim LIKE @Szoveg OR Szerzo LIKE @Szoveg</code>).</li><li>Paraméter csak <b>értéket</b> helyettesíthet. Tábla- vagy oszlopnév, <code>ORDER BY</code> oszlop, <code>ASC</code>/<code>DESC</code> nem lehet paraméter (13. fejezet).</li><li>A paramétert nem szabad idézőjelbe tenni: <code>WHERE Cim = '@Cim'</code> a „@Cim” szöveget keresi, nem a paraméter értékét.</li><li>Ugyanazt a <code>MySqlCommand</code> objektumot többször futtatva a paraméterek megmaradnak: új értékhez a <code>.Value</code> állítható át, vagy <code>cmd.Parameters.Clear()</code> után újra megadhatók.</li></ul>
+</div></section>
+<section class="sec" id="using"><div class="wrap">
+<h2>9. Erőforrások lezárása: a using blokk</h2>
+<p class="point">A kapcsolat, a parancs és a reader hálózati erőforrást tart lefoglalva, ezért használat után le kell zárni őket. A using blokk ezt automatikusan elvégzi.</p>
+<p>A <code>using</code> blokk a végén <b>automatikusan meghívja a <code>Dispose()</code> metódust</b>, akkor is, ha közben kivétel keletkezett, vagy <code>return</code> utasítással léptünk ki.</p><div class="cb"><div class="fn">using blokk</div><pre><code class="language-csharp">using (var conn = new MySqlConnection(connectionString))
+{
+    conn.Open();
+    // ... műveletek ...
+    return lista;      // a return előtt is lezárul
+}                      // itt a kapcsolat automatikusan lezárul</code></pre></div><ul><li>Minden metódus <b>saját kapcsolatot nyit és zár</b> („nyisd meg későn, zárd be korán”). Ez nem lassú, mert a meghajtó a háttérben <b>kapcsolatkészletet (connection pool)</b> használ: a lezárt kapcsolat valójában a készletbe kerül vissza, és a következő <code>Open()</code> újrahasznosítja.</li><li>Egy kapcsolaton egyszerre <b>csak egy nyitott reader</b> lehet. Ha egy reader nincs lezárva, és ugyanazon a kapcsolaton új parancs indul, a kivétel: <code>There is already an open DataReader associated with this Connection which must be closed first.</code> Ezért a reader is <code>using</code>-ba kerül.</li><li>Az <code>Open()</code> nem maradhat el: nyitatlan kapcsolaton az <code>ExecuteReader()</code> <code>Connection must be valid and open</code> kivételt dob, az <code>ExecuteScalar()</code> pedig a MySql.Data-ban akár egy semmitmondó <code>NullReferenceException</code>-t is.</li><li>Kétszer nem lehet megnyitni ugyanazt a kapcsolatot: <code>The connection is already open</code>.</li><li>C# 8 óta rövidebb forma is létezik: <code>using var conn = new MySqlConnection(…);</code>. Ekkor a változó a blokk (metódus) végén záródik le.</li></ul><div class="pair"><div class="cb"><div class="fn">hagyományos using</div><pre><code class="language-csharp">using (var cmd = new MySqlCommand(sql, conn))
+using (var reader = cmd.ExecuteReader())
+{
+    while (reader.Read())
+    {
+        // ...
+    }
+}</code></pre></div><div class="cb"><div class="fn">using deklaráció (C# 8+)</div><pre><code class="language-csharp">using var cmd = new MySqlCommand(sql, conn);
+using var reader = cmd.ExecuteReader();
+while (reader.Read())
+{
+    // ...
+}
+// a metódus végén záródnak le</code></pre></div></div>
+</div></section>
+<section class="sec" id="tipusok"><div class="wrap">
+<h2>10. Típusleképezés, típusos olvasók és a NULL érték</h2>
+<p class="point">A readerből érkező értéket a megfelelő C# típusra kell alakítani. Az adatbázisbeli NULL a readerben nem C#-os null, hanem a DBNull.Value objektum.</p>
+<div class="tbl"><table class=stack><thead><tr><th>MySQL típus</th><th>Mit ad a reader?</th><th>C# típus</th><th>Olvasás</th></tr></thead><tbody><tr><td><code>INT</code></td><td><code>int</code></td><td><code>int</code></td><td><code>Convert.ToInt32(reader["X"])</code> / <code>reader.GetInt32("X")</code></td></tr><tr><td><code>TINYINT</code></td><td><code>sbyte</code></td><td><code>int</code></td><td><code>Convert.ToInt32(reader["X"])</code></td></tr><tr><td><code>BOOLEAN</code> = <code>TINYINT(1)</code></td><td><code>bool</code></td><td><code>bool</code></td><td><code>Convert.ToBoolean(reader["X"])</code> / <code>reader.GetBoolean("X")</code></td></tr><tr><td><code>DECIMAL(10,2)</code></td><td><code>decimal</code></td><td><code>decimal</code></td><td><code>Convert.ToDecimal(reader["X"])</code> / <code>reader.GetDecimal("X")</code></td></tr><tr><td><code>DOUBLE</code></td><td><code>double</code></td><td><code>double</code></td><td><code>Convert.ToDouble(reader["X"])</code></td></tr><tr><td><code>VARCHAR</code>, <code>TEXT</code>, <code>ENUM</code></td><td><code>string</code></td><td><code>string</code></td><td><code>reader["X"].ToString()</code> / <code>reader.GetString("X")</code></td></tr><tr><td><code>DATE</code>, <code>DATETIME</code></td><td><code>DateTime</code></td><td><code>DateTime</code></td><td><code>Convert.ToDateTime(reader["X"])</code> / <code>reader.GetDateTime("X")</code></td></tr><tr><td><code>COUNT(*)</code></td><td><code>long</code></td><td><code>long</code> / <code>int</code></td><td><code>Convert.ToInt32(reader["Darab"])</code> / <code>reader.GetInt64("Darab")</code></td></tr><tr><td><code>NULL</code></td><td><code>DBNull.Value</code>!</td><td><code>string?</code>, <code>int?</code>…</td><td>előbb ellenőrizni kell (lásd lent)</td></tr></tbody></table></div><p>A mintaadatbázis egy sora, ahogy a reader látja (<code>reader.GetDataTypeName(i)</code> és <code>reader[i].GetType()</code>):</p><div class="term"><div class="bar"><i></i><i></i><i></i><span>SELECT * FROM konyvek WHERE Id = 3</span></div><pre><span class="t-key">Id</span>          INT      → <span class="t-num">Int32</span>    = <span class="t-num">3</span>
+<span class="t-key">Cim</span>         VARCHAR  → <span class="t-num">String</span>   = <span class="t-str">"Abigél"</span>
+<span class="t-key">Szerzo</span>      VARCHAR  → <span class="t-num">String</span>   = <span class="t-str">"Szabó Magda"</span>
+<span class="t-key">KiadasEve</span>   INT      → <span class="t-num">Int32</span>    = <span class="t-num">1970</span>
+<span class="t-key">Ar</span>          DECIMAL  → <span class="t-num">Decimal</span>  = <span class="t-num">3990.00</span>
+<span class="t-key">Kolcsonozve</span> TINYINT  → <span class="t-num">Boolean</span>  = <span class="t-num">True</span>
+<span class="t-key">Megjegyzes</span>  VARCHAR  → <span class="t-x">DBNull</span>   = <span class="t-dim">(NULL)</span></pre></div><h3>Típusos olvasók</h3><p>A <code>reader["X"]</code> + <code>Convert</code> helyett a reader típusos metódusai is használhatók. A MySql.Data-ban ezek oszlopnévvel is hívhatók, és nem kell átalakítani az eredményt:</p><div class="pair"><div class="cb"><div class="fn">indexelő + Convert</div><pre><code class="language-csharp">Id = Convert.ToInt32(reader["Id"]);
+Cim = reader["Cim"].ToString()!;
+Ar = Convert.ToDecimal(reader["Ar"]);
+Kolcsonozve = Convert.ToBoolean(reader["Kolcsonozve"]);</code></pre></div><div class="cb"><div class="fn">típusos olvasók</div><pre><code class="language-csharp">Id = reader.GetInt32("Id");
+Cim = reader.GetString("Cim");
+Ar = reader.GetDecimal("Ar");
+Kolcsonozve = reader.GetBoolean("Kolcsonozve");</code></pre></div></div><ul><li>A típusos olvasó NULL értékre kivételt dob: <code>SqlNullValueException: Data is Null. This method or property cannot be called on Null values.</code> A <code>ToString()</code> ezzel szemben üres szöveget ad.</li><li>Az <code>IsDBNull</code> csak sorszámot (ordinal) fogad, ezt a <code>GetOrdinal("oszlopnév")</code> adja meg.</li><li>Mindkét megoldás jó, egy osztályon belül érdemes egyfélét használni. A mintaprojekt <code>Konyv</code> osztálya az indexelőt, a <code>Mufaj</code> osztálya a típusos olvasókat használja.</li></ul><h3>NULL olvasása</h3><p>Olvasáskor a <code>DBNull.Value.ToString()</code> üres szöveget (<code>""</code>) ad, a <code>Convert.ToInt32(DBNull.Value)</code> viszont <b>kivételt dob</b> (<code>Object cannot be cast from DBNull to other types.</code>). Ezért a NULL-t megengedő oszlopnál ellenőrizni kell:</p><div class="cb"><div class="fn">szöveg és szám NULL-lal</div><pre><code class="language-csharp">// szöveg: string?
+Megjegyzes = reader["Megjegyzes"] == DBNull.Value ? null : reader["Megjegyzes"].ToString();
+
+// ugyanez típusos olvasóval
+int idx = reader.GetOrdinal("Megjegyzes");
+Megjegyzes = reader.IsDBNull(idx) ? null : reader.GetString(idx);
+
+// szám: int? (a 14. fejezet MufajId oszlopa)
+MufajId = reader["MufajId"] == DBNull.Value ? null : Convert.ToInt32(reader["MufajId"]);</code></pre></div><h3>NULL írása</h3><p>Íráskor a C#-os <code>null</code> helyett <code>DBNull.Value</code> kell. A <code>(object?)</code> típuskényszerítés azért kell, mert a <code>??</code> két oldalának azonos típusúnak kell lennie (<code>string</code> és <code>DBNull</code> nem az):</p><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">cmd.Parameters.AddWithValue("@Megjegyzes", (object?)konyv.Megjegyzes ?? DBNull.Value);
+cmd.Parameters.AddWithValue("@MufajId", (object?)konyv.MufajId ?? DBNull.Value);</code></pre></div><div class="note"><p>Ha egy <code>NOT NULL</code> oszlopba kerülne <code>DBNull.Value</code>, az adatbázis elutasítja: <code>Column 'Cim' cannot be null</code>. A felületen ezért üres szöveg helyett is érdemes ellenőrizni a kötelező mezőket. Az üresen hagyott megjegyzésből viszont célszerű NULL-t csinálni mentés előtt (<code>string.IsNullOrWhiteSpace</code>).</p></div>
+</div></section>
+<section class="sec" id="szinkron"><div class="wrap">
+<h2>11. A memóriabeli lista és az adatbázis szinkronban tartása</h2>
+<p class="point">A program a betöltött adatokat egy listában tartja, ebből kapja az adatait a DataGrid. Minden művelet után az adatbázist és a listát is frissíteni kell. A szabály: először az adatbázis, és csak siker esetén a lista.</p>
+<div class="tbl"><table class=stack><thead><tr><th>Művelet</th><th>Adatbázis</th><th>Lista</th></tr></thead><tbody><tr><td>Új</td><td><code>Konyv.Beszuras(uj)</code> → visszaolvasott objektum</td><td><code>konyvek.Add(beszurt)</code></td></tr><tr><td>Módosítás</td><td>A felhasználó egy <b>másolaton</b> dolgozik; mentéskor <code>Konyv.Modositas(masolat)</code></td><td>Az eredeti helyére a visszaolvasott objektum: <code>konyvek[index] = modositott</code></td></tr><tr><td>Törlés</td><td><code>Konyv.Torles(konyv)</code></td><td><code>konyvek.Remove(konyv)</code></td></tr><tr><td>Egy oszlop (pl. visszahozás)</td><td><code>Konyv.Visszahozas(konyv)</code></td><td><code>konyv.Kolcsonozve = false</code></td></tr></tbody></table></div><div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void btnModositas_Click(object sender, RoutedEventArgs e)
+{
+    var eredeti = (Konyv)((Button)sender).Tag;
+    var masolat = eredeti.Masolat();
+    var ablak = new KonyvWindow(masolat) { Owner = this };
+    if (ablak.ShowDialog() == true)
+    {
+        try
+        {
+            var modositott = Konyv.Modositas(masolat);   // 1. adatbázis
+            int index = konyvek.IndexOf(eredeti);
+            konyvek[index] = modositott;                  // 2. lista
+            Frissites();                                  // 3. felület
+        }
+        catch (Exception ex)
+        {
+            AdatbazisHiba(ex);
+        }
+    }
+}
+
+private void Frissites()
+{
+    // Sima List&lt;T&gt; változását a DataGrid nem veszi észre, ezért újra beállítjuk
+    dgKonyvek.ItemsSource = null;
+    dgKonyvek.ItemsSource = konyvek;
+}</code></pre></div><ul><li>A <b>másolat</b> azért kell, hogy a „Mégsem” gombra az eredeti adat változatlan maradjon (a kötések azonnal írják az objektumot).</li><li>Sima <code>List&lt;T&gt;</code> esetén a DataGrid nem veszi észre a változást, ezért az <code>ItemsSource</code>-t újra be kell állítani (ezt végzi a <code>Frissites()</code>). Ugyanarra a listára állítva nem frissül, ezért kell előtte a <code>null</code>, vagy egy új lista (<code>konyvek.ToList()</code>). <code>ObservableCollection&lt;T&gt;</code> használatakor a hozzáadás, törlés és csere magától megjelenik.</li><li>Ha az adatbázis-művelet kivételt dob, a lista nem változik, így a felület továbbra is azt mutatja, ami az adatbázisban van.</li></ul><div class="note"><p><b>Tipp:</b> egyszerűbb, de lassabb alternatíva, ha minden művelet után a teljes listát újratöltjük az adatbázisból (<code>konyvek = Konyv.Betoltes();</code>). Kis táblánál ez is teljesen jó megoldás, és több felhasználónál a mások által végzett változások is megjelennek.</p></div>
+</div></section>
+<section class="sec" id="hibakezeles"><div class="wrap">
+<h2>12. Hibakezelés</h2>
+<p class="point">Ha a MySQL-szerver nem fut, vagy hibás az SQL, a meghajtó kivételt dob. Kezelés nélkül a program összeomlik, ezért minden adatbázis-hívás try–catch blokkba kerül.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void Window_Loaded(object sender, RoutedEventArgs e)
+{
+    try
+    {
+        konyvek = Konyv.Betoltes();
+    }
+    catch (Exception ex)
+    {
+        AdatbazisHiba(ex);
+        return;
+    }
+    Frissites();
+}
+
+private void AdatbazisHiba(Exception ex)
+{
+    // Paraméterhibánál a lényeg a belső kivételben van
+    string uzenet = ex.Message;
+    if (ex.InnerException != null)
+    {
+        uzenet += "\n" + ex.InnerException.Message;
+    }
+    MessageBox.Show($"Adatbázis hiba: {uzenet}", "Hiba", MessageBoxButton.OK, MessageBoxImage.Error);
+}</code></pre></div><ul><li><code>catch (MySqlException ex)</code> csak az adatbázis-hibákat fogja el. A felületen gyakorlatiasabb a <code>catch (Exception ex)</code>, mert az <code>EgyKonyv</code> <code>InvalidOperationException</code>-t, a hibás átalakítás <code>InvalidCastException</code>-t dob.</li><li>A <code>MySqlException</code> <code>Number</code> tulajdonsága a MySQL hibakódja, ezzel a konkrét hibára lehet reagálni (pl. <code>1062</code>: már létező kulcs, <code>1451</code>: a rekordra más tábla hivatkozik).</li><li>Paraméterhibánál a <code>Message</code> csak ennyi: <code>Fatal error encountered during command execution</code>. A valódi ok az <code>InnerException</code>-ben van, ezért érdemes azt is kiírni.</li></ul><div class="cb"><div class="fn">hibakód szerinti üzenet</div><pre><code class="language-csharp">catch (MySqlException ex) when (ex.Number == 1062)
+{
+    MessageBox.Show("Ilyen nevű műfaj már létezik.");
+}
+catch (MySqlException ex) when (ex.Number == 1451)
+{
+    MessageBox.Show("A műfaj nem törölhető, mert tartoznak hozzá könyvek.");
+}</code></pre></div><h3>Tipikus hibaüzenetek</h3><p>Az üzenetek a MySql.Data 9.4 és MariaDB (XAMPP) párosával futtatva, szó szerint. A MySQL 8 szerver néhol kicsit más szöveget ad.</p><div class="tbl"><table class=stack><thead><tr><th>Hibaüzenet (részlet)</th><th>Kód</th><th>Ok</th></tr></thead><tbody><tr><td><code>Unable to connect to any of the specified MySQL hosts</code></td><td>1042</td><td>Nem fut a MySQL-szerver (XAMPP), vagy rossz a <code>Server</code> / <code>Port</code>.</td></tr><tr><td><code>Authentication to host … failed with message: Unknown database 'konyvtr'</code></td><td>1049</td><td>Nincs importálva az adatbázis, vagy el van írva a neve.</td></tr><tr><td><code>… failed with message: Access denied for user 'root'@'localhost' (using password: YES)</code></td><td>1045</td><td>Rossz felhasználónév vagy jelszó.</td></tr><tr><td><code>Table 'konyvtar.konyv' doesn't exist</code></td><td>1146</td><td>Rossz táblanév, vagy hiányzik a tábla.</td></tr><tr><td><code>Unknown column 'Cimm' in 'SELECT'</code></td><td>1054</td><td>Rossz oszlopnév az SQL-ben.</td></tr><tr><td><code>Duplicate entry '1' for key 'PRIMARY'</code></td><td>1062</td><td>Már létező kulccsal (vagy <code>UNIQUE</code> értékkel) próbálunk beszúrni.</td></tr><tr><td><code>Column 'Cim' cannot be null</code></td><td>1048</td><td><code>NOT NULL</code> oszlopba <code>DBNull.Value</code> került.</td></tr><tr><td><code>Data too long for column 'Cim' at row 1</code></td><td>1406</td><td>Hosszabb a szöveg, mint a <code>VARCHAR(…)</code> mérete.</td></tr><tr><td><code>CONSTRAINT `chk_ar` failed for `konyvtar`.`konyvek`</code></td><td>4025</td><td>Megsértettünk egy <code>CHECK</code> kényszert. (MySQL 8: <code>Check constraint 'chk_ar' is violated.</code>)</td></tr><tr><td><code>Cannot delete or update a parent row: a foreign key constraint fails …</code></td><td>1451</td><td>Olyan műfajt törölnénk, amelyre könyv hivatkozik (14. fejezet).</td></tr><tr><td><code>Cannot add or update a child row: a foreign key constraint fails …</code></td><td>1452</td><td>Nem létező műfaj-azonosító a könyvben.</td></tr><tr><td><code>You have an error in your SQL syntax … near '…'</code></td><td>1064</td><td>Elírás az SQL-ben, gyakran hiányzó szóköz vagy vessző az összefűzésnél. A <code>near</code> utáni rész mutatja, hol akadt el.</td></tr><tr><td><code>Fatal error encountered during command execution</code><br>belső: <code>Parameter '@Id' must be defined</code></td><td>0</td><td>Az SQL-ben szereplő paramétert nem adtuk meg, vagy el van írva a neve (vagy hiányzó szóköz miatt összeragadt: <code>@MegjegyzesWHERE</code>).</td></tr><tr><td><code>There is already an open DataReader associated with this Connection …</code></td><td>0</td><td>Le nem zárt reader mellett új parancs ugyanazon a kapcsolaton.</td></tr><tr><td><code>Could not find specified column in results: MufajNev</code></td><td>–</td><td>A konstruktor olyan oszlopot olvas, amely nincs a SELECT eredményében (<code>IndexOutOfRangeException</code>).</td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="kereses"><div class="wrap">
+<h2>13. Keresés, szűrés és rendezés paraméterrel</h2>
+<p class="point">A szűrést nem csak a programban (LINQ) lehet elvégezni: a feltétel az SQL WHERE részébe is kerülhet, és akkor csak a megfelelő sorok jönnek át a hálózaton. Az értékek itt is paraméterként mennek.</p>
+<h3>Egyszerű feltétel</h3><div class="cb"><div class="fn">szűrés kölcsönzöttekre</div><pre><code class="language-csharp">cmd.CommandText = "SELECT * FROM konyvek WHERE Kolcsonozve = @Kolcsonozve ORDER BY Cim";
+cmd.Parameters.AddWithValue("@Kolcsonozve", true);</code></pre></div><h3>Részszöveg keresése: LIKE</h3><p>A <code>LIKE</code> mintában a <code>%</code> tetszőleges hosszúságú szöveget jelent. A <code>%</code> jeleket az <b>értékhez</b> kell hozzáfűzni, nem az SQL-szöveghez:</p><div class="pair"><div class="cb"><div class="fn"><span class="tag pe">ROSSZ</span>nincs hibaüzenet, de 0 találat</div><pre><code class="language-csharp">cmd.CommandText = "SELECT * FROM konyvek WHERE Cim LIKE '%@Szoveg%'";
+cmd.Parameters.AddWithValue("@Szoveg", "hobbit");
+// az idézőjelen belül a @Szoveg sima szöveg,
+// a "%@Szoveg%" mintát keresi</code></pre></div><div class="cb"><div class="fn"><span class="tag ok">JÓ</span>a % jelek az értékben</div><pre><code class="language-csharp">cmd.CommandText = "SELECT * FROM konyvek WHERE Cim LIKE @Szoveg";
+cmd.Parameters.AddWithValue("@Szoveg", "%" + "hobbit" + "%");
+
+// vagy az SQL fűzi össze:
+// "... WHERE Cim LIKE CONCAT('%', @Szoveg, '%')"</code></pre></div></div><p>Az <code>utf8mb4_hungarian_ci</code> rendezés miatt a keresés nem különbözteti meg a kis- és nagybetűt, és az ékezeteket sem mindig: a mintaadatbázisban a <code>jokai</code> keresés is megtalálja a Jókai-regényeket.</p><h3>Több, nem kötelező feltétel: dinamikus WHERE</h3><p>Ha a felhasználó vagy megad egy feltételt, vagy nem, az SQL-szöveget részenként kell összerakni. A <code>WHERE 1 = 1</code> trükk azért kell, hogy minden további feltétel egyformán <code>AND</code>-del kezdődhessen. Az <b>értékek ekkor is paraméterek</b>, csak a feltétel szövege változik:</p><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static List&lt;Konyv&gt; Kereses(string szoveg, int? mufajId)
+{
+    var lista = new List&lt;Konyv&gt;();
+    using (var conn = new MySqlConnection(connectionString))
+    {
+        conn.Open();
+        using (var cmd = conn.CreateCommand())
+        {
+            string sql = "SELECT * FROM konyvek WHERE 1 = 1 ";
+
+            if (!string.IsNullOrWhiteSpace(szoveg))
+            {
+                sql += "AND (Cim LIKE @Szoveg OR Szerzo LIKE @Szoveg) ";
+                cmd.Parameters.AddWithValue("@Szoveg", "%" + szoveg.Trim() + "%");
+            }
+            if (mufajId != null)
+            {
+                sql += "AND MufajId = @MufajId ";
+                cmd.Parameters.AddWithValue("@MufajId", mufajId);
+            }
+
+            cmd.CommandText = sql + "ORDER BY Cim";
+
+            using (var reader = cmd.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    lista.Add(new Konyv(reader));
+                }
+            }
+        }
+    }
+    return lista;
+}</code></pre></div><ul><li>A <code>@Szoveg</code> paraméter kétszer szerepel az SQL-ben, de elég egyszer megadni.</li><li>A <code>CommandText</code> a paraméterek megadása után is beállítható; a végrehajtáskor számít, mi van benne.</li><li>A <code>MufajId</code> oszlop a 14. fejezetben kerül a táblába. A mintaprojektben a SELECT eleje a JOIN-os változat.</li></ul><h3>Rendezés választható oszlop szerint</h3><p>Oszlopnév nem lehet paraméter: a <code>ORDER BY @Oszlop</code> hibát nem ad, de egy állandó szöveg szerint „rendez”, vagyis <b>nem rendez semmit</b>. A választható oszlopot ezért egy engedélyezett listából kell kiválasztani, és csak az kerülhet a szövegbe:</p><div class="cb"><div class="fn">biztonságos rendezés</div><pre><code class="language-csharp">// A felhasználótól jövő szöveg soha nem kerül közvetlenül az SQL-be!
+string oszlop = rendezes switch
+{
+    "Szerző" =&gt; "Szerzo",
+    "Ár" =&gt; "Ar",
+    "Kiadás éve" =&gt; "KiadasEve",
+    _ =&gt; "Cim"
+};
+cmd.CommandText = "SELECT * FROM konyvek ORDER BY " + oszlop;</code></pre></div><h3>SQL-ben vagy LINQ-kel?</h3><div class="tbl"><table class=stack><thead><tr><th></th><th>Szűrés SQL-ben (WHERE)</th><th>Szűrés a programban (LINQ)</th></tr></thead><tbody><tr><td>Mi jön át a hálózaton?</td><td>Csak a megfelelő sorok</td><td>Az összes sor</td></tr><tr><td>Mikor jó?</td><td>Nagy tábla, sok felhasználó</td><td>Kis tábla, ami már úgyis a memóriában van</td></tr><tr><td>Friss adat?</td><td>Igen, minden kereséskor lekérdez</td><td>Csak a legutóbbi betöltés állapota</td></tr><tr><td>Példa</td><td><code>Konyv.Kereses("jókai", null)</code></td><td><code>konyvek.Where(k =&gt; k.Szerzo.Contains("Jókai"))</code></td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="ket-tabla"><div class="wrap">
+<h2>14. Két tábla: egy-a-többhöz kapcsolat és a JOIN</h2>
+<p class="point">Ha egy adat sok sorban ismétlődne (pl. a műfaj neve), külön táblába kerül, és a könyv csak az azonosítójára hivatkozik idegen kulccsal. Olvasáskor a JOIN köti újra össze a két táblát.</p>
+<h3>Az adatbázis</h3><div class="er"><svg viewBox="0 0 720 250" role="img" aria-label="ER-diagram: mufajok 1 – N konyvek">
+<style>.bx{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}.hd{fill:var(--ink)}.ht{fill:var(--bg);font:700 15px Inter,sans-serif}.ft{fill:var(--ink);font:14px "JetBrains Mono",monospace}.pk{fill:var(--pink);font:700 12px Inter,sans-serif}.fk{fill:var(--teal);font:700 12px Inter,sans-serif}.ln{stroke:var(--ink);stroke-width:1.5;fill:none}.cd{fill:var(--ink);font:700 15px Inter,sans-serif}.cap{fill:var(--mute);font:13px Inter,sans-serif}</style>
+<rect class="bx" x="20" y="30" width="210" height="96" rx="8"/><rect class="hd" x="20" y="30" width="210" height="32" rx="8"/><rect class="hd" x="20" y="50" width="210" height="12"/>
+<text class="ht" x="36" y="52">mufajok</text>
+<text class="pk" x="36" y="86">PK</text><text class="ft" x="66" y="86">Id</text>
+<text class="ft" x="66" y="112">Nev</text>
+<rect class="bx" x="440" y="30" width="260" height="214" rx="8"/><rect class="hd" x="440" y="30" width="260" height="32" rx="8"/><rect class="hd" x="440" y="50" width="260" height="12"/>
+<text class="ht" x="456" y="52">konyvek</text>
+<text class="pk" x="456" y="86">PK</text><text class="ft" x="486" y="86">Id</text>
+<text class="ft" x="486" y="108">Cim</text><text class="ft" x="486" y="128">Szerzo</text><text class="ft" x="486" y="148">KiadasEve</text><text class="ft" x="486" y="168">Ar</text><text class="ft" x="486" y="188">Kolcsonozve</text><text class="ft" x="486" y="208">Megjegyzes</text>
+<text class="fk" x="456" y="232">FK</text><text class="ft" x="486" y="232">MufajId (NULL)</text>
+<path class="ln" d="M230 82 H330 V228 H440"/>
+<text class="cd" x="240" y="76">1</text><text class="cd" x="420" y="222">N</text>
+<text class="cap" x="250" y="160">egy műfajhoz</text><text class="cap" x="250" y="178">több könyv tartozik</text>
+</svg></div><div class="cb"><div class="fn">konyvtar.sql (részlet)</div><pre><code class="language-sql">CREATE TABLE mufajok (
+    Id  INT         NOT NULL AUTO_INCREMENT,
+    Nev VARCHAR(50) NOT NULL,
+    PRIMARY KEY (Id),
+    UNIQUE (Nev)
+) ENGINE = InnoDB;
+
+-- a meglévő konyvek táblába új oszlop és idegen kulcs kerül
+ALTER TABLE konyvek
+    ADD MufajId INT NULL,
+    ADD CONSTRAINT fk_konyvek_mufaj FOREIGN KEY (MufajId) REFERENCES mufajok (Id);</code></pre></div><ul><li>A <code>MufajId</code> <b>idegen kulcs</b> (FOREIGN KEY): csak olyan érték kerülhet bele, amely létezik a <code>mufajok.Id</code> oszlopban. Nem létező azonosítónál: <code>Cannot add or update a child row…</code> (1452).</li><li>Olyan műfaj nem törölhető, amelyre könyv hivatkozik: <code>Cannot delete or update a parent row…</code> (1451). Ez védi az adatok épségét.</li><li>A <code>MufajId</code> itt <code>NULL</code> is lehet: a könyv még nincs besorolva. Ha minden könyvnek kötelező műfaj, akkor <code>NOT NULL</code>.</li></ul><h3>INNER JOIN vagy LEFT JOIN?</h3><div class="pair"><div class="cb"><div class="fn">INNER JOIN: 11 sor</div><pre><code class="language-sql">SELECT k.Cim, m.Nev AS MufajNev
+FROM konyvek k
+INNER JOIN mufajok m ON k.MufajId = m.Id;
+-- csak azok a könyvek, amelyeknek van műfaja
+-- (A kis herceg kimarad)</code></pre></div><div class="cb"><div class="fn">LEFT JOIN: 12 sor</div><pre><code class="language-sql">SELECT k.Cim, m.Nev AS MufajNev
+FROM konyvek k
+LEFT JOIN mufajok m ON k.MufajId = m.Id;
+-- minden könyv; ahol nincs műfaj,
+-- ott a MufajNev NULL</code></pre></div></div><p>A könyvlistához <b>LEFT JOIN</b> kell, különben a besorolatlan könyvek eltűnnének a programból. A <code>k</code> és <code>m</code> táblaálnév (alias) rövidíti a lekérdezést.</p><h3>A JOIN eredményének beolvasása</h3><p>A <code>Konyv</code> osztály két új tulajdonságot kap: a <code>MufajId</code> a tábla oszlopa, a <code>MufajNev</code> csak a megjelenítéshez kell, a JOIN hozza:</p><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public int? MufajId { get; set; }         // idegen kulcs, NULL is lehet
+public string? MufajNev { get; set; }     // nem a konyvek oszlopa: a JOIN hozza
+
+// Minden SELECT ugyanezzel kezdődik: a könyv összes oszlopa + a műfaj neve
+private const string SELECT_ALAP =
+    "SELECT k.*, m.Nev AS MufajNev " +
+    "FROM konyvek k " +
+    "LEFT JOIN mufajok m ON k.MufajId = m.Id ";
+
+public Konyv(MySqlDataReader reader)
+{
+    // ... a korábbi sorok ...
+    MufajId = reader["MufajId"] == DBNull.Value ? null : Convert.ToInt32(reader["MufajId"]);
+    MufajNev = reader["MufajNev"] == DBNull.Value ? null : reader["MufajNev"].ToString();
+}
+
+public static List&lt;Konyv&gt; Betoltes()
+{
+    // ...
+    using (var cmd = new MySqlCommand(SELECT_ALAP + "ORDER BY k.Cim", conn))
+    // ...
+}
+
+private static Konyv EgyKonyv(MySqlConnection conn, int id)
+{
+    using (var cmd = new MySqlCommand(SELECT_ALAP + "WHERE k.Id = @Id", conn))
+    // ...
+}</code></pre></div><ul><li>Az <code>AS MufajNev</code> álnév adja az oszlop nevét a readerben. Enélkül az oszlop neve <code>Nev</code> lenne.</li><li><b>Minden</b> olyan SELECT-nek, amelynek eredményéből a konstruktor objektumot készít, tartalmaznia kell a <code>MufajNev</code> oszlopot: a <code>Betoltes</code>-nek, a <code>Kereses</code>-nek és az <code>EgyKonyv</code>-nek is. Ha valamelyikből kimarad: <code>Could not find specified column in results: MufajNev</code>. Ezt előzi meg a közös <code>SELECT_ALAP</code> szöveg.</li><li>Az INSERT és az UPDATE csak a <code>MufajId</code>-t írja (<code>(object?)konyv.MufajId ?? DBNull.Value</code>), a nevet nem: azt a visszaolvasás hozza.</li><li>Ha több táblában is van azonos nevű oszlop, a feltételben elé kell írni a táblát (<code>k.Id</code>, <code>k.Cim</code>), különben <code>Column 'Id' in WHERE is ambiguous</code>.</li></ul><div class="note warn"><p>A <code>SELECT *</code> JOIN-nal mindkét tábla összes oszlopát hozza, így két <code>Id</code> oszlop is lesz az eredményben (<code>Id, Cim, …, MufajId, Id, Nev</code>), és a <code>reader["Id"]</code> ezek közül az elsőt adja. A <code>k.*, m.Nev AS MufajNev</code> forma pontosan megmondja, mi kell.</p></div><h3>A műfajok listája: második adatelérő osztály</h3><div class="cb"><div class="fn">Mufaj.cs</div><pre><code class="language-csharp">public class Mufaj
+{
+    public int Id { get; set; }
+    public string Nev { get; set; } = "";
+
+    public Mufaj()
+    {
+    }
+
+    public Mufaj(MySqlDataReader reader)
+    {
+        Id = reader.GetInt32("Id");
+        Nev = reader.GetString("Nev");
+    }
+
+    private static string connectionString = Adatbazis.ConnectionString;
+
+    public static List&lt;Mufaj&gt; Betoltes()
+    {
+        var lista = new List&lt;Mufaj&gt;();
+        using (var conn = new MySqlConnection(connectionString))
+        {
+            conn.Open();
+            using (var cmd = new MySqlCommand("SELECT Id, Nev FROM mufajok ORDER BY Nev", conn))
+            using (var reader = cmd.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    lista.Add(new Mufaj(reader));
+                }
+            }
+        }
+        return lista;
+    }
+}</code></pre></div><p>Két adatelérő osztály is használja a kapcsolati sztringet, ezért az egy közös helyre kerül, és mindkét osztály onnan veszi:</p><div class="cb"><div class="fn">Adatbazis.cs</div><pre><code class="language-csharp">public static class Adatbazis
+{
+    public const string ConnectionString = "Server=localhost; Database=konyvtar; Uid=root; Pwd=; CharSet=utf8mb4;";
+}</code></pre></div><p>A szerkesztőablakban a műfaj egy ComboBoxból választható. A felhasználó a nevet látja, a kötés pedig az azonosítót írja a könyvbe:</p><div class="cb"><div class="fn">KonyvWindow.xaml</div><pre><code class="language-xml">&lt;ComboBox Name="cbMufaj" DisplayMemberPath="Nev" SelectedValuePath="Id"
+          SelectedValue="{Binding MufajId}" /&gt;</code></pre></div><div class="cb"><div class="fn">KonyvWindow.xaml.cs</div><pre><code class="language-csharp">public KonyvWindow(Konyv konyv, List&lt;Mufaj&gt; mufajok)
+{
+    InitializeComponent();
+    this.konyv = konyv;
+    cbMufaj.ItemsSource = mufajok;   // a lista a Mufaj.Betoltes()-ből jön
+    DataContext = konyv;
+}</code></pre></div><ul><li><code>DisplayMemberPath</code>: melyik tulajdonság látszik a listában (<code>Nev</code>).</li><li><code>SelectedValuePath</code>: melyik tulajdonság a kiválasztott érték (<code>Id</code>).</li><li><code>SelectedValue</code>: hova kerül a kiválasztott érték (a könyv <code>MufajId</code> tulajdonságába).</li><li>A mintaprojekt a lista elejére egy „(nincs besorolva)” elemet is tesz <code>Id = 0</code> értékkel, és mentés előtt a <code>0</code>-ból <code>null</code> lesz.</li></ul><h3>Összesítés csoportonként: GROUP BY</h3><div class="cb"><div class="fn">Mufaj.cs</div><pre><code class="language-csharp">public static List&lt;string&gt; DarabMufajonkent()
+{
+    var lista = new List&lt;string&gt;();
+    using (var conn = new MySqlConnection(connectionString))
+    {
+        conn.Open();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "SELECT m.Nev, COUNT(k.Id) AS Darab " +
+                              "FROM mufajok m " +
+                              "LEFT JOIN konyvek k ON k.MufajId = m.Id " +
+                              "GROUP BY m.Id, m.Nev " +
+                              "ORDER BY m.Nev";
+            using (var reader = cmd.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    lista.Add($"{reader.GetString("Nev")}: {reader.GetInt64("Darab")} db");
+                }
+            }
+        }
+    }
+    return lista;
+}</code></pre></div><div class="term"><div class="bar"><i></i><i></i><i></i><span>eredmény a mintaadatbázisból</span></div><pre>Fantasy: <span class="t-num">2</span> db, Ifjúsági: <span class="t-num">3</span> db, Ismeretterjesztő: <span class="t-num">0</span> db, Krimi: <span class="t-num">1</span> db, Regény: <span class="t-num">4</span> db, Verses epika: <span class="t-num">1</span> db</pre></div><ul><li>Itt a <code>mufajok</code> áll elöl, és a <code>konyvek</code> csatlakozik LEFT JOIN-nal, így a könyv nélküli műfaj is megjelenik.</li><li>A <code>COUNT(k.Id)</code> a NULL értéket nem számolja, ezért ad 0-t a könyv nélküli műfajra. A <code>COUNT(*)</code> itt 1-et adna.</li><li>A <code>COUNT</code> eredménye <code>long</code>, ezért <code>GetInt64</code> (a <code>GetInt32</code> is működik, ha belefér).</li></ul>
+</div></section>
+<section class="sec" id="tranzakcio"><div class="wrap">
+<h2>15. Tranzakció: vagy mind, vagy egyik sem</h2>
+<p class="point">Ha több SQL-utasítás csak együtt értelmes, egy tranzakcióba kell foglalni őket: vagy mindegyik véglegesen végrehajtódik (Commit), vagy egyik sem (Rollback).</p>
+<p>A klasszikus példa az átutalás: az egyik számláról levonás és a másikra jóváírás csak együtt helyes. Ha a második lépés hibát dob, az elsőt is vissza kell vonni. A mintaprojektben több könyv kölcsönzése egyszerre: ha a kijelöltek közül bármelyik már ki van kölcsönözve, egyik sem kerül kölcsönzésre.</p><ol class="steps"><li><code>conn.BeginTransaction()</code>: a tranzakció indítása a megnyitott kapcsolaton.</li><li>A parancsok végrehajtása; a <code>cmd.Transaction</code> tulajdonságban meg kell adni a tranzakciót.</li><li>Ha minden sikerült: <code>tranzakcio.Commit()</code>, ettől lesznek végleges és mások számára is láthatók a változások.</li><li>Hiba esetén: <code>tranzakcio.Rollback()</code>, minden változás visszavonódik, mintha semmi sem történt volna.</li></ol><div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static void Kolcsonzes(List&lt;Konyv&gt; konyvek)
+{
+    using (var conn = new MySqlConnection(connectionString))
+    {
+        conn.Open();
+        using (var tranzakcio = conn.BeginTransaction())
+        {
+            try
+            {
+                foreach (var konyv in konyvek)
+                {
+                    using (var cmd = conn.CreateCommand())
+                    {
+                        cmd.Transaction = tranzakcio;
+                        cmd.CommandText = "UPDATE konyvek SET Kolcsonozve = TRUE " +
+                                          "WHERE Id = @Id AND Kolcsonozve = FALSE";
+                        cmd.Parameters.AddWithValue("@Id", konyv.Id);
+
+                        // Az ExecuteNonQuery az érintett sorok számát adja vissza
+                        int erintett = cmd.ExecuteNonQuery();
+                        if (erintett == 0)
+                        {
+                            throw new InvalidOperationException($"A(z) „{konyv.Cim}” című könyv már ki van kölcsönözve.");
+                        }
+                    }
+                }
+                tranzakcio.Commit();     // minden rendben: véglegesítés
+            }
+            catch
+            {
+                tranzakcio.Rollback();   // hiba: minden visszavonása
+                throw;                   // a hibát továbbadjuk a felületnek
+            }
+        }
+    }
+}</code></pre></div><ul><li>A <code>WHERE … AND Kolcsonozve = FALSE</code> feltétel miatt a már kölcsönzött könyvnél a módosítás 0 sort érint. Ezt a program hibának tekinti, és kivételt dob, ami a <code>catch</code> ágba visz.</li><li>A <code>throw;</code> (paraméter nélkül) ugyanazt a kivételt dobja tovább, így a felület megkapja az üzenetet. A felület csak sikeres visszatérés után módosítja a listát.</li><li>Ha a <code>using</code> blokk <code>Commit()</code> nélkül ér véget (pl. kivétel miatt), a tranzakció automatikusan visszagörgetődik. A kiírt <code>Rollback()</code> ezt teszi egyértelművé.</li><li>A MySql.Data a <code>cmd.Transaction</code> beállítása nélkül is a kapcsolat tranzakciójában futtatja a parancsot. Más meghajtóknál (pl. SQL Server) viszont kötelező, ezért érdemes mindig beállítani.</li><li>Tranzakció csak <b>InnoDB</b> táblán működik. MyISAM táblán a <code>Rollback()</code> nem von vissza semmit.</li></ul><h3>Kipróbálás a mintaadatbázison</h3><div class="tbl"><table><thead><tr><th>Kijelölt könyvek</th><th>Eredmény</th></tr></thead><tbody><tr><td>A Pál utcai fiúk (szabad) + Egri csillagok (kölcsönzött)</td><td>Kivétel: <code>A(z) „Egri csillagok” című könyv már ki van kölcsönözve.</code> A Pál utcai fiúk is szabad marad (Rollback).</td></tr><tr><td>A Pál utcai fiúk + Tüskevár (mindkettő szabad)</td><td>Mindkettő kölcsönzött lesz (Commit).</td></tr></tbody></table></div><div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void btnKolcsonzes_Click(object sender, RoutedEventArgs e)
+{
+    var kijeloltek = dgKonyvek.SelectedItems.Cast&lt;Konyv&gt;().ToList();
+    // ...
+    try
+    {
+        Konyv.Kolcsonzes(kijeloltek);
+        foreach (var konyv in kijeloltek)    // csak sikeres Commit után
+        {
+            konyv.Kolcsonozve = true;
+        }
+        Frissites();
+    }
+    catch (InvalidOperationException ex)
+    {
+        MessageBox.Show(ex.Message + "\nA kölcsönzés nem történt meg, egyik könyvnél sem.");
+    }
+    catch (Exception ex)
+    {
+        AdatbazisHiba(ex);
+    }
+}</code></pre></div>
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>16. Gyakori hibák</h2>
+<p class="point">A legtöbb hiba három forrásból jön: az összefűzött SQL-szövegből, a NULL értékekből és abból, hogy a lista és az adatbázis eltér egymástól.</p>
+<div class="tbl"><table class=stack><thead><tr><th>Hiba</th><th>Mi történik?</th><th>Megoldás</th></tr></thead><tbody><tr><td><b>WHERE nélküli UPDATE vagy DELETE</b></td><td>A tábla összes sorát módosítja, illetve törli.</td><td>Mindig <code>WHERE Id = @Id</code>.</td></tr><tr><td><b>Értékek beírása az SQL-szövegbe</b> paraméter helyett</td><td>SQL injection; aposztrófnál szintaktikai hiba; magyar gépen hibás tizedesvessző és dátum.</td><td>Paraméterek (8. fejezet).</td></tr><tr><td><b>Hiányzó szóköz</b> a tördelt SQL-szöveg darabjai között</td><td><code>"…Megjegyzes = @Megjegyzes" + "WHERE Id = @Id"</code> → <code>@MegjegyzesWHERE</code>: <code>Parameter '@MegjegyzesWHERE' must be defined</code>. Más helyen <code>You have an error in your SQL syntax</code>.</td><td>Minden darab végén (vagy elején) szóköz.</td></tr><tr><td><b>Hiányzó vessző</b> a <code>SET</code> részben</td><td><code>You have an error in your SQL syntax … near 'Szerzo = …'</code></td><td>Minden <code>oszlop = @érték</code> pár után vessző, kivéve az utolsót.</td></tr><tr><td><b>Paraméter idézőjelben</b>: <code>LIKE '%@Szoveg%'</code></td><td>Nincs hibaüzenet, de 0 találat.</td><td><code>LIKE @Szoveg</code> és <code>"%" + szoveg + "%"</code>.</td></tr><tr><td><b>Hiányzó else</b> az új és a módosított rekord ága között</td><td>Beszúrás után a módosítás is lefut.</td><td>Lásd lent.</td></tr><tr><td><b>Le nem zárt reader</b>, majd új parancs ugyanazon a kapcsolaton</td><td><code>There is already an open DataReader…</code></td><td><code>using</code> a readerre is.</td></tr><tr><td><b><code>Convert.ToInt32()</code> NULL értékre</b></td><td><code>Object cannot be cast from DBNull to other types.</code></td><td><code>DBNull.Value</code> ellenőrzés, <code>int?</code> tulajdonság.</td></tr><tr><td><b><code>(int)</code> típuskényszerítés COUNT eredményére</b></td><td><code>Unable to cast object of type 'System.Int64' to type 'System.Int32'.</code></td><td><code>(long)</code> vagy <code>Convert.ToInt32()</code>.</td></tr><tr><td><b>Hiányzó oszlop a JOIN-os SELECT-ből</b> (pl. az <code>EgyKonyv</code>-ben)</td><td><code>Could not find specified column in results: MufajNev</code></td><td>Közös <code>SELECT_ALAP</code> minden lekérdezéshez.</td></tr><tr><td><b><code>SELECT *</code> JOIN-nal</b></td><td>Két <code>Id</code> oszlop; <code>Column 'Id' in WHERE is ambiguous</code>.</td><td><code>k.*, m.Nev AS MufajNev</code>, <code>k.Id</code>.</td></tr><tr><td><b>Oszlopnév paraméterként</b>: <code>ORDER BY @Oszlop</code></td><td>Nincs hiba, de nem rendez.</td><td>Engedélyezett listából választott oszlopnév.</td></tr><tr><td><b>Rossz sorrend</b>: előbb a lista, utána az adatbázis</td><td>Ha az adatbázis-művelet hibát dob, a felület mást mutat, mint ami az adatbázisban van.</td><td>Először adatbázis, siker esetén lista.</td></tr><tr><td><b>Szerkesztés az eredeti objektumon</b> másolat helyett</td><td>A „Mégsem” nem vonja vissza a változtatást.</td><td><code>Masolat()</code>.</td></tr><tr><td><b>Saját Id-számolás</b> (<code>Max + 1</code>) AUTO_INCREMENT mellett</td><td>Fölösleges, és több felhasználónál ütközést okozhat.</td><td><code>cmd.LastInsertedId</code>.</td></tr><tr><td><b>Hiányzó <code>Commit()</code></b> a tranzakció végén</td><td>Nincs hibaüzenet, de a <code>using</code> végén minden visszagörgetődik.</td><td><code>tranzakcio.Commit()</code> a <code>try</code> ág végén.</td></tr><tr><td><b>Kivételkezelés hiánya</b></td><td>A leállított szerver miatt már induláskor összeomlik a program.</td><td><code>try–catch</code> minden adatbázis-hívás körül.</td></tr><tr><td><b>Csak az <code>ex.Message</code> kiírása</b></td><td>Paraméterhibánál csak ennyi látszik: <code>Fatal error encountered during command execution</code>.</td><td>Az <code>ex.InnerException.Message</code> kiírása is.</td></tr><tr><td><b>Keverés: MySql.Data csomag, MySqlConnector névtér</b> (vagy fordítva)</td><td>A fordító nem találja a <code>MySqlConnection</code> osztályt.</td><td>A <code>using</code> sor egyezzen a telepített csomaggal.</td></tr></tbody></table></div><h3>A hiányzó else</h3><div class="pair"><div class="cb"><div class="fn"><span class="tag pe">ROSSZ</span>hiányzó else</div><pre><code class="language-csharp">if (ujRekord)
+{
+    Konyv.Beszuras(konyv);
+}
+{   // HIBA: nincs else → beszúrás után is lefut!
+    Konyv.Modositas(konyv);
+}</code></pre></div><div class="cb"><div class="fn"><span class="tag ok">JÓ</span>if – else</div><pre><code class="language-csharp">if (ujRekord)
+{
+    Konyv.Beszuras(konyv);
+}
+else
+{
+    Konyv.Modositas(konyv);
+}</code></pre></div></div>
+</div></section>
+<section class="sec" id="recept"><div class="wrap">
+<h2>17. Recept: átállás JSON-ról MySQL-re</h2>
+<p class="point">Egy JSON-fájlt használó CRUD-alkalmazás átírásának lépései. A felület nagy része változatlan marad, a fájlkezelés helyére az adatelérő metódusok kerülnek.</p>
+<ol class="steps"><li><b>Adatbázis elkészítése</b>: a JSON szerkezete alapján tábla tervezése (oszlopnevek = tulajdonságnevek, megfelelő típusok, elsődleges kulcs, szükség esetén <code>AUTO_INCREMENT</code>, <code>NOT NULL</code>, <code>CHECK</code>, <code>utf8mb4_hungarian_ci</code>), majd a <code>.sql</code> fájl importálása phpMyAdminban. Ismétlődő adatból (pl. műfaj, kategória) külön tábla és idegen kulcs.</li><li><b>NuGet</b>: a <b>MySql.Data</b> csomag telepítése; a JSON-fájl kivehető a projektből.</li><li><b>Modell</b>: a JSON-hoz tartozó attribútumok (<code>[JsonIgnore]</code>) és <code>using</code>-ok törlése; paraméter nélküli konstruktor és <b>konstruktor a readerből</b>. A NULL-t megengedő oszlopokhoz nullable tulajdonság (<code>string?</code>, <code>int?</code>).</li><li><b>Adatelérés</b>: a fájlt kezelő <code>Betoltes(fajlnev)</code> / <code>Mentes(fajlnev, lista)</code> helyett statikus adatelérő metódusok: <code>Betoltes()</code>, <code>Beszuras()</code>, <code>Modositas()</code>, <code>Torles()</code> (és ha kell, további, egy-egy oszlopot módosító metódusok), valamint egy privát visszaolvasó metódus.</li><li><b>Azonosító</b>: az új Id-t nem a program számolja, hanem az adatbázis adja: <code>cmd.LastInsertedId</code>.</li><li><b>Felület</b>: a „teljes lista mentése” helyett minden gomb a saját adatbázis-műveletét hívja, majd frissíti a memóriabeli listát és a DataGridet.</li><li><b>Hibakezelés</b>: minden adatbázis-hívás <code>try–catch</code>-be kerül.</li></ol><div class="tbl"><table class=stack><thead><tr><th>Művelet</th><th>JSON-os változat</th><th>MySQL-es változat</th></tr></thead><tbody><tr><td>Betöltés</td><td>A teljes fájl beolvasása</td><td>SELECT: <code>Betoltes()</code></td></tr><tr><td>Új rekord</td><td><code>Id = Max + 1</code>; <code>Add</code>; teljes fájl mentése</td><td>INSERT: <code>Beszuras()</code>; a visszaolvasott objektum kerül a listába</td></tr><tr><td>Módosítás</td><td>Másolat; csere a listában; teljes fájl mentése</td><td>Másolat; UPDATE: <code>Modositas()</code>; csere a listában</td></tr><tr><td>Törlés</td><td><code>Remove</code>; teljes fájl mentése</td><td>DELETE: <code>Torles()</code>; <code>Remove</code></td></tr><tr><td>Szűrés, összesítés</td><td>LINQ a listán</td><td>LINQ a listán, vagy SQL: <code>WHERE</code>, <code>COUNT</code>, <code>SUM</code>, <code>GROUP BY</code></td></tr></tbody></table></div><div class="pair"><div class="cb"><div class="fn">JSON: új rekord</div><pre><code class="language-csharp">uj.Id = konyvek.Count == 0 ? 1 : konyvek.Max(k =&gt; k.Id) + 1;
+konyvek.Add(uj);
+Konyv.Mentes("konyvek.json", konyvek);   // a teljes lista
+Frissites();</code></pre></div><div class="cb"><div class="fn">MySQL: új rekord</div><pre><code class="language-csharp">var beszurt = Konyv.Beszuras(uj);   // csak ez az egy sor
+konyvek.Add(beszurt);                // Id-val, visszaolvasva
+Frissites();</code></pre></div></div>
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>18. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Melyik NuGet-csomag kell, és melyik névteret kell megadni?</summary><p>A MySql.Data csomag, és a using MySql.Data.MySqlClient; névtér.</p></details><details><summary>Mi a szerepe a MySqlConnection, a MySqlCommand és a MySqlDataReader osztálynak?</summary><p>A MySqlConnection a kapcsolat a szerverrel, a MySqlCommand egy végrehajtandó SQL-utasítás, a MySqlDataReader a SELECT eredményének soronkénti olvasója.</p></details><details><summary>Mikor melyik Execute… metódus kell?</summary><p>ExecuteReader: több sort adó SELECT. ExecuteNonQuery: INSERT, UPDATE, DELETE (az érintett sorok számát adja). ExecuteScalar: egyetlen értéket adó lekérdezés (pl. COUNT, SUM).</p></details><details><summary>Miért kell while ciklus a reader.Read() köré?</summary><p>Mert a Read() mindig a következő sorra lép, és false-t ad, ha elfogyott; a reader az első sor előtt kezd.</p></details><details><summary>Miért nem szerepel az Id az INSERT-ben, és hogyan kapja meg a program?</summary><p>Mert AUTO_INCREMENT: az adatbázis generálja. A program a cmd.LastInsertedId tulajdonságból kapja meg az ExecuteNonQuery() után.</p></details><details><summary>Miért olvassa vissza a beszúrt rekordot a Beszuras metódus?</summary><p>Hogy a programban pontosan az jelenjen meg, ami az adatbázisba került: a generált Id, az alapértelmezett értékek, a kerekített számok (és JOIN esetén a műfaj neve).</p></details><details><summary>Mi az SQL injection, és hogyan lehet védekezni ellene?</summary><p>Ha a felhasználó által beírt szöveg az SQL-utasítás részévé válik, megváltoztathatja az utasítást (pl. x' OR '1'='1 minden sort kiválaszt). Védekezés: paraméterek (@név + Parameters.AddWithValue), így az érték mindig adatként kezelődik.</p></details><details><summary>Miért okoz hibát magyar gépen a $"… SET Ar = {ar} …" összefűzés?</summary><p>Mert a decimal szöveggé alakítva tizedesvesszőt kap (1234,5), és az SQL-ben a vessző elválasztójel. Paraméterrel az érték típusosan megy át, nincs ilyen gond.</p></details><details><summary>Mi a hiba ebben: WHERE Cim LIKE '%@Szoveg%'?</summary><p>Az idézőjelen belül a @Szoveg nem paraméter, hanem sima szöveg, így 0 a találat. Helyesen: WHERE Cim LIKE @Szoveg, és az értéke "%" + szoveg + "%".</p></details><details><summary>Mit csinál a using blokk, és miért nem lassú, hogy minden metódus új kapcsolatot nyit?</summary><p>A blokk végén automatikusan meghívja a Dispose()-t (lezárja a kapcsolatot), kivétel esetén is. A meghajtó kapcsolatkészletet (connection pool) használ, így a lezárt kapcsolat újrahasznosul.</p></details><details><summary>Mi jön vissza a readerből egy NULL értékű oszlopra, és hogyan kell kezelni?</summary><p>DBNull.Value. Olvasáskor ellenőrizni kell (reader["X"] == DBNull.Value ? null : …), íráskor a C#-os null helyett DBNull.Value-t kell átadni: (object?)ertek ?? DBNull.Value.</p></details><details><summary>Milyen típusú értéket ad az ExecuteScalar egy SELECT COUNT(*) lekérdezésre, és mit ad a SUM, ha nincs egy sor sem?</summary><p>A COUNT long (Int64) értéket ad, ezért (int) helyett (long) vagy Convert.ToInt32 kell. A SUM üres halmazra DBNull.Value-t ad.</p></details><details><summary>Miért először az adatbázist kell módosítani, és csak utána a listát?</summary><p>Mert ha az adatbázis-művelet hibát dob, a lista változatlan marad, így a felület nem mutat olyat, ami nincs az adatbázisban.</p></details><details><summary>Miért másolaton dolgozik a módosító ablak?</summary><p>Mert a kötések azonnal írják az objektumot; a másolat miatt a „Mégsem” után az eredeti adat változatlan marad.</p></details><details><summary>Paraméterhibánál a MessageBox csak azt írja: „Fatal error encountered during command execution”. Hol a valódi ok?</summary><p>Az InnerException-ben, pl. „Parameter '@Id' must be defined”: a paramétert nem adtuk meg, vagy el van írva a neve.</p></details><details><summary>Mi a különbség az INNER JOIN és a LEFT JOIN között a könyvek és műfajok esetén?</summary><p>Az INNER JOIN csak a műfajjal rendelkező könyveket adja, a LEFT JOIN minden könyvet, és ahol nincs műfaj, ott a műfaj oszlopai NULL értékűek.</p></details><details><summary>Miért kell az „AS MufajNev” álnév a JOIN-ban?</summary><p>Hogy a readerben egyértelmű nevű oszlop legyen (enélkül „Nev” lenne), és a konstruktor reader["MufajNev"] formában olvashassa.</p></details><details><summary>Mi történik, ha olyan műfajt törlünk, amelyhez könyv tartozik?</summary><p>Az idegen kulcs megakadályozza: MySqlException, „Cannot delete or update a parent row: a foreign key constraint fails”, hibakód 1451.</p></details><details><summary>Mi a tranzakció, és mikor kell?</summary><p>Több SQL-utasítás összefogása, amelyek vagy mind végrehajtódnak (Commit), vagy egyik sem (Rollback). Akkor kell, ha a műveletek csak együtt értelmesek (pl. átutalás, több könyv kölcsönzése egyszerre).</p></details><details><summary>Mi történik, ha a tranzakció using blokkja Commit() nélkül ér véget?</summary><p>A tranzakció automatikusan visszagörgetődik, egyik változás sem marad meg.</p></details><details><summary>Miért nem lehet az ORDER BY oszlopa paraméter, és mit kell helyette csinálni?</summary><p>Paraméter csak értéket helyettesíthet, oszlopnevet nem: az ORDER BY @Oszlop nem rendez. Helyette egy engedélyezett listából kell kiválasztani az oszlopnevet, és azt fűzni az SQL-be.</p></details>
+</div></section>
+
+</main>
+<footer><div class="wrap">Könyvtár példa · .NET 10 · MySql.Data 9.4 · az adatelérő kódokat, eredményeket és hibaüzeneteket MariaDB 10.11 szerveren futtatva ellenőriztük. Mintaprojekt: konyvtar.sql és a Konyvtar WPF projekt.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<a routerLink="/games" class="text-indigo-700 hover:underline">← Vissza a listához</a>
+
+@if (loading()) {
+  <p class="mt-6 text-gray-500">Betöltés…</p>
+} @else if (game(); as game) {
+  <article class="mt-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+    <h1 class="text-3xl font-bold text-indigo-900">{{ game.name }}</h1>
+    <p class="mt-1 text-gray-600">
+      {{ game.category }} · {{ game.minPlayers | players: game.maxPlayers }} · {{ game.playTime | playTime }}
+    </p>
+    <app-rating-stars [rating]="game.rating" />
+
+    <dl class="mt-4 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
+      <dt class="text-gray-500">Vételár</dt><dd>{{ game.price | currency: 'HUF' : 'symbol' : '1.0-0' }}</dd>
+      <dt class="text-gray-500">Vásárolva</dt><dd>{{ game.purchasedAt | date: 'yyyy. MMMM d.' }}</dd>
+      <dt class="text-gray-500">Állapot</dt><dd>{{ game.lent ? 'Kölcsönben' : 'Itthon' }}</dd>
+      <dt class="text-gray-500">Címkék</dt>
+      <dd>
+        @for (tag of game.tags; track tag) {
+          <span class="mr-1 rounded bg-indigo-100 px-2 py-0.5 text-xs text-indigo-800">{{ tag }}</span>
+        } @empty { – }
+      </dd>
+    </dl>
+
+    <div class="mt-6 flex flex-wrap gap-2">
+      @if (eveningService.isIn(game)) {
+        <button class="rounded border border-indigo-600 px-4 py-2 text-indigo-700 hover:bg-indigo-50"
+          (click)="eveningService.remove(game)">Kivétel a játékestből</button>
+      } @else {
+        <button class="rounded bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700 disabled:opacity-40"
+          (click)="eveningService.add(game)" [disabled]="eveningService.isFull()">Játékestre</button>
+      }
+      <!-- Paraméteres link tömbként: /games/3/edit -->
+      <a [routerLink]="['/games', game.id, 'edit']" class="rounded border border-gray-400 px-4 py-2 text-gray-700 hover:bg-gray-100">Szerkesztés</a>
+      <button class="rounded border border-rose-600 px-4 py-2 text-rose-700 hover:bg-rose-50" (click)="onDelete(game)">Törlés</button>
+    </div>
+  </article>
+
+  <!-- Linkek ugyanerre az oldalra, más id-vel -->
+  @if (similar().length > 0) {
+    <h2 class="mt-8 text-xl font-semibold text-gray-900">További {{ game.category | lowercase }} játékok</h2>
+    <div class="mt-2 flex flex-wrap gap-2">
+      @for (other of similar(); track other.id) {
+        <a [routerLink]="['/games', other.id]" class="rounded-full bg-white px-4 py-1 shadow-sm hover:bg-indigo-50">{{ other.name }}</a>
+      }
+    </div>
+  }
+} @else {
+  <p class="mt-6 text-rose-700">{{ error() }}</p>
+}

@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel API 1. rész: Adatbázis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-pass{background:#137a43;color:#fff;padding:0 6px;font-weight:600}
+.t-fail{background:#ff2e7e;color:#06222e;padding:0 6px;font-weight:600}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<style>
+.er{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.er svg{display:block;min-width:640px;width:100%;height:auto}
+.req{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.lbl{font:600 13px Inter,sans-serif;color:#7fa6b3;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.t-key{color:#9fd3e6}.t-str{color:#ffd28a}.t-num{color:#ffb3cf}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Adatbázis egy Laravel REST API-hoz</h1>
+    <p class="lead">Migrációk, modellek, egy-a-többhöz és több-a-többhöz kapcsolat, factory és seeder. A cél: egyetlen paranccsal létrejöjjön a teljes adatbázis, életszerű tesztadatokkal.</p>
+    <p class="meta">Laravel REST API · 1. rész · Laravel 13 · SQLite · példa: Jegyzetfüzet API</p>
+    <div class="er"><svg viewBox="0 0 1120 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Adatmodell: categories 1–N notes; notes és tags több-a-többhöz kapcsolatban a note_tag kapcsolótáblán át."><g><rect x="20" y="40" width="250" height="164" rx="10" fill="#ffffff" stroke="#06222e" stroke-width="2"/><rect x="20" y="40" width="250" height="40" rx="10" fill="#06222e"/><rect x="20" y="70" width="250" height="10" fill="#06222e"/><text x="36" y="67" font-family="Space Grotesk,Arial" font-weight="700" font-size="18" fill="#f4fafc">categories</text><text x="34" y="106" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="#0b6e8a">PK</text><text x="70" y="106" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">id</text><text x="256" y="106" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66">egész</text><text x="70" y="136" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">name</text><text x="256" y="136" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66">szöveg 50, egyedi</text><text x="70" y="166" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">max_notes</text><text x="256" y="166" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66">egész, alap: 10</text><text x="70" y="196" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">timestamps</text><text x="256" y="196" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66"></text></g><g><rect x="330" y="40" width="270" height="224" rx="10" fill="#ffffff" stroke="#06222e" stroke-width="2"/><rect x="330" y="40" width="270" height="40" rx="10" fill="#06222e"/><rect x="330" y="70" width="270" height="10" fill="#06222e"/><text x="346" y="67" font-family="Space Grotesk,Arial" font-weight="700" font-size="18" fill="#f4fafc">notes</text><text x="344" y="106" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="#0b6e8a">PK</text><text x="380" y="106" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">id</text><text x="586" y="106" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66">egész</text><text x="344" y="136" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="#ff2e7e">FK</text><text x="380" y="136" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">category_id</text><text x="586" y="136" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66">idegen kulcs</text><text x="380" y="166" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">title</text><text x="586" y="166" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66">szöveg 100</text><text x="380" y="196" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">body</text><text x="586" y="196" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66">hosszú szöveg</text><text x="380" y="226" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">is_pinned</text><text x="586" y="226" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66">logikai, alap: false</text><text x="380" y="256" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">timestamps</text><text x="586" y="256" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66"></text></g><g><rect x="660" y="40" width="200" height="134" rx="10" fill="#ffffff" stroke="#06222e" stroke-width="2"/><rect x="660" y="40" width="200" height="40" rx="10" fill="#06222e"/><rect x="660" y="70" width="200" height="10" fill="#06222e"/><text x="676" y="67" font-family="Space Grotesk,Arial" font-weight="700" font-size="18" fill="#f4fafc">note_tag</text><text x="674" y="106" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="#ff2e7e">FK</text><text x="710" y="106" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">note_id</text><text x="846" y="106" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66">idegen kulcs</text><text x="674" y="136" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="#ff2e7e">FK</text><text x="710" y="136" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">tag_id</text><text x="846" y="136" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66">idegen kulcs</text><text x="710" y="166" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">timestamps</text><text x="846" y="166" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66"></text></g><g><rect x="900" y="40" width="200" height="134" rx="10" fill="#ffffff" stroke="#06222e" stroke-width="2"/><rect x="900" y="40" width="200" height="40" rx="10" fill="#06222e"/><rect x="900" y="70" width="200" height="10" fill="#06222e"/><text x="916" y="67" font-family="Space Grotesk,Arial" font-weight="700" font-size="18" fill="#f4fafc">tags</text><text x="914" y="106" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="#0b6e8a">PK</text><text x="950" y="106" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">id</text><text x="1086" y="106" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66">egész</text><text x="950" y="136" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">name</text><text x="1086" y="136" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66">szöveg, egyedi</text><text x="950" y="166" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">timestamps</text><text x="1086" y="166" text-anchor="end" font-family="Inter,Arial" font-size="12" fill="#3e5a66"></text></g><path d="M270 100 H300 V130 H330" fill="none" stroke="#0b6e8a" stroke-width="3"/><text x="276" y="92" font-family="Inter" font-size="14" font-weight="700" fill="#0b6e8a">1</text><text x="314" y="124" font-family="Inter" font-size="14" font-weight="700" fill="#0b6e8a">N</text><path d="M600 100 H630 V100 H660" fill="none" stroke="#0b6e8a" stroke-width="3"/><text x="606" y="92" font-family="Inter" font-size="14" font-weight="700" fill="#0b6e8a">1</text><text x="642" y="92" font-family="Inter" font-size="14" font-weight="700" fill="#0b6e8a">N</text><path d="M900 100 H880 V130 H860" fill="none" stroke="#0b6e8a" stroke-width="3"/><text x="884" y="92" font-family="Inter" font-size="14" font-weight="700" fill="#0b6e8a">1</text><text x="866" y="124" font-family="Inter" font-size="14" font-weight="700" fill="#0b6e8a">N</text><text x="20" y="310" font-family="Inter" font-size="13" fill="#3e5a66">PK: elsődleges kulcs · FK: idegen kulcs · a note_tag elsődleges kulcsa összetett: (note_id, tag_id)</text></svg></div><p class="sample">A példa adatmodellje: kategóriák, jegyzetek és címkék. Ezt a négy táblát építi fel ez a jegyzet.</p>
+  </div>
+</header>
+<style>
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. foreignId, attach, recycle)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#projekt">2. Új projekt</a><a href="#migracio">3. Migráció</a><a href="#modell">4. Modell</a><a href="#egy-tobb">5. 1:N kapcsolat</a><a href="#tobb-tobb">6. N:M kapcsolat</a><a href="#factory">7. Factory</a><a href="#seeder">8. Seeder</a><a href="#ellenorzes">9. Ellenőrzés</a><a href="#hibak">10. Gyakori hibák</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.pu{background:#9fd3e6}.tag.pe{background:#ffb3cf}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.pair .cb pre{padding-right:16px;padding-top:44px}
+.pair .copy{top:30px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+</style>
+<main>
+<section class="sec" id="attekintes"><div class="wrap">
+<h2>1. Miről szól ez a rész?</h2>
+<p class="point">Minden REST API egy adatbázisra épül. Mielőtt egyetlen végpont elkészülne, meg kell tervezni a táblákat, és meg kell írni, hogyan jönnek létre és hogyan töltődnek fel tesztadatokkal.</p>
+
+<p>Ebben a részben az API-nak még nincs egyetlen végpontja sem. A cél: egyetlen paranccsal (<code>php artisan migrate:fresh --seed</code>) létrejöjjön a teljes adatbázis, életszerű tesztadatokkal.</p>
+<div class="tbl"><table class=stack><thead><tr><th>Laravel-eszköz</th><th>Mire való?</th></tr></thead><tbody><tr><td><b>Migráció</b></td><td>leírja kódban, milyen táblák és oszlopok legyenek; bárhol újra lefuttatható</td></tr><tr><td><b>Modell</b></td><td>egy tábla PHP-osztálya: ezen keresztül olvasunk és írunk (Eloquent)</td></tr><tr><td><b>Kapcsolat</b></td><td>a modellek közötti viszony: egy-a-többhöz (1:N), több-a-többhöz (N:M)</td></tr><tr><td><b>Factory</b></td><td>véletlen, de életszerű tesztadatot gyárt egy rekordhoz</td></tr><tr><td><b>Seeder</b></td><td>feltölti az adatbázist: megmondja, miből mennyi legyen</td></tr></tbody></table></div>
+<h3>A példa: Jegyzetfüzet API</h3>
+<ul>
+<li><b>categories</b> – kategóriák (Munka, Otthon…). Mindegyiknek van egy limitje: legfeljebb hány jegyzet lehet benne.</li>
+<li><b>notes</b> – jegyzetek. Minden jegyzet pontosan egy kategóriában van: <b>egy-a-többhöz</b> kapcsolat.</li>
+<li><b>tags</b> – címkék (fontos, sürgős…). Egy jegyzetnek több címkéje lehet, és egy címke több jegyzeten is szerepelhet: <b>több-a-többhöz</b> kapcsolat.</li>
+<li><b>note_tag</b> – kapcsolótábla: melyik jegyzet melyik címkét kapta meg.</li>
+</ul>
+<p>A sorozat későbbi részei (végpontok, validálás, szűrés, üzleti logika, jogosultság, tesztelés) mind erre az adatbázisra épülnek.</p>
+
+</div></section>
+<section class="sec" id="projekt"><div class="wrap">
+<h2>2. Új projekt SQLite adatbázissal</h2>
+<p class="point">Az SQLite egyetlen fájlban tárolja az adatbázist, nem kell hozzá külön adatbázis-szerver. Tanuláshoz és teszteléshez ideális.</p>
+
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">laravel new notebook-api
+# a kérdéseknél: adatbázis: SQLite, tesztkeret: Pest
+
+cd notebook-api
+php artisan install:api   # routes/api.php létrehozása (a 2. részben kell)</code></pre></div>
+<p>A projekt beállításai a <code>.env</code> fájlban vannak. Ami ennél a résznél fontos:</p>
+<div class="cb"><div class="fn">.env (részlet)</div><pre><code class="language-bash">DB_CONNECTION=sqlite
+APP_FAKER_LOCALE=hu_HU</code></pre></div>
+<ul>
+<li><code>DB_CONNECTION=sqlite</code> – az adatbázis a <code>database/database.sqlite</code> fájl.</li>
+<li><code>APP_FAKER_LOCALE=hu_HU</code> – a factory-k magyar neveket, címeket, telefonszámokat gyártanak.</li>
+</ul>
+<div class="note"><p>A <code>.env</code> nem kerül verziókezelésbe (benne vannak a titkos kulcsok). A minta a <code>.env.example</code> fájlban van; egy letöltött projektnél ezt kell lemásolni <code>.env</code> néven, majd <code>php artisan key:generate</code>.</p></div>
+
+</div></section>
+<section class="sec" id="migracio"><div class="wrap">
+<h2>3. Migráció: a tábla leírása kódban</h2>
+<p class="point">A migráció egy PHP-osztály, amely leírja, hogyan jön létre (up) és hogyan tűnik el (down) egy tábla. Így az adatbázis szerkezete a kóddal együtt utazik, és bárki újra tudja építeni.</p>
+
+<h3>Létrehozás</h3>
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash"># modell + migráció + factory egyszerre
+php artisan make:model Category -mf
+php artisan make:model Note -mf
+php artisan make:model Tag -mf
+
+# csak migráció (pl. kapcsolótábla, amelyhez nem kell modell)
+php artisan make:migration create_note_tag_table</code></pre></div>
+<p>A fájlok a <code>database/migrations</code> mappába kerülnek. A fájlnév elején dátum és idő áll: a Laravel <b>ebben a sorrendben</b> futtatja őket.</p>
+
+<h3>Egy tábla</h3>
+<div class="cb"><div class="fn">database/migrations/…_create_categories_table.php (up metódus)</div><pre><code class="language-php">Schema::create('categories', function (Blueprint $table) {
+    $table-&gt;id();
+    $table-&gt;string('name', 50)-&gt;unique();
+    // Legfeljebb ennyi jegyzet lehet a kategóriában
+    $table-&gt;unsignedInteger('max_notes')-&gt;default(10);
+    $table-&gt;timestamps();
+});</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th>Kód</th><th>Oszlop</th></tr></thead><tbody><tr><td><code>$table->id()</code></td><td><code>id</code>: automatikusan növekvő egész, elsődleges kulcs</td></tr><tr><td><code>string('name', 50)</code></td><td>szöveg, legfeljebb 50 karakter (alapból 255)</td></tr><tr><td><code>text('body')</code></td><td>hosszú szöveg</td></tr><tr><td><code>unsignedInteger('max_notes')</code></td><td>nemnegatív egész</td></tr><tr><td><code>boolean('is_pinned')</code></td><td>logikai érték (SQLite-ban 0 vagy 1)</td></tr><tr><td><code>dateTime('starts_at')</code> / <code>date(…)</code></td><td>dátum és idő / csak dátum</td></tr><tr><td><code>timestamps()</code></td><td><code>created_at</code> és <code>updated_at</code>; a Laravel tölti ki</td></tr></tbody></table></div>
+<div class="tbl"><table class=stack><thead><tr><th>Módosító</th><th>Jelentés</th></tr></thead><tbody><tr><td><code>->nullable()</code></td><td>lehet üres (NULL)</td></tr><tr><td><code>->default(10)</code></td><td>alapérték, ha nem adunk meg semmit</td></tr><tr><td><code>->unique()</code></td><td>nem lehet két egyforma érték</td></tr></tbody></table></div>
+
+<h3>Idegen kulcs</h3>
+<div class="cb"><div class="fn">…_create_notes_table.php</div><pre><code class="language-php">Schema::create('notes', function (Blueprint $table) {
+    $table-&gt;id();
+    // Kategória, amelyben van jegyzet, nem törölhető (restrict)
+    $table-&gt;foreignId('category_id')-&gt;constrained()-&gt;restrictOnDelete();
+    $table-&gt;string('title', 100);
+    $table-&gt;text('body');
+    $table-&gt;boolean('is_pinned')-&gt;default(false);
+    $table-&gt;timestamps();
+});</code></pre></div>
+<p>A <code>foreignId('category_id')->constrained()</code> a névből kitalálja, hogy a <code>categories</code> tábla <code>id</code> oszlopára hivatkozik. Ezért fontos a névadás: <b>egyes szám + _id</b>.</p>
+<div class="tbl"><table class=stack><thead><tr><th>Törlési szabály</th><th>Mi történik, ha a hivatkozott sort (pl. a kategóriát) törlik?</th></tr></thead><tbody><tr><td><code>->cascadeOnDelete()</code></td><td>a hivatkozó sorok is törlődnek (pl. a kapcsolótábla sorai)</td></tr><tr><td><code>->restrictOnDelete()</code></td><td>a törlés nem engedélyezett, amíg van hivatkozó sor (adatbázis-hiba)</td></tr><tr><td><code>->nullOnDelete()</code></td><td>a hivatkozó sorokban NULL lesz (az oszlop legyen <code>nullable()</code>)</td></tr></tbody></table></div>
+<div class="note warn"><p>A hivatkozott táblának <b>előbb</b> kell létrejönnie: a <code>categories</code> migráció dátuma korábbi legyen, mint a <code>notes</code> migrációé. Ha fordítva van, a <code>migrate</code> hibával áll meg.</p></div>
+
+<h3>Futtatás</h3>
+<div class="tbl"><table class=stack><thead><tr><th>Parancs</th><th>Mit csinál?</th></tr></thead><tbody><tr><td><code>php artisan migrate</code></td><td>lefuttatja a még le nem futott migrációkat</td></tr><tr><td><code>php artisan migrate:fresh</code></td><td>eldob minden táblát, és az összes migrációt újra futtatja</td></tr><tr><td><code>php artisan migrate:fresh --seed</code></td><td>ugyanez, utána a seederek is lefutnak</td></tr><tr><td><code>php artisan migrate:rollback</code></td><td>visszavonja az utolsó adag migrációt (a <code>down</code> metódusokkal)</td></tr></tbody></table></div>
+<div class="note"><p>Egy már lefuttatott és másokkal megosztott migrációt nem írunk át. Új oszlophoz <b>új migráció</b> kell, pl. <code>php artisan make:migration add_color_to_categories_table</code>, benne <code>Schema::table(…)</code>. Fejlesztés közben, amíg csak a saját gépünkön van, a <code>migrate:fresh</code> is megoldás.</p></div>
+
+</div></section>
+<section class="sec" id="modell"><div class="wrap">
+<h2>4. A modell: egy tábla PHP-osztálya</h2>
+<p class="point">A modell neve egyes számú, nagy kezdőbetűs (Note), a tábla neve többes számú, kisbetűs (notes). Ha ez a szabály teljesül, a Laravel magától összepárosítja őket.</p>
+
+<div class="cb"><div class="fn">app/Models/Note.php</div><pre><code class="language-php">#[Fillable(['category_id', 'title', 'body', 'is_pinned'])]
+#[Hidden(['updated_at'])]
+class Note extends Model
+{
+    use HasFactory;
+
+    protected $attributes = [
+        'is_pinned' =&gt; false,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            // Az adatbázisban 0/1, a kódban és a JSON-ban true/false
+            'is_pinned' =&gt; 'boolean',
+        ];
+    }
+}</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th>Rész</th><th>Mire való?</th></tr></thead><tbody><tr><td><code>#[Fillable([...])]</code></td><td>ezek a mezők tölthetők ki tömegesen (<code>Note::create($tomb)</code>). Ami nincs a listában, azt a Laravel csendben kihagyja: így nem lehet pl. az <code>id</code>-t kívülről megadni.</td></tr><tr><td><code>#[Hidden([...])]</code></td><td>ezek a mezők nem kerülnek a JSON-ba (pl. jelszó, időbélyegek)</td></tr><tr><td><code>$attributes</code></td><td>alapértékek a modellen</td></tr><tr><td><code>casts()</code></td><td>típusátalakítás: <code>boolean</code>, <code>integer</code>, <code>datetime</code>, <code>date</code>…</td></tr><tr><td><code>use HasFactory</code></td><td>ettől működik a <code>Note::factory()</code></td></tr></tbody></table></div>
+<h3>Miért kell az alapérték a modellen is?</h3>
+<p>Az adatbázis <code>default(false)</code> értéke csak a mentéskor kerül a sorba. A <code>create()</code> után a modell objektum <b>nem olvassa vissza</b> az adatbázisból, így a válaszban <code>null</code> jelenne meg. A <code>$attributes</code> tömb ezt oldja meg.</p>
+<div class="two"><div class="card"><h4>$attributes nélkül</h4><p>mentés után <code>$note->is_pinned</code> értéke: <code>null</code>; csak újraolvasva (<code>fresh()</code>) lesz <code>false</code></p></div><div class="card"><h4>$attributes-szal</h4><p>mentés után azonnal <code>false</code></p></div></div>
+<h3>A cast hatása</h3>
+<p>SQLite-ban a logikai érték <code>0</code> vagy <code>1</code>. A <code>'boolean'</code> cast nélkül a JSON-ban <code>"is_pinned": 1</code> jelenne meg, vele <code>"is_pinned": true</code>. A <code>'datetime'</code> cast után a mező Carbon dátumobjektum: használható a <code>-&gt;format('Y-m-d H:i')</code> és az <code>-&gt;isPast()</code>.</p>
+
+</div></section>
+<section class="sec" id="egy-tobb"><div class="wrap">
+<h2>5. Egy-a-többhöz kapcsolat (1:N)</h2>
+<p class="point">Egy kategóriában sok jegyzet van, egy jegyzet pontosan egy kategóriához tartozik. Az idegen kulcs (category_id) a „több” oldalon, a notes táblában van.</p>
+
+<div class="pair"><div class="cb"><div class="fn">app/Models/Category.php</div><pre><code class="language-php">// Egy kategóriában sok jegyzet van
+public function notes(): HasMany
+{
+    return $this-&gt;hasMany(Note::class);
+}</code></pre></div><div class="cb"><div class="fn">app/Models/Note.php</div><pre><code class="language-php">// A jegyzet egy kategóriához tartozik
+public function category(): BelongsTo
+{
+    return $this-&gt;belongsTo(Category::class);
+}</code></pre></div></div>
+<p>A metódus neve beszédes: a „sok” oldalon többes szám (<code>notes</code>), az „egy” oldalon egyes szám (<code>category</code>).</p>
+<h3>Használat</h3>
+<div class="cb"><pre><code class="language-php">$category-&gt;notes;            // a kategória jegyzetei (gyűjtemény)
+$category-&gt;notes()-&gt;count(); // darabszám, egyetlen SQL-lekérdezéssel
+$note-&gt;category-&gt;name;       // a jegyzet kategóriájának neve
+
+// Új jegyzet a kategóriába: a category_id-t a Laravel tölti ki
+$category-&gt;notes()-&gt;create([
+    'title' =&gt; 'Edzésterv',
+    'body' =&gt; 'Hétfő: futás',
+]);
+
+// Kategóriák a jegyzeteik számával (notes_count mező)
+Category::withCount('notes')-&gt;get();</code></pre></div>
+<div class="note"><p>Zárójel nélkül (<code>$category->notes</code>) az eredményt kapjuk, zárójellel (<code>$category->notes()</code>) egy lekérdezést, amelyet tovább lehet szűkíteni: <code>$category->notes()->where('is_pinned', true)->get()</code>.</p></div>
+
+</div></section>
+<section class="sec" id="tobb-tobb"><div class="wrap">
+<h2>6. Több-a-többhöz kapcsolat (N:M)</h2>
+<p class="point">Egy jegyzetnek több címkéje lehet, egy címke több jegyzeten szerepelhet. Ezt egyik táblába sem lehet egy oszloppal beírni, ezért kell egy harmadik, kapcsolótábla (pivot).</p>
+
+<h3>A kapcsolótábla</h3>
+<div class="cb"><div class="fn">…_create_note_tag_table.php</div><pre><code class="language-php">// Kapcsolótábla: a két tábla neve egyes számban, ábécérendben
+Schema::create('note_tag', function (Blueprint $table) {
+    $table-&gt;foreignId('note_id')-&gt;constrained()-&gt;cascadeOnDelete();
+    $table-&gt;foreignId('tag_id')-&gt;constrained()-&gt;cascadeOnDelete();
+    // created_at: mikor kapta meg a jegyzet a címkét
+    $table-&gt;timestamps();
+
+    // Összetett elsődleges kulcs: egy címke egyszer szerepelhet egy jegyzeten
+    $table-&gt;primary(['note_id', 'tag_id']);
+});</code></pre></div>
+<ul>
+<li><b>Név:</b> <code>note_tag</code>, nem <code>notes_tags</code> és nem <code>tag_note</code>. Ha ettől eltérünk, a kapcsolatban meg kell adni a tábla nevét.</li>
+<li><b>Cascade:</b> ha egy jegyzetet törlünk, a címkéi „lekerülnek róla” (a kapcsolótábla sorai törlődnek), maguk a címkék megmaradnak.</li>
+<li><b>Összetett kulcs:</b> ugyanaz a (jegyzet, címke) pár nem kerülhet be kétszer.</li>
+</ul>
+<h3>A kapcsolat a modellekben</h3>
+<div class="pair"><div class="cb"><div class="fn">app/Models/Note.php</div><pre><code class="language-php">public function tags(): BelongsToMany
+{
+    return $this-&gt;belongsToMany(Tag::class)
+        -&gt;withTimestamps();
+}</code></pre></div><div class="cb"><div class="fn">app/Models/Tag.php</div><pre><code class="language-php">public function notes(): BelongsToMany
+{
+    return $this-&gt;belongsToMany(Note::class)
+        -&gt;withTimestamps();
+}</code></pre></div></div>
+<p>Mindkét oldalon <code>belongsToMany</code>. A <code>withTimestamps()</code> azt kéri, hogy a Laravel töltse ki a kapcsolótábla <code>created_at</code> és <code>updated_at</code> oszlopát.</p>
+<div class="note"><p>Ha a kapcsolótáblában saját adat is van (pl. egy foglalásnál a jegyek száma és az akkori egységár), azt a <code>->withPivot('tickets', 'unit_price')</code> hívással kell felsorolni, különben nem olvasható ki.</p></div>
+<h3>Használat</h3>
+<div class="cb"><pre><code class="language-php">$note-&gt;tags()-&gt;attach([1, 2]);  // hozzáad: két új sor a note_tag táblában
+$note-&gt;tags()-&gt;detach(2);       // levesz: törli a (jegyzet, 2) sort
+$note-&gt;tags()-&gt;sync([2, 3]);    // pontosan ezek legyenek: a többit leveszi
+
+$note-&gt;tags-&gt;pluck('name');     // ["fontos", "sürgős"]
+$note-&gt;tags-&gt;first()-&gt;pivot-&gt;created_at;  // a kapcsolótábla adata</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th>Metódus</th><th>Mikor?</th></tr></thead><tbody><tr><td><code>attach()</code></td><td>új kapcsolat hozzáadása; ha a pár már létezik, adatbázis-hiba (összetett kulcs!)</td></tr><tr><td><code>detach()</code></td><td>kapcsolat törlése; paraméter nélkül az összeset leveszi</td></tr><tr><td><code>sync()</code></td><td>a teljes lista beállítása, pl. ha egy űrlapon az összes címkét elküldik</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="factory"><div class="wrap">
+<h2>7. Factory: életszerű tesztadat</h2>
+<p class="point">A factory egy rekord „receptje”: megmondja, milyen értékek legyenek benne. A fake() függvény (Faker) véletlen, de valószerű adatot ad: nevet, címet, szöveget, számot.</p>
+
+<div class="cb"><div class="fn">database/factories/NoteFactory.php</div><pre><code class="language-php">class NoteFactory extends Factory
+{
+    public function definition(): array
+    {
+        return [
+            'category_id' =&gt; Category::factory(),
+            'title' =&gt; fake()-&gt;randomElement([
+                'Bevásárlólista', 'Heti teendők', 'Születésnapi ötletek',
+                'Olvasnivalók', 'Edzésterv', 'Nyaralás', 'Telefonszámok',
+                'Projektötletek', 'Receptek hétvégére', 'Számlák',
+            ]),
+            'body' =&gt; fake()-&gt;realText(120),
+            // Kb. minden ötödik jegyzet ki van tűzve
+            'is_pinned' =&gt; fake()-&gt;boolean(20),
+        ];
+    }
+
+    // Állapot (state): egy változat a receptből
+    public function pinned(): static
+    {
+        return $this-&gt;state(fn () =&gt; ['is_pinned' =&gt; true]);
+    }
+}</code></pre></div>
+<p>A <code>'category_id' => Category::factory()</code> azt jelenti: ha nem adunk meg kategóriát, a factory gyárt hozzá egy újat.</p>
+<h3>Hasznos fake() metódusok</h3>
+<div class="tbl"><table class=stack><thead><tr><th>Kód</th><th>Eredmény</th></tr></thead><tbody><tr><td><code>fake()->name()</code></td><td>magyar név (a hu_HU beállítás miatt)</td></tr><tr><td><code>fake()->address()</code>, <code>phoneNumber()</code></td><td>cím, telefonszám</td></tr><tr><td><code>fake()->randomElement([5, 10, 20])</code></td><td>egy elem a listából</td></tr><tr><td><code>fake()->unique()->randomElement([...])</code></td><td>nem ismétlődő elem (ha elfogy a lista, hiba)</td></tr><tr><td><code>fake()->numberBetween(1, 120)</code></td><td>egész szám a tartományban</td></tr><tr><td><code>fake()->boolean(20)</code></td><td>20% eséllyel igaz</td></tr><tr><td><code>fake()->realText(120)</code>, <code>sentence()</code></td><td>szöveg, mondat</td></tr><tr><td><code>fake()->optional()->sentence()</code></td><td>néha <code>null</code> (alapból 50%)</td></tr><tr><td><code>fake()->dateTimeBetween('now', '+14 days')</code></td><td>dátum a megadott időszakban</td></tr></tbody></table></div>
+<h3>Használat</h3>
+<div class="tbl"><table class=stack><thead><tr><th>Kód</th><th>Mit csinál?</th></tr></thead><tbody><tr><td><code>Note::factory()->create()</code></td><td>egy jegyzet (és egy új kategória), elmentve</td></tr><tr><td><code>Note::factory()->count(5)->create()</code></td><td>5 jegyzet</td></tr><tr><td><code>Note::factory()->pinned()->create()</code></td><td>kitűzött jegyzet (állapot)</td></tr><tr><td><code>Note::factory()->for($category)->create()</code></td><td>a megadott kategóriába</td></tr><tr><td><code>Note::factory()->count(20)->recycle($categories)->create()</code></td><td>a meglévő kategóriák közül választ, nem gyárt újat</td></tr><tr><td><code>Category::factory()->create(['name' => 'Munka'])</code></td><td>a megadott érték felülírja a véletlent</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="seeder"><div class="wrap">
+<h2>8. Seeder: az adatbázis feltöltése</h2>
+<p class="point">A seeder mondja meg, miből mennyi legyen. A DatabaseSeeder hívja meg a többit, a helyes sorrendben.</p>
+
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan make:seeder CategorySeeder
+php artisan make:seeder TagSeeder
+php artisan make:seeder NoteSeeder</code></pre></div>
+<div class="pair"><div class="cb"><div class="fn">database/seeders/CategorySeeder.php</div><pre><code class="language-php">class CategorySeeder extends Seeder
+{
+    public function run(): void
+    {
+        Category::factory()-&gt;count(5)-&gt;create();
+        // Egy kis kategória a limit kipróbálásához
+        Category::factory()-&gt;small()
+            -&gt;create(['name' =&gt; 'Kicsi']);
+    }
+}</code></pre></div><div class="cb"><div class="fn">database/seeders/DatabaseSeeder.php</div><pre><code class="language-php">class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // Előbb azok, amelyekre a többi hivatkozik
+        $this-&gt;call([
+            CategorySeeder::class,
+            TagSeeder::class,
+            NoteSeeder::class,
+        ]);
+    }
+}</code></pre></div></div>
+<h3>Kapcsolatok a seederben</h3>
+<div class="cb"><div class="fn">database/seeders/NoteSeeder.php</div><pre><code class="language-php">class NoteSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $tags = Tag::all();
+
+        foreach (Category::all() as $category) {
+            // Minden kategóriába a limitnél kevesebb jegyzet kerül
+            $count = rand(1, $category-&gt;max_notes - 1);
+
+            $notes = Note::factory()-&gt;count($count)-&gt;for($category)-&gt;create();
+
+            foreach ($notes as $note) {
+                // 0–3 különböző címke a pivot táblába
+                $note-&gt;tags()-&gt;attach($tags-&gt;random(rand(0, 3))-&gt;pluck('id'));
+            }
+        }
+    }
+}</code></pre></div>
+<ul>
+<li>A jegyzetek a <b>meglévő</b> kategóriákba kerülnek (<code>for($category)</code>), nem jön létre minden jegyzethez új kategória.</li>
+<li>A <code>$tags->random(rand(0, 3))</code> 0–3 különböző címkét választ, így nem lesz ismétlődés a kapcsolótáblában.</li>
+<li>A tesztadatok tiszteletben tartják az üzleti szabályt: egy kategóriában sincs több jegyzet, mint a limit.</li>
+</ul>
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan migrate:fresh --seed</code></pre></div>
+
+</div></section>
+<section class="sec" id="ellenorzes"><div class="wrap">
+<h2>9. Ellenőrzés tinkerrel</h2>
+<p class="point">A tinker egy interaktív PHP-konzol a projekten belül: a modellek és kapcsolatok azonnal kipróbálhatók, végpont nélkül.</p>
+
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan tinker
+
+&gt; Category::withCount('notes')-&gt;get()
+&gt; Note::with('category')-&gt;first()
+&gt; Note::with('tags')-&gt;first()-&gt;tags-&gt;pluck('name')
+&gt; Note::has('tags')-&gt;first()-&gt;tags-&gt;first()-&gt;pivot
+&gt; Category::first()-&gt;notes()-&gt;count()</code></pre></div>
+<p>Mit érdemes nézni?</p>
+<ul>
+<li>Minden kategóriánál van-e <code>notes_count</code>, és kisebb-e a <code>max_notes</code> értékénél.</li>
+<li>A jegyzet <code>is_pinned</code> mezője <code>true</code>/<code>false</code>-e (nem 0/1): működik-e a cast.</li>
+<li>A <code>pivot</code> objektumban ott van-e a <code>note_id</code>, a <code>tag_id</code> és a <code>created_at</code>.</li>
+<li>A JSON-ban nem jelennek-e meg a rejtett mezők (<code>#[Hidden]</code>).</li>
+</ul>
+<p>Kilépés: <code>exit</code>. Az adatbázis tartalma grafikusan is megnézhető, pl. a VS Code SQLite-bővítményével vagy a DB Browser for SQLite programmal.</p>
+
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>10. Gyakori hibák</h2>
+<p class="point">A legtöbb hiba a névadásból és a sorrendből adódik. A hibaüzenet többnyire pontosan megmondja, melyik tábláról vagy oszlopról van szó.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody><tr><td><code>migrate</code>: hiba a <code>notes</code> tábla létrehozásakor</td><td>a <code>categories</code> még nem létezik (rossz sorrend)</td><td>a hivatkozott tábla migrációja legyen korábbi dátumú</td></tr><tr><td><code>no such table: note_tags</code></td><td>a kapcsolótábla neve nem a várt (<code>note_tag</code>)</td><td>átnevezés, vagy a név megadása a <code>belongsToMany</code>-ben</td></tr><tr><td>a mentett mező üres marad</td><td>nincs a <code>#[Fillable]</code> listában, a Laravel csendben kihagyta</td><td>felvenni a listába</td></tr><tr><td>a válaszban <code>null</code> az alapértékes mező</td><td>a modell nem olvassa vissza az adatbázis alapértékét</td><td><code>$attributes</code> a modellben</td></tr><tr><td><code>"is_pinned": 1</code> a JSON-ban</td><td>hiányzik a cast</td><td><code>'is_pinned' => 'boolean'</code></td></tr><tr><td><code>UNIQUE constraint failed: note_tag…</code></td><td>ugyanaz a címke kétszer kerülne a jegyzetre</td><td><code>sync()</code>, vagy különböző címkék a seederben</td></tr><tr><td><code>UNIQUE constraint failed: categories.name</code> seedeléskor</td><td>a <code>unique()</code> csak a factory által gyártott értékekre emlékszik, a kézzel megadottakra nem</td><td>a kézi név ne szerepeljen a factory listájában</td></tr><tr><td><code>FOREIGN KEY constraint failed</code> törléskor</td><td><code>restrictOnDelete</code>: van még hivatkozó sor</td><td>ez szándékos; az API-ban 409-cel kell kezelni (6. rész)</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a különbség a migráció és a modell között?</summary><p>A migráció a tábla szerkezetét írja le (oszlopok, kulcsok), és egyszer fut le. A modell a tábla PHP-osztálya, amelyen keresztül a program olvas és ír.</p></details><details><summary>Miért fontos a migrációk sorrendje?</summary><p>Mert idegen kulcs csak létező táblára hivatkozhat. A Laravel a fájlnév elején lévő dátum szerint futtatja őket.</p></details><details><summary>Mi a különbség a cascadeOnDelete és a restrictOnDelete között?</summary><p>A cascade a hivatkozó sorokat is törli, a restrict megtiltja a törlést, amíg van hivatkozó sor.</p></details><details><summary>Hol van az idegen kulcs egy egy-a-többhöz kapcsolatban?</summary><p>A „több” oldalon: a notes táblában van a category_id.</p></details><details><summary>Miért kell kapcsolótábla a több-a-többhöz kapcsolathoz?</summary><p>Mert egy jegyzethez több címke és egy címkéhez több jegyzet tartozhat, ezt egyik tábla egyetlen oszlopa sem tudja tárolni. A kapcsolótábla minden sora egy (jegyzet, címke) pár.</p></details><details><summary>Mi a különbség az attach és a sync között?</summary><p>Az attach hozzáad, a meglévőket meghagyja. A sync a teljes listát beállítja: amit nem kap meg, azt leveszi.</p></details><details><summary>Mire való a #[Fillable] attribútum?</summary><p>Megadja, mely mezők tölthetők ki tömegesen (create, update). A többit a Laravel kihagyja, így pl. az id nem adható meg kívülről.</p></details><details><summary>Miért kell a $attributes tömb, ha az adatbázisban már van alapérték?</summary><p>Mert a create() után a modell nem olvassa vissza az adatbázist, így az alapértékes mező null lenne a válaszban.</p></details><details><summary>Mit csinál a recycle() a factory-ban?</summary><p>A megadott, már létező rekordok közül választ kapcsolódó rekordot, ahelyett hogy minden új rekordhoz újat gyártana.</p></details><details><summary>Mit csinál a php artisan migrate:fresh --seed?</summary><p>Eldob minden táblát, újra lefuttatja az összes migrációt, majd a DatabaseSeedert.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+</style>
+<footer><div class="wrap">Jegyzetfüzet API példa · Laravel 13 · a kódok egy futó projektben lefutottak. Következő rész: végpontok és API Resource.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

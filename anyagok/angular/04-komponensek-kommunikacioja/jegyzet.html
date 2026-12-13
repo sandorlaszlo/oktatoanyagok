@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angular 4. rész: Komponensek kommunikációja – jegyzet</title>
+<meta name="claude:search" content="Angular kezdő jegyzet, 4. rész: komponensek felbontása szülőre és gyerekre, adat lefelé @Input-tal, esemény felfelé @Output-tal és EventEmitterrel, objektum az eseményben, kiválasztott elem, valamint kitekintés az input() és output() függvényekre. Kereshető tananyag ábrával, kódpéldákkal és ellenőrző kérdésekkel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<style>
+
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Komponensek kommunikációja</h1>
+    <p class="lead">Lista, kártya és részletek komponens; @Input a szülőtől, @Output a szülőnek. A cél: minden komponensnek egy feladata legyen, és az adatot csak az módosítsa, amelyik tárolja.</p>
+    <p class="meta">Angular · 4. rész · Angular 22 · Tailwind CSS 4 · példa: Társasjáték-gyűjtemény</p>
+    <div class="dia"><svg viewBox="0 0 1000 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A GameList szülő komponens adatot ad a GameCard és a GameDetails gyerekeknek @Inputon át, azok @Outputon át eseményt küldenek vissza."><defs><marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#0b6e8a"/></marker><marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#ff2e7e"/></marker></defs><rect x="330" y="14" width="340" height="102" rx="10" fill="#ffffff" stroke="#06222e" stroke-width="2"/><rect x="330" y="14" width="340" height="38" rx="10" fill="#06222e"/><rect x="330" y="42" width="340" height="10" fill="#06222e"/><text x="346" y="40" font-family="Space Grotesk,Arial" font-weight="700" font-size="18" fill="#f4fafc">GameList (szülő)</text><text x="346" y="76" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">games: BoardGame[]</text><text x="346" y="100" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">selected?: BoardGame</text><rect x="30" y="222" width="400" height="102" rx="10" fill="#ffffff" stroke="#06222e" stroke-width="2"/><rect x="30" y="222" width="400" height="38" rx="10" fill="#06222e"/><rect x="30" y="250" width="400" height="10" fill="#06222e"/><text x="46" y="248" font-family="Space Grotesk,Arial" font-weight="700" font-size="18" fill="#f4fafc">GameCard (gyerek)</text><text x="46" y="284" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">@Input game, selected</text><text x="46" y="308" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">@Output selectGame, lentToggled</text><rect x="570" y="222" width="400" height="102" rx="10" fill="#ffffff" stroke="#06222e" stroke-width="2"/><rect x="570" y="222" width="400" height="38" rx="10" fill="#06222e"/><rect x="570" y="250" width="400" height="10" fill="#06222e"/><text x="586" y="248" font-family="Space Grotesk,Arial" font-weight="700" font-size="18" fill="#f4fafc">GameDetails (gyerek)</text><text x="586" y="284" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">@Input game</text><text x="586" y="308" font-family="JetBrains Mono,monospace" font-size="14" fill="#06222e">@Output ratingChanged, closed</text><path d="M380 116 V150 H150 V218" fill="none" stroke="#0b6e8a" stroke-width="3" marker-end="url(#at)"/><path d="M330 222 V186 H430 V120" fill="none" stroke="#ff2e7e" stroke-width="3" marker-end="url(#ap)"/><path d="M620 116 V150 H850 V218" fill="none" stroke="#0b6e8a" stroke-width="3" marker-end="url(#at)"/><path d="M670 222 V186 H570 V120" fill="none" stroke="#ff2e7e" stroke-width="3" marker-end="url(#ap)"/><text x="160" y="142" font-family="JetBrains Mono,monospace" font-size="14" font-weight="600" fill="#0b6e8a">[game] [selected]</text><text x="340" y="212" font-family="JetBrains Mono,monospace" font-size="14" font-weight="600" fill="#d1105f">(selectGame)</text><text x="700" y="142" font-family="JetBrains Mono,monospace" font-size="14" font-weight="600" fill="#0b6e8a">[game]</text><text x="680" y="212" font-family="JetBrains Mono,monospace" font-size="14" font-weight="600" fill="#d1105f">(ratingChanged)</text><text x="30" y="344" font-family="Inter,Arial" font-size="14" fill="#3e5a66">Kék: adat lefelé (@Input, [ ] kötés) · Rózsaszín: esemény felfelé (@Output, ( ) kötés). Az adatot csak a szülő módosítja.</text></svg></div><p class="sample">A 4. rész komponensei. A lista adja a kártyáknak és a részleteknek a játékot, azok eseményekkel jelzik, ha valami történt.</p>
+  </div>
+</header>
+<style>
+
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. @Input, EventEmitter, $event)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#input">2. @Input</a><a href="#output">3. @Output</a><a href="#objektum">4. Objektum az eseményben</a><a href="#modosit">5. Ki módosít?</a><a href="#kivalasztas">6. Kiválasztás</a><a href="#teljes">7. Teljes kód</a><a href="#kitekintes">8. input() és output()</a><a href="#hibak">9. Gyakori hibák</a><a href="#kerdesek">10. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+
+</style>
+<main>
+<section class="sec" id="attekintes"><div class="wrap">
+<h2>1. Miért kell több komponens?</h2>
+<p class="point">Ha minden egyetlen komponensben van, a sablon és az osztály hamar átláthatatlan lesz. Kisebb komponensekre bontva mindegyiknek egy feladata van, és újra felhasználható.</p>
+<p>A 3. részben az <code>App</code> tárolta a listát, és a sablonja rajzolta ki a kártyákat. Most három komponensre bomlik:</p><div class="tbl"><table class="stack"><thead><tr><th>Komponens</th><th>Feladata</th></tr></thead><tbody><tr><td><code>GameList</code></td><td>a szülő: tárolja a játékokat és a kiválasztott játékot, és ő módosítja az adatokat</td></tr><tr><td><code>GameCard</code></td><td>egy játék kártyája; nem tudja, hogy listában van, csak egy játékot kap</td></tr><tr><td><code>GameDetails</code></td><td>a kiválasztott játék részletei, az értékelés módosításával</td></tr></tbody></table></div><p>A komponensek közti kapcsolat két irányú:</p><div class="two"><div class="card"><h4>Adat lefelé: @Input</h4><p>A szülő a sablonban, <code>[game]="game"</code> kötéssel adja át a gyereknek.</p></div><div class="card"><h4>Esemény felfelé: @Output</h4><p>A gyerek eseményt küld (<code>emit</code>), a szülő <code>(selectGame)="..."</code> kötéssel kapja meg.</p></div></div><div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">ng g c components/game-list
+ng g c components/game-card
+ng g c components/game-details</code></pre></div><div class="pair"><div class="cb"><div class="fn">src/app/app.ts</div><pre><code class="language-typescript">import { Component } from '@angular/core';
+import { GameList } from './components/game-list/game-list';
+
+@Component({
+  imports: [GameList],
+  selector: 'app-root',
+  styleUrl: './app.css',
+  templateUrl: './app.html',
+})
+export class App {
+  protected readonly title = 'Társasjáték-gyűjtemény';
+}</code></pre></div><div class="cb"><div class="fn">src/app/app.html</div><pre><code class="language-markup">&lt;main class="mx-auto max-w-5xl p-6"&gt;
+  &lt;h1 class="mb-6 text-3xl font-bold text-indigo-900"&gt;{{ title }}&lt;/h1&gt;
+  &lt;app-game-list /&gt;
+&lt;/main&gt;</code></pre></div></div>
+</div></section>
+<section class="sec" id="input"><div class="wrap">
+<h2>2. Adat a szülőtől: @Input</h2>
+<p class="point">Az @Input dekorátorral jelölt mező a szülőtől kap értéket. A szülő sablonjában a gyerek elemén szögletes zárójellel adható meg, ugyanúgy, mint egy HTML tulajdonság.</p>
+<div class="cb"><div class="fn">components/game-card/game-card.ts (részlet)</div><pre><code class="language-typescript">// Bemenet a szülőtől. required: a szülő nem hagyhatja ki ([game]="..." kötelező)
+@Input({ required: true }) game!: BoardGame;
+
+// Nem kötelező bemenet alapértékkel
+@Input() selected = false;</code></pre></div><div class="cb"><div class="fn">a szülő (GameList) sablonjában</div><pre><code class="language-markup">&lt;app-game-card [game]="game" [selected]="game === selected" /&gt;</code></pre></div><div class="tbl"><table class="stack"><thead><tr><th>Írásmód</th><th>Jelentése</th></tr></thead><tbody><tr><td><code>@Input({ required: true }) game!: BoardGame;</code></td><td>kötelező bemenet; a <code>!</code> jelzi a TypeScriptnek, hogy az érték kívülről, később érkezik</td></tr><tr><td><code>@Input() selected = false;</code></td><td>nem kötelező; ha a szülő nem adja meg, <code>false</code></td></tr><tr><td><code>@Input() game?: BoardGame;</code></td><td>nem kötelező, és lehet <code>undefined</code>; a sablonban <code>game?.name</code></td></tr></tbody></table></div><p>A gyerek sablonja a bemenetet saját mezőként használja: <code>{{ game.name }}</code>.</p><div class="note warn"><p>Objektum átadásakor a gyerek <b>ugyanazt</b> az objektumot kapja, nem egy másolatot. Ha a gyerek átírná a <code>game.lent</code> mezőt, az a szülő listájában is megváltozna. Ezért itt a szabály: a gyerek nem módosítja a kapott adatot, hanem szól a szülőnek.</p></div>
+</div></section>
+<section class="sec" id="output"><div class="wrap">
+<h2>3. Esemény a szülőnek: @Output</h2>
+<p class="point">Az @Output mező egy EventEmitter: a gyerek az emit() hívással eseményt küld, a szülő a gyerek elemén kerek zárójellel iratkozik fel rá. Az emit() paramétere a szülőben $event néven érhető el.</p>
+<div class="cb"><div class="fn">components/game-card/game-card.ts (részlet)</div><pre><code class="language-typescript">// Kimenetek: ezeken az eseményeken szól a kártya a szülőnek
+@Output() selectGame = new EventEmitter&lt;BoardGame&gt;();
+@Output() lentToggled = new EventEmitter&lt;number&gt;();
+
+protected playersText(): string {
+  if (this.game.minPlayers === this.game.maxPlayers) {
+    return `${this.game.minPlayers} fő`;
+  }
+  return `${this.game.minPlayers}–${this.game.maxPlayers} fő`;
+}
+
+protected onDetails(): void {
+  this.selectGame.emit(this.game);
+}
+
+// A kártya nem módosítja a játékot, csak elküldi az id-t: a döntés a szülőé
+protected onToggleLent(): void {
+  this.lentToggled.emit(this.game.id);
+}</code></pre></div><div class="cb"><div class="fn">components/game-card/game-card.html (részlet)</div><pre><code class="language-markup">&lt;button class="ml-auto text-sm text-indigo-700 hover:underline" (click)="onToggleLent()"&gt;Csere&lt;/button&gt;
+&lt;button class="text-sm text-indigo-700 hover:underline" (click)="onDetails()"&gt;Részletek&lt;/button&gt;</code></pre></div><div class="cb"><div class="fn">components/game-list/game-list.html (részlet)</div><pre><code class="language-markup">&lt;app-game-card
+  [game]="game"
+  [selected]="game === selected"
+  (selectGame)="onSelect($event)"
+  (lentToggled)="onLentToggled($event)" /&gt;</code></pre></div><ol class="steps"><li>A felhasználó a kártyán a „Csere” gombra kattint: lefut a kártya <code>onToggleLent()</code> metódusa.</li><li>A kártya elküldi az eseményt: <code>this.lentToggled.emit(this.game.id)</code>.</li><li>A szülő sablonjában a <code>(lentToggled)="onLentToggled($event)"</code> kötés miatt lefut a szülő metódusa; a <code>$event</code> az elküldött id.</li><li>A szülő megkeresi a játékot, és módosítja.</li></ol><div class="tbl"><table class="stack"><thead><tr><th>Kimenet</th><th>emit()</th><th>A szülőben $event</th></tr></thead><tbody><tr><td><code>new EventEmitter&lt;BoardGame&gt;()</code></td><td><code>emit(this.game)</code></td><td>a játék objektum</td></tr><tr><td><code>new EventEmitter&lt;number&gt;()</code></td><td><code>emit(this.game.id)</code></td><td>egy szám</td></tr><tr><td><code>new EventEmitter&lt;void&gt;()</code></td><td><code>emit()</code></td><td>nincs (pl. „bezárás”)</td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="objektum"><div class="wrap">
+<h2>4. Több adat egy eseményben</h2>
+<p class="point">Ha az eseménynek több adatot kell vinnie, egy kis modell (interface) írja le, és egyetlen objektumként megy át.</p>
+<div class="pair"><div class="cb"><div class="fn">src/app/models/rating-change.model.ts</div><pre><code class="language-typescript">// A GameDetails ezt az objektumot küldi a szülőnek, ha változik az értékelés
+export interface RatingChange {
+  gameId: number;
+  delta: number; // +1 vagy -1
+}</code></pre></div><div class="cb"><div class="fn">components/game-details/game-details.ts (részlet)</div><pre><code class="language-typescript">// Az esemény egy objektumot küld: melyik játék, és mennyivel változik
+@Output() ratingChanged = new EventEmitter&lt;RatingChange&gt;();
+@Output() closed = new EventEmitter&lt;void&gt;();
+
+protected changeRating(delta: number): void {
+  this.ratingChanged.emit({ gameId: this.game.id, delta: delta });
+}</code></pre></div></div><div class="cb"><div class="fn">components/game-details/game-details.html (részlet)</div><pre><code class="language-markup">&lt;div class="mt-4 flex items-center gap-3"&gt;
+  &lt;span class="text-gray-700"&gt;Értékelés: &lt;b&gt;{{ game.rating }}&lt;/b&gt;/5&lt;/span&gt;
+  &lt;button class="rounded bg-white px-3 py-1 hover:bg-gray-100 disabled:opacity-40"
+    (click)="changeRating(-1)" [disabled]="game.rating &lt;= 1"&gt;−&lt;/button&gt;
+  &lt;button class="rounded bg-white px-3 py-1 hover:bg-gray-100 disabled:opacity-40"
+    (click)="changeRating(1)" [disabled]="game.rating &gt;= 5"&gt;+&lt;/button&gt;</code></pre></div><p>A <code>(click)="closed.emit()"</code> a sablonból közvetlenül is küldhet eseményt: ehhez a kimenetnek nem kell metódus.</p>
+</div></section>
+<section class="sec" id="modosit"><div class="wrap">
+<h2>5. Ki módosítja az adatot?</h2>
+<p class="point">Az adatot az a komponens módosítja, amelyik tárolja (itt a GameList). A gyerekek csak megjelenítenek és jeleznek. Így egyetlen helyen van minden változtatás.</p>
+<div class="cb"><div class="fn">components/game-list/game-list.ts (részlet)</div><pre><code class="language-typescript">protected onLentToggled(id: number): void {
+  const game = this.games.find((g) =&gt; g.id === id);
+  if (game) {
+    game.lent = !game.lent;
+  }
+}
+
+protected onRatingChanged(change: RatingChange): void {
+  const game = this.games.find((g) =&gt; g.id === change.gameId);
+  if (game) {
+    game.rating = Math.min(5, Math.max(1, game.rating + change.delta));
+  }
+}</code></pre></div><p>A <code>find()</code> visszaadja az első elemet, amelyre a feltétel igaz, vagy <code>undefined</code>-ot, ha nincs ilyen; ezért kell az <code>if (game)</code>. A <code>Math.min(5, Math.max(1, …))</code> az értéket 1 és 5 közé szorítja.</p><div class="two"><div class="card"><h4>Miért nem a kártya módosít?</h4><p>Mert akkor az adat több helyen változhatna, és nehéz lenne követni, mi hol íródik át. A kártya így máshol is használható (pl. egy keresési találatlistában).</p></div><div class="card"><h4>Mit dönt el a szülő?</h4><p>Hogy mi történjen az eseményre: módosítás, ellenőrzés, vagy éppen semmi (pl. ha egy játékot nem lehet kölcsönadni).</p></div></div>
+</div></section>
+<section class="sec" id="kivalasztas"><div class="wrap">
+<h2>6. Kiválasztott elem</h2>
+<p class="point">A szülő egy mezőben tárolja a kiválasztott játékot. A részletek komponens csak akkor jelenik meg, ha van kiválasztott játék, és a kártya [selected] bemenete jelzi a kijelölést.</p>
+<div class="cb"><div class="fn">components/game-list/game-list.ts (részlet)</div><pre><code class="language-typescript">// A kiválasztott játék (kezdetben nincs)
+protected selected?: BoardGame;
+
+protected onSelect(game: BoardGame): void {
+  this.selected = game;
+}</code></pre></div><div class="cb"><div class="fn">components/game-list/game-list.html (részlet)</div><pre><code class="language-markup">@if (selected) {
+  &lt;div class="mb-6"&gt;
+    &lt;app-game-details [game]="selected" (ratingChanged)="onRatingChanged($event)" (closed)="selected = undefined" /&gt;
+  &lt;/div&gt;
+}</code></pre></div><ul><li><code>selected?: BoardGame</code>: kezdetben <code>undefined</code>, ezért kell az <code>@if</code>; a blokkon belül a fordító már tudja, hogy van érték.</li><li>A „Bezárás” gomb eseményére a szülő <code>undefined</code>-ra állítja: <code>(closed)="selected = undefined"</code>.</li><li><code>[selected]="game === selected"</code>: a kártya akkor kap kiemelést, ha ő a kiválasztott (objektum-egyezés).</li></ul>
+</div></section>
+<section class="sec" id="teljes"><div class="wrap">
+<h2>7. A teljes példa</h2>
+<p class="point">Három komponens, két modell és az adatfájl. Az App sablonja már csak egy sor: &lt;app-game-list /&gt;.</p>
+<div class="cb"><div class="fn">src/app/components/game-list/game-list.ts</div><pre><code class="language-typescript">import { Component } from '@angular/core';
+import { BoardGame } from '../../models/board-game.model';
+import { RatingChange } from '../../models/rating-change.model';
+import { GAMES } from '../../data/games.data';
+import { GameCard } from '../game-card/game-card';
+import { GameDetails } from '../game-details/game-details';
+
+@Component({
+  imports: [GameCard, GameDetails],
+  selector: 'app-game-list',
+  styleUrl: './game-list.css',
+  templateUrl: './game-list.html',
+})
+export class GameList {
+  // Az adat a szülőé: csak ez a komponens módosítja
+  protected games: BoardGame[] = GAMES;
+
+  // A kiválasztott játék (kezdetben nincs)
+  protected selected?: BoardGame;
+
+  protected onSelect(game: BoardGame): void {
+    this.selected = game;
+  }
+
+  protected onLentToggled(id: number): void {
+    const game = this.games.find((g) =&gt; g.id === id);
+    if (game) {
+      game.lent = !game.lent;
+    }
+  }
+
+  protected onRatingChanged(change: RatingChange): void {
+    const game = this.games.find((g) =&gt; g.id === change.gameId);
+    if (game) {
+      game.rating = Math.min(5, Math.max(1, game.rating + change.delta));
+    }
+  }
+}</code></pre></div><div class="cb"><div class="fn">src/app/components/game-list/game-list.html</div><pre><code class="language-markup">&lt;!-- A részletek csak akkor jelennek meg, ha van kiválasztott játék --&gt;
+@if (selected) {
+  &lt;div class="mb-6"&gt;
+    &lt;app-game-details [game]="selected" (ratingChanged)="onRatingChanged($event)" (closed)="selected = undefined" /&gt;
+  &lt;/div&gt;
+}
+
+&lt;div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"&gt;
+  @for (game of games; track game.id) {
+    &lt;!-- [game]: adat lefelé, (lentToggled): esemény felfelé. A $event az emit() paramétere. --&gt;
+    &lt;app-game-card
+      [game]="game"
+      [selected]="game === selected"
+      (selectGame)="onSelect($event)"
+      (lentToggled)="onLentToggled($event)" /&gt;
+  }
+&lt;/div&gt;</code></pre></div><div class="cb"><div class="fn">src/app/components/game-card/game-card.ts</div><pre><code class="language-typescript">import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { BoardGame } from '../../models/board-game.model';
+
+@Component({
+  imports: [],
+  selector: 'app-game-card',
+  styleUrl: './game-card.css',
+  templateUrl: './game-card.html',
+})
+export class GameCard {
+  // Bemenet a szülőtől. required: a szülő nem hagyhatja ki ([game]="..." kötelező)
+  @Input({ required: true }) game!: BoardGame;
+
+  // Nem kötelező bemenet alapértékkel
+  @Input() selected = false;
+
+  // Kimenetek: ezeken az eseményeken szól a kártya a szülőnek
+  @Output() selectGame = new EventEmitter&lt;BoardGame&gt;();
+  @Output() lentToggled = new EventEmitter&lt;number&gt;();
+
+  protected playersText(): string {
+    if (this.game.minPlayers === this.game.maxPlayers) {
+      return `${this.game.minPlayers} fő`;
+    }
+    return `${this.game.minPlayers}–${this.game.maxPlayers} fő`;
+  }
+
+  protected onDetails(): void {
+    this.selectGame.emit(this.game);
+  }
+
+  // A kártya nem módosítja a játékot, csak elküldi az id-t: a döntés a szülőé
+  protected onToggleLent(): void {
+    this.lentToggled.emit(this.game.id);
+  }
+}</code></pre></div><div class="cb"><div class="fn">src/app/components/game-card/game-card.html</div><pre><code class="language-markup">&lt;div class="h-full rounded-xl border bg-white p-4 shadow-sm"
+  [class.border-indigo-500]="selected" [class.ring-2]="selected" [class.ring-indigo-200]="selected"
+  [class.border-gray-200]="!selected"&gt;
+  &lt;h2 class="text-lg font-semibold text-gray-900"&gt;{{ game.name }}&lt;/h2&gt;
+  &lt;p class="text-sm text-gray-500"&gt;{{ game.category }} · {{ playersText() }}&lt;/p&gt;
+
+  &lt;div class="mt-3 flex items-center gap-2"&gt;
+    @if (game.lent) {
+      &lt;span class="rounded bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700"&gt;Kölcsönben&lt;/span&gt;
+    } @else {
+      &lt;span class="rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700"&gt;Itthon&lt;/span&gt;
+    }
+    &lt;button class="ml-auto text-sm text-indigo-700 hover:underline" (click)="onToggleLent()"&gt;Csere&lt;/button&gt;
+    &lt;button class="text-sm text-indigo-700 hover:underline" (click)="onDetails()"&gt;Részletek&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre></div><div class="cb"><div class="fn">src/app/components/game-details/game-details.ts</div><pre><code class="language-typescript">import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { BoardGame } from '../../models/board-game.model';
+import { RatingChange } from '../../models/rating-change.model';
+
+@Component({
+  imports: [],
+  selector: 'app-game-details',
+  styleUrl: './game-details.css',
+  templateUrl: './game-details.html',
+})
+export class GameDetails {
+  @Input({ required: true }) game!: BoardGame;
+
+  // Az esemény egy objektumot küld: melyik játék, és mennyivel változik
+  @Output() ratingChanged = new EventEmitter&lt;RatingChange&gt;();
+  @Output() closed = new EventEmitter&lt;void&gt;();
+
+  protected changeRating(delta: number): void {
+    this.ratingChanged.emit({ gameId: this.game.id, delta: delta });
+  }
+}</code></pre></div><div class="cb"><div class="fn">src/app/components/game-details/game-details.html</div><pre><code class="language-markup">&lt;div class="rounded-xl border border-indigo-200 bg-indigo-50 p-5"&gt;
+  &lt;div class="flex items-start"&gt;
+    &lt;h2 class="text-2xl font-bold text-indigo-900"&gt;{{ game.name }}&lt;/h2&gt;
+    &lt;button class="ml-auto text-sm text-gray-600 hover:underline" (click)="closed.emit()"&gt;Bezárás&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;p class="text-gray-700"&gt;{{ game.category }} · {{ game.playTime }} perc&lt;/p&gt;
+
+  &lt;div class="mt-2 flex flex-wrap gap-1"&gt;
+    @for (tag of game.tags; track tag) {
+      &lt;span class="rounded bg-white px-2 py-0.5 text-xs text-indigo-800"&gt;{{ tag }}&lt;/span&gt;
+    }
+  &lt;/div&gt;
+
+  &lt;div class="mt-4 flex items-center gap-3"&gt;
+    &lt;span class="text-gray-700"&gt;Értékelés: &lt;b&gt;{{ game.rating }}&lt;/b&gt;/5&lt;/span&gt;
+    &lt;button class="rounded bg-white px-3 py-1 hover:bg-gray-100 disabled:opacity-40"
+      (click)="changeRating(-1)" [disabled]="game.rating &lt;= 1"&gt;−&lt;/button&gt;
+    &lt;button class="rounded bg-white px-3 py-1 hover:bg-gray-100 disabled:opacity-40"
+      (click)="changeRating(1)" [disabled]="game.rating &gt;= 5"&gt;+&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+</div></section>
+<section class="sec" id="kitekintes"><div class="wrap">
+<h2>8. Kitekintés: input() és output()</h2>
+<p class="point">Az Angular újabb verzióiban a bemenet és a kimenet függvénnyel is megadható. A működés ugyanaz, de a bemenet signal lesz, ezért függvényhívással olvasható.</p>
+<div class="cb"><div class="fn">ugyanez input() és output() függvénnyel</div><pre><code class="language-typescript">// Signal alapú bemenet és kimenet (@Input / @Output helyett)
+game = input.required&lt;BoardGame&gt;();
+selected = input(false);
+selectGame = output&lt;BoardGame&gt;();</code></pre></div><div class="cb"><div class="fn">sablon</div><pre><code class="language-markup">&lt;h2&gt;{{ game().name }}&lt;/h2&gt;
+@if (selected()) { &lt;b&gt;kiválasztva&lt;/b&gt; }
+&lt;button (click)="selectGame.emit(game())"&gt;Részletek&lt;/button&gt;</code></pre></div><div class="tbl"><table class="stack"><thead><tr><th>Dekorátorral</th><th>Függvénnyel</th></tr></thead><tbody><tr><td><code>@Input({ required: true }) game!: BoardGame;</code></td><td><code>game = input.required&lt;BoardGame&gt;();</code></td></tr><tr><td><code>@Input() selected = false;</code></td><td><code>selected = input(false);</code></td></tr><tr><td><code>{{ game.name }}</code></td><td><code>{{ game().name }}</code></td></tr><tr><td><code>@Output() selectGame = new EventEmitter&lt;BoardGame&gt;();</code></td><td><code>selectGame = output&lt;BoardGame&gt;();</code></td></tr></tbody></table></div><p>A szülő oldalán nincs különbség: <code>[game]="game"</code> és <code>(selectGame)="onSelect($event)"</code>. A sorozat a dekorátoros formát használja; a signalokról az 5. rész szól.</p>
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>9. Gyakori hibák</h2>
+<p class="point">A komponensek összekötésénél a hibák többsége a nevekből és a zárójelekből adódik.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody><tr><td><code>Required input 'game' from component GameCard must be specified</code></td><td>kötelező bemenet nincs megadva</td><td><code>[game]="..."</code> a gyerek elemén</td></tr><tr><td><code>Can't bind to 'game' since it isn't a known property of 'app-game-card'</code></td><td>hiányzik az <code>@Input</code>, vagy a komponens nincs az <code>imports</code>-ban</td><td>mindkettő ellenőrzése</td></tr><tr><td>az esemény nem érkezik meg</td><td><code>[selectGame]</code> a <code>(selectGame)</code> helyett, vagy elírt név</td><td>kerek zárójel, és pontosan a mező neve</td></tr><tr><td>a <code>$event</code> <code>undefined</code></td><td><code>emit()</code> paraméter nélkül</td><td><code>emit(this.game)</code></td></tr><tr><td>az esemény kétszer fut le, vagy furcsán viselkedik</td><td>a kimenet neve egy DOM esemény (pl. <code>select</code>, <code>click</code>, <code>change</code>)</td><td>egyedi név: <code>selectGame</code>, <code>lentToggled</code></td></tr><tr><td><code>Object is possibly 'undefined'</code></td><td>nem kötelező bemenet közvetlen használata</td><td><code>@if</code>, <code>?.</code>, vagy <code>required: true</code></td></tr><tr><td>a szülő listájában is megváltozik az adat</td><td>a gyerek módosította a kapott objektumot</td><td>a gyerek csak eseményt küld, a szülő módosít</td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>10. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a különbség az @Input és az @Output között?</summary><p>Az @Input adatot kap a szülőtől (lefelé), az @Output eseményt küld a szülőnek (felfelé).</p></details><details><summary>Hogyan adja át a szülő a játékot a kártyának?</summary><p>A sablonjában tulajdonságkötéssel a gyerek elemén: &lt;app-game-card [game]="game" /&gt;.</p></details><details><summary>Mit jelent a ! a game!: BoardGame mezőnél?</summary><p>Azt jelzi a TypeScriptnek, hogy a mező nincs a konstruktorban kitöltve, mert az értéke kívülről (a szülőtől) érkezik.</p></details><details><summary>Hogyan küld eseményt a gyerek?</summary><p>Egy @Output() mező new EventEmitter&lt;T&gt;() értékkel, és az emit(érték) hívás.</p></details><details><summary>Mi a $event a szülő eseménykötésében?</summary><p>Az az érték, amelyet a gyerek az emit() paramétereként elküldött.</p></details><details><summary>Miért nem a kártya módosítja a játék adatait?</summary><p>Mert az adat a szülőé; ha csak ő módosít, egy helyen követhető minden változás, és a kártya máshol is felhasználható.</p></details><details><summary>Miért kell objektum egy olyan eseményhez, amely több adatot visz?</summary><p>Mert az emit() egyetlen értéket küld; több adat egy objektumban (pl. { gameId, delta }) mehet át, amelyet egy interface ír le.</p></details><details><summary>Miért nem jó kimenet neve a select?</summary><p>Mert a select DOM esemény is; a két esemény összekeveredhet. Egyedi név kell, pl. selectGame.</p></details><details><summary>Mi történik, ha a gyerek módosítja a kapott objektumot?</summary><p>A szülő listájában is megváltozik, mert ugyanazt az objektumot kapta, nem másolatot.</p></details><details><summary>Hogyan olvasható egy input() függvénnyel megadott bemenet a sablonban?</summary><p>Függvényhívással, mert signal: {{ game().name }}.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+</style>
+<footer><div class="wrap"><p>Társasjáték-gyűjtemény példa · Angular 22.3 · Tailwind CSS 4 · a kódok egy futó projektben lefordultak, és böngészőben ki lettek próbálva. Következő rész: Változásfigyelés és signalok.</p><p>A sorozat: <a href="../01-projekt-es-felepites/jegyzet.html" style="color:var(--teal)">1. Projekt és felépítés</a> · <a href="../02-sablon-es-adatkotes/jegyzet.html" style="color:var(--teal)">2. Sablon és adatkötés</a> · <a href="../03-vezerlesi-szerkezetek-es-modellek/jegyzet.html" style="color:var(--teal)">3. @if, @for és modellek</a> · <b>4. Komponensek kommunikációja</b> · <a href="../05-valtozasfigyeles-es-signalok/jegyzet.html" style="color:var(--teal)">5. Változásfigyelés és signalok</a> · <a href="../06-urlapok-es-szures/jegyzet.html" style="color:var(--teal)">6. Űrlapok ngModel-lel és szűrés</a> · <a href="../07-urlap-validalas/jegyzet.html" style="color:var(--teal)">7. Űrlap-validálás</a> · <a href="../08-service-ek-es-crud/jegyzet.html" style="color:var(--teal)">8. Service-ek és CRUD</a> · <a href="../09-pipe-ok/jegyzet.html" style="color:var(--teal)">9. Pipe-ok</a> · <a href="../10-tartalomvetites-eletciklus-direktivak/jegyzet.html" style="color:var(--teal)">10. Tartalomvetítés, életciklus, direktívák</a> · <a href="../11-routing/jegyzet.html" style="color:var(--teal)">11. Routing</a> · <a href="../12-httpclient-es-rest-api/jegyzet.html" style="color:var(--teal)">12. HttpClient és REST API</a> · <a href="../13-reaktiv-urlapok/jegyzet.html" style="color:var(--teal)">13. Reaktív űrlapok</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

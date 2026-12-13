@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel API 7. rész: Bejelentkezés és jogosultság – jegyzet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+/* VOICE work: tananyag, nyugodt és pontos
+   IDEA a beléptetőrendszer útvonala: minden kérés kapukon megy át (token, jogosultság, validálás)
+   PICTURE egy kérés útja metróvonalként, a 401/403/422 kijáratokkal
+   COLOUR jég alap, tinta szöveg, egy élénk rózsaszín a hibák kijárataihoz
+   TYPE Space Grotesk címek + Inter szöveg + JetBrains Mono kód
+   LAYOUT cím és útvonalábra egymás alatt; alatta keresés, fejezetlinkek, egy hasábos szöveg; mobilon minden egymás alatt */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--ice);border-bottom:1px solid var(--line)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:62ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0}
+.fig{position:relative;min-height:250px;margin-top:8px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:var(--ice);stroke-width:4px}
+@media(max-width:620px){.fig{min-height:560px}}
+</style>
+<header class="band hero">
+  <div class="wrap">
+    <h1>Bejelentkezés és jogosultság egy Laravel REST API-ban</h1>
+    <p class="lead">Minden kérés kapukon halad át. Az első kapu azt kérdezi: <b>ki vagy?</b> (token, különben 401). A második: <b>szabad-e ezt neked?</b> (Policy, különben 403). Csak ezután jön a validálás és a tényleges munka.</p>
+    <p class="lead" style="font-size:16px;margin-top:10px">Az automatikus tesztelés (PHPUnit és Pest) külön jegyzetben szerepel.</p>
+    <p class="meta">Laravel REST API · 7. rész · Laravel 13 · Sanctum · Policy · példa: Jegyzetfüzet API</p>
+    <div class="fig" id="flow" role="img" aria-label="Egy kérés útja: token ellenőrzése, jogosultság, validálás, controller; a kijáratok 401, 403 és 422."><svg id="flowSvg"></svg></div>
+  </div>
+</header>
+
+<style>
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 260px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 420px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés a jegyzetben (pl. before, Bearer, 403)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc scroll">
+      <a href="#attekintes">1. Áttekintés</a><a href="#token">2. Hogyan működik?</a><a href="#adatbazis">3. Telepítés, adatbázis</a><a href="#auth">4. Regisztráció</a><a href="#vedelem">5. Végpontok védelme</a><a href="#policy">6. Policy</a><a href="#hibak">7. Gyakori hibák</a><a href="#kerdesek">8. Kérdések</a>
+    </div>
+  </div>
+</nav>
+
+<style>
+main{padding-bottom:40px}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec>.wrap>h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:64ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:70ch}
+ul,ol{padding-left:1.3em}
+li{margin:4px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:76ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px}
+.cb pre{margin:0;border-radius:8px;padding:16px 88px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.k401{color:var(--pink);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:76ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+mark{background:#ffd3e3;color:#06222e;border-radius:3px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.copy{top:26px}}
+</style>
+<main>
+
+<!-- ============ 1 ============ -->
+<section class="sec" id="attekintes"><div class="wrap">
+<h2>1. Áttekintés</h2>
+<p class="point">Két külön kérdés van: ki küldte a kérést (hitelesítés), és szabad-e neki ezt megtennie (jogosultság). A kettőhöz más hibakód tartozik.</p>
+
+<div class="two">
+  <div class="card"><h4>Hitelesítés (authentication)</h4><p><b>Ki vagy?</b> A szerver a kérésben kapott tokenből azonosítja a felhasználót.</p><p>Ha nincs token, vagy érvénytelen: <span class="k401">401 Unauthorized</span>.</p><p>Laravelben: <code>auth:sanctum</code> middleware.</p></div>
+  <div class="card"><h4>Jogosultság (authorization)</h4><p><b>Szabad-e ezt neked?</b> A felhasználó már ismert, a kérdés az, hogy elvégezheti-e a műveletet.</p><p>Ha nem: <span class="k401">403 Forbidden</span>.</p><p>Laravelben: <b>Policy</b> osztályok.</p></div>
+</div>
+
+<div class="note"><p>A 401-es kód neve félrevezető: az „Unauthorized” valójában azt jelenti, hogy <b>nem tudjuk, ki vagy</b>. A „nincs jogod” a 403.</p></div>
+
+<h3>A példa: Jegyzetfüzet API</h3>
+<p>A jegyzet egy egyszerű példán mutat be mindent. Két tábla van: <code>categories</code> (kategóriák) és <code>notes</code> (jegyzetek). Az első részben még minden végpont nyilvános volt, most jön hozzá a bejelentkezés és a jogosultság.</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Művelet</th><th>Vendég</th><th>Felhasználó</th><th>Admin</th></tr></thead>
+<tbody>
+<tr><td>Kategóriák listázása, megtekintése</td><td>igen</td><td>igen</td><td>igen</td></tr>
+<tr><td>Kategória létrehozása, törlése</td><td>401</td><td>403</td><td>igen</td></tr>
+<tr><td>Jegyzetek listája</td><td>401</td><td>csak a sajátjai</td><td>mind</td></tr>
+<tr><td>Új jegyzet</td><td>401</td><td>igen (hozzá kerül)</td><td>igen</td></tr>
+<tr><td>Jegyzet megtekintése, módosítása, törlése</td><td>401</td><td>csak a saját (különben 403)</td><td>bármelyik</td></tr>
+</tbody></table></div>
+<p>Ez a táblázat a tervezés első lépése: előbb el kell dönteni, ki mit tehet, csak utána érdemes kódot írni.</p>
+</div></section>
+
+<!-- ============ 2 ============ -->
+<section class="sec" id="token"><div class="wrap">
+<h2>2. Hogyan működik a bejelentkezés egy API-ban?</h2>
+<p class="point">A HTTP nem emlékszik az előző kérésre, ezért minden kérésnek magával kell hoznia, hogy kitől jön. API-nál erre a token szolgál.</p>
+
+<h3>Session vagy token?</h3>
+<div class="two">
+  <div class="card"><h4>Session és süti (weboldal)</h4><p>Bejelentkezéskor a szerver létrehoz egy sessiont, a böngésző egy sütiben kapja meg az azonosítóját, és minden kérésnél automatikusan visszaküldi.</p><p>Böngészős, szerver által renderelt oldalakhoz (pl. Blade) ideális.</p></div>
+  <div class="card"><h4>Token (API)</h4><p>Bejelentkezéskor a szerver egy hosszú, véletlen szöveget ad vissza. A kliens (mobilapp, frontend, Postman) eltárolja, és minden kérés fejlécébe beteszi.</p><p>Bármilyen kliensnél működik, nem kell hozzá böngésző.</p></div>
+</div>
+
+<h3>A kérés fejléce</h3>
+<div class="cb"><div class="fn">HTTP kérés</div><pre><code class="language-http">GET /api/notes HTTP/1.1
+Accept: application/json
+Authorization: Bearer 1|fqaYOv18Uz1QaEyMbwsQje5cggSUCpa4MvpEJZAmc555b3f0</code></pre></div>
+<p>A <code>Bearer</code> szó jelentése: „aki ezt hozza”. Aki birtokolja a tokent, azt a szerver annak a felhasználónak tekinti, akihez a token tartozik. Ezért a tokent úgy kell őrizni, mint egy jelszót, és éles rendszerben csak HTTPS-en szabad küldeni.</p>
+
+<h3>Mit tárol a Sanctum?</h3>
+<p>A <b>Laravel Sanctum</b> csomag a tokeneket a <code>personal_access_tokens</code> táblában tartja. A kliens a <code>1|fqaY…</code> alakú tokent kapja: az első szám a sor azonosítója, a többi egy véletlen szöveg. Az adatbázisba viszont nem ez kerül, hanem a véletlen rész <b>SHA-256 hash-e</b>:</p>
+<div class="cb"><div class="fn">a kliens kapja</div><pre><code class="language-none">1|fqaYOv18Uz1QaEyMbwsQje5cggSUCpa4MvpEJZAmc555b3f0</code></pre></div>
+<div class="cb"><div class="fn">personal_access_tokens.token oszlop</div><pre><code class="language-none">58dcc357b42f53c0768dfd34eb3d5c583c58c5e2821825b5bd6e319d00a1b0af</code></pre></div>
+<p>Kéréskor a Sanctum az azonosító alapján megkeresi a sort, kiszámolja a beküldött rész hash-ét, és összeveti a tárolttal. Így ha valaki ellopná az adatbázist, a tokeneket akkor sem tudná használni.</p>
+<ul>
+<li>Egy felhasználónak <b>több tokenje</b> is lehet (pl. laptop és telefon), mindegyik külön sor.</li>
+<li>A <b>kijelentkezés</b> egyszerűen törli azt a sort, amelyikkel a kérés érkezett. Utána az a token 401-et kap.</li>
+<li>A tokennek alapból <b>nincs lejárata</b>; a <code>config/sanctum.php</code> <code>expiration</code> beállításával percben megadható.</li>
+</ul>
+
+<h3>A jelszó tárolása</h3>
+<p>A jelszó sem kerül olvasható formában az adatbázisba. A Laravel <b>bcrypt</b> hash-t készít belőle (pl. <code>$2y$12$GGBHAKk5…</code>), amelyből az eredeti jelszó nem állítható vissza. Bejelentkezéskor a beírt jelszó hash-ét kell összevetni a tárolttal: erre való a <code>Hash::check()</code>.</p>
+<ul>
+<li>A User modellben a <code>'password' =&gt; 'hashed'</code> cast mentéskor automatikusan hash-eli a jelszót.</li>
+<li>Hibás bejelentkezéskor a válasz <b>ne árulja el</b>, hogy az e-mail-cím vagy a jelszó volt-e rossz. Különben egy támadó kipróbálhatná, mely e-mail-címek vannak regisztrálva.</li>
+</ul>
+</div></section>
+
+<!-- ============ 3 ============ -->
+<section class="sec" id="adatbazis"><div class="wrap">
+<h2>3. Telepítés és adatbázis</h2>
+<p class="point">A Sanctumot egy paranccsal kell telepíteni, utána két új oszlop kell: az <code>is_admin</code> a szerephez, a <code>user_id</code> a tulajdonoshoz.</p>
+
+<h3>Sanctum telepítése</h3>
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan install:api</code></pre></div>
+<p>A parancs telepíti a Sanctumot, létrehozza a <code>routes/api.php</code> fájlt és a <code>personal_access_tokens</code> tábla migrációját. A User modell ezután kapja meg a <code>HasApiTokens</code> traitet: ettől lesz <code>createToken()</code> és <code>currentAccessToken()</code> metódusa.</p>
+
+<h3>Új oszlop egy meglévő táblában: is_admin</h3>
+<p>A meglévő migrációt nem szabad átírni (lehet, hogy máshol már lefutott), helyette új migráció kell:</p>
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan make:migration add_is_admin_to_users_table</code></pre></div>
+<div class="cb"><div class="fn">database/migrations/…_add_is_admin_to_users_table.php</div><pre><code class="language-php">public function up(): void
+{
+    Schema::table('users', function (Blueprint $table) {
+        // Meglévő sorok is lehetnek: NOT NULL oszlop csak alapértékkel adható hozzá
+        $table-&gt;boolean('is_admin')-&gt;default(false)-&gt;after('password');
+    });
+}
+
+public function down(): void
+{
+    Schema::table('users', function (Blueprint $table) {
+        $table-&gt;dropColumn('is_admin');
+    });
+}</code></pre></div>
+<p>A <code>Schema::table()</code> egy létező táblát módosít (a <code>Schema::create()</code> újat hoz létre). A <code>down()</code> visszavonja a változást, ezt használja a <code>migrate:rollback</code>.</p>
+
+<h3>Tömeges értékadás: miért nem fillable az is_admin?</h3>
+<p>A <code>User::create($request-&gt;validated())</code> csak a fillable mezőket tölti ki. Ha az <code>is_admin</code> fillable lenne, és valahol véletlenül az összes bejövő adatot adnánk át, bárki adminként regisztrálhatna egy <code>"is_admin": true</code> mezővel. Ezt hívják <b>mass assignment</b> sebezhetőségnek.</p>
+<div class="cb"><div class="fn">app/Models/User.php</div><pre><code class="language-php">use Laravel\Sanctum\HasApiTokens;
+
+// Az is_admin szándékosan NEM fillable
+#[Fillable(['name', 'email', 'password'])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable
+{
+    use HasApiTokens, HasFactory, Notifiable;
+
+    // Alapérték a modellen is, különben create() után null lenne a válaszban
+    protected $attributes = [
+        'is_admin' =&gt; false,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' =&gt; 'datetime',
+            'password' =&gt; 'hashed',
+            'is_admin' =&gt; 'boolean', // adatbázisban 0/1, a kódban és a JSON-ban true/false
+        ];
+    }
+
+    public function notes(): HasMany
+    {
+        return $this-&gt;hasMany(Note::class);
+    }
+}</code></pre></div>
+<p>Az admin felhasználót a seeder hozza létre. A factory-ban ehhez egy állapot (state) is felvehető, ezt a tesztek is használják:</p>
+<div class="cb"><div class="fn">database/factories/UserFactory.php</div><pre><code class="language-php">public function admin(): static
+{
+    return $this-&gt;state(fn (array $attributes) =&gt; [
+        'is_admin' =&gt; true,
+    ]);
+}
+
+// Használat: User::factory()-&gt;admin()-&gt;create();</code></pre></div>
+
+<h3>Tulajdonos: user_id</h3>
+<div class="cb"><div class="fn">database/migrations/…_add_user_id_to_notes_table.php</div><pre><code class="language-php">Schema::table('notes', function (Blueprint $table) {
+    $table-&gt;foreignId('user_id')
+        -&gt;nullable()                // a régi jegyzeteknek még nincs gazdájuk
+        -&gt;after('category_id')
+        -&gt;constrained()             // idegen kulcs a users táblára
+        -&gt;nullOnDelete();           // felhasználó törlésekor a jegyzet marad, user_id = NULL
+});</code></pre></div>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Törlési szabály</th><th>Mi történik a felhasználó törlésekor?</th><th>Mikor jó?</th></tr></thead>
+<tbody>
+<tr><td><code>cascadeOnDelete()</code></td><td>a sorai is törlődnek</td><td>ha a sor a felhasználó nélkül értelmetlen (pl. saját beállítások)</td></tr>
+<tr><td><code>nullOnDelete()</code></td><td>a sor marad, a user_id NULL lesz</td><td>ha a sornak önmagában is értéke van (pl. rendelés, foglalás); ehhez nullable oszlop kell</td></tr>
+<tr><td><code>restrictOnDelete()</code></td><td>nem törölhető, amíg van sora</td><td>ha a törlést meg kell akadályozni</td></tr>
+</tbody></table></div>
+<p>A Note modellben: <code>user()</code> – belongsTo, és a <code>user_id</code> kerüljön a fillable mezők közé, mert a controller tölti ki.</p>
+</div></section>
+
+<!-- ============ 4 ============ -->
+<section class="sec" id="auth"><div class="wrap">
+<h2>4. Regisztráció, bejelentkezés, kijelentkezés</h2>
+<p class="point">Négy végpont kell: kettő nyilvános (regisztráció, bejelentkezés), kettő csak tokennel érhető el (kijelentkezés, saját adatok).</p>
+<div class="tbl"><table>
+<thead><tr><th>Metódus</th><th>URL</th><th>Mit csinál?</th><th>Siker</th></tr></thead>
+<tbody>
+<tr><td>POST</td><td><code>/api/register</code></td><td>új felhasználó + token</td><td>201</td></tr>
+<tr><td>POST</td><td><code>/api/login</code></td><td>token hibátlan adatokra, különben 401</td><td>200</td></tr>
+<tr><td>POST</td><td><code>/api/logout</code></td><td>az aktuális token törlése</td><td>204</td></tr>
+<tr><td>GET</td><td><code>/api/user</code></td><td>a bejelentkezett felhasználó</td><td>200</td></tr>
+</tbody></table></div>
+
+<h3>Validálás</h3>
+<div class="cb"><div class="fn">app/Http/Requests/RegisterRequest.php (rules)</div><pre><code class="language-php">return [
+    'name' =&gt; 'required|string|max:255',
+    'email' =&gt; 'required|string|email|max:255|unique:users,email',
+    // confirmed: kell egy password_confirmation mező is, ugyanazzal az értékkel
+    'password' =&gt; 'required|string|min:8|confirmed',
+];</code></pre></div>
+<p>A <code>LoginRequest</code> csak azt ellenőrzi, hogy az <code>email</code> és a <code>password</code> meg van-e adva. Mindkét FormRequest <code>authorize()</code> metódusa <code>true</code>-t ad vissza, hiszen ezeket bárki meghívhatja.</p>
+
+<h3>AuthController</h3>
+<div class="cb"><div class="fn">app/Http/Controllers/AuthController.php</div><pre><code class="language-php">public function register(RegisterRequest $request)
+{
+    // A jelszót a 'hashed' cast titkosítja; az is_admin nincs a validált adatok között
+    $user = User::create($request-&gt;validated());
+
+    $token = $user-&gt;createToken('api-token')-&gt;plainTextToken;
+
+    return response()-&gt;json([
+        'user' =&gt; new UserResource($user),
+        'token' =&gt; $token,
+    ], 201);
+}
+
+public function login(LoginRequest $request)
+{
+    $user = User::where('email', $request-&gt;email)-&gt;first();
+
+    // Nem áruljuk el, hogy az e-mail-cím vagy a jelszó volt-e rossz
+    if (! $user || ! Hash::check($request-&gt;password, $user-&gt;password)) {
+        return response()-&gt;json(['message' =&gt; 'Invalid email or password.'], 401);
+    }
+
+    $token = $user-&gt;createToken('api-token')-&gt;plainTextToken;
+
+    return response()-&gt;json([
+        'user' =&gt; new UserResource($user),
+        'token' =&gt; $token,
+    ]);
+}
+
+public function logout(Request $request)
+{
+    // Csak azt a tokent törli, amellyel ez a kérés érkezett (a többi eszköz bejelentkezve marad)
+    $request-&gt;user()-&gt;currentAccessToken()-&gt;delete();
+
+    return response()-&gt;noContent();
+}
+
+public function me(Request $request)
+{
+    return new UserResource($request-&gt;user());
+}</code></pre></div>
+<p>A <code>plainTextToken</code> az egyetlen pillanat, amikor a token olvasható formában létezik: utána csak a hash-e marad meg. Ha a kliens elveszíti, újra be kell jelentkeznie.</p>
+<p>A <code>UserResource</code> csak az <code>id</code>, <code>name</code>, <code>email</code> és <code>is_admin</code> mezőt adja vissza, a jelszó soha nem kerül a válaszba.</p>
+
+<h3>Kipróbálás .http fájlból</h3>
+<div class="cb"><div class="fn">tests/auth.test.http</div><pre><code class="language-http"># @name login
+POST {{BASE_URL}}/login
+Accept: application/json
+Content-Type: application/json
+
+{
+    "email": "test@example.com",
+    "password": "password"
+}
+
+###
+
+# A fenti válaszból veszi a tokent
+GET {{BASE_URL}}/user
+Accept: application/json
+Authorization: Bearer {{login.response.body.$.token}}</code></pre></div>
+<p>A <code># @name login</code> elnevezi a kérést, így a válaszának mezőire később hivatkozni lehet (<code>login.response.body.$.token</code>). Így nem kell a tokent kézzel másolgatni.</p>
+</div></section>
+
+<!-- ============ 5 ============ -->
+<section class="sec" id="vedelem"><div class="wrap">
+<h2>5. Végpontok védelme</h2>
+<p class="point">A védett útvonalak egy middleware-csoportba kerülnek. A middleware a controller előtt fut, és token nélkül meg sem engedi a kérést tovább.</p>
+<div class="cb"><div class="fn">routes/api.php</div><pre><code class="language-php">// Nyilvános végpontok
+Route::post('register', [AuthController::class, 'register']);
+Route::post('login', [AuthController::class, 'login']);
+Route::apiResource('categories', CategoryController::class)-&gt;only(['index', 'show']);
+
+// Csak érvényes tokennel, különben 401
+Route::middleware('auth:sanctum')-&gt;group(function () {
+    Route::post('logout', [AuthController::class, 'logout']);
+    Route::get('user', [AuthController::class, 'me']);
+
+    Route::apiResource('categories', CategoryController::class)-&gt;only(['store', 'destroy']);
+    Route::apiResource('notes', NoteController::class);
+});</code></pre></div>
+<p>Ugyanaz az erőforrás két részre is bontható: a <code>categories</code> olvasása nyilvános, az írása védett. A <code>route:list</code> paranccsal érdemes ellenőrizni, hogy minden útvonal megvan-e.</p>
+
+<h3>Ki küldte a kérést?</h3>
+<p>A védett útvonalakon a <code>$request-&gt;user()</code> a bejelentkezett felhasználót adja vissza. Ezt kell használni, ha a felhasználóhoz kell kötni valamit, például az új jegyzet <code>user_id</code>-ját.</p>
+<p>Nyilvános útvonalon a <code>$request-&gt;user()</code> mindig <code>null</code>, mert ott nem fut a middleware. Ha mégis számít, hogy van-e token (pl. az admin több adatot lát), a guard nevével kell kérni:</p>
+<div class="cb"><div class="fn">CategoryController@show – nyilvános útvonal</div><pre><code class="language-php">public function show(Request $request, Category $category)
+{
+    $category-&gt;loadCount('notes');
+
+    // Ha a kérésben van érvényes token, a felhasználót adja vissza, különben null-t
+    $user = $request-&gt;user('sanctum');
+
+    if ($user &amp;&amp; $user-&gt;is_admin) {
+        $category-&gt;load('notes'); // a Resource whenLoaded() miatt csak ekkor jelenik meg
+    }
+
+    return new CategoryResource($category);
+}</code></pre></div>
+
+<h3>Egységes JSON hibaüzenetek</h3>
+<p>A 401-es és a 403-as hibát a Laravel kivételként dobja. A <code>bootstrap/app.php</code>-ban mindkettőhöz saját JSON válasz adható:</p>
+<div class="cb"><div class="fn">bootstrap/app.php (withExceptions)</div><pre><code class="language-php">// 401: nincs token, vagy érvénytelen
+$exceptions-&gt;render(function (AuthenticationException $e, Request $request) {
+    if ($request-&gt;is('api/*')) {
+        return response()-&gt;json(['message' =&gt; 'Authentication required.'], 401);
+    }
+});
+
+// 403: be van jelentkezve, de a Policy nem engedi
+$exceptions-&gt;render(function (AccessDeniedHttpException $e, Request $request) {
+    if ($request-&gt;is('api/*')) {
+        return response()-&gt;json(['message' =&gt; 'You are not allowed to perform this action.'], 403);
+    }
+});</code></pre></div>
+<div class="note warn"><p><b>Mindig kell az <code>Accept: application/json</code> fejléc.</b> Nélküle a Laravel azt hiszi, hogy egy böngésző kérte az oldalt, és token hiányában át akar irányítani a bejelentkező oldalra. API-ban ilyen oldal nincs, ezért 500-as hiba jön: <code>Route [login] not defined</code>.</p>
+<p>Ha a fejléc nélkül is 401-et szeretnénk, a <code>withMiddleware</code> részben kikapcsolható az átirányítás az API-útvonalakon:</p></div>
+<div class="cb"><div class="fn">bootstrap/app.php (withMiddleware)</div><pre><code class="language-php">$middleware-&gt;redirectGuestsTo(fn (Request $request) =&gt; $request-&gt;is('api/*') ? null : '/login');</code></pre></div>
+</div></section>
+
+<!-- ============ 6 ============ -->
+<section class="sec" id="policy"><div class="wrap">
+<h2>6. Jogosultság Policy-vel</h2>
+<p class="point">A Policy egy modellhez tartozó osztály, amelynek minden metódusa egy kérdésre felel igennel vagy nemmel: megteheti-e ez a felhasználó ezt a műveletet ezzel a rekorddal?</p>
+
+<h3>Gate vagy Policy?</h3>
+<p>Egyszerű, modellhez nem kötött szabályhoz elég egy <b>Gate</b> (pl. „csak admin láthatja a statisztikát”). Ha a szabályok egy modell köré csoportosulnak (megnézheti, módosíthatja, törölheti), akkor <b>Policy</b> kell: egy modellhez egy Policy osztály.</p>
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan make:policy NotePolicy --model=Note</code></pre></div>
+<p>A Laravel a névből találja meg a Policy-t: a <code>Note</code> modellhez az <code>App\Policies\NotePolicy</code> tartozik. Ha a név vagy a mappa nem pontosan ilyen, a Policy nem fut le, és minden ellenőrzés tiltást ad.</p>
+
+<h3>A metódusok és a controller kapcsolata</h3>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Policy metódus</th><th>Paraméterek</th><th>Controller</th></tr></thead>
+<tbody>
+<tr><td><code>viewAny</code></td><td>User</td><td>index</td></tr>
+<tr><td><code>view</code></td><td>User, Note</td><td>show</td></tr>
+<tr><td><code>create</code></td><td>User</td><td>store (még nincs rekord, ezért csak a User)</td></tr>
+<tr><td><code>update</code></td><td>User, Note</td><td>update</td></tr>
+<tr><td><code>delete</code></td><td>User, Note</td><td>destroy</td></tr>
+</tbody></table></div>
+<p>A metódusnevek szabadon bővíthetők, pl. egy <code>viewStatistics</code> vagy <code>publish</code> metódus is lehet. Ami nincs megírva, az tiltott.</p>
+
+<div class="cb"><div class="fn">app/Policies/NotePolicy.php</div><pre><code class="language-php">class NotePolicy
+{
+    /**
+     * Minden más metódus ELŐTT fut.
+     * true: azonnal engedélyez, a többi metódus le sem fut (admin).
+     * null: nem dönt, a megfelelő metódus dönt.
+     */
+    public function before(User $user, string $ability): ?bool
+    {
+        if ($user-&gt;is_admin) {
+            return true;
+        }
+
+        return null;
+    }
+
+    public function view(User $user, Note $note): bool
+    {
+        return $note-&gt;user_id === $user-&gt;id;
+    }
+
+    public function create(User $user): bool
+    {
+        return true; // bármely bejelentkezett felhasználó
+    }
+
+    public function update(User $user, Note $note): bool
+    {
+        return $note-&gt;user_id === $user-&gt;id;
+    }
+
+    public function delete(User $user, Note $note): bool
+    {
+        return $note-&gt;user_id === $user-&gt;id;
+    }
+}</code></pre></div>
+<div class="note warn"><p>A <code>before()</code> végén a <code>return null</code> nem elhagyható részlet. Ha <code>false</code>-t adna vissza, a sima felhasználó semmit sem tehetne, mert a <code>false</code> azonnali tiltást jelent.</p></div>
+<p>A kategóriáknál nincs tulajdonos, ott minden írási metódus egyszerűen <code>return $user-&gt;is_admin;</code>.</p>
+
+<h3>Hol kell meghívni a Policy-t?</h3>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Hely</th><th>Kód</th><th>Mikor?</th></tr></thead>
+<tbody>
+<tr><td>FormRequest <code>authorize()</code></td><td><code>return $this-&gt;user()-&gt;can('update', $this-&gt;route('note'));</code></td><td>store, update – ahol úgyis van FormRequest</td></tr>
+<tr><td>Controller</td><td><code>Gate::authorize('delete', $note);</code></td><td>show, destroy – ahol nincs FormRequest</td></tr>
+<tr><td>Feltétel</td><td><code>if ($request-&gt;user()-&gt;cannot('view', $note)) { … }</code></td><td>ha nem 403 kell, hanem más viselkedés</td></tr>
+<tr><td>Útvonal</td><td><code>-&gt;can('create', Note::class)</code></td><td>egy-egy útvonal védelme közvetlenül a routes fájlban</td></tr>
+</tbody></table></div>
+<p>A <code>can()</code> csak igazat vagy hamisat ad, a <code>Gate::authorize()</code> viszont tiltásnál kivételt dob, amiből a 403-as válasz lesz. A FormRequest <code>authorize()</code> metódusa hamis válasz esetén szintén 403-at ad, még a validálás előtt.</p>
+<p>A <code>$this-&gt;route('note')</code> az URL-ben szereplő jegyzetet adja vissza (route model binding). A <code>create</code>-nél még nincs rekord, ezért ott a modell osztályát kell átadni: <code>Note::class</code>.</p>
+
+<div class="cb"><div class="fn">app/Http/Controllers/NoteController.php (részlet)</div><pre><code class="language-php">public function index(Request $request)
+{
+    $query = Note::with('category')-&gt;latest();
+
+    // A Policy egy rekordról dönt; a LISTÁT a lekérdezésnek kell szűrnie
+    if (! $request-&gt;user()-&gt;is_admin) {
+        $query-&gt;where('user_id', $request-&gt;user()-&gt;id);
+    }
+
+    return NoteResource::collection($query-&gt;paginate());
+}
+
+public function store(StoreNoteRequest $request) // authorize(): can('create', Note::class)
+{
+    $data = $request-&gt;validated();
+    $data['user_id'] = $request-&gt;user()-&gt;id; // NEM a kérésből!
+
+    return new NoteResource(Note::create($data)-&gt;load('category'));
+}
+
+public function show(Note $note)
+{
+    Gate::authorize('view', $note);
+
+    return new NoteResource($note-&gt;load('category'));
+}
+
+public function destroy(Note $note)
+{
+    Gate::authorize('delete', $note);
+    $note-&gt;delete();
+
+    return response()-&gt;noContent();
+}</code></pre></div>
+<div class="note"><p><b>A <code>user_id</code> soha nem jöhet a kérésből.</b> Ha a controller a beküldött <code>user_id</code>-t mentené, bárki más nevében hozhatna létre jegyzetet. Mivel a <code>user_id</code> nincs a validálási szabályok között, a <code>validated()</code> úgyis kihagyja; a helyes értéket a controller állítja be.</p></div>
+
+<h3>403 vagy 404?</h3>
+<p>Ha valaki más jegyzetét kéri le, a 403 elárulja, hogy az a jegyzet létezik. Egyes rendszerek ilyenkor szándékosan 404-et adnak, hogy az azonosítók ne legyenek kifürkészhetők. A tanult feladatokban a 403 az elvárt válasz, mert az pontosan kifejezi, mi történt.</p>
+</div></section>
+
+<!-- ============ 8 ============ -->
+<section class="sec" id="hibak"><div class="wrap">
+<h2>7. Gyakori hibák</h2>
+<p class="point">A legtöbb hiba néhány visszatérő okra vezethető vissza.</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead>
+<tbody>
+<tr><td>500, <code>Route [login] not defined</code></td><td>hiányzik az <code>Accept: application/json</code> fejléc</td><td>fejléc a kérésbe, vagy <code>redirectGuestsTo</code> (5. fejezet)</td></tr>
+<tr><td>Minden kérés 401, pedig van token</td><td>a token előtt nincs ott a <code>Bearer</code> szó, vagy már kijelentkezett vele</td><td><code>Authorization: Bearer &lt;token&gt;</code>, új bejelentkezés</td></tr>
+<tr><td><code>createToken()</code> nem létezik</td><td>a User modellből hiányzik a <code>HasApiTokens</code></td><td>trait hozzáadása</td></tr>
+<tr><td>Minden művelet 403, az adminnak is</td><td>a Policy neve vagy helye rossz, ezért nem találja a Laravel; vagy a metódus hiányzik</td><td><code>App\Policies\NotePolicy</code>, a metódus neve egyezzen a <code>can()</code>-ban használttal</td></tr>
+<tr><td>A sima felhasználó semmit sem tehet</td><td>a <code>before()</code> <code>false</code>-t ad vissza <code>null</code> helyett</td><td><code>return null;</code></td></tr>
+<tr><td>Regisztrációkor bárki admin lehet</td><td>az <code>is_admin</code> fillable</td><td>kivenni a fillable mezők közül</td></tr>
+<tr><td>Más nevében lehet jegyzetet létrehozni</td><td>a <code>user_id</code> a kérésből jön</td><td><code>$data['user_id'] = $request-&gt;user()-&gt;id;</code></td></tr>
+<tr><td>A felhasználó a listában másokét is látja</td><td>a Policy nem szűri a listát</td><td><code>where('user_id', …)</code> az index lekérdezésében</td></tr>
+<tr><td><code>is_admin</code> a válaszban <code>null</code> vagy <code>0</code></td><td>hiányzik az alapérték a modellből, vagy a boolean cast</td><td><code>$attributes</code> és <code>'is_admin' =&gt; 'boolean'</code></td></tr>
+</tbody></table></div>
+</div></section>
+
+<!-- ============ 9 ============ -->
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>8. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a különbség a 401-es és a 403-as válasz között?</summary><p>401: a szerver nem tudja, ki küldte a kérést (nincs vagy érvénytelen token). 403: a felhasználó ismert, de az adott műveletre nincs joga.</p></details>
+<details><summary>Miért nem a tokent tárolja a Sanctum az adatbázisban?</summary><p>Csak a token SHA-256 hash-ét tárolja. Ha az adatbázis kiszivárogna, a hash-ből nem lehet visszaállítani a tokent, így azzal nem lehet bejelentkezni.</p></details>
+<details><summary>Mit csinál a kijelentkezés?</summary><p>Törli a <code>personal_access_tokens</code> táblából azt a sort, amelyikkel a kérés érkezett. A felhasználó más eszközön lévő tokenjei érvényesek maradnak.</p></details>
+<details><summary>Miért kell alapérték az is_admin oszlopnak?</summary><p>Mert a <code>users</code> táblában már lehetnek sorok, és egy NOT NULL oszlop alapérték nélkül nem adható hozzá egy nem üres táblához. Az alapérték egyben azt is jelenti, hogy az új felhasználó nem admin.</p></details>
+<details><summary>Mit jelent, ha a Policy before() metódusa true-t, false-t vagy null-t ad vissza?</summary><p>true: engedélyez, a többi metódus le sem fut. false: tilt, a többi metódus le sem fut. null: nem dönt, a műveletnek megfelelő metódus dönt.</p></details>
+<details><summary>Miért nem elég a Policy a jegyzetek listájához?</summary><p>A Policy egy-egy rekordról vagy műveletről dönt, a lekérdezés eredményét nem szűri. A listában a <code>where('user_id', …)</code> feltételnek kell gondoskodnia arról, hogy a felhasználó csak a sajátjait kapja meg.</p></details>
+<details><summary>Hol érdemes meghívni a Policy-t a store és a destroy metódusnál?</summary><p>store: a FormRequest <code>authorize()</code> metódusában (<code>can('create', Note::class)</code>). destroy: a controllerben <code>Gate::authorize('delete', $note)</code>, mert ott nincs FormRequest.</p></details>
+</div></section>
+</main>
+
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+</style>
+<footer><div class="wrap">Jegyzetfüzet API példa · Laravel 13, Sanctum 4 · a kódrészletek egy futó példaprojektből származnak. Folytatás: a tesztelés jegyzet.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-http.min.js"></script>
+<script>
+{
+  // ---- Másolás gombok ----
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  // ---- Táblázatok mobilos címkéi ----
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  // ---- Keresés ----
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  const blocks = secs.flatMap(s => [...s.querySelectorAll('p, li, tr, details, .cb, .card, h3')]);
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); blocks.forEach(b => b.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card').forEach(b => {
+        const ok = b.textContent.toLowerCase().includes(term);
+        if (ok) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+
+  // ---- Útvonalábra ----
+  const s = document.getElementById('flowSvg');
+  const st = [
+    { t: 'Kérés', d: 'Accept + Bearer token' },
+    { t: 'auth:sanctum', d: 'érvényes a token?', x: '401', xd: 'nincs vagy rossz token' },
+    { t: 'Policy', d: 'szabad ezt neki?', x: '403', xd: 'nincs joga' },
+    { t: 'Validálás', d: 'FormRequest rules()', x: '422', xd: 'hibás adat' },
+    { t: 'Controller', d: 'user_id a tokenből' },
+    { t: 'Válasz', d: '200 · 201 · 204', ok: true }
+  ];
+  const draw = () => {
+    const W = s.clientWidth, H = s.clientHeight;
+    if (!W || !H) return;
+    const css = getComputedStyle(document.documentElement);
+    const ink = css.getPropertyValue('--ink').trim() || '#06222e';
+    const teal = css.getPropertyValue('--teal').trim() || '#0b6e8a';
+    const pink = '#ff2e7e', bg = css.getPropertyValue('--ice').trim() || '#dff1f7';
+    let out = '';
+    const vertical = W < 620;
+    const n = st.length;
+    if (!vertical) {
+      const m = 70, y = 62, step = (W - 2 * m) / (n - 1);
+      out += `<line x1="${m}" y1="${y}" x2="${W - m}" y2="${y}" stroke="${teal}" stroke-width="10" stroke-linecap="round"/>`;
+      st.forEach((p, i) => {
+        const x = m + i * step;
+        if (p.x) {
+          const ey = H - 66;
+          out += `<path d="M${x} ${y + 54} L${x} ${ey - 28}" stroke="${pink}" stroke-width="6" stroke-dasharray="2 9" stroke-linecap="round" fill="none"/>`;
+          out += `<circle cx="${x}" cy="${ey}" r="24" fill="${pink}"/><text x="${x}" y="${ey + 6}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff" style="stroke:none">${p.x}</text>`;
+          out += `<text x="${x}" y="${ey + 46}" text-anchor="middle" font-size="13" fill="${ink}">${p.xd}</text>`;
+        }
+        out += `<circle cx="${x}" cy="${y}" r="${p.ok ? 17 : 14}" fill="${p.ok ? teal : bg}" stroke="${ink}" stroke-width="4"/>`;
+        out += `<text x="${x}" y="${y - 34}" text-anchor="middle" font-size="16" font-weight="700" fill="${ink}" font-family="Space Grotesk, Inter, sans-serif">${p.t}</text>`;
+        out += `<text x="${x}" y="${y + 40}" text-anchor="middle" font-size="13" fill="${ink}">${p.d}</text>`;
+      });
+    } else {
+      const x = 46, t = 34, step = (H - 2 * t) / (n - 1);
+      out += `<line x1="${x}" y1="${t}" x2="${x}" y2="${H - t}" stroke="${teal}" stroke-width="10" stroke-linecap="round"/>`;
+      st.forEach((p, i) => {
+        const y = t + i * step;
+        out += `<circle cx="${x}" cy="${y}" r="${p.ok ? 15 : 12}" fill="${p.ok ? teal : bg}" stroke="${ink}" stroke-width="4"/>`;
+        out += `<text x="${x + 28}" y="${y - 2}" font-size="16" font-weight="700" fill="${ink}" font-family="Space Grotesk, Inter, sans-serif">${p.t}</text>`;
+        out += `<text x="${x + 28}" y="${y + 17}" font-size="13" fill="${ink}">${p.d}</text>`;
+        if (p.x) {
+          const ex = Math.min(W - 30, x + 210);
+          out += `<path d="M${x} ${y + 30} L${ex - 24} ${y + 30}" stroke="${pink}" stroke-width="5" stroke-dasharray="2 8" stroke-linecap="round" fill="none"/>`;
+          out += `<circle cx="${ex}" cy="${y + 30}" r="20" fill="${pink}"/><text x="${ex}" y="${y + 35}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" style="stroke:none">${p.x}</text>`;
+        }
+      });
+    }
+    s.innerHTML = out;
+  };
+  const ro = new ResizeObserver(draw);
+  ro.observe(s);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
+</script>
+</body>
+</html>

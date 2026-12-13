@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reguláris kifejezések tananyag</title>
+<meta name="claude:search" content="Interaktív magyar nyelvű oktatóanyag a reguláris kifejezésekről alapoktól haladó szintig, C#, PHP és JavaScript kódpéldákkal. A lap tetején élő regex tesztelő emeli ki a találatokat, alatta leckék, valós validációs minták, automatikusan ellenőrzött gyakorló feladatok és puska táblázat. Regex tutorial, regex tester, regexp cheat sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Mono:wght@400;600&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: clear, confident, a teacher's reference you keep open
+   IDEA a lab poster where the regex is a marker: every match is struck through in magenta
+   PICTURE the live tester itself, matches highlighted large, groups listed beside
+   COLOUR oxford blue band, white panels, magenta for matches, blue for alternates
+   TYPE Red Hat Display 800 + Red Hat Text, Red Hat Mono for patterns
+   LAYOUT laptop: title row, tester in two columns in the blue band; phone: title, result, inputs stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1530,#e7ebf5);--mute:light-dark(#4b5677,#9ba7c6);--navy:#0b1f4b;--card:light-dark(#ffffff,#0f1d40);--panel:light-dark(#f2f4fa,#0c1834);--line:light-dark(#d4dae8,#25365f);--chip:light-dark(#eceff7,#17264b);--mg:light-dark(#d10f58,#ff5a92);--bl:light-dark(#1f5bd8,#82a8ff);--ok:light-dark(#08794a,#4fd69a);--bad:light-dark(#c4202f,#ff7a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,3.4vw,38px);font-weight:800}h3{font-size:20px;font-weight:700}
+code,pre,input.mono,textarea.mono,.mono{font-family:"Red Hat Mono",ui-monospace,Consolas,monospace}
+code{background:var(--chip);padding:.08em .35em;border-radius:4px;font-size:.92em;overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+mark{background:color-mix(in srgb,var(--mg) 20%,transparent);color:inherit;border-bottom:2px solid var(--mg);border-radius:2px}
+mark.b{background:color-mix(in srgb,var(--bl) 20%,transparent);border-color:var(--bl)}
+mark.z{display:inline-block;width:2px;height:1.1em;vertical-align:-.18em;background:var(--mg);border:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--bl);outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:12px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hero{background:var(--navy);color:#fff}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px;margin-bottom:24px}
+.head h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+.head p{margin:8px 0 0;max-width:60ch;color:#c9d3ec}
+.head .note{font-size:13px;color:#aebbdc;max-width:42ch;margin:0}
+.tester{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.tester{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
+.pane{background:var(--card);color:var(--ink);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:6px}
+.pane label{font-weight:700;font-size:14px;margin-top:8px}
+.pane label:first-child{margin-top:0}
+.patrow{display:flex;align-items:center;border:2px solid var(--line);border-radius:10px;background:var(--panel);padding:0 12px}
+.patrow:focus-within{border-color:var(--mg)}
+.patrow span{font:600 20px "Red Hat Mono",monospace;color:var(--mute)}
+.patrow input{flex:1;border:0;background:none;font-size:20px;padding:12px 6px;outline:none}
+#flshow{color:var(--mg)!important}
+.flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.flags button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 12px;min-height:40px;font-size:14px}
+.flags button b{font-family:"Red Hat Mono",monospace;margin-right:4px}
+.flags button[aria-pressed=true]{background:var(--mg);border-color:var(--mg);color:#fff}
+.pane textarea,.pane input.field,.pane select{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 12px;font-size:16px;width:100%}
+.pane textarea{resize:vertical;min-height:130px;line-height:1.5}
+.cntrow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big{font:800 clamp(44px,6vw,64px)/1 "Red Hat Display",sans-serif;color:var(--mg)}
+.cntrow span{color:var(--mute)}
+.out{font:16px/1.75 "Red Hat Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border-radius:10px;padding:14px;min-height:96px}
+.err{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad);border-radius:8px;padding:8px 12px;font-size:14px}
+.pane h3{font-size:15px;margin-top:10px}
+.mt{width:100%;border-collapse:collapse;font-size:14px}
+.mt th{text-align:left;color:var(--mute);font-weight:500;border-bottom:1px solid var(--line);padding:6px 8px}
+.mt td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+.mt td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grp{display:inline-block;margin:0 6px 2px 0;font-size:13px}
+.grp i{font-style:normal;color:var(--mute)}
+</style>
+<section class="band hero" id="teszt">
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>Reguláris kifejezések</h1>
+      <p>Interaktív tananyag az alapoktól a haladó szintig, C#, PHP és JavaScript példákkal. Írj be egy mintát, és nézd, mit jelöl ki.</p>
+    </div>
+    <p class="note">A tesztelő a böngésző JavaScript-motorját használja. Ahol a C# vagy a PHP másképp viselkedik, azt a leckékben jelöljük.</p>
+  </div>
+  <div class="tester">
+    <div class="pane">
+      <label for="pat">Minta</label>
+      <div class="patrow"><span>/</span><input id="pat" class="mono" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Reguláris kifejezés"><span>/</span><span id="flshow">g</span></div>
+      <div class="flags" role="group" aria-label="Módosítók">
+        <button type="button" data-f="i" aria-pressed="false"><b>i</b>kis-nagybetű mindegy</button>
+        <button type="button" data-f="m" aria-pressed="false"><b>m</b>többsoros</button>
+        <button type="button" data-f="s" aria-pressed="false"><b>s</b>pont = sortörés is</button>
+        <button type="button" data-f="u" aria-pressed="false"><b>u</b>Unicode</button>
+      </div>
+      <label for="txt">Tesztszöveg</label>
+      <textarea id="txt" class="mono" spellcheck="false"></textarea>
+      <label for="rep">Csere erre (nem kötelező)</label>
+      <input id="rep" class="field mono" spellcheck="false" autocomplete="off" placeholder="pl. $1 vagy $&lt;nev&gt;">
+      <label for="preset">Példa betöltése</label>
+      <select id="preset"><option value="">Válassz egy példát…</option></select>
+    </div>
+    <div class="pane" aria-live="polite">
+      <div class="cntrow"><div class="big" id="cnt">0</div><span id="cntl">találat</span></div>
+      <div class="err" id="err" hidden></div>
+      <div class="out" id="out"></div>
+      <div id="repwrap" hidden><h3>A csere eredménye</h3><div class="out" id="rout"></div></div>
+      <h3>Találatok és csoportok</h3>
+      <div class="scroll"><table class="mt"><thead><tr><th>#</th><th>Hely</th><th>Találat</th><th>Csoportok</th></tr></thead><tbody id="list"></tbody></table></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<style>
+.nav{display:flex;gap:4px;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
+.nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:999px;font-size:14px;font-weight:500}
+.nav a:hover{background:var(--chip)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+</style>
+<nav class="nav" aria-label="Fejezetek">
+  <a href="#alapok">1. Alapok</a><a href="#escape">2. Escape</a><a href="#osztalyok">3. Karakterosztályok</a><a href="#kvantorok">4. Kvantorok</a><a href="#horgonyok">5. Horgonyok</a><a href="#csoportok">6. Csoportok</a><a href="#lookaround">7. Lookaround</a><a href="#flagek">8. Módosítók</a><a href="#kod">Regex a kódban</a><a href="#peldak">Valós példák</a><a href="#feladatok">Feladatok</a><a href="#hibak">Gyakori hibák</a><a href="#puska">Puska</a>
+</nav>
+
+<style>
+.lesson{border-bottom:1px solid var(--line)}
+.lgrid{display:grid;gap:24px 48px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.lgrid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.lvl{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--chip);color:var(--mute);margin-bottom:10px}
+.lvl.k{color:var(--bl)}.lvl.h{color:var(--mg)}
+.lesson p{max-width:68ch}
+.tok{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:16px 0 0;padding:16px;background:var(--panel);border-radius:12px}
+.tok dt{font-family:"Red Hat Mono",monospace;font-weight:600;white-space:nowrap}
+.tok dt code{background:var(--card)}
+.tok dd{margin:0}
+.ex{background:var(--panel);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px;align-self:start}
+.ex .p{font:600 17px "Red Hat Mono",monospace;color:var(--mg);overflow-wrap:anywhere}
+.ex .p small{color:var(--mute);font-weight:400}
+.ex .out{background:var(--card);min-height:0}
+.ex .nt{font-size:14px;color:var(--mute);margin:0}
+.try{align-self:flex-start;border:0;background:var(--navy);color:#fff;border-radius:999px;padding:10px 18px;min-height:44px;font-weight:700;font-size:14px}
+:root[data-theme=dark] .try{background:var(--bl);color:#071230}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .try{background:var(--bl);color:#071230}}
+.warn{border-left:3px solid var(--mg);padding:8px 14px;background:color-mix(in srgb,var(--mg) 7%,transparent);border-radius:0 8px 8px 0;max-width:68ch}
+</style>
+
+<section class="band lesson" id="alapok"><div class="wrap lgrid">
+  <div>
+    <span class="lvl">Alap</span>
+    <h2>Mi az a reguláris kifejezés?</h2>
+    <p>A reguláris kifejezés (regex, regexp) egy <b>minta</b>, amely szövegrészleteket ír le. Nem egy konkrét szöveget keresünk vele, hanem egy szabályt: „négy számjegy”, „egy szó, ami nagybetűvel kezdődik”, „bármi két idézőjel között”.</p>
+    <p>Mire használjuk a programozásban?</p>
+    <dl class="tok">
+      <dt>Validálás</dt><dd>Jó-e a beírt irányítószám, telefonszám, e-mail cím?</dd>
+      <dt>Keresés</dt><dd>Hol fordul elő egy minta egy hosszú szövegben?</dd>
+      <dt>Kinyerés</dt><dd>Dátumok, árak, hibakódok kiszedése egy logfájlból.</dd>
+      <dt>Csere</dt><dd>Formátum átalakítása, pl. 2026-12-10 → 2026.12.10.</dd>
+      <dt>Darabolás</dt><dd>Szöveg szétvágása több különböző elválasztó mentén.</dd>
+    </dl>
+    <p>A legegyszerűbb minta maga a szöveg: az <code>alma</code> minta minden „alma” karaktersorozatot megtalál, akkor is, ha egy hosszabb szó belsejében van. Alapból a kis- és nagybetű különbözik.</p>
+  </div>
+  <div class="ex" data-ex="0"></div>
+</div></section>
+
+<section class="band lesson" id="escape"><div class="wrap lgrid">
+  <div>
+    <span class="lvl">Alap</span>
+    <h2>Speciális karakterek és az escape</h2>
+    <p>Néhány karakternek külön jelentése van a mintában. Ezeket <b>metakaraktereknek</b> hívjuk:</p>
+    <p><code>.</code> <code>^</code> <code>$</code> <code>*</code> <code>+</code> <code>?</code> <code>( )</code> <code>[ ]</code> <code>{ }</code> <code>|</code> <code>\</code></p>
+    <p>Ha szó szerint akarod keresni valamelyiket, tegyél elé visszaperjelet (backslash). Ezt hívjuk <b>escape</b>-elésnek.</p>
+    <dl class="tok">
+      <dt><code>.</code></dt><dd>bármely egy karakter (a sortörés kivételével)</dd>
+      <dt><code>\.</code></dt><dd>egy szó szerinti pont</dd>
+      <dt><code>\?</code></dt><dd>egy szó szerinti kérdőjel</dd>
+      <dt><code>\\</code></dt><dd>egy szó szerinti visszaperjel</dd>
+      <dt><code>\n</code> <code>\t</code></dt><dd>sortörés, tabulátor</dd>
+    </dl>
+  </div>
+  <div class="ex" data-ex="1"></div>
+</div></section>
+
+<section class="band lesson" id="osztalyok"><div class="wrap lgrid">
+  <div>
+    <span class="lvl">Alap</span>
+    <h2>Karakterosztályok: egy hely, több lehetőség</h2>
+    <p>A szögletes zárójel egy karakterhelyre ad választékot. Kötőjellel tartományt adhatsz meg, a nyitó zárójel utáni <code>^</code> pedig tagadást jelent.</p>
+    <dl class="tok">
+      <dt><code>[abc]</code></dt><dd>a, b vagy c</dd>
+      <dt><code>[a-z]</code></dt><dd>egy angol kisbetű</dd>
+      <dt><code>[A-Za-z0-9]</code></dt><dd>angol betű vagy számjegy</dd>
+      <dt><code>[^0-9]</code></dt><dd>bármi, ami nem számjegy</dd>
+      <dt><code>\d</code> / <code>\D</code></dt><dd>számjegy / nem számjegy</dd>
+      <dt><code>\w</code> / <code>\W</code></dt><dd>„szókarakter” (betű, szám, aláhúzás) / nem az</dd>
+      <dt><code>\s</code> / <code>\S</code></dt><dd>szóköz-jellegű (szóköz, tab, sortörés) / nem az</dd>
+      <dt><code>\p{L}</code></dt><dd>bármely betű, ékezetesek is</dd>
+    </dl>
+    <p class="warn"><b>Ékezetek!</b> JavaScriptben a <code>\w</code> csak az angol ábécét ismeri, az „á” nem szókarakter. Ékezetes betűkhöz írj <code>\p{L}</code>-t és kapcsold be az <code>u</code> módosítót. C#-ban a <code>\w</code> alapból felismeri az ékezeteket, PHP-ben pedig az <code>/u</code> módosítóval.</p>
+  </div>
+  <div class="ex" data-ex="2"></div>
+</div></section>
+
+<section class="band lesson" id="kvantorok"><div class="wrap lgrid">
+  <div>
+    <span class="lvl k">Közép</span>
+    <h2>Kvantorok: hányszor ismétlődjön?</h2>
+    <p>A kvantor mindig az előtte álló elemre vonatkozik: egy karakterre, egy osztályra vagy egy zárójeles csoportra.</p>
+    <dl class="tok">
+      <dt><code>*</code></dt><dd>0 vagy több</dd>
+      <dt><code>+</code></dt><dd>1 vagy több</dd>
+      <dt><code>?</code></dt><dd>0 vagy 1 (opcionális)</dd>
+      <dt><code>{4}</code></dt><dd>pontosan 4</dd>
+      <dt><code>{2,}</code></dt><dd>legalább 2</dd>
+      <dt><code>{2,5}</code></dt><dd>2 és 5 között</dd>
+      <dt><code>*?</code> <code>+?</code></dt><dd>lusta változat: a lehető legkevesebbet nyeli el</dd>
+    </dl>
+    <p>A kvantorok alapból <b>mohók</b>: annyit nyelnek el, amennyit csak tudnak. A <code>&lt;.+&gt;</code> egy HTML-sorban az első <code>&lt;</code> jeltől az utolsó <code>&gt;</code> jelig mindent elkap. A <code>?</code> hozzáadásával lusta lesz, és a legrövidebb találatnál megáll.</p>
+  </div>
+  <div class="ex" data-ex="3"></div>
+</div></section>
+
+<section class="band lesson" id="horgonyok"><div class="wrap lgrid">
+  <div>
+    <span class="lvl k">Közép</span>
+    <h2>Horgonyok és szóhatár</h2>
+    <p>A horgonyok nem karaktert illesztenek, hanem <b>pozíciót</b>: a szöveg elejét, végét vagy egy szó szélét.</p>
+    <dl class="tok">
+      <dt><code>^</code></dt><dd>a szöveg eleje (m módosítóval: minden sor eleje)</dd>
+      <dt><code>$</code></dt><dd>a szöveg vége (m módosítóval: minden sor vége)</dd>
+      <dt><code>\b</code></dt><dd>szóhatár: szókarakter és nem szókarakter között</dd>
+      <dt><code>\B</code></dt><dd>nem szóhatár</dd>
+    </dl>
+    <p>Validálásnál szinte mindig kell a <code>^…$</code>: a <code>\d{4}</code> egy 9 jegyű szám belsejében is talál négy számjegyet, a <code>^\d{4}$</code> viszont csak pontosan négyet fogad el.</p>
+    <p class="warn">A példában a „kertész” is találat, mert JavaScriptben az „é” nem szókarakter, így a „t” után szóhatár van. C#-ban és PHP-ben <code>/u</code>-val ez nem történik meg.</p>
+  </div>
+  <div class="ex" data-ex="4"></div>
+</div></section>
+
+<section class="band lesson" id="csoportok"><div class="wrap lgrid">
+  <div>
+    <span class="lvl k">Közép</span>
+    <h2>Csoportok, alternatíva, visszahivatkozás</h2>
+    <p>A zárójel két dolgot csinál: összefog egy részt (pl. hogy kvantort tegyünk rá), és <b>elmenti</b>, amit talált, hogy később kiolvashasd vagy cserében felhasználd.</p>
+    <dl class="tok">
+      <dt><code>(abc)</code></dt><dd>rögzítő csoport, sorszámot kap: 1, 2, 3…</dd>
+      <dt><code>(?:abc)</code></dt><dd>csak összefog, nem menti el</dd>
+      <dt><code>(?&lt;nev&gt;…)</code></dt><dd>nevesített csoport (mindhárom nyelvben működik)</dd>
+      <dt><code>kutya|macska</code></dt><dd>vagy az egyik, vagy a másik</dd>
+      <dt><code>\1</code></dt><dd>az 1. csoport tartalma még egyszer</dd>
+      <dt><code>\k&lt;nev&gt;</code></dt><dd>a nevesített csoport tartalma még egyszer</dd>
+    </dl>
+    <p>Cserénél a csoportokra így hivatkozol: JavaScript <code>$1</code>, <code>$&lt;nev&gt;</code>; C# <code>$1</code>, <code>${nev}</code>; PHP <code>$1</code> vagy <code>${1}</code>.</p>
+    <p>Figyelj a <code>|</code> hatókörére: a <code>^kutya|macska$</code> azt jelenti, hogy „kutyával kezdődik VAGY macskára végződik”. Helyesen: <code>^(kutya|macska)$</code>.</p>
+  </div>
+  <div class="ex" data-ex="5"></div>
+</div></section>
+
+<section class="band lesson" id="lookaround"><div class="wrap lgrid">
+  <div>
+    <span class="lvl h">Haladó</span>
+    <h2>Lookahead és lookbehind</h2>
+    <p>A körülnézés (lookaround) feltételt szab arra, mi áll a találat előtt vagy után, de azt a részt <b>nem teszi bele</b> a találatba.</p>
+    <dl class="tok">
+      <dt><code>X(?=Y)</code></dt><dd>X, ha utána Y jön</dd>
+      <dt><code>X(?!Y)</code></dt><dd>X, ha utána nem Y jön</dd>
+      <dt><code>(?&lt;=Y)X</code></dt><dd>X, ha előtte Y áll</dd>
+      <dt><code>(?&lt;!Y)X</code></dt><dd>X, ha előtte nem Y áll</dd>
+    </dl>
+    <p>Jelszó-ellenőrzésnél a lookahead a klasszikus eszköz: a <code>^(?=.*\d)(?=.*[A-Z]).{8,}$</code> egyszerre kéri, hogy legyen benne szám, nagybetű, és legalább 8 karakter hosszú legyen. Mindegyik <code>(?=…)</code> a szöveg elejéről „előrenéz”, de nem lép tovább.</p>
+    <p class="warn">PHP-ben a lookbehind tartalmának fix hosszúságúnak kell lennie (<code>(?&lt;=\d+)</code> hiba). C#-ban és modern JavaScriptben szabad változó hosszút írni.</p>
+  </div>
+  <div class="ex" data-ex="6"></div>
+</div></section>
+
+<style>
+.ltab{width:100%;border-collapse:collapse;font-size:15px;margin-top:20px}
+.ltab th{text-align:left;font-weight:700;border-bottom:2px solid var(--ink);padding:8px 10px}
+.ltab td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.ltab td:first-child{font-weight:700;white-space:nowrap}
+</style>
+<section class="band lesson" id="flagek"><div class="wrap">
+  <div class="lgrid">
+    <div>
+      <span class="lvl k">Közép</span>
+      <h2>Módosítók (flagek)</h2>
+      <p>A módosítók az egész minta viselkedését állítják. A tesztelőben a gombokkal kapcsolhatod őket. A <code>g</code> (globális: minden találat) a tesztelőben mindig be van kapcsolva.</p>
+      <p>Az <code>m</code> nélkül a <code>^</code> csak a teljes szöveg elejére illeszkedik. Bekapcsolva minden sor elejére. Soronkénti feldolgozásnál ez elengedhetetlen.</p>
+    </div>
+    <div class="ex" data-ex="7"></div>
+  </div>
+  <div class="scroll"><table class="ltab stack">
+    <thead><tr><th>Jelentés</th><th>JavaScript</th><th>PHP</th><th>C#</th></tr></thead>
+    <tbody>
+      <tr><td>Kis-nagybetű mindegy</td><td><code>/…/i</code></td><td><code>/…/i</code></td><td><code>RegexOptions.IgnoreCase</code></td></tr>
+      <tr><td>Többsoros ^ és $</td><td><code>/…/m</code></td><td><code>/…/m</code></td><td><code>RegexOptions.Multiline</code></td></tr>
+      <tr><td>A pont sortörést is illeszt</td><td><code>/…/s</code></td><td><code>/…/s</code></td><td><code>RegexOptions.Singleline</code></td></tr>
+      <tr><td>Unicode (ékezetek)</td><td><code>/…/u</code></td><td><code>/…/u</code></td><td>alapból Unicode</td></tr>
+      <tr><td>Minden találat</td><td><code>/…/g</code></td><td><code>preg_match_all()</code></td><td><code>Regex.Matches()</code></td></tr>
+      <tr><td>Szóközök, kommentek a mintában</td><td>nincs</td><td><code>/…/x</code></td><td><code>RegexOptions.IgnorePatternWhitespace</code></td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 0}
+.tabs button{border:1px solid var(--line);background:var(--panel);border-radius:10px 10px 0 0;padding:10px 18px;min-height:44px;font-weight:700}
+.tabs button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.codebox{position:relative;background:#0b1f4b;color:#e7ebf5;border-radius:0 12px 12px 12px}
+.codebox pre{margin:0;padding:20px;font-size:14px;line-height:1.6}
+.copy{position:absolute;top:10px;right:10px;border:1px solid #3a4f86;background:#13295f;color:#fff;border-radius:8px;padding:6px 12px;min-height:36px;font-size:13px}
+.kgrid{display:grid;gap:24px 48px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.kgrid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+</style>
+<section class="band lesson" id="kod"><div class="wrap">
+  <span class="lvl k">Közép</span>
+  <h2>Regex a kódban: C#, PHP, JavaScript</h2>
+  <p>Mindhárom nyelvben ugyanaz a feladat: dátumok keresése, kiolvasása, átalakítása. A minta szinte betűre azonos, a különbség a köré épülő függvényekben van.</p>
+  <div class="kgrid">
+    <div>
+      <div class="tabs" role="tablist" aria-label="Nyelv">
+        <button role="tab" id="tab-cs" aria-selected="true" aria-controls="codepane">C#</button>
+        <button role="tab" id="tab-php" aria-selected="false" aria-controls="codepane">PHP</button>
+        <button role="tab" id="tab-js" aria-selected="false" aria-controls="codepane">JavaScript / TS</button>
+      </div>
+      <div class="codebox" id="codepane" role="tabpanel"><button class="copy" id="copy" type="button">Másolás</button><pre id="code"></pre></div>
+    </div>
+    <div class="scroll"><table class="ltab stack">
+      <thead><tr><th>Művelet</th><th>C#</th><th>PHP</th><th>JavaScript</th></tr></thead>
+      <tbody>
+        <tr><td>Minta megadása</td><td><code>@"\d+"</code></td><td><code>'/\d+/'</code></td><td><code>/\d+/</code></td></tr>
+        <tr><td>Van-e találat</td><td><code>IsMatch</code></td><td><code>preg_match</code></td><td><code>test</code></td></tr>
+        <tr><td>Első találat</td><td><code>Match</code></td><td><code>preg_match</code></td><td><code>match</code></td></tr>
+        <tr><td>Összes találat</td><td><code>Matches</code></td><td><code>preg_match_all</code></td><td><code>matchAll</code></td></tr>
+        <tr><td>Csere</td><td><code>Replace</code></td><td><code>preg_replace</code></td><td><code>replace</code></td></tr>
+        <tr><td>Darabolás</td><td><code>Split</code></td><td><code>preg_split</code></td><td><code>split</code></td></tr>
+        <tr><td>Nevesített csoport</td><td><code>m.Groups["ho"]</code></td><td><code>$m['ho']</code></td><td><code>m.groups.ho</code></td></tr>
+        <tr><td>Csoport a cserében</td><td><code>$1</code>, <code>${ho}</code></td><td><code>$1</code>, <code>${1}</code></td><td><code>$1</code>, <code>$&lt;ho&gt;</code></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</div></section>
+
+<script type="text/plain" id="src-cs">using System.Text.RegularExpressions;
+
+string szoveg = "Rendelés: 2026-12-10, szállítás: 2026-12-15";
+// @"..." verbatim string: a \ jelet nem kell duplázni
+var minta = new Regex(@"(?<ev>\d{4})-(?<ho>\d{2})-(?<nap>\d{2})");
+
+// Van-e találat?
+bool van = minta.IsMatch(szoveg);              // true
+
+// Első találat és csoportjai
+Match m = minta.Match(szoveg);
+Console.WriteLine(m.Value);                     // 2026-12-10
+Console.WriteLine(m.Groups["ho"].Value);        // 12
+
+// Összes találat
+foreach (Match t in minta.Matches(szoveg))
+    Console.WriteLine($"{t.Index}: {t.Value}");
+
+// Csere: 2026-12-10 → 2026.12.10.
+string uj = minta.Replace(szoveg, "${ev}.${ho}.${nap}.");
+
+// Darabolás több elválasztó mentén
+string[] gyumolcs = Regex.Split("alma, körte;szilva", @"[,;]\s*");
+
+// Validálás: teljes egyezéshez ^ és $ kell!
+bool jo = Regex.IsMatch("9026", @"^[1-9]\d{3}$");      // true
+
+// Módosító és időkorlát (véd a túl lassú mintáktól)
+var kep = new Regex(@"\.(jpe?g|png)$", RegexOptions.IgnoreCase,
+                    TimeSpan.FromSeconds(1));
+bool kepE = kep.IsMatch("NYARALAS.PNG");                // true</script>
+<script type="text/plain" id="src-php"><?php
+$szoveg = "Rendelés: 2026-12-10, szállítás: 2026-12-15";
+// A mintát határolójelek közé tesszük: /.../ , utána jönnek a módosítók
+$minta = '/(?<ev>\d{4})-(?<ho>\d{2})-(?<nap>\d{2})/u';
+
+// Van-e találat? (1 = igen, 0 = nem, false = hibás minta)
+if (preg_match($minta, $szoveg, $m)) {
+    echo $m[0];        // 2026-12-10
+    echo $m['ho'];     // 12
+}
+
+// Összes találat
+$db = preg_match_all($minta, $szoveg, $mind, PREG_SET_ORDER);
+foreach ($mind as $t) {
+    echo $t[0], "\n";
+}
+
+// Csere: 2026-12-10 → 2026.12.10.
+$uj = preg_replace($minta, '$1.$2.$3.', $szoveg);
+
+// Darabolás
+$gyumolcs = preg_split('/[,;]\s*/u', "alma, körte;szilva");
+
+// Validálás: teljes egyezéshez ^ és $ kell!
+$jo = preg_match('/^[1-9]\d{3}$/', '9026') === 1;       // true
+
+// Ékezetes szövegnél mindig tedd ki az u módosítót
+$szo = preg_match('/^\w+$/u', 'körte');                 // 1
+$kepE = preg_match('/\.(jpe?g|png)$/i', 'NYARALAS.PNG'); // 1</script>
+<script type="text/plain" id="src-js">const szoveg = "Rendelés: 2026-12-10, szállítás: 2026-12-15";
+const minta = /(?<ev>\d{4})-(?<ho>\d{2})-(?<nap>\d{2})/g;
+
+// Van-e találat?  (g flaggel a test() megjegyzi a lastIndex-et!)
+/\d{4}-\d{2}-\d{2}/.test(szoveg);                // true
+
+// Első találat és csoportjai (g nélkül)
+const m = szoveg.match(/(?<ev>\d{4})-(?<ho>\d{2})-(?<nap>\d{2})/);
+console.log(m[0], m.groups.ho);                 // "2026-12-10" "12"
+
+// Összes találat (ehhez kell a g)
+for (const t of szoveg.matchAll(minta)) {
+  console.log(t.index, t[0]);
+}
+
+// Csere: 2026-12-10 → 2026.12.10.
+const uj = szoveg.replace(minta, "$<ev>.$<ho>.$<nap>.");
+
+// Darabolás
+const gyumolcs = "alma, körte;szilva".split(/[,;]\s*/);
+
+// Validálás: teljes egyezéshez ^ és $ kell!
+/^[1-9]\d{3}$/.test("9026");                    // true
+
+// Szövegből épített minta: itt a \ jelet duplázni kell
+const kep = new RegExp("\\.(jpe?g|png)$", "i");
+kep.test("NYARALAS.PNG");                       // true
+
+// Ékezetes betűk: \p{L} + u flag
+/^\p{L}+$/u.test("körte");                      // true
+
+// TypeScript: ugyanez, a találat típusa RegExpMatchArray | null
+const t: RegExpMatchArray | null = szoveg.match(/\d+/);</script>
+
+<style>
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));margin-top:24px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px;background:var(--card)}
+.card .p{font:600 14px/1.5 "Red Hat Mono",monospace;color:var(--mg);overflow-wrap:anywhere;background:var(--panel);padding:10px 12px;border-radius:8px}
+.card .out{font-size:14px;min-height:0;padding:10px 12px}
+.card .nt{font-size:14px;color:var(--mute);margin:0}
+.card .try{margin-top:auto}
+</style>
+<section class="band lesson" id="peldak"><div class="wrap">
+  <span class="lvl k">Közép és haladó</span>
+  <h2>Valós példák</h2>
+  <p>Gyakori validálási és adatkinyerési feladatok. Minden sor külön jelölt; a minták az <code>m</code> módosítóval soronként vizsgálnak. Kattints a Kipróbálom gombra, és módosítsd őket a tesztelőben.</p>
+  <div class="cards" id="realcards"></div>
+</div></section>
+
+<style>
+.prog{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
+.bar{flex:1 1 200px;height:12px;background:var(--chip);border-radius:999px;overflow:hidden;max-width:420px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+.prog b{font-variant-numeric:tabular-nums}
+.fbtn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px}
+.fbtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ex-card{border:2px solid var(--line);border-radius:14px;padding:18px;background:var(--card);display:flex;flex-direction:column;gap:10px}
+.ex-card.done{border-color:var(--ok)}
+.ex-card h3{font-size:18px}
+.ex-card p{margin:0}
+.inrow{display:flex;gap:8px;align-items:center}
+.inrow .patrow{flex:1}
+.inrow .patrow input{font-size:16px;padding:10px 4px}
+.inrow .patrow span{font-size:16px}
+.inrow input.fl{width:4.5em;border:2px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 8px;font-size:16px;text-align:center}
+.tests{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tests h4{margin:0 0 4px;font-size:13px;color:var(--mute);font-weight:500}
+.tests ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.tests li{font:14px "Red Hat Mono",monospace;padding:4px 8px 4px 26px;border-radius:6px;background:var(--panel);position:relative;overflow-wrap:anywhere}
+.tests li::before{content:"";position:absolute;left:8px;top:.55em;width:10px;height:10px;border-radius:50%;background:var(--line)}
+.tests li[data-s=ok]{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.tests li[data-s=ok]::before{background:var(--ok)}
+.tests li[data-s=bad]{background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.tests li[data-s=bad]::before{background:var(--bad)}
+.tests li.e{font-style:italic;color:var(--mute)}
+.st{font-size:14px;font-weight:700}
+.st.ok{color:var(--ok)}.st.bad{color:var(--bad)}
+.ex-card details{font-size:14px}
+.ex-card summary{cursor:pointer;color:var(--bl);font-weight:700;padding:6px 0}
+.ex-card details code{font-size:14px}
+</style>
+<section class="band lesson" id="feladatok"><div class="wrap">
+  <span class="lvl h">Gyakorlás</span>
+  <h2>Gyakorló feladatok automatikus ellenőrzéssel</h2>
+  <p>Írd be a mintát (perjelek nélkül), a jobb oldali kis mezőbe a módosítókat (pl. <code>i</code>). Gépelés közben látod, melyik tesztszöveg viselkedik jól: a bal oldali oszlopra illeszkednie kell, a jobb oldalira nem. A beírt megoldásaidat ez a böngésző megjegyzi.</p>
+  <div class="prog"><div class="bar"><i id="pbar"></i></div><b id="ptext">0 / 12 kész</b>
+    <span role="group" aria-label="Szint szűrése" style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="fbtn" data-lv="" aria-pressed="true">Mind</button><button class="fbtn" data-lv="Alap" aria-pressed="false">Alap</button><button class="fbtn" data-lv="Közép" aria-pressed="false">Közép</button><button class="fbtn" data-lv="Haladó" aria-pressed="false">Haladó</button>
+    </span>
+    <button class="fbtn" id="resetall" type="button">Minden törlése</button>
+  </div>
+  <div class="cards" id="excards"></div>
+</div></section>
+
+<style>
+.pit{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));margin-top:24px;counter-reset:p}
+.pit article{border-top:3px solid var(--mg);padding-top:12px}
+.pit h3{font-size:18px;margin-bottom:6px}
+.pit p{margin:0 0 8px}
+.pit .rj{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 10px;font-size:14px;align-items:baseline}
+.pit .rj span{font-weight:700;font-size:13px}
+.pit .r{color:var(--bad)}.pit .j{color:var(--ok)}
+</style>
+<section class="band lesson" id="hibak"><div class="wrap">
+  <h2>Gyakori hibák</h2>
+  <div class="pit">
+    <article><h3>Hiányzó ^ és $ validálásnál</h3><p>Horgonyok nélkül a minta a szöveg bármely részén talál, így a hibás bemenet is átmegy.</p>
+      <div class="rj"><span class="r">Rossz</span><code>\d{4}</code><span class="j">Jó</span><code>^\d{4}$</code></div></article>
+    <article><h3>Mohó .* túl sokat nyel</h3><p>Idézőjelek közötti szövegnél a mohó változat az első és az utolsó idézőjel közti mindent elkapja.</p>
+      <div class="rj"><span class="r">Rossz</span><code>".*"</code><span class="j">Jó</span><code>"[^"]*"</code> vagy <code>".*?"</code></div></article>
+    <article><h3>Elfelejtett escape a sztringben</h3><p>A minta egy sztring belsejében él, és a nyelv maga is értelmezi a <code>\</code> jelet.</p>
+      <div class="rj"><span class="r">Rossz</span><code>new RegExp("\d+")</code><span class="j">Jó</span><code>new RegExp("\\d+")</code><span class="j">C#</span><code>@"\d+"</code><span class="j">PHP</span><code>'/\d+/'</code> (egyszeres idézőjel)</div></article>
+    <article><h3>JavaScript: g flag és test()</h3><p>Globális mintánál a <code>test()</code> megjegyzi, hol tartott (<code>lastIndex</code>), így ugyanarra a szövegre felváltva ad true-t és false-t. Validáláshoz ne használj g-t.</p>
+      <div class="rj"><span class="r">Rossz</span><code>const re = /^\d+$/g;</code><span class="j">Jó</span><code>const re = /^\d+$/;</code></div></article>
+    <article><h3>Ékezetes betűk</h3><p>A <code>[a-z]</code> és JavaScriptben a <code>\w</code> sem fogadja el az „á”, „ő”, „ű” betűket. Magyar névhez más minta kell.</p>
+      <div class="rj"><span class="r">Rossz</span><code>^[A-Za-z ]+$</code><span class="j">Jó</span><code>^[\p{L} -]+$</code> + u</div></article>
+    <article><h3>Mindent regexszel akarni</h3><p>E-mail címet, HTML-t, dátum létezését teljesen pontosan regexszel nem érdemes ellenőrizni. Használd a beépített eszközöket: <code>filter_var(…, FILTER_VALIDATE_EMAIL)</code>, <code>MailAddress</code>, <code>DateTime.TryParse</code>, <code>checkdate()</code>.</p></article>
+    <article><h3>Katasztrofális visszalépés</h3><p>Az egymásba ágyazott kvantorok (pl. <code>(a+)+$</code>) bizonyos bemeneten percekig futhatnak. Ez szerveren támadási felület (ReDoS). Kerüld a beágyazott ismétlést, C#-ban adj meg időkorlátot.</p>
+      <div class="rj"><span class="r">Rossz</span><code>^(\w+\s?)+$</code><span class="j">Jó</span><code>^\w+(\s\w+)*$</code></div></article>
+    <article><h3>Rossz helyen a |</h3><p>A vagy-jel a legalacsonyabb rangú művelet: kettévágja az egész mintát, ha nincs zárójelben.</p>
+      <div class="rj"><span class="r">Rossz</span><code>^jpg|png$</code><span class="j">Jó</span><code>^(jpg|png)$</code></div></article>
+  </div>
+</div></section>
+
+<style>
+.sheet{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));margin-top:24px}
+.sheet section{background:var(--panel);border-radius:14px;padding:16px}
+.sheet h3{font-size:16px;margin-bottom:8px;color:var(--mg)}
+.sheet table{width:100%;border-collapse:collapse;font-size:14px}
+.sheet td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.sheet td:first-child{font-family:"Red Hat Mono",monospace;font-weight:600;white-space:nowrap;padding-right:12px;width:1%}
+.sheet tr:last-child td{border-bottom:0}
+.foot{padding:28px max(5vw,16px);background:var(--navy);color:#c9d3ec;font-size:14px}
+.foot a{color:#fff}
+</style>
+<section class="band" id="puska"><div class="wrap">
+  <h2>Puska</h2>
+  <p>Minden fontos jel egy helyen. Nyomtatható, vagy hagyd nyitva egy fülön, amíg kódolsz.</p>
+  <div class="sheet" id="sheet"></div>
+</div></section>
+
+<footer class="foot"><div class="wrap">Reguláris kifejezések, interaktív tananyag. Gyakorlásra: a tesztelő bármilyen mintát elfogad, kísérletezz bátran. <a href="#teszt">Vissza a tesztelőhöz</a></div></footer>
+
+<script>
+{
+const R = String.raw;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uniq = f => [...new Set(f)].join('');
+const mk = (p, f) => new RegExp(p, uniq((f || '').replace(/[^imsu]/g, '') + 'g'));
+function hl(re, t) {
+  let out = '', last = 0, i = 0;
+  for (const m of t.matchAll(re)) {
+    out += esc(t.slice(last, m.index));
+    out += m[0] === '' ? '<mark class="z"></mark>' : `<mark class="${i % 2 ? 'b' : ''}">${esc(m[0])}</mark>`;
+    last = m.index + m[0].length;
+    if (++i > 3000) break;
+  }
+  return out + esc(t.slice(last));
+}
+
+/* leckék példái */
+const LESSON = [
+  {n:'Alapok: szó szerinti keresés', p:'alma', f:'', t:'Alma, alma, almafa és körtefa. Az almás pite finom.', nt:'Az „Alma” nem találat a nagy A miatt. Kapcsold be az i módosítót!'},
+  {n:'Escape: szó szerinti pont', p:R`3\.14`, f:'', t:'3.14  3x14  3-14  3.140', nt:'Töröld a \\ jelet: a pont bármit elfogad, így mind a négy illeszkedik.'},
+  {n:'Karakterosztály: időpontok', p:R`\d\d:\d\d`, f:'', t:'Indulás 08:15, érkezés 10:40, peron 3, kocsi 12.', nt:'Négy \\d, köztük egy szó szerinti kettőspont.'},
+  {n:'Kvantor: mohó és lusta', p:R`<.+?>`, f:'', t:'<b>félkövér</b> és <i>dőlt</i> szöveg', nt:'Töröld a ? jelet, és nézd meg, mennyit nyel el a mohó .+'},
+  {n:'Horgony: szóhatár', p:R`\bkert\b`, f:'', t:'kert, kertek, virágoskert, a kert végében, kertész', nt:'A kertek és a virágoskert nem találat, a kertész igen (lásd a figyelmeztetést).'},
+  {n:'Csoportok és csere', p:R`(?<ora>\d{1,2}):(?<perc>\d{2})`, f:'', t:'Kezdés 8:00, szünet 9:45, vége 13:20.', r:'$<ora> óra $<perc> perc', nt:'A tesztelőben a csere mező is ki lesz töltve.'},
+  {n:'Lookahead: szám, amit Ft követ', p:R`\d+(?= Ft)`, f:'', t:'Kenyér 650 Ft, tej 420 Ft, 2 darab alma, 1 kg liszt 389 Ft', nt:'A „ Ft” feltétel, de nem része a találatnak. A 2 és az 1 kimarad.'},
+  {n:'Módosító: többsoros ^', p:R`^\S+`, f:'m', t:'alma piros\nkörte sárga\nszilva kék', nt:'Kapcsold ki az m-et: csak az első sor elején talál.'}
+];
+
+/* valós példák */
+const REAL = [
+  {n:'E-mail cím (egyszerűsített)', p:R`^[\w.+-]+@[\w-]+(\.[\w-]+)*\.[a-z]{2,}$`, f:'im', t:'info@jedlik.eu\nkovacs.bela+suli@gmail.com\nrossz@cim\n@hianyzik.hu\nket@@kukac.hu', nt:'Éles rendszerben a beépített validátort használd, ez csak a durva hibákat szűri.'},
+  {n:'Magyar mobilszám', p:R`^(\+36|06)[ -]?(20|30|31|50|70)[ -]?\d{3}[ -]?\d{4}$`, f:'m', t:'+36 30 123 4567\n06-20-987-6543\n+36701234567\n+36 40 123 4567\n06 30 12 34 567', nt:'Elfogadja a szóközt és a kötőjelet is elválasztónak, vagy semmit.'},
+  {n:'Rendszám (régi és új)', p:R`^([A-Z]{3}-\d{3}|[A-Z]{2} [A-Z]{2}-\d{3})$`, f:'m', t:'ABC-123\nAA BC-123\nabc-123\nAB-1234\nAABC-123', nt:'Régi formátum: ABC-123, a 2022 óta kiadott új: AA BC-123.'},
+  {n:'Dátum (ÉÉÉÉ-HH-NN)', p:R`^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$`, f:'m', t:'2026-12-10\n2026-13-01\n2026-02-30\n26-12-10', nt:'A 2026-02-30 átmegy! A regex a formát nézi; hogy a nap létezik-e, azt kódból ellenőrizd.'},
+  {n:'IPv4-cím', p:R`^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$`, f:'m', t:'192.168.0.1\n10.0.0.255\n256.1.1.1\n192.168.01.1\n1.2.3', nt:'A 0–255 tartományt alternatívákkal írjuk le: 250–255, 200–249, 100–199, 0–99.'},
+  {n:'Hex színkód', p:R`^#([0-9a-f]{3}){1,2}$`, f:'im', t:'#fff\n#E0115F\n#12345\n#ggg\nfff', nt:'Három vagy hat hexa számjegy: a 3-as csoport egyszer vagy kétszer.'},
+  {n:'Erős jelszó', p:R`^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$`, f:'m', t:'Jedlik2026\njedlik2026\nRovid1\nNAGYBETU123', nt:'Három lookahead a három feltételre, a .{8,} a hosszra.'},
+  {n:'Hibák kinyerése logból', p:R`^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) \[(ERROR|WARN)\] (.+)$`, f:'m', t:'2026-12-10 08:15:02 [INFO] Szerver elindult\n2026-12-10 08:16:40 [WARN] Lassú lekérdezés: 2.3 s\n2026-12-10 08:17:05 [ERROR] Adatbázis-kapcsolat megszakadt\n2026-12-10 08:18:00 [INFO] Újracsatlakozva', nt:'A négy csoport: dátum, idő, szint, üzenet. Nézd meg őket a tesztelő táblázatában.'}
+];
+
+/* gyakorló feladatok */
+const EX = [
+  {id:'irsz', lv:'Alap', n:'Irányítószám', d:'Pontosan négy számjegy, és nem kezdődhet 0-val.', yes:['9026','1011','8000'], no:['902','90266','A026','0123'], sol:R`^[1-9]\d{3}$`},
+  {id:'grey', lv:'Alap', n:'Gray vagy grey', d:'Mindkét angol írásmódot fogadd el, mást ne.', yes:['gray','grey'], no:['griy','gry','greey','Gray'], sol:R`^gr[ae]y$`},
+  {id:'kisbetu', lv:'Alap', n:'Csupa kisbetű', d:'Legalább egy angol kisbetű, más karakter nélkül.', yes:['alma','x','regex'], no:['Alma','alma1','','al ma'], sol:R`^[a-z]+$`},
+  {id:'szammal', lv:'Alap', n:'Számmal kezdődik', d:'A szöveg első karaktere számjegy legyen, a többi bármi.', yes:['1. feladat','42 válasz','7'], no:['feladat 1','A1',''], sol:R`^\d`},
+  {id:'ido', lv:'Közép', n:'Időpont 24 órás formában', d:'ÓÓ:PP alak, 00:00-tól 23:59-ig, mindig két számjegyű óra.', yes:['00:00','09:45','23:59','14:30'], no:['24:00','9:45','12:60','12:5'], sol:R`^([01]\d|2[0-3]):[0-5]\d$`},
+  {id:'kep', lv:'Közép', n:'Képfájl neve', d:'Betű, szám, pont, kötőjel vagy aláhúzás, a végén .jpg, .jpeg vagy .png. A kiterjesztés kis-nagybetűje mindegy.', yes:['kep.jpg','NYARALAS.PNG','a.b.jpeg','profil_kep-2.png'], no:['kep.gif','jpg','kep.jpg.txt','kep .png'], sol:R`^[\w.-]+\.(jpe?g|png)$`, sf:'i'},
+  {id:'mobil', lv:'Közép', n:'Mobilszám pontos formában', d:'+36, szóköz, körzet (20, 30, 31, 50 vagy 70), szóköz, 3 számjegy, szóköz, 4 számjegy.', yes:['+36 30 123 4567','+36 20 987 6543','+36 70 555 0000'], no:['+36 40 123 4567','06 30 123 4567','+36 30 1234567','+3630 123 4567'], sol:R`^\+36 (20|30|31|50|70) \d{3} \d{4}$`},
+  {id:'duplaszo', lv:'Közép', n:'Kétszer leírt szó', d:'Találd meg, ha ugyanaz a szó kétszer követi egymást szóközzel. Tipp: visszahivatkozás.', yes:['ez ez hiba','a a','nem nem és nem'], no:['ez egy mondat','aa','ezt ez'], sol:R`\b(\w+) \1\b`},
+  {id:'jelszo', lv:'Haladó', n:'Erős jelszó', d:'Legalább 8 karakter, legyen benne kisbetű, nagybetű és számjegy.', yes:['Alma1234','jElsz0ok','ABCdef12'], no:['alma1234','ALMA1234','Almaalma','Al1'], sol:R`^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$`},
+  {id:'ar', lv:'Haladó', n:'Ár ezres tagolással', d:'Egész szám szóközzel tagolva hármasával, nem kezdődhet 0-val, a végén szóköz és Ft.', yes:['500 Ft','1 200 Ft','12 345 678 Ft'], no:['1200 Ft','1 20 Ft','0500 Ft','500Ft'], sol:R`^[1-9]\d{0,2}( \d{3})* Ft$`},
+  {id:'user', lv:'Haladó', n:'Felhasználónév, de nem admin', d:'3–12 karakter angol betű, szám vagy aláhúzás, de nem lehet pontosan „admin”. Tipp: negatív lookahead.', yes:['kovacs_bela','admin2','user01','adm'], no:['admin','ab','nagyon_hosszu_nev','kovács'], sol:R`^(?!admin$)\w{3,12}$`},
+  {id:'datum', lv:'Haladó', n:'Magyar dátum', d:'ÉÉÉÉ.HH.NN. alak, a végén is ponttal, érvényes hónappal (01–12) és nappal (01–31).', yes:['2026.12.10.','1999.01.31.','2000.10.01.'], no:['2026.13.10.','2026.12.10','26.12.10.','2026.1.10.','2026.00.15.'], sol:R`^\d{4}\.(0[1-9]|1[0-2])\.(0[1-9]|[12]\d|3[01])\.$`}
+];
+
+/* puska */
+const SHEET = [
+  ['Karakterek', [['.', 'bármely karakter (sortörés nélkül)'], ['\\.', 'szó szerinti pont'], ['\\n  \\t', 'sortörés, tabulátor'], ['\\\\', 'szó szerinti \\']]],
+  ['Karakterosztályok', [['[abc]', 'a, b vagy c'], ['[^abc]', 'bármi, kivéve a, b, c'], ['[a-z]', 'tartomány'], ['\\d  \\D', 'számjegy / nem az'], ['\\w  \\W', 'szókarakter / nem az'], ['\\s  \\S', 'szóköz-jellegű / nem az'], ['\\p{L}', 'bármely betű (JS: u)']]],
+  ['Kvantorok', [['*', '0 vagy több'], ['+', '1 vagy több'], ['?', '0 vagy 1'], ['{3}', 'pontosan 3'], ['{2,}', 'legalább 2'], ['{2,5}', '2–5 között'], ['*?  +?', 'lusta változat']]],
+  ['Horgonyok', [['^', 'eleje (m: sor eleje)'], ['$', 'vége (m: sor vége)'], ['\\b', 'szóhatár'], ['\\B', 'nem szóhatár']]],
+  ['Csoportok', [['(…)', 'rögzítő csoport'], ['(?:…)', 'nem rögzítő'], ['(?<nev>…)', 'nevesített csoport'], ['a|b', 'a vagy b'], ['\\1', '1. csoport újra'], ['\\k<nev>', 'nevesített újra']]],
+  ['Lookaround', [['(?=…)', 'utána ez jön'], ['(?!…)', 'utána nem ez jön'], ['(?<=…)', 'előtte ez áll'], ['(?<!…)', 'előtte nem ez áll']]],
+  ['Csere', [['$1', '1. csoport (mind)'], ['$&', 'teljes találat (JS)'], ['$0', 'teljes találat (C#, PHP)'], ['${nev}', 'nevesített (C#)'], ['$<nev>', 'nevesített (JS)']]],
+  ['Módosítók', [['i', 'kis-nagybetű mindegy'], ['m', 'többsoros ^ $'], ['s', 'a . sortörést is'], ['u', 'Unicode'], ['g', 'minden találat (JS)'], ['x', 'szóköz, komment (PHP, C#)']]]
+];
+
+/* tesztelő */
+const $ = id => document.getElementById(id);
+const pat = $('pat'), txt = $('txt'), rep = $('rep');
+const flags = new Set();
+const fbtns = document.querySelectorAll('.flags button');
+function syncFlags() {
+  fbtns.forEach(b => b.setAttribute('aria-pressed', flags.has(b.dataset.f)));
+  $('flshow').textContent = uniq([...flags].sort().join('') + 'g');
+}
+function run() {
+  const p = pat.value, t = txt.value;
+  const err = $('err'), list = $('list');
+  err.hidden = true;
+  if (!p) { $('out').textContent = t; $('cnt').textContent = '–'; $('cntl').textContent = 'írj be egy mintát'; list.innerHTML = ''; $('repwrap').hidden = true; return; }
+  let re;
+  try { re = mk(p, [...flags].join('')); }
+  catch (e) { err.textContent = 'Hibás minta: ' + e.message; err.hidden = false; $('out').textContent = t; $('cnt').textContent = '!'; $('cntl').textContent = 'hiba'; list.innerHTML = ''; return; }
+  $('out').innerHTML = hl(re, t) || '<span style="color:var(--mute)">(üres szöveg)</span>';
+  const ms = [...t.matchAll(re)].slice(0, 300);
+  $('cnt').textContent = ms.length;
+  $('cntl').textContent = 'találat';
+  list.innerHTML = ms.map((m, i) => {
+    const g = m.slice(1).map((v, k) => `<span class="grp"><i>${k + 1}:</i> ${v === undefined ? '<i>–</i>' : esc(v)}</span>`).join('');
+    const ng = m.groups ? Object.entries(m.groups).map(([k, v]) => `<span class="grp"><i>${esc(k)}:</i> ${v === undefined ? '<i>–</i>' : esc(v)}</span>`).join('') : '';
+    return `<tr><td class="n">${i + 1}</td><td class="n">${m.index}</td><td><code>${m[0] === '' ? '<i>(üres)</i>' : esc(m[0])}</code></td><td>${ng || g || '<span style="color:var(--mute)">nincs</span>'}</td></tr>`;
+  }).join('') || '<tr><td colspan="4" style="color:var(--mute)">Nincs találat.</td></tr>';
+  const rw = $('repwrap');
+  if (rep.value) { rw.hidden = false; $('rout').textContent = t.replace(re, rep.value); } else rw.hidden = true;
+}
+function load(ex, scroll) {
+  pat.value = ex.p; txt.value = ex.t; rep.value = ex.r || '';
+  flags.clear(); for (const c of ex.f || '') flags.add(c);
+  syncFlags(); run();
+  if (scroll) $('teszt').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+}
+fbtns.forEach(b => b.addEventListener('click', () => { const f = b.dataset.f; flags.has(f) ? flags.delete(f) : flags.add(f); syncFlags(); run(); }));
+[pat, txt, rep].forEach(el => el.addEventListener('input', run));
+
+const ALL = [...LESSON.map(x => ['Lecke', x]), ...REAL.map(x => ['Példa', x])];
+$('preset').innerHTML += ALL.map(([g, x], i) => `<option value="${i}">${g}: ${esc(x.n)}</option>`).join('');
+$('preset').addEventListener('change', e => { if (e.target.value !== '') load(ALL[+e.target.value][1], false); });
+
+/* lecke példakártyák */
+const exBox = (x, cls) => {
+  const fl = uniq((x.f || '') + 'g');
+  return `<div class="p">/${esc(x.p)}/<small>${esc(fl)}</small></div><div class="out">${hl(mk(x.p, x.f), x.t)}</div><p class="nt">${esc(x.nt)}</p>`;
+};
+document.querySelectorAll('.ex[data-ex]').forEach(el => {
+  const x = LESSON[+el.dataset.ex];
+  el.innerHTML = `<h3>Példa</h3>${exBox(x)}<button class="try" type="button">Kipróbálom a tesztelőben</button>`;
+  el.querySelector('.try').addEventListener('click', () => load(x, true));
+});
+$('realcards').innerHTML = REAL.map((x, i) => `<article class="card"><h3>${esc(x.n)}</h3>${exBox(x)}<button class="try" type="button" data-i="${i}">Kipróbálom</button></article>`).join('');
+$('realcards').addEventListener('click', e => { const b = e.target.closest('.try'); if (b) load(REAL[+b.dataset.i], true); });
+
+/* kód fülek */
+const tabs = {cs: 'src-cs', php: 'src-php', js: 'src-js'};
+function showTab(k) {
+  for (const key in tabs) $('tab-' + key).setAttribute('aria-selected', key === k);
+  $('code').textContent = $(tabs[k]).textContent.replace(/^\n/, '');
+  $('codepane').setAttribute('aria-labelledby', 'tab-' + k);
+}
+for (const k in tabs) $('tab-' + k).addEventListener('click', () => showTab(k));
+$('copy').addEventListener('click', () => {
+  const b = $('copy');
+  const done = ok => { b.textContent = ok ? 'Másolva' : 'Jelöld ki és másold'; setTimeout(() => b.textContent = 'Másolás', 1600); };
+  try { navigator.clipboard.writeText($('code').textContent).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+});
+showTab('cs');
+
+/* feladatok */
+const KEY = 'regex-tananyag-v1';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+const li = (s, k, i) => `<li data-k="${k}" data-i="${i}"${s === '' ? ' class="e"' : ''}>${s === '' ? '(üres szöveg)' : esc(s)}</li>`;
+$('excards').innerHTML = EX.map(x => `<article class="ex-card" id="ex-${x.id}" data-lv="${x.lv}">
+  <span class="lvl ${x.lv === 'Közép' ? 'k' : x.lv === 'Haladó' ? 'h' : ''}">${x.lv}</span>
+  <h3>${esc(x.n)}</h3><p>${esc(x.d)}</p>
+  <div class="inrow"><div class="patrow"><span>/</span><input class="mono" id="p-${x.id}" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Minta: ${esc(x.n)}"><span>/</span></div><input class="fl mono" id="f-${x.id}" aria-label="Módosítók" placeholder="flag" autocapitalize="off" spellcheck="false"></div>
+  <div class="st" id="s-${x.id}">Írd be a mintát.</div>
+  <div class="tests"><div><h4>Illeszkedjen</h4><ul>${x.yes.map((s, i) => li(s, 'y', i)).join('')}</ul></div><div><h4>Ne illeszkedjen</h4><ul>${x.no.map((s, i) => li(s, 'n', i)).join('')}</ul></div></div>
+  <details><summary>Megoldás mutatása</summary><p>Egy lehetséges megoldás: <code>/${esc(x.sol)}/${esc(x.sf || '')}</code></p></details>
+</article>`).join('');
+const solved = new Set();
+function check(x) {
+  const card = $('ex-' + x.id), p = $('p-' + x.id).value, f = $('f-' + x.id).value, st = $('s-' + x.id);
+  const items = card.querySelectorAll('li[data-k]');
+  saved[x.id] = [p, f];
+  let re = null;
+  if (p) { try { re = new RegExp(p, uniq(f.replace(/[^imsu]/g, ''))); } catch (e) { st.textContent = 'Hibás minta: ' + e.message; st.className = 'st bad'; } }
+  if (!re) { items.forEach(i => i.removeAttribute('data-s')); if (!p) { st.textContent = 'Írd be a mintát.'; st.className = 'st'; } card.classList.remove('done'); solved.delete(x.id); return; }
+  let ok = 0;
+  items.forEach(i => { const want = i.dataset.k === 'y'; const s = x[want ? 'yes' : 'no'][+i.dataset.i]; const good = re.test(s) === want; i.dataset.s = good ? 'ok' : 'bad'; if (good) ok++; });
+  const all = ok === items.length;
+  st.textContent = all ? 'Kész! Minden teszt rendben.' : `${ok} / ${items.length} teszt rendben`;
+  st.className = 'st ' + (all ? 'ok' : 'bad');
+  card.classList.toggle('done', all);
+  all ? solved.add(x.id) : solved.delete(x.id);
+}
+function prog() { $('ptext').textContent = `${solved.size} / ${EX.length} kész`; $('pbar').style.width = (solved.size / EX.length * 100) + '%'; }
+EX.forEach(x => {
+  const s = saved[x.id];
+  if (s) { $('p-' + x.id).value = s[0] || ''; $('f-' + x.id).value = s[1] || ''; }
+  const h = () => { check(x); prog(); save(); };
+  $('p-' + x.id).addEventListener('input', h); $('f-' + x.id).addEventListener('input', h);
+  check(x);
+});
+prog();
+$('resetall').addEventListener('click', () => {
+  const b = $('resetall');
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Biztosan? Kattints újra'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Minden törlése'; }, 3000); return; }
+  b.dataset.sure = ''; b.textContent = 'Minden törlése';
+  EX.forEach(x => { $('p-' + x.id).value = ''; $('f-' + x.id).value = ''; check(x); });
+  saved = {}; save(); prog();
+});
+document.querySelectorAll('.fbtn[data-lv]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.fbtn[data-lv]').forEach(o => o.setAttribute('aria-pressed', o === b));
+  document.querySelectorAll('.ex-card').forEach(c => c.hidden = !!b.dataset.lv && c.dataset.lv !== b.dataset.lv);
+}));
+
+/* puska */
+$('sheet').innerHTML = SHEET.map(([h, rows]) => `<section><h3>${esc(h)}</h3><table>${rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table></section>`).join('');
+
+/* kezdő állapot */
+load({p:R`(?<ev>\d{4})-(?<ho>\d{2})-(?<nap>\d{2})`, f:'', t:'Rendelés: 2026-12-10, szállítás: 2026-12-15, számla: 2027-01-05.\nHibás: 2026-1-5 és 26-12-10', r:'$<ev>.$<ho>.$<nap>.'}, false);
+}
+</script>
+</body>
+</html>

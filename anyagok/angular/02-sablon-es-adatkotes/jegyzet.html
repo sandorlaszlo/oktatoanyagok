@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angular 2. rész: Sablon és adatkötés – jegyzet</title>
+<meta name="claude:search" content="Angular kezdő jegyzet, 2. rész: interpoláció, tulajdonságkötés, osztály- és stíluskötés, eseménykötés a $event objektummal és sablonhivatkozás, egy társasjáték kártyáján bemutatva. Kereshető tananyag kódpéldákkal, gyakori hibákkal és ellenőrző kérdésekkel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<style>
+
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Sablon és adatkötés</h1>
+    <p class="lead">Interpoláció, tulajdonságkötés, eseménykötés és sablonhivatkozás egyetlen játék kártyáján. A cél: a komponens osztálya és a sablonja együtt dolgozzon, és minden változás azonnal látsszon.</p>
+    <p class="meta">Angular · 2. rész · Angular 22 · Tailwind CSS 4 · példa: Társasjáték-gyűjtemény</p>
+    <figure class="shot"><div class="bar"><i></i><i></i><i></i><span>localhost:4200</span></div><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCAG+AvgDASIAAhEBAxEB/8QAHQABAAEFAQEBAAAAAAAAAAAAAAYBAgMEBQcICf/EAF0QAAEDAwECBg0IAgsOBgMBAAABAgMEBREGEiEHExQxQVEXIjIzVGFmcpGTldLiCFJTcYGSoeEVGCM3QlZzpKWxstPjFjQ2RmJ0dXaDs7TBwtEkNUOChPA4lMPx/8QAGgEBAQEBAQEBAAAAAAAAAAAAAAECAwQFBv/EADURAQABAwICBwcEAgIDAAAAAAABAgMRBDESIRMUFUFRcZFSU2GBobHwBTLB0SLhI0I0YvH/2gAMAwEAAhEDEQA/APqkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADlT6t07SzSQT360wzRuVj45KuNrmOTnRUVdylimZ2HVBxv7tNMfvjs3/7sXvHQoLnQ3WFZ7fW01ZCjthZKeVsjUdz4yirv3p6SzRVHOYGyCPz6+05Tapj0q+4qt6kRFbSsgkeqIrdre5rVam7fvVMJvJAKqaqcZjcAAZAAAAAAAONqbWNh0bTQ1N+uUVDFM/i41ejnK93iRqKu7pXmTpLTTNU4pjMjsgsgniqoI54JGSwytR7HsXLXNVMoqL0oqHCvOvdOWC+0dhuFxWO51yNWCmZBJI56OcrU7hqomVRefHMWmiqqcUxkSAAGQBbLLHBE+WV7WRsarnOcuEaic6qcTSmudP63gqJ9P1z62GncjJJOTyxtRypnCK9qZXHVnGU60NRTVMTVEcoHdBpTX2009c23zXOhjrXqiNp3ztSRyrzIjVXO83STExuAAIAAAAAAARxOETS66grNPpdG/pKhjdNUx8TJswsa1HOc6TZ2EREVM7+fdz7jVNFVX7YyJGDhaV1xYNa0s9VYa19XT07kZJKtPLE1HYzhFe1MrjnxzZTPOhdpvW+ndXvqmWK6wV7qRyNmSPKbOc4XeiZRcLvTKbucs264zmJ5bjtgAwAAAAAAAa9yuNLaLfU3CumbBS00bppZHZwxjUyq7t67uoRGeUDYByNMats2sre642OqfV0jZFi41YJIkVyYyibbUzz86bjrlqpmmcTGJAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPJdTfJ00peLhdL3UXC+NqauSWreyOaJGI9yq5URFjVcZXrPWjBcP7wqf4J/8AMp1s3q7U5onCTGXyVwI8GNn4Squ7Q3epr4G0UcT41pHsaqq5XIudprupOo9yZPo75O+llpJK64TR1dQ+eGGRWyTzP2Wo5G7KNRGojW716+feiHnnyTv/ADLUf8DT/wBJ5MuGjWWlbLdLba67SVPqe+TtRaeF7EzG1zsNTa2VVVc5Fw1E346Mpn62rqruaqbM5mnwjyZjbKJ6T4YuDy36zrr9PZ7zR1t1XElfUvSZGNVeZGouWt3Im7Pcoh67rzhDtugtPU9+qoZ62lqJmQx8lVqq7aa5yORVVExhv4ng3Ddcte3awW+bVOl7dZLdFUo2mWKVskyvVju1XD1w3DVymE3oh2uE57pPk56Qc9yuXbpEyvUkEiJ+BLmmorqt1T3zieefqZTal+UNpu4XuyWehoq6eouj4GOXtUbTLKqIiOXK5VMoqon1ZzlE29b8Oun9HXl1jipK27XNio2SGkamzGqpnZVV53YVNyIvjwZeA/T1qoeDiy1MNBTJUVMXHyzLGive9XLvV3PuwmOrB59qng711ozhLq9a6QpKa7tqZZahInYc5nGZ22uYqoqplVwrV5scxxotaaq7NG2M7zvP8LmcPQdC8N+ndb3RbOkNXa7mudinq2onGYTKo1UXnRM7lwpscIPDJpvg7nbR1qz1lwc1H8lpkRXMavMrlVURufT4jz7S3CpQVnCDS0mttB0ts1FUSxwR1/EYkY9d0eWvTaai5REci8yp0HQ1jruyx8JK23TOg6XUOqoHYdWORsaskRuOfGXbLd2VVMY59wnSUxdxwTjGd4x6+H1M8na0f8obTOqbxFaKilrbTVzvSOHlKIrHuXmbtIu5VXmymPGSfX/CVYuDihhqLu+aSaoVUgpoGo6STHOu9URETKb1Xp6T5v4XazV9VrC012rLRQ2euWNiQR0j2vVWNkXDnORzsrlVxv8AsPW+HvgsvOt3268WJ0MtXRMWJ1LK9GcYiuy1Wq7tc5zuXGcobr0tiK7c1TimrPfnb4pmVbX8pXTtRWwU92tF1s8VRhWVEzEdHheZy4348aIpt8Ot00XTWizyartNXdaeaVzqV9FKjVbuRV7baTLXIqEEvfClqK38hpuFDg4o6ykik/Y5XwKxFdjCq3a2mOXH7lMJ9Rm+UdcaC76L0dX2tqMoKjbkp2IxGIxixsw3ZTcmE3Y6MGqNNTF63iMROdpzHykzyeu12udNaM0TbbzVuWhtslNClJTNbtSKisRWxtanOqN8eExznkFv4ZuD5deu1bV2G+MrZ2cS2rme2RsLcI3LY0XduTC4VV3r1kj1zq/SmmuD7SUN/wBPQagrJ7fCtLSyIibCcUxHO21RVai7k3JlfsIhwr3XX920I1l30XbbBYIHxOixI100a9yxqN2st58Kmwm7qJpbFP8A2if8pmM5x6d8ky9E4ZuEqgs+gYpLfNUyrfoHtoaukfsozc1dpVyipuXo3kR+TzwqJLJFpC6Ouddcq6qmmiqppeMYxiQo7ZVXLtf+m7mTG83rA9z/AJLEyucrlSjqkTPUlQ/B0fkt/teV3+lZf91ESabdvTXKZjOKsf7/ANHe3eFThg0jZ21uk6xtxuFRURLDUx29UbxaOTexXqu5VRcKiIvPvwOBnhD0NXUcOldPU9Vap4Uc9lLWIm3OvO5yPRV2l+vC4TcmE3eM8EdfrB2rbtdtP6fob5d1a5861krWOh23qrnN2nt3qu5ef8SWXHRXCjf+EO1auqNH0dsqKaaF0zqSshRJEY/Kuciyqqqre1XrREOtzS2qKZszVjlnPFG/kZndZrz/APJmz/5zQ/8ASep634Z7Fou+09hWlrbrc5sZp6FrXOjV2Nlq5VO2dncib+brQ8V4aq24W7hxZV2mJZbjFyV1MxGbauk2U2U2enfjcdH5PC2ubX91XUjZn6py91O6qXK7eV47cu/jP+W14y3LFNVmi7XzimmOX53GeeH0nSSyT0sUs0DqeR7Ec6F6oro1VO5VU3ZTxbjKeWa9XhiTUs/9x7aRbPsM4rjOI2trZTa7vfz5NrRM3CdBb77NrVtOjo6XaoeJ4pV4xEcq97/9vOfLnT/4cfFHlnm1lqau+UVpXS13mtUVPW3SanerJ306NSNjkXCtRyrvVPEmPGH/ACitKvuFoo6Omr6pbo2NWuYjE4hzpFZsPRXZRyK3O7O5UVM5IB8la30FZer9XVTI5a+nihSB0ibTmo9X7bkz09qxM+PxmjwxW63W7hztH6PjiiWd9HNUMjRERJVlVFXCdKtRq/bnpPoxpLHSzYxOYjOc7s5nGXsd74YbTp/XdPo+vt1fFUVEkTI6rtOJckmEa7nzjK4Xdzop39c6zoNBaemvdxZLLFG9kbYosbcjnLjCZVE5sr9SKeV/Kh0w+S2WvVdIitnoJeTTPbzoxy5Y7P8AkuRU+t5GeGDWFRwj0uhrBblR1RcoYquaNvcpPIvFtTxbKpJ9inG1pKLsW6qdpzxfL+1mcPVKvhqtdFoKk1pPaLk2irKrk0UPacYvddv3WMZY5Oc1rDorSGoNJ3XUcFPc4o9TRLU1jnz/ALO5iOV6sRU3NRV50TnTCHA+ULZ6fT/BDZ7TSNxBRVtPAzdzo2GRMr415/tJZwayxpwK22RXtRjbZJtOzuTG1n+YzNNNNmLlrMZqx8u472pwN620vqOxVlm05Z6ugobRExHR1OyqycZt5XKKuVXZVVVesivBrrng9sNp1RfNN6budE2ijimqklkR7ntc9WtYzL1wiLlf+5yvkrd61d/BU3/9i35J3/mWo/4Gn/pPPRds0UTe3xHD3753ykTsi/B9w0yaY1hc7veZ7zcbfVRSshpuP2+KV0jXNXDnYTDUVN3WfROv+E3T/BzSwy3eSWSefPE0tO1HSvROdcKqIiJ1qv1ZPGfk+/twan/zaq/4mM5vCnLda35QKQ01ugulRTupmUdHVORIpf2Jr0aqqqJjac5edN50vWLd7UcMxjEZnnv/AERMxD0rT/ylNJ3e4xUNdS3C0ccqJHPUtasW/m2lRctz14x1qSzhG4SbdwbW6krrhSVVVHVSrC1KfZyi7OcrlU3bjyThE09ws8JFvpqW5aDtdM+lk4yOop6yHjETCorMrKvaruXHWiGPhyprpRcE2jKS9RrHcad7YZ2q9r1RzYlTe5qqirhE35OEaWzVcoiO+ecROTMpjePlL6StdXT08VJcK1HxxyTSQozZh2mo7Z3u7ZyZwqJuzuybuq/lDaQ03HSpSrUXaaphZOjKZERI2OTKbauxhcfucKqdODjaksdtj+TTT7FDTtVtqpKprkYmUldxbnPRetVVcr4x8n2y22r4J61Kiip5eWTzsnV7EVZGo1ERF8SGZtaeLfScM8pxvv8AFcy9B4P+EK0cI1ndcbXxsbon8XPTzIiPidjKZxuVFTmVP50VDz/hV4YdE1Edbo+qgut1RXIyp/R7msbtNdlWbarlcKm/CY3YzzkJ+TnV1NFatczUjnJNFbmyxonz2tlVq+k5XAdV6zoHXWt0hpi3XqdVjZPPVTMY+FF2lRrdp7Vw7eq9eynUdY0VFu5XV3U4xzxv8Uzye38EfCFo7UlqisWmo5re63wojaGoaiSbCc70VFVHb13rnOVyvOUuvDfp2x62qdK3GCrp30rXPlrHI3iWokPG9C7S7tyIiZVVPPbBobhHfwt0Osa3StNaIpKhq1iUtVDxaMVuw92ykiqqqiqq451385yrzbqS7fKiWjrYGT076uJzo3plrtmma5EVOlMom4x1WzVcqnOY4ZnfOJ8zMp3bPlOaSr7yyhmo7hRUsjthtZMjdlFzuVyIqq1PHvwSLXHDFadA3+jtF0t9c5tYxkrKuLYWJGq5Wqq5XO7GV8WDz35VltpI6LT9bHTxsqFklhWRrURXM2WqiL1onR1ZXrNvhi0w7UHAxp6+Mar6u1UlNK93OropI2I/8dh31IpKbFiro68YirMb9/cuZewap1JR6R09XX2v23U1HHtuazG09VVERqZ3ZVVRPtOZwe69peESzy3ait9ZR0zJlgbynZzIqIiqqYVd2/H15PB+EXhDl1JwR6Ps8L3S11euzVNbvc5YF4tEVP8ALdh32H0FoTTMej9IWuxsRu1SwIkqpzOlXtnr9rlU897T02bOa/3TM+kETmXeAB4WgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAx1USz000TVRHPY5qZ5sqhkAHk/AjwTXzg1q7tNd6q2ztrY4mRpSSPcqK1XKudpjetOst4XuCC76x1Bb9TabuNPSXOjYxmzO5Wplj1cx7XIi4cir0pjcn2+tA9XXLnS9N3pjlh4Nqfgd4S9eWaJdR6ot1RXwTJxFN3unYzC7T3KyPe9V2cbtyZ378Ei1fwUXu/8ABPYtIUtVbmV9ufC6WSWR6RO2I3tXZVGKq73Jzoh6uCzrbnLGIxOY5GHA0Dp+q0ro61WWtkhkqaOBI5HQqqsVcqu5VRF6eo811PwN6st2s6nVmgdQRUdTVq5ZYapV7TaXLmoqtc1zVXfsqm7djmQ9pBi3qa6Kprjv38DDxTTXAtqe561ptW8IF7pa6ppHskjhpk7tzFyzaw1rWtRd+ERc+ks1VwN6wo+EGo1joe8UVNNUvdK5lSqo5jnJh6YVrmuau9d/NnxZPbgdOvXeLi5bYxjljyOGHz/qjgH13qutt93umpLbX3NExUrMro44moqK1kSMjwqJ2yquEyq83Ss24XeCWo4QH0VztN0W33ahTESyOckb0Rdpu9N7XIuVRyIvP9WPSgSdbdzTPs7cvExDwK6cEnCrrtKW36w1TbnW2nkSROLajnIuMZRGxt2lwq90vSc/5SNHbLDprSmnrfMzFBxkbYlejpEYjGIjnfX19O8+jTz25cBulb3rCp1RdkrK2eokbItK+REgy1qImURMr3KblXHiO9jW/wDJFVzlFO0RHek0+CM634Iq7hD0ZpOqtdXDSXO326GPYqFc1j2rGxcZRFVHIqbt3SaV54KOFLW2npaLU+q6CV8CsWkpmpsxveipl8r2Roq4btIiYXeqLu6fdURGoiIiIibkROgHGnXXKYiIxy25bLwoHpLg4nt3BOmh71UQOlkgqIZZqVVc1vGSPcjm7SIqqm0nOnOhE+DPgp17wfahhiS/2+bTbZnzT0zHPR0yuYrEXZVm5Uw1cbWO1TnPaAYjV3MVR3VbmHiWpOBDUdo1bPqjg7vkNunqnOdJTzKrUZtLlyNXZcjmqu/Zcm7Cc+ENvR3BDqyTV8Wq9c6l5bVU+yscFJI7Zfje1HLhqI1FVV2UTC5+tF9iBqdddmnhnG2M4548zEPJNS8Ed9vPDBQazp6u2tt1NNTSPikkekypHjawiMVOjd2xh4TOBS6X7V1JqvR9dRWy5Nckk6zvcxFkbjZkbstdvVNyoqYXCdansIJTrLtMxMd0Y+RiGtbFrlt1N+k20za7i28elM5XRbeN+yrkRcZ60NkA8081fPS8EEE2sq2r4NdfUNHOxduWlhmVX0zXLvbtMVdpuU5lTduResiGs9KN05wt6btMd0qLzcpH0kldVTPVz5ah0686Kq47TYwmebB7Bqn5O+mdQXee7UdZX2epncr5G0rm8Wrl51RqplM784XHiN3QnAXpzQ90S7pNV3S5Nzxc1UqYiVedWtRO68aqviwfZp11FMcU1zM4xjHP5yxwpPr6itl10hd7bdKmGngqKSTt5HImwrUyj9/zVRF+w+e/k0aYkvesJL5Uo59NZYNmLa3okr8o1E+pFeviVUPauETggs/CTW0dXdLhc6d1JGsTGUz2IxUVcquHNXeu7f4k3Hf0fo60aGszLRZYFigRyve567T5XrzucvSu5E+pEPLb1NNrT1UUzmavouMy1eEPRNPwgaWqbHPMtO56tkhnRu1xUjeZcdKc6L4lU8p0twEa3o41st41a2PTW2qyUNHUSqlQ1d6twqIjWuXn+td3Se9g4WtXct0TRTssw8g4JeDe48ElBqKq1HcrSkFXFFsyQTO2WbCSZ2le1uO6TGM9JEvknMctfqR+F2Uip0VfGqyf9lPade6FoOEKyMs9yqKqnp2ztnV1OrUeqtRUxlyKn7rqMmjNC2PQVsdb7HSrEyR23LLI7akmdjGXL/yTCJ1Hoq1cVWq+L91WPLkmObye58Bus7JrG4X3Q+oqOhZcHybXHOcx8TXu2lZuY5FblEwu5dyfWSThU4Gp9cVdHqC0XGO2ahpWMbt5ckcitXLV2k7ZrmrnDsL0btx6mDj127xRVnnH5zXhh4PLwRcKGsaqii1lrCnbb6V6PRKVyrJnmyiNY1NrCqm0qqqZ5lJZwvcFty1xpqz2axVNJD+jpEXarpX72IzZTtka5VXxqemATrbnFTVGIxtiORiEHvOhrlcOCKPRsU9I24NttPRrK5zuJ240YirnZzjtVxu+wcFGhrloXRLrFcp6SapWaWTbpnOczDsY3uai9HUTgHKb9c0TR3TOfmYeTcCfBJeuDiou77zU2ypjro4mMbSve/uVdna2mN3dt4zhVPAfrHRuoKm58HGooKOnqlXagqFwsbc5RuFa5r0ToVURU9KnuwOvXbvHNc9+/LkcMPKODrgk1BaNTy6r1hqF1xub0XZhp5HLGq42dp6qiZwm5G4wn2GOXgjvr+GxNdJV239Gcc2Tilkfx+EgSPm2Nnn/AMrmPWwSdZc4pq8Yx8jDzXht4NLvwk2+101oqaCB9JK+R61b3tRUciImNlruollNZ6Wl0XS6fvMtPxf6OZQ1C7eGPRIkY7Crjdz9B3iHcI3Bha+EuGiiuddcKZtE57mJSvYiOV2Mq5HNXK7t3VlTNF3iim3XOKYMd7544DdJf3Q8JcCOk5VbrG59Vxn7hytd+x46svVHfU1T64I3oXg+sfB5bZKGyxS/szkfNPM5HSzKiYTaVERMJvwiIib161JIdNdqenucUbQUxgAB41AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACjno3dzqvQhVVwhZFvbtLzu3gVzJ8xv2uGZPms+9+RcALcyfNZ978hmT5rPvfkXAC3MnzWfe/IZk+az735FwAtzJ81n3vyGZPms+9+RcALcyfNZ978hmT5rPvfkXAC3MnzWfe/IZk+az735FwAtzJ81n3vyGZPms+9+RcALcyfNZ978hmT5rPvfkXAC3MnzWfe/IZk+az735FwAtzJ81n3vyGZPms+9+RcALcyfNZ978hmT5rPvfkXAC3MnzWfe/IZk+az735FwAtzJ81n3vyGZPms+9+RcALcyfNZ978hmT5rPvfkXAC3MnzWfe/IZk+az735FwAtzJ81n3vyGZPms+9+RcALcyfNZ978hmT5rPvfkXAC3MnzWfe/IZk+az735FwAtzJ81n3vyGZPmN+xxcAKNejt3MqdClSyXc3a6W7y9FygAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFHdypSLvTPNQq7uVKRd6Z5qAXAAADXluVDBOlPLWU0czuaN0rUcv2ZybAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABbL3p/mqVb3KFJe9P81Sre5QCoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKO7lSkXemeahV3cqUi70zzUAuODru8T2HSNyuFKuzPHGjWO+arnI1F+zaz9h3jn3+zw6gs1Xa53K1lTGrNpEzsrzov2KiKWBEbHwY6frtNU77jTuqq6shbNNVukdxm29M5Rc9GftxvOvTU2oNLaVho6djb9Xwu4tjnOSJEZ0K5XLvRqbt29dxwaGo4Q7Bbo7LHY6S4LCziaeuSoajdlNzVc1VRVwn1c3SX37SWopNJW2jdUy3qphqmz10L51ZylnTGjl/cpzfjz7io3LXrG9JqJNPXWKzvq6infLTTUMrnRo5EXtXou/oU5nBrUailv2oEq5KGWnjrpW1TWukVzZcu3RZ3IzPXvwLLpe6t1taru3TVJZbdBFKx0UMsbnNVWORHPxjKqqom5FwibzdsNo1BZdQagpW2/8A8Jdp5qmG4tmbiFzkcrUVnPzqif8AcvIY7zrTVdippLrX2q0U1FHJsrRvqlWqVquRNpFTtV5zcu+s7szU9vtFmoqWpbX0CVUazq5qtcqu3uci7moiZxhVzuIc/RF/l01Pa00jS/pNVVZbpNVRvkm7fPaZXKKqYTKqm5F6VJfTacuketLFcnUuKSktKU00nGN7STDu1xnK86b0TA5I3NJ6pudxvFzsV7pKaC4UCMerqZyrG9jkymM7+lPT0YJURS1WO4U3CJe7vLT7NDVU0UcUu21dpyNYipjOU5l50JWZlqAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWy96f5qlW9yhSXvT/NUq3uUAqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACju5UpF3pnmoVd3KlIu9M81ALgDVuklTFQTPo2q6dETZREyvPvVE6VRMrgDaBwv0hLHTVk1JXLWLFAr+JnajJI3deNlN2M7lToM0F4q3rSQLQbc88PGuxKiNa3KJnP25wXCZdcHNdeVjrY6eWnSNssixMVZWq9V34VW9CLjcv1bjUpb9UMo5Zq2ma1/KXU8TWyJhyo5yYVVwiYROfpwMLl3QcWkvTYqTidmSeqZK2HZ4xHcY5ybSLtc2MZ+rC7is95esdVHLBLTyUz4Gu2Houdt6JuXHN/8AdwwmXZBzZ7ytNVshlp0ZG+VsKOWVu0qquEVG/NyvPz+Iz22o5QlTvkXi6h7O3VF5urCJuJhW2DHT1MNUxXwyI9qOViqnWi4VPScepq6mjr6aJ9a58086JxPFokSRqq7tpU7pE8eVXoLgdwGjHe6CWRsbJnK56o1E4tyZVfsNJ1xqZ75Sthk2aHjJIVTHfXIxVVc9SKiJ9aKMDtg5Oo6msgpYWUjFVZpmRue2RGOaiuRMJuXn3pnoNarrJcPe1tZyeiYjKhzJkRUVNlzsdLlRNyru51xvGEy74MU9VDTU7qmaRrIWptK9eZEFRCtRA6Nk8sCuxiSLG0n1ZRU/AisoI7t3BlPdJaasq6lkacTCrmtc5ZEXtnIjWplEzjp5lN2zTtfNPEtVcJJWoirFWMa1zWrnDkw1Mov/ACLhMuqDmT3eZlVVQQ0L5+So1z3I9EyipndnnXxFs9/iR0baaNsyvhbPl0rY0Rju55+dVwu4YXLqg5cN8WrqYIqSlfKyWFk6yK9GoxjlVN6daY5jJSXWSsWKRlFJyWZVRk20i7t+HK3oRcbvrTmGB0AAQAAAAAAAAAAAAAAAAWy96f5qlW9yhSXvT/NUq3uUAqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACju5UpF3pnmoVd3KlIu9M81ALjDWQPqad8Uc74HrhWyM52qi5+1OtDMAOW20zzySS19UyV7oHU7eJj2ERrsZVcquV3J4jLR2ySnqIZ5ahsjoqdafDY9nKZRUXnXoT//AA3wXI4kWnXxzQryiHi4Z1nRUg/ZHqqquHPzv5+oyzWFZYZYkqGY5QtTCros7D1VVVHb8ORdpU6DrAZkw4lXbpYKHjHPzOyZsrHUdMiJGqJjuM5cmFXO9V37jDR22e4LXvmlmxNJAqSywLGrljVHLhi4VE6N/jXeSEDKYcV+nXuqFclRC2PlKVWeIzKqo/a2Vfnm6E3dXVv6NDR8jSft9vjpnS82MZ6DZAyocuS1Vc6thnrmyUjZUlRvFfsi4dtI1XZxhFROjOEOoCAqZTBx00vQx1FLLAs0badyu2OOkci7lRETLt2/08x2AMjWrqPlrIm7exxczJebOdlyLj8DTqbNPK+pjhrGxUtWuZo1jy7eiI7ZdndlE6UU6oLkUa1GNRrUwiJhE6i2dkj4ZGRSJHI5qo16tzsr0LjpLwQajLekFtbRU0z4VYxGtkTeqL1r15Xn68qWUVBPHVyVlZUMmncxI28XHsNY1FzjGVXKr4zeAyOK6hr5LncnU86U7JkjbtPi2sps4VW703p9qF8tg2Hwvo5IGcXC2nVs8PGo5re5XnTCplfrOuC5MNKltvJqrlCy7a8nZAqbCNyrVcu1u3b9rmwYqG2VVEscLa1vI4VXYjSLt8b8NV2d6J4kRdx0gMgACAAAAAAAAAAAAAAAAC2XvT/NUq3uUKS96f5qlW9ygFQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUd3KlIu9M81Cru5UpF3pnmoBcAAANO6XBtuhZI7HbSNb9md/4ZNwxFymapoiecfy1NExEVTtICjnI1qucuERMqpq2uvS40iTomF2nIqdW/d+GBNymKoonef4/+kUTNM1dzbANNLg1bqtDuykW3nx55vRvFdymjHFO84KaJqzjubgBqXSuS3Ubp8ZVFRETr3/8AbIuXKbdM11bQUUzVVFMby2wUa5HtRzVyiplFKm2QGpba5K+KR+MbMit+tOdF9CobZi3cpuUxVTtLVdM0zwyAA2yAAAAAAAAAAAAAAAAAAAAAAAAAAAAALZe9P81Sre5QpL3p/mqVb3KAVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABR3cqUi70zzUKu7lSkXemeagFwc1HIrXIiou5UXpAAiN2tG1cXw2+B7tliPe1OZq9SfZ0HW03RU8dG2dsa8eqq16u52qi83iOujWtyqIiZXK46QjWtVVRERVXK46T5lj9Mt2r83o788sbeT23NbVXb6OfzzcTUtDTvp0nSJeUucjGbHO9epevcaFltDW3FYbhA5HozbY13cu/wC5Kla1VRyoiqnMvUFa1VRVRFVOZeoXf0y3cvxfn4cscp8/iUa2qm10TDV0lPVwLFOxqsRPq2fGnUQtLdJuqVhlSiWTG307Oef0dPMTtzUcitciKi7lRekYTGMJjmwXW/p1GpmKp5Y/OfwTTayqzExHPLDS0kFJCkUEbWs/n+vrI1erS11wbDb4HK9zNt7W9y3q+olaIjURETCJuRCiNaiqqIiKvOvWddVoaL9uLcxiI+nkxY1NVqua45/ne4mmaGnZAszol5S1ysft87F8SdG4z3+lplp+UujRZ2qiMVG52lVeZU6TqI1EVXIiIq869YVrXKiqiKqLlM9BKdFTTp+gjHp9fMnU1Td6X88nC4iCsuVPFU0KwN4tVY1Wp2+OZFVPF0eI7rWoxqNaiIibkROZArWuxlEXC5TPQpU7afTxa4p3me/DF27NeI8AAHocQAAAAAAAAAAAAAAAAAAAAAAAAAAAABbL3p/mqVb3KFJe9P8ANUq3uUAqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACju5UpF3pnmoVd3KlIu9M81ALjQvdRLT0W1CqtVXIiuTnRDfKOa17Va5Eci86Km5TjqLdVy1VRTOJmN27dUU1RVMZQ/l9X4VP6xRy+r8Kn9YpKuQ0ngsHq0HIKTwWD1aH5vsLU+9+76PXrfsIry+r8Kn9Yo5fV+FT+sUlXIKTwWD1aDkFJ4LB6tB2Fqfe/c69b9hFeX1fhU/rFHL6vwqf1ikq5BSeCwerQcgpPBYPVoOwtT737nXrfsIry+r8Kn9Yo5fV+FT+sUlXIKTwWD1aDkFJ4LB6tB2Fqfe/c69b9hFeX1fhU/rFHL6vwqf1ikq5BSeCwerQcgpPBYPVoOwtT737nXrfsIry+r8Kn9Yo5fV+FT+sUlXIKTwWD1aDkFJ4LB6tB2Fqfe/c69b9hFeX1fhU/rFHL6vwqf1ikq5BSeCwerQcgpPBYPVoOwtT737nXrfsIry+r8Kn9Yo5fV+FT+sUlXIKTwWD1aDkFJ4LB6tB2Fqfe/c69b9hFeX1fhU/rFHL6vwqf1ikq5BSeCwerQcgpPBYPVoOwtT737nXrfsIry+r8Kn9Yo5fV+FT+sUlXIKTwWD1aDkFJ4LB6tB2Fqfe/c69b9hFeX1fhU/rFHL6vwqf1ikq5BSeCwerQcgpPBYPVoOwtT737nXrfsIry+r8Kn9Yo5fV+FT+sUlXIKTwWD1aDkFJ4LB6tB2Fqfe/c69b9hFeX1fhU/rFHL6vwqf1ikq5BSeCwerQcgpPBYPVoOwtT737nXrfsIry+r8Kn9Yp3bTUzT0m1K9yqjlRFVedDd5DSeCwerQytjY1ERrGoicyIh7/ANO/TL2mucdy5mMbc3DUami5Tw004Ydp3zl9I2nfOX0mfZb81PQNlvzU9B9t4mDad85fSNp3zl9Jn2W/NT0DZb81PQBg2nfOX0jad85fSZ9lvzU9A2W/NT0AUjVVbvLgALZe9P8ANUq3uUKS96f5qlW9ygFQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUd3KlIu9M81Cru5UpF3pnmoBcUc5GplSpZN3KfWA45vUo45vUphAGbjm9ShJWqvSYQBsliytRekvNYDNxzepRxzepTCAM3HN6lL0VFTKGsZ4u4QC4AAAAAAAAAAR3UGvLRpyrSjqUqJp9lHOZAxF2EXmzlUOV2XLF4JcvVs98hHCP/hncP9l/umEeihlqJEjhjfI9cqjWNVVXCZXcniP02n/SrFVqmurOZiJ3Zy9Y7Lli8EuXq2e+Oy5YvBLl6tnvnk8MMlRI2KGN8kjtzWMaqqv1IhWWnmgbG+WGSNsrdpiuaqI9ObKdaHbsjTZxz9TL1fsuWLwS5erZ747Lli8EuXq2e+eSAvY+m8J9TL1vsuWLwS5erZ747Lli8EuXq2e+eSAdj6bwn1MvW+y5YvBLl6tnvjsuWLwS5erZ755NLDJA9Y5Y3xvTCq16YVMplNxaOx9N8fUy9b7Lli8EuXq2e+Oy5YvBLl6tnvnkgHY+m8J9TL1vsuWLwS5erZ747Lli8EuXq2e+eSAdj6bwn1MvW+y5YvBLl6tnvjsuWLwS5erZ755IB2PpvCfUy+hLLeqO/UDK2heronKrVRyYc1U50VOs3iEcEf8Ag3U/54/+gwm5+a1VqLV6qinaJaWy96f5qlW9yhSXvT/NUq3uUPOKgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAo7uVKRd6Z5qFXdypSLvTPNQC4sm7lPrLyybuU+sDCcm56lpLVU8nmprlI/ZR21T0Usrd/wDlNaqZ8R1gBr0FbHcaSOqiZPGyTOGzROjemFVN7XIipzdJsAAbJrGyawGpc7nHaqds8sFXM1zkZs01O+ZyLhVyrWIq43c/1HJ0Zqd2o7XBLNT1UdQsSPke6lkjicucdo5yYd9iqSE1rdb6e1UMNFSsVkELdljVVVwn1qBsmeLuEMBni7hALgAAAAAAAAAB4jwj/wCGdx/2X+6YcW1XB9quVNXR73QSI/HzkzvT7Uyh2uEf/DO4/wCy/wB0wjZ+40tMVaeiJ9mPsyl6UMen6693OJU4mGJG0Tk6VnTtFT6mK70Gu23UEsljZW1Do4pqJ8irLMqMV6OfstyudhqqiIuDlVt/q6+1UltlSJIaXuXNRUc/oTaXO/CLhObcXw6hnilonSUtJOykgWnSORmWvYquVc7+ftl3pg5dDdxmd/8AWI+vP5joy2Wjiu9BDcKZbbBM16uelQj4ZMZ2Va/fhFXCLz4ya93oYrVNRzT2jYjftKrWVPGQzonMrHoqqnj39XMYl1NIk9KsVBRMpaXb2KVWufGu33WdpVVVX692NwXU0jJ6N0FvooqejkdNHTYe5ivXHbOy7K8ydPQWmi9mJnw8fP477ePmNu90dthioaOK2Op7lM9r5YopXPWNi9yzDv3a5RcdG7rNq7aepYrRcJ22/kE1FxbmI6sbLJI1z0au2xF7Vd6L0dRyKrUb6ipjq47fQ01UydKjj4kkV6uRc79p6ou/fzF9XqiSppaymit9BSsrdlZ3RNdtOcjkdlFVy43pzc29SRbvf44+fP48+/w23Hc1daYKNai71Ua1C1DYoYGMd2sS8UztnqnMvU3p5zHadM0tZT0sE9sfAtTCr0q5qxrXq/ZVUVkWcq3cnRnGTiP1PWSVFZLJFTvZWRNimgc1eLVGtRGuxnKOTCKi55zYp9Y1NPJBUJQUD6yGNIUqXscr1YjdlEXtsZxuzjJjob9NuKY38/h5/wB+QvbBZrfY7XWVdvlq56tZUeiTKxqNa/Gfr5vEdF9JQ2W26io1pEqmxPp3Mke9WuVj97M45lTP2mh+n6WmsFppFpKOvdCsrnxztd+xOV+U3oqblTnTei4NBNSVjpq+Sojgqkr8LMyVq7OUXtVTCoqY6C9FcrznO/j/AO3LHhy/gd206ZpaynpYJ7Y+BamFXpVzVjWvV+yqorIs5Vu5OjOMmtbqKzRUNlWrtz6ma5SPie9J3M4tEk2UciJzrv8Aq3eM1afWNTTyQVCUFA+shjSFKl7HK9WI3ZRF7bGcbs4yc9t6qGx26NGRYt71fFuXtlV2122/rTowWLV6Zninl5z4T8fL+h17jb7S+3XVtJRPp57VKyPjlmVy1CK9WKrkXci537iMm+69VD2XFisixcXo+Xcvaqj9rtd/X15NA9NmiqmJiqfzEfzket8Ef+DdT/nj/wCgwm5COCP/AAbqf88f/QYTc/IfqH/k1+awtl70/wA1Sre5QpL3p/mqVb3KHjVUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFHdypSLvTPNQq7uVKRd6Z5qAXFHt224KgDFxLutBxLutDKAMXEu60CQrneqYMoAGJYVzuVMGUAYuJd1oOJd1oZQBi4l3Whka3ZaiFQAAAAAAAAAAAEB1lwc1l+vD7lQ1VOxZmtSRkyuTCoiJlFRF6EQ4XYjvvhdt9Y/3D1sH0bf6pqLdMURPKPgmHknYjvvhdt9Y/3B2I774XbfWP9w9bBvtjU+Mehh5J2I774XbfWP8AcHYjvvhdt9Y/3D1sDtjU+Mehh5J2I774XbfWP9wdiO++F231j/cPWwO2NT4x6GHknYjvvhdt9Y/3B2I774XbfWP9w9bA7Y1PjHoYeSdiO++F231j/cHYjvvhdt9Y/wBw9bA7Y1PjHoYeSdiO++F231j/AHB2I774XbfWP9w9bA7Y1PjHoYeSdiO++F231j/cHYjvvhdt9Y/3D1sDtjU+MehhxNH6cXTFn5E+Zs0r5Flkc1MJtKiJhPFhEO2AfOuXKrlU11byq2XvT/NUq3uUKS96f5qlW9yhgVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABR3cqUi70zzUKu7lSkXemeagFwBydVzuprDUzNe9isWNdpmconGNzzeIDrA4NoqJbpPV19UskMkCuiZRKqt4luM7Tk6XOTC56E3J0mvQ3a6Tw0dNbqajTNvhql4971xtbSbKLvVeZN6/iXCZSYEWrtRMuNPS06NhibU0sdXJxyvVMKu5napld7VyvV0Lk3Lbcn3G70c2zJE2Wge90KquGuSRqf994wZd0HJrb263VNbHPG3YhpkqYdnnkxlHN+vOz95DTumoaq1xbUrqBJYads0sO05z3uxlzURO5TduVc5GDKRA4NZebnyqsbQQUj4aSFk7lmc5HPRyKuymOntef8A+phu6yVcUNRS1FXyyujalHEyVWMhXG0r3YXCpv35z1JzjBlJAEzhM71BFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABbL3p/mqVb3KFJe9P81Sre5QCoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKO7lSkXemeahV3cqUi70zzUAuNe4UMVypH0szntY9WqqsVEXc5FTn+o2DTu93orHb5bhXzJDTxJlzl3qvUiJ0qq9AFZLbC+vStR0kcqxLE9GKmzI3o2kx0b8L41MdBZae3OjdE+Vyx0sdIm2qL2jM4Xm596keThJY9EdHpLV0jF3o5tuyip1p2w7I/kfrD2b8QHabpyKCOkbSVlXSyUsKQJKxWq58adDkVqovo3ZNqC1xQVMNSks8kkUC06LI/aVyKqLlV51XKEb7I/kfrD2b8Q7I/kfrD2b8RciR3Gz01zlpZZ9tHU0m23ZXCO3ouy7rTLWrjxIa9fp6KvfVLyyqgjrGbFRHErUSTdsouVaqpu3bl3nE7I/kfrD2b8Q7I/kfrD2b8QyJG20QNdVOR8uaqJsL96bkaiomN3P2yl8VAkKUjY6idrKVmwjEcmJE2URNrdvxjO7BGeyP5H6w9m/EOyP5H6w9m/EQTAEP7I/kfrD2b8Q7I/kfrD2b8QEwBD+yP5H6w9m/EOyP5H6w9m/EBMAQ/sj+R+sPZvxDsj+R+sPZvxATAEP7I/kfrD2b8Q7I/kfrD2b8QEwBD+yP5H6w9m/EOyP5H6w9m/EBMAQ/sj+R+sPZvxDsj+R+sPZvxATAEP7I/kfrD2b8Q7I/kfrD2b8QEwBD+yP5H6w9m/EOyP5H6w9m/EBMAQ/sj+R+sPZvxDsj+R+sPZvxATAEP7I/kfrD2b8Q7I/kfrD2b8QEwBD+yP5H6w9m/EOyP5H6w9m/EBMAQ/sj+R+sPZvxDsj+R+sPZvxATAEP7I/kfrD2b8QXhJYxFdJpLV0bE3q51uwiJ1r2wEwBqWm7Ud8t8VwoJkmp5Uy1ybl8aKnQqL0G2BbL3p/mqVb3KFJe9P81Sre5QCoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKO7lSkXemeahV3cqUi70zzUAuIfwkdszTTF3tff6RrmrzOTttykwIfwj/AOK/+sFJ/wBYEwBo35VSx3FUXCpSy7//AGKeY2hLdQwaWnt9BdbbXTyUyT10/Gsp5WqibbVVVVrtvejd3Oqb0A9cBB7zwhPpK+4xUlTYY47c7i3w11akU9S5Go5yRt6E34RVzlUU3f7qLrdrnHSWOnoVimtkFxZLVuciIkjnpsqjefc1Pq38+5AJWCJw6xrLhbLRyGigS53J8sfFzSLxUPFKqSOVUTKoiphETn2kM9z1NX6fsk1VdqSjiqkqGU0LkqEbBMr1REerl3samVznm2VxncBJQRbTOsFu14mtE9TaKuZsHKWT2yo42NW7SNc1yc7XIqp9aL0EpAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACH8G/as1LGm5kd+q2tROZqdruQmBD+Dj/Gj/AFgq/wDoJgBbL3p/mqVb3KFJe9P81Sre5QCoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKO7lSkXemeahV3cqUi70zzUAuIfwj/wCK/wDrBSf9ZMCOa6s9bdbbRzW6Ns1Xba6Gvjhc7Z45WKva5XcmUVQO5X0vLqCppNvY4+J8e1jOztIqZx9pGYdG3WS2UdouF+hnt1NxKcVBQ8U+RsStVqK9ZHdLW5wiLuLeyK9nayaO1aj03ORlBtNz4l2t5Tsj+R+sPZvxAblTpq6w1tdLZr0ygp7g/jZ4303Gujk2URXxu2kwqoiblRUzvOhTWNae+vuzqt0qvooqNWuYmV2Hvdtqqbsrt82E5jh9kfyP1h7N+IdkfyP1h7N+IDYj0ZNSW+gZRXJsVfb6ieaGofBtMckr3OcxzNremHIm5UXLUXxGefTFZcLVNBcLxJLXPnZVQ1McSMZTSMwrNhiqvapjeiqucrv3mh2R/I/WHs34h2R/I/WHs34gO3aKC8QVEtRdbvHVq5iMZDBT8VEzC91vVzlcv148R1SH9kfyP1h7N+IdkfyP1h7N+ICYAh/ZH8j9YezfiHZH8j9YezfiAmAIf2R/I/WHs34h2R/I/WHs34gJgCH9kfyP1h7N+IdkfyP1h7N+ICYAh/ZH8j9YezfiHZH8j9YezfiAmAIf2R/I/WHs34h2R/I/WHs34gJgCH9kfyP1h7N+IdkfyP1h7N+ICYAh/ZH8j9YezfiHZH8j9YezfiAmAIf2R/I/WHs34h2R/I/WHs34gJgCH9kfyP1h7N+IdkfyP1h7N+ICYAh/ZH8j9YezfiHZH8j9YezfiAmAIf2R/I/WHs34h2R/I/WHs34gJgCH9kfyP1h7N+IdkfyP1h7N+ICYAh/ZH8j9YezfiHZEe/tY9HatV69yj6DZbnxrtbgHBx/jR/rBV/8AQTAjmhbPW2q21k1xjbDV3Gumr5IWu2uKV6p2uU3LhEQkYFsven+apVvcoUl70/zVKt7lAKgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAo7uVKRd6Z5qFXdypSLvTPNQC4K5Gplyoidag4us3bGnKpyNV2HRLst51/ZG7kDdqjjrijxnDsq5qKiK5EVeZFXnKNljemWyMVMI7cvQvMv1ESirZaWK8XW4xNW8Usao2neuY4Yl7jZXpav7p3SqKnQhlrI5rQ2eikfTztqrdOqOjgbEsfFtTDe1/cduuEXm+0mXp6rzxn83nHy9e5KkVFTKb0BHKCor61W0dJVMpG0lFA/Kxo9ZHPauM55mps9G9d+8Xm53Ogl4yaXk1KyBjuPhp1mj4zftbf7pGJ2uFTHOu8ZY6tPFwRMZ/PzkkLpY2rhz2ou7cq9a4T8S4i9dNPXPu1ZC+jay3I1rWyQNfx+yxsqK5y70bl27HNjIqLld62eukoqyOkhpqWKpbG+FHq5XNc7ZVd2E3fX/wA2VjSzMZzH5j+0oBFblqCrWnWopJ5Gvjo2VLoYabjERzmq79kcu5G7uZMLzr1Gd1wr7q6s5NUR0sVNTRv2HRo7jHPZtdsvQ1Ewm7x7xk6pXjMzj8j+0jRUciKioqLvRU6QRO2XiSzWm1vqHbVG+0MkYmN6SxsRVbnp2mruT/JUvrbpc6amZE6rkWthpGzTsp6RH4euV7dV3I3cqYTC7lXIys6SrixEpSWuljY5GukY1y8yKuFU07bUVVbHT1blhbTT00ciMRq7aPXeu/OMYVCP3qlWq1VOjbJSXZzbfFhlQ5rUYvGS820i84yxbscVU01Tt+d+EuBDaK7VUFts9vpX1O0+GVZXthSSRixuRqsRFXG5VxnfuanXk2/0he6p1tpeMShmqHztkkfAiq5rN7XI1V3KqY3Z3ZXnGW6tHVE7x3/TPP6JOCM013uVTyW3rURR1L6mogkqmx87Ys72tXcjl3daJvMtzuNzoEoqJZeMnqJZEWeng2nbDUymGKuNremejcu4ZZ6rVxcOYz/EZ5/TzSEHOsVVW1VJItdE9kkcrmNc+PYWRm5Uds5XHPj60OiVwrp4appkAAZAAAAAAAAAAAAAAAAAAAAAFsven+apVvcoUl70/wA1Sre5QCoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKO7lSkXemeahV3cqUi70zzUAuMNZRwV9O6nqWcZE5UVW5VM4VFTm8aIZgFiZicw1qi2UdXO2onga+RI3Q5VVw5judqpzOTxLk1qTTluo2zNjikdx0awuWWZ8ipH8xFcqq1PEh0gG4u1xGImcOdVaet1WsSyRSNWKNIUWOZ7FdH8xytVNpPEufxLanTVsq5GvfC9iJGkLmRSvjY9iczXNaqI5Eyu5TpgLF65G1U+rm1mnbbX1HHzwO2lRGvayRzWSInMj2oqI5E8aKbS26lWSpkWLtqpiRyrtL2zURURPFzrzGwAzN2uYxMy5c+mrZUojXwyozikhcxk72tkYiYRHIi4dhOvJdPp23VD2PfDImzGkKoyV7UkYnM16IuHImV58nSAa6e57U+rRkslvmpKSjkpkdBRqx0DFcvaKxMN35yu7dv5+kpXWKhuMyzVEcquczi3oyZ7Elbvwj0aqI5N68/Wb4CRdrjnFUtamtlLSSskhjc1zIW07e3cqJG3mTCrj7ec167T9vuNWlXURzcfsJHtR1EkeWoqqiKjXIi71X0nRASLtcTxRM5c6bT9umpKelSBYo6ZcwrC90bo16cOaqLv6d+8ywWiiplp1ihwtNtrGqvcqor+6VVVd6r1rk3AFm7XMYmZaE9it9RA6F0Lmo6ZajaZI5r2yLzua5Fyi715ustfp63SUTaRYXIxknGte2RySJJ8/bztbW/nydEAi9cj/tLBRUMFvg4mna5Gq5XKrnq9znLzqrlVVVfGpnADEzMzmQABAAAAAAAAAAAAAAAAAAAAABbL3p/mqVb3KFJe9P81Sre5QCoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACplFMcDss2elu5TIY3xZXaauy7rAyAxfs6fMX60Gajqj/ABAygxZqOqP8Rmo6o/xAygxZqOqP8Rmo6o/xAygxZqOqP8Rmo6o/xAygxZqOqP8AEZqOqP8AEDKDFmo6o/xGajqj/EDKDFmo6o/xGajqj/EDKDFmo6o/xGajqj/EDKDFmo6o/wARmo6o/wAQMoMWajqj/EZqOqP8QMoMWajqj/EZqOqP8QMoMWajqj/EZqOqP8QMoMWajqj/ABGajqj/ABAygxZqOqP8Rmo6o/xAygxZqOqP8Rmo6o/xAygxZqOqP8Rmo6o/xAygxZqOqP8AEZqOqP8AEDKDFmo6o/xGajqj/EDKDFmo6o/xH7OvzE+pAKzL2mz0u3IZETCIY2RbK7Tl2ndZkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGu2eaVNuGFisXmV8mM+PcimwYKD+8af+Cb/MgDbq/oIPWr7o26v6CD1q+6W1VZxUNQtMxKqphZtcnY9EcqqnaouebPWoW4U8ML31VRTQrFspNmVNmJy4wiquOfKYzjOUAu26v6CD1q+6Nur+gg9avumcAYNur+gg9avujbq/oIPWr7pe6qgbUtpVlYk72K9see2VqKiKuOrKp6TIBg26v6CD1q+6Nur+gg9avumcAYNur+gg9avujbq/oIPWr7pnAGDbq/oIPWr7o26v6CD1q+6ZwBg26v6CD1q+6Nur+gg9avumcAYNur+gg9avujbq/oIPWr7pnAGDbq/oIPWr7o26v6CD1q+6ZwBg26v6CD1q+6Nur+gg9avumcAYNur+gg9avujbq/oIPWr7pnAGDbq/oIPWr7o26v6CD1q+6ZwBg26v6CD1q+6Nur+gg9avumcAYNur+gg9avujbq/oIPWr7pnAGDbq/oIPWr7o26v6CD1q+6ZwBg26v6CD1q+6NuqTnghX6pVz/RM4AtikSaNHtyiL0L0L1HkfCh8omg4OtRPsEFjlutXCxj51WoSBkauRHI1F2XKq4VF5k50PV6PvLv4WT+m4+L/lFftx6g/wDjf8NEdLdMTOJYrmYjk9I/XD8iP5U/sR+uH5Efyp/YnzgdZbGyPS6Xuaedj5avk0EHJnKyRqNy56y7mphVREamVXfzY39ujp8HPjqe8/rh+RH8qf2I/XD8iP5U/sT5wA6OnwOOX0f+uH5Efyp/Yj9cPyI/lT+xPnADo6fA45fR/wCuH5Efyp/Yj9cPyI/lT+xPnADo6fA45fR/64fkR/Kn9iP1w/Ij+VP7E+coonzSMiiY58j1RrWtTKuVeZEQy11DU2ysmoqyF8FTA9Y5YnphzHJuVFTrQdHScdT6I/XD8iP5U/sTJTfLBgdOxtToySKFV7d8dxR7kTxNWJEX0ofNgHR0+Bxy/RW2XGnu9tpLjSOV9NVwsnicqYyxzUci+hUNkjnBp+1zpX/Q9H/uWEjPNLvAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgoP7xp/wCCb/MhnMFB/eNP/BN/mQDj2n/C/UH8HSf0XnHuNQ6lk1fMxsb1bU0aIkjEe3uIk5l3dJI7jp+Ktq+XQVlXQVasSJ01M5qK9iLlEcjkVFxlcLjKZObeNPrT2KS226nqKmauqGOmnkeiuztNV0j1VU3YbjCJ1IiAdHVVwqLVp6uraRyNnhj2mKqIqZynWaSV10tV7gprhVxVdPVwTTIjIdhYXR7Kqib1yio7p37uc692tsN4t09BUOkbFO3ZcsaojkTPRlFFRbIam40le9z+NpWSMY1FTZVH7Oc7v8lAIfbb9camehvDWT1DqxY2S0zbVM1IoHLlNmbZwuztZVc4XfjoOhLf7jHQVVBxrf0u2vShierEwrXrtNk2ebdGqr9bVN+j0nFRSwpFcrilHBJxkNHxqJGxc5xlE2lanQ1VVDafYKOS+svSrJylkfFo1FTYXnRHKmO6RHOTOeZQOkm5OfIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwUfeXfwsn9Nx8X/ACiv249Qf/G/4aI+0KPvLv4WT+m4+L/lFftx6g/+N/w0R1tfuc69nnUcb5ZGxxtc971RrWtTKqq8yIfQeo9EXldI3PRi2yRKCyWmnq6OpRWq2Sti2pKnZRFzl6TSt/2aHhFhu8lgvVDdoaenqZaKZk8cVQ1Vjc5q5TaRFRVTKJ0m5aNX3Sz6sj1TC+OW4tqXVLlmaqslc5V20ciKmUdtORd6blU7VRMucTh6DUNsV40vwZWx9hjjWuqnwPmbUybSN5U1km7O/byq/wCTzIc+7af0ncKDWFJabRV0FbptVliq31iypVMSobE5r2KmG7nZTHVhVXnWOUvCDW0tDbKRLZa5EtNZyyhkfHJt068YkixoqPTLFcnMuV6lQ1I9ZV8UmoXthpc6gY5lVlru0R0rZV2O23ds1E353ekYlcw9J7G2lqCph07c2UFPK6kY6e+TaipYnwzviR6f+Fc9F4tFVG4VNpU3p0HBtGg7TqCfRtwpmPgtVXFK28rtuckL6XL53K7Pa7UWy5E6FduOW3hRq3UkK1NhsVZdaelSjjutTTufOkSN2U2mq7i3uRuERzmquEOXZtcXax6au2nqXk60l02eMe9irJD0O4tc4TbbhrsouUToJiTMJxa9IaZisluvNVZaWsivcs8zIqjUMFAtDTNldG1rEleiyP7VV2lym5E58nPsWnbBHrK56bZbKHUVFTzySpeHXB8cMFG1MrK5Yl2VRE3qvSu5OdDhWThBltdnprVX2Kz3unoZXTUX6Qjeq0rnLlyJsObtMVd6tdlMma1cJtXbqW8U01gsFwZeKhKiq5RBIzawuUYiRSMRGIu9G45/qTDEmYSawWTTdXcL7rCy29G2y211PT2qiqruyi/ZFRXca+aVyL/6auRqLnLupqqYKzSekJtbUiT3ajipbhb5Kx1PJd4p2Q1vbYglqo1ciNc5EXbXfh2Ny7yN2/hAfQVNya3T9ldabm2NKi07EvJ8s7l7F4xXtemVXKO/dL0BnCFK3ULLs+wWB1O2lWh/RqUmKfiVzu59va393tbXjxuGJMwt4QNP/oCromrYZbO6eFXq1tUlTTT9sqI+GRFXLcYyiuXC/WRU7uptWS6ihoKOOgo7bbrc17aWjpdtWR7btp6q57nOc5VxlVXoTGDhG42Zl998Gn7XOlf9D0f+5YSMjnBp+1zpX/Q9H/uWEjPHO70RsAAigAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGtEstNE2Hk75EYmyjmK3eic3OqGyAMHKJfA5/Sz3hyiXwOf0s94zgDByiXwOf0s94col8Dn9LPeM4Awcol8Dn9LPeHKJfA5/Sz3jOAMHKJfA5/Sz3hyiXwOf0s94zgDByiXwOf0s94col8Dn9LPeM4Awcol8Dn9LPeHKJfA5/Sz3jOAMHKJfA5/Sz3hyiXwOf0s94zgDByiXwOf0s94col8Dn9LPeM4Awcol8Dn9LPeHKJfA5/Sz3jOAMHKJfA5/Sz3hyiXwOf0s94zgDByiXwOf0s94col8Dn9LPeM4Awcol8Dn9LPeHKJfA5/Sz3jOAMHKJfA5/Sz3hyiXwOf0s94zgDByiXwOf0s94col8Dn9LPeM4Awcol8Dn9LPeHKJfA5/Sz3jOAMHKJfA5/Sz3hyiVeakmz43Mx/SM4Ax08axRI1yptKquXHWqqq/znzfw5cBur9T67q9Q6eoorjT1zIlexKiOJ8TmRtZhdtURUVGouUXpU+lAapqmmcwkxnk+KP1deE/97H8epv6wfq68J/72P49Tf1h9rg300sdHD4o/V14T/wB7H8epv6wfq68J/wC9j+PU39Yfa4HTSdHD4o/V14T/AN7H8epv6wfq68J/72P49Tf1h9rgdNJ0cPij9XXhP/ex/Hqb+sH6uvCf+9j+PU39Yfa4HTSdHD4o/V14T/3sfx6m/rB+rrwn/vY/j1N/WH2uB00nRw+KP1deE/8Aex/Hqb+sMtN8nDhNnnZHJYI6drlwssldArWeNdl6r6EU+0gOmlejhzdM2hdP6ctVnWRJVt9HDS7aJja2GI3P24OkAcmwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/2Q==" alt="A 2. rész végén: egy játék kártyája. Az értékelés gombokkal változik, a „Kölcsönadom” gomb megjeleníti a beviteli mezőt, a kártya elhalványul."></figure><p class="sample">A 2. rész végén: egy játék kártyája. Az értékelés gombokkal változik, a „Kölcsönadom” gomb megjeleníti a beviteli mezőt, a kártya elhalványul.</p>
+  </div>
+</header>
+<style>
+
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. $event, [disabled], keyup.enter)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#interpolacio">2. Interpoláció</a><a href="#metodus">3. Metódus</a><a href="#tulajdonsag">4. Tulajdonságkötés</a><a href="#esemeny">5. Eseménykötés</a><a href="#hivatkozas">6. Sablonhivatkozás</a><a href="#teljes">7. Teljes kód</a><a href="#frissites">8. Frissítés</a><a href="#hibak">9. Gyakori hibák</a><a href="#kerdesek">10. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+
+</style>
+<main>
+<section class="sec" id="attekintes"><div class="wrap">
+<h2>1. Az adatkötés négy formája</h2>
+<p class="point">Egy komponensnek két fele van: az osztály tárolja az adatot és a logikát, a sablon mutatja meg. Az adatkötés köti össze a kettőt, és a változás után az Angular magától frissíti az oldalt.</p>
+<p>Az oldal elemeit nem a kód keresi meg és írja át (mint a <code>document.getElementById(...).innerText = ...</code> sima JavaScriptben). A sablon leírja, melyik mező hol jelenjen meg, és az Angular gondoskodik róla, hogy mindig az aktuális érték látsszon.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Jelölés</th><th>Neve</th><th>Irány</th><th>Példa</th></tr></thead><tbody>
+<tr><td><code>{{ kifejezés }}</code></td><td>interpoláció</td><td>osztály → sablon (szöveg)</td><td><code>{{ name }}</code></td></tr>
+<tr><td><code>[tulajdonság]="kifejezés"</code></td><td>tulajdonságkötés</td><td>osztály → sablon (elem tulajdonsága)</td><td><code>[disabled]="rating &gt;= 5"</code></td></tr>
+<tr><td><code>(esemény)="utasítás"</code></td><td>eseménykötés</td><td>sablon → osztály</td><td><code>(click)="toggleLent()"</code></td></tr>
+<tr><td><code>[(ngModel)]="mező"</code></td><td>kétirányú kötés</td><td>mindkét irány</td><td>a 6. részben</td></tr>
+</tbody></table></div>
+<p>Ebben a részben egyetlen játék adatai az <code>App</code> komponens mezőiben vannak. A modell (egy játék adatai egy objektumban) és a lista a 3. részben jön.</p>
+</div></section>
+<section class="sec" id="interpolacio"><div class="wrap">
+<h2>2. Interpoláció: {{ }}</h2>
+<p class="point">A dupla kapcsos zárójelben lévő kifejezés értéke szövegként kerül az oldalra. A kifejezés a komponens mezőit és metódusait látja, this. nélkül.</p>
+<div class="cb"><div class="fn">src/app/app.ts (részlet)</div><pre><code class="language-typescript">export class App {
+  protected readonly title = 'Társasjáték-gyűjtemény';
+
+  // Egyetlen játék adatai, egyelőre sima mezőkben (a modell a 3. részben jön)
+  protected name = 'Catan';
+  protected category = 'Stratégiai';
+  protected minPlayers = 3;
+  protected maxPlayers = 4;
+  protected playTime = 75; // perc
+  protected rating = 4; // 1–5
+  protected lent = false; // kölcsön van-e adva
+  protected borrower = ''; // kinél van</code></pre></div><div class="cb"><div class="fn">sablon (példák)</div><pre><code class="language-markup">&lt;h2&gt;{{ name }}&lt;/h2&gt;
+&lt;p&gt;{{ category }} · {{ playersText() }} · {{ playTime }} perc&lt;/p&gt;
+&lt;p&gt;{{ playTime / 60 }} óra&lt;/p&gt;
+&lt;p&gt;{{ lent ? 'Kölcsönben' : 'Itthon' }}&lt;/p&gt;</code></pre></div><div class="tbl"><table class="stack"><thead><tr><th>Ami használható</th><th>Ami nem</th></tr></thead><tbody><tr><td>mezők, metódushívások, tulajdonságok: <code>name</code>, <code>playersText()</code>, <code>name.length</code></td><td>értékadás (<code>=</code>, <code>++</code>) – ez csak eseménykötésben lehet</td></tr><tr><td>műveletek: <code>+ - * / %</code>, összehasonlítás, <code>&amp;&amp;</code>, <code>||</code>, <code>!</code></td><td><code>new</code>, <code>window</code>, <code>console</code>, globális függvények</td></tr><tr><td>feltételes kifejezés: <code>a ? b : c</code>; <code>?.</code> és <code>??</code></td><td>több utasítás pontosvesszővel (kifejezésben)</td></tr></tbody></table></div><div class="note"><p>Az interpoláció mindig <b>szöveget</b> ír ki. Ha a mező értéke <code>&lt;b&gt;Catan&lt;/b&gt;</code>, akkor az oldalon is így, jelekkel együtt jelenik meg, nem félkövéren. Ez védelem: a felhasználó által beírt szöveg nem futhat le HTML-ként.</p></div><div class="note warn"><p>A sablon csak a <code>public</code> és <code>protected</code> tagokat látja. Egy <code>private</code> mező a sablonban fordítási hibát ad.</p></div>
+</div></section>
+<section class="sec" id="metodus"><div class="wrap">
+<h2>3. Metódus a sablonban</h2>
+<p class="point">Ha a megjelenítendő szöveget számolni kell, a számolás egy metódusba kerül, és a sablon csak meghívja. Így a sablon olvasható marad.</p>
+<div class="cb"><div class="fn">src/app/app.ts (részlet)</div><pre><code class="language-typescript">// Metódus a sablonban: az eredménye jelenik meg
+protected playersText(): string {
+  if (this.minPlayers === this.maxPlayers) {
+    return `${this.minPlayers} fő`;
+  }
+  return `${this.minPlayers}–${this.maxPlayers} fő`;
+}
+
+protected stars(): string {
+  return '★'.repeat(this.rating) + '☆'.repeat(5 - this.rating);
+}</code></pre></div><p>A sablonban: <code>{{ playersText() }}</code> és <code>{{ stars() }}</code>. A zárójel kell: zárójel nélkül a metódust magát próbálná kiírni, nem az eredményét.</p><div class="note"><p>Az Angular minden frissítéskor újra meghívja a sablonban lévő metódusokat. Ezért a metódus legyen gyors, és ne módosítson semmit (csak számoljon és adjon vissza értéket).</p></div>
+</div></section>
+<section class="sec" id="tulajdonsag"><div class="wrap">
+<h2>4. Tulajdonságkötés: [ ]</h2>
+<p class="point">A szögletes zárójel egy HTML elem tulajdonságát köti egy kifejezéshez. Az idézőjelben nem szöveg, hanem TypeScript kifejezés áll.</p>
+<div class="cb"><div class="fn">sablon (példák)</div><pre><code class="language-markup">&lt;!-- Letiltott gomb, ha az értékelés már 5 --&gt;
+&lt;button (click)="increaseRating()" [disabled]="rating &gt;= 5"&gt;+&lt;/button&gt;
+
+&lt;!-- A div rejtett, ha nincs kölcsönadva --&gt;
+&lt;div [hidden]="!lent"&gt; ... &lt;/div&gt;
+
+&lt;!-- Kép forrása egy mezőből --&gt;
+&lt;img [src]="imageUrl" [alt]="name"&gt;</code></pre></div><h3>Osztály és stílus kötése</h3><div class="cb"><div class="fn">sablon (példák)</div><pre><code class="language-markup">&lt;!-- Az opacity-60 osztály akkor kerül rá, ha a lent igaz --&gt;
+&lt;div class="rounded-xl border p-5" [class.opacity-60]="lent"&gt; ... &lt;/div&gt;
+
+&lt;!-- A szélesség százalékban: rating * 20 % --&gt;
+&lt;div class="h-2 rounded bg-amber-400" [style.width.%]="rating * 20"&gt;&lt;/div&gt;</code></pre></div><div class="tbl"><table class="stack"><thead><tr><th>Kötés</th><th>Hatása</th></tr></thead><tbody><tr><td><code>[disabled]="feltétel"</code></td><td>a gomb vagy mező le van tiltva, ha a feltétel igaz</td></tr><tr><td><code>[hidden]="feltétel"</code></td><td>az elem rejtve van, de a DOM-ban marad (az <code>@if</code> a 3. részben ki is veszi)</td></tr><tr><td><code>[value]="mező"</code></td><td>a beviteli mező értéke (csak egy irányban: a gépelés nem írja vissza)</td></tr><tr><td><code>[class.nev]="feltétel"</code></td><td>egyetlen CSS osztályt ad hozzá vagy vesz le</td></tr><tr><td><code>[style.width.%]="szám"</code></td><td>egy stílustulajdonság, mértékegységgel (<code>.px</code>, <code>.%</code>, <code>.rem</code>)</td></tr></tbody></table></div><div class="two"><div class="card"><h4>[disabled]="rating >= 5"</h4><p>Kifejezés: igaz vagy hamis a pontszámtól függően.</p></div><div class="card"><h4>disabled="false"</h4><p>Sima HTML attribútum: a <code>"false"</code> szöveg, a gomb <b>mindig</b> le van tiltva.</p></div></div>
+</div></section>
+<section class="sec" id="esemeny"><div class="wrap">
+<h2>5. Eseménykötés: ( )</h2>
+<p class="point">A kerek zárójelben egy DOM esemény neve áll. Amikor az esemény bekövetkezik, lefut az idézőjelben lévő utasítás, általában egy metódushívás.</p>
+<div class="cb"><div class="fn">src/app/app.ts (részlet)</div><pre><code class="language-typescript">protected increaseRating(): void {
+  if (this.rating &lt; 5) {
+    this.rating++;
+  }
+}
+
+protected decreaseRating(): void {
+  if (this.rating &gt; 1) {
+    this.rating--;
+  }
+}
+
+protected toggleLent(): void {
+  this.lent = !this.lent;
+}</code></pre></div><div class="cb"><div class="fn">sablon</div><pre><code class="language-markup">&lt;button (click)="decreaseRating()"&gt;−&lt;/button&gt;
+&lt;button (click)="increaseRating()"&gt;+&lt;/button&gt;
+&lt;button (click)="toggleLent()"&gt;{{ lent ? 'Visszakaptam' : 'Kölcsönadom' }}&lt;/button&gt;</code></pre></div><div class="tbl"><table class="stack"><thead><tr><th>Esemény</th><th>Mikor?</th></tr></thead><tbody><tr><td><code>(click)</code></td><td>kattintás</td></tr><tr><td><code>(input)</code></td><td>minden leütés egy beviteli mezőben</td></tr><tr><td><code>(change)</code></td><td>a mező értéke véglegesen megváltozott (pl. checkbox, select, vagy a mező elhagyása)</td></tr><tr><td><code>(keyup.enter)</code></td><td>Enter billentyű felengedése (az Angular szűri a billentyűt)</td></tr><tr><td><code>(blur)</code>, <code>(focus)</code></td><td>a mező elveszti, illetve megkapja a fókuszt</td></tr></tbody></table></div><h3>Az esemény objektum: $event</h3><p>A <code>$event</code> az eseményről szóló objektum. Egy beviteli mező beírt értéke az <code>event.target.value</code>-ban van; a TypeScriptnek meg kell mondani, hogy a cél egy <code>&lt;input&gt;</code> elem:</p><div class="pair"><div class="cb"><div class="fn">src/app/app.ts (részlet)</div><pre><code class="language-typescript">// (input) esemény: az esemény objektumból olvassuk ki a mező értékét
+protected onBorrowerInput(event: Event): void {
+  this.borrower = (event.target as HTMLInputElement).value;
+}</code></pre></div><div class="cb"><div class="fn">sablon</div><pre><code class="language-markup">&lt;input id="borrower"
+  [value]="borrower"
+  (input)="onBorrowerInput($event)"&gt;
+&lt;p&gt;Kölcsönadva: {{ borrower }}&lt;/p&gt;</code></pre></div></div><div class="note"><p>Az eseménykötésben lehet értékadás is: <code>(click)="lent = !lent"</code>. Rövid utasításra ez kényelmes, de ha bármi logika kell, az metódusba való.</p></div>
+</div></section>
+<section class="sec" id="hivatkozas"><div class="wrap">
+<h2>6. Sablonhivatkozás: #nev</h2>
+<p class="point">A # jellel elnevezett elem a sablon más részeiről elérhető. Egy beviteli mező értéke így közvetlenül átadható egy metódusnak, esemény objektum nélkül.</p>
+<div class="cb"><div class="fn">sablon</div><pre><code class="language-markup">&lt;input #newName placeholder="Új név" (keyup.enter)="rename(newName.value)"&gt;
+&lt;button (click)="rename(newName.value)"&gt;Átnevezés&lt;/button&gt;</code></pre></div><div class="cb"><div class="fn">src/app/app.ts (részlet)</div><pre><code class="language-typescript">// Sablonhivatkozás (#newName): a mező értékét közvetlenül kapjuk meg
+protected rename(newName: string): void {
+  if (newName.trim() !== '') {
+    this.name = newName.trim();
+  }
+}</code></pre></div><p>A <code>newName</code> itt maga az <code>&lt;input&gt;</code> elem (<code>HTMLInputElement</code>), ezért van <code>.value</code> tulajdonsága. A hivatkozás csak a sablonban él, az osztály nem látja.</p><div class="tbl"><table class="stack"><thead><tr><th>Módszer</th><th>Mikor jó?</th></tr></thead><tbody><tr><td><code>(input)="...($event)"</code></td><td>minden leütésre reagálni kell (pl. élő keresés)</td></tr><tr><td><code>#mezo</code> + <code>mezo.value</code></td><td>egy gombnyomásra kell az érték (pl. hozzáadás, átnevezés)</td></tr><tr><td><code>[(ngModel)]</code></td><td>űrlapok, több mező: a 6. részben</td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="teljes"><div class="wrap">
+<h2>7. A teljes példa</h2>
+<p class="point">A rész végére az App komponens egyetlen játék kártyáját mutatja, és a gombokkal, mezőkkel módosítható.</p>
+<div class="cb"><div class="fn">src/app/app.ts</div><pre><code class="language-typescript">import { Component } from '@angular/core';
+
+@Component({
+  imports: [],
+  selector: 'app-root',
+  styleUrl: './app.css',
+  templateUrl: './app.html',
+})
+export class App {
+  protected readonly title = 'Társasjáték-gyűjtemény';
+
+  // Egyetlen játék adatai, egyelőre sima mezőkben (a modell a 3. részben jön)
+  protected name = 'Catan';
+  protected category = 'Stratégiai';
+  protected minPlayers = 3;
+  protected maxPlayers = 4;
+  protected playTime = 75; // perc
+  protected rating = 4; // 1–5
+  protected lent = false; // kölcsön van-e adva
+  protected borrower = ''; // kinél van
+
+  // Metódus a sablonban: az eredménye jelenik meg
+  protected playersText(): string {
+    if (this.minPlayers === this.maxPlayers) {
+      return `${this.minPlayers} fő`;
+    }
+    return `${this.minPlayers}–${this.maxPlayers} fő`;
+  }
+
+  protected stars(): string {
+    return '★'.repeat(this.rating) + '☆'.repeat(5 - this.rating);
+  }
+
+  protected increaseRating(): void {
+    if (this.rating &lt; 5) {
+      this.rating++;
+    }
+  }
+
+  protected decreaseRating(): void {
+    if (this.rating &gt; 1) {
+      this.rating--;
+    }
+  }
+
+  protected toggleLent(): void {
+    this.lent = !this.lent;
+  }
+
+  // (input) esemény: az esemény objektumból olvassuk ki a mező értékét
+  protected onBorrowerInput(event: Event): void {
+    this.borrower = (event.target as HTMLInputElement).value;
+  }
+
+  // Sablonhivatkozás (#newName): a mező értékét közvetlenül kapjuk meg
+  protected rename(newName: string): void {
+    if (newName.trim() !== '') {
+      this.name = newName.trim();
+    }
+  }
+}</code></pre></div><div class="cb"><div class="fn">src/app/app.html</div><pre><code class="language-markup">&lt;main class="mx-auto max-w-3xl p-6"&gt;
+  &lt;h1 class="mb-6 text-3xl font-bold text-indigo-900"&gt;{{ title }}&lt;/h1&gt;
+
+  &lt;!-- [class.opacity-60]: az osztály akkor kerül rá, ha a kifejezés igaz --&gt;
+  &lt;div class="w-80 rounded-xl border border-gray-200 bg-white p-5 shadow-sm" [class.opacity-60]="lent"&gt;
+    &lt;!-- Interpoláció: a mező értéke szövegként jelenik meg --&gt;
+    &lt;h2 class="text-xl font-semibold text-gray-900"&gt;{{ name }}&lt;/h2&gt;
+    &lt;p class="text-sm text-gray-500"&gt;{{ category }} · {{ playersText() }} · {{ playTime }} perc&lt;/p&gt;
+
+    &lt;!-- Értékelés: csillagok és egy sáv, amelynek a szélessége a pontszámtól függ --&gt;
+    &lt;p class="mt-3 text-lg text-amber-500"&gt;{{ stars() }}&lt;/p&gt;
+    &lt;div class="h-2 rounded bg-gray-100"&gt;
+      &lt;div class="h-2 rounded bg-amber-400" [style.width.%]="rating * 20"&gt;&lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class="mt-3 flex gap-2"&gt;
+      &lt;!-- Eseménykötés: kattintáskor lefut a metódus. [disabled]: tulajdonságkötés --&gt;
+      &lt;button class="rounded bg-gray-100 px-3 py-1 hover:bg-gray-200 disabled:opacity-40"
+        (click)="decreaseRating()" [disabled]="rating &lt;= 1"&gt;−&lt;/button&gt;
+      &lt;button class="rounded bg-gray-100 px-3 py-1 hover:bg-gray-200 disabled:opacity-40"
+        (click)="increaseRating()" [disabled]="rating &gt;= 5"&gt;+&lt;/button&gt;
+      &lt;button class="ml-auto rounded bg-indigo-600 px-3 py-1 text-white hover:bg-indigo-700" (click)="toggleLent()"&gt;
+        {{ lent ? 'Visszakaptam' : 'Kölcsönadom' }}
+      &lt;/button&gt;
+    &lt;/div&gt;
+
+    &lt;!-- [hidden]: a DOM hidden tulajdonságát kötjük --&gt;
+    &lt;div class="mt-3" [hidden]="!lent"&gt;
+      &lt;label for="borrower" class="text-sm text-gray-600"&gt;Kinél van?&lt;/label&gt;
+      &lt;input id="borrower" class="mt-1 w-full rounded border border-gray-300 px-2 py-1"
+        [value]="borrower" (input)="onBorrowerInput($event)"&gt;
+      &lt;p class="mt-1 text-sm text-rose-700"&gt;Kölcsönadva: {{ borrower }}&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;!-- Átnevezés sablonhivatkozással: #newName maga az &lt;input&gt; elem --&gt;
+  &lt;div class="mt-6 flex gap-2"&gt;
+    &lt;input #newName class="rounded border border-gray-300 px-2 py-1" placeholder="Új név"
+      (keyup.enter)="rename(newName.value)"&gt;
+    &lt;button class="rounded bg-gray-800 px-3 py-1 text-white" (click)="rename(newName.value)"&gt;Átnevezés&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/main&gt;</code></pre></div>
+</div></section>
+<section class="sec" id="frissites"><div class="wrap">
+<h2>8. Mikor frissül az oldal?</h2>
+<p class="point">Egy eseménykezelő (pl. kattintás) lefutása után az Angular újra kiértékeli a komponens sablonját, és ahol más lett az érték, ott frissíti az oldalt.</p>
+<p>Ezért elég a metódusban átírni a mezőt (<code>this.rating++</code>): az oldal magától követi. A régi Angular ehhez a <code>zone.js</code> könyvtárat használta, amely minden böngészőeseményt figyelt. Az Angular 22-ben ez már nincs: az Angular a sablonban lévő eseménykötésekből tudja, hogy mikor kell frissíteni.</p><div class="note"><p>Amíg egy komponens a saját eseményére a saját mezőit módosítja, minden magától működik. Ha a változás egy másik komponensben történik, már nem biztos, hogy minden frissül: ez az 5. rész témája.</p></div>
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>9. Gyakori hibák</h2>
+<p class="point">A legtöbb hiba a zárójelek összekeveréséből adódik: [ ] kifejezést vár, ( ) utasítást, {{ }} szöveget ír ki.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody><tr><td>a gomb mindig le van tiltva</td><td><code>disabled="false"</code>: szöveg, nem kifejezés</td><td><code>[disabled]="feltétel"</code></td></tr><tr><td>kattintásra nem történik semmi</td><td><code>(click)="toggleLent"</code>: a metódus nincs meghívva</td><td><code>(click)="toggleLent()"</code></td></tr><tr><td><code>Property 'value' does not exist on type 'EventTarget'</code></td><td>a TypeScript nem tudja, hogy a cél egy input</td><td><code>(event.target as HTMLInputElement).value</code></td></tr><tr><td><code>Property 'x' is private and only accessible within class</code></td><td>private mező a sablonban</td><td><code>protected</code> (vagy public)</td></tr><tr><td><code>Can't bind to '…' since it isn't a known property</code></td><td>elírt tulajdonságnév a <code>[ ]</code>-ben</td><td>a DOM tulajdonság nevét kell írni (pl. <code>[disabled]</code>, nem <code>[disable]</code>)</td></tr><tr><td><code>[src]="{{ url }}"</code> fordítási hiba</td><td>interpoláció a tulajdonságkötésben</td><td><code>[src]="url"</code> vagy <code>src="{{ url }}"</code>, a kettő együtt nem</td></tr><tr><td>a mező értéke nem változik gépeléskor</td><td><code>[value]</code> csak egy irányban köt</td><td><code>(input)</code> esemény is kell (vagy <code>[(ngModel)]</code>)</td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>10. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a különbség a {{ name }} és a [value]="name" között?</summary><p>Az interpoláció szöveget ír az oldalra; a tulajdonságkötés egy HTML elem tulajdonságát (itt a beviteli mező értékét) állítja be.</p></details><details><summary>Mi kerül a [ ] és mi a ( ) idézőjelei közé?</summary><p>A [ ] közé kifejezés, amelynek az értéke beállítódik; a ( ) közé utasítás, amely az esemény bekövetkezésekor lefut.</p></details><details><summary>Miért kell a zárójel a (click)="toggleLent()" hívásban?</summary><p>Mert a zárójel hívja meg a metódust; nélküle csak hivatkozás lenne a metódusra, és nem futna le.</p></details><details><summary>Mit tartalmaz a $event egy (input) eseménynél?</summary><p>Az esemény objektumot; a beírt szöveg az (event.target as HTMLInputElement).value kifejezéssel olvasható ki.</p></details><details><summary>Mit csinál a [class.opacity-60]="lent"?</summary><p>Az opacity-60 osztályt akkor teszi az elemre, ha a lent igaz, és leveszi, ha hamis.</p></details><details><summary>Mi a különbség a disabled="false" és a [disabled]="false" között?</summary><p>Az első sima HTML attribútum: a jelenléte már letiltja a gombot. A második kifejezés: a false érték miatt a gomb aktív.</p></details><details><summary>Mire jó a #newName sablonhivatkozás?</summary><p>Az elnevezett elemet a sablon más részei elérik; pl. egy gomb a newName.value értéket adhatja át egy metódusnak.</p></details><details><summary>Miért nem érdemes bonyolult számolást írni egy sablonban hívott metódusba?</summary><p>Mert az Angular minden frissítéskor újra meghívja; lassú kód lelassítaná az egész oldalt.</p></details><details><summary>Mi történik, ha egy mező értéke &lt;b&gt;x&lt;/b&gt; és interpolációval íródik ki?</summary><p>Szövegként, a jelekkel együtt jelenik meg; az Angular nem futtatja le HTML-ként.</p></details><details><summary>Miért elég egy kattintásra csak átírni a mezőt?</summary><p>Mert az eseménykezelő lefutása után az Angular újra kiértékeli a sablont, és frissíti a megváltozott részeket.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+</style>
+<footer><div class="wrap"><p>Társasjáték-gyűjtemény példa · Angular 22.3 · Tailwind CSS 4 · a kódok egy futó projektben lefordultak, és böngészőben ki lettek próbálva. Következő rész: @if, @for és modellek.</p><p>A sorozat: <a href="../01-projekt-es-felepites/jegyzet.html" style="color:var(--teal)">1. Projekt és felépítés</a> · <b>2. Sablon és adatkötés</b> · <a href="../03-vezerlesi-szerkezetek-es-modellek/jegyzet.html" style="color:var(--teal)">3. @if, @for és modellek</a> · <a href="../04-komponensek-kommunikacioja/jegyzet.html" style="color:var(--teal)">4. Komponensek kommunikációja</a> · <a href="../05-valtozasfigyeles-es-signalok/jegyzet.html" style="color:var(--teal)">5. Változásfigyelés és signalok</a> · <a href="../06-urlapok-es-szures/jegyzet.html" style="color:var(--teal)">6. Űrlapok ngModel-lel és szűrés</a> · <a href="../07-urlap-validalas/jegyzet.html" style="color:var(--teal)">7. Űrlap-validálás</a> · <a href="../08-service-ek-es-crud/jegyzet.html" style="color:var(--teal)">8. Service-ek és CRUD</a> · <a href="../09-pipe-ok/jegyzet.html" style="color:var(--teal)">9. Pipe-ok</a> · <a href="../10-tartalomvetites-eletciklus-direktivak/jegyzet.html" style="color:var(--teal)">10. Tartalomvetítés, életciklus, direktívák</a> · <a href="../11-routing/jegyzet.html" style="color:var(--teal)">11. Routing</a> · <a href="../12-httpclient-es-rest-api/jegyzet.html" style="color:var(--teal)">12. HttpClient és REST API</a> · <a href="../13-reaktiv-urlapok/jegyzet.html" style="color:var(--teal)">13. Reaktív űrlapok</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

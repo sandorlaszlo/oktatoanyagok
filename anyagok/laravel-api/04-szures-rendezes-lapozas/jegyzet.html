@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel API 4. rész: Szűrés, rendezés, lapozás</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-pass{background:#137a43;color:#fff;padding:0 6px;font-weight:600}
+.t-fail{background:#ff2e7e;color:#06222e;padding:0 6px;font-weight:600}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<style>
+.er{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.er svg{display:block;min-width:640px;width:100%;height:auto}
+.req{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.lbl{font:600 13px Inter,sans-serif;color:#7fa6b3;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.t-key{color:#9fd3e6}.t-str{color:#ffd28a}.t-num{color:#ffb3cf}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Szűrés, rendezés, lapozás</h1>
+    <p class="lead">Lekérdezési paraméterek olvasása és validálása, feltételek a saját és a kapcsolódó táblára, rendezés és lapozás. A cél: egy lista végpont, amely nagy adatmennyiségnél is használható.</p>
+    <p class="meta">Laravel REST API · 4. rész · Laravel 13 · példa: Jegyzetfüzet API</p>
+    <div class="term" role="img" aria-label="Egy szűrt, rendezett és lapozott kérés felépítése">
+<div class="bar"><i></i><i></i><i></i><span>egy lista végpont paraméterekkel</span></div>
+<pre><span class="t-key">GET</span> /api/notes?<span class="t-str">category_id=2</span>&amp;<span class="t-str">tag=fontos</span>&amp;<span class="t-str">search=lista</span>&amp;<span class="t-num">sort=-created_at</span>&amp;<span class="t-key">per_page=10</span>&amp;<span class="t-key">page=2</span>
+
+<span class="t-str">■ szűrés</span>   <span class="t-num">■ rendezés</span>   <span class="t-key">■ lapozás</span></pre></div>
+<p class="sample">Minden paraméter elhagyható. Ha nincs megadva, a végpont az alapértelmezés szerint működik: minden jegyzet, a legújabb elöl, 15-ösével.</p>
+  </div>
+</header>
+<style>
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. whereHas, paginate, sort)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#parameterek">1. Paraméterek</a><a href="#validalas">2. Validálás</a><a href="#szures">3. Szűrés</a><a href="#wherehas">4. Kapcsolódó tábla</a><a href="#rendezes">5. Rendezés</a><a href="#lapozas">6. Lapozás</a><a href="#teljes">7. Teljes index</a><a href="#kiprobalas">8. Kipróbálás</a><a href="#hibak">9. Gyakori hibák</a><a href="#kerdesek">10. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.pu{background:#9fd3e6}.tag.pe{background:#ffb3cf}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.pair .cb pre{padding-right:16px;padding-top:44px}
+.pair .copy{top:30px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+</style>
+<main>
+<section class="sec" id="parameterek"><div class="wrap">
+<h2>1. Lekérdezési paraméterek</h2>
+<p class="point">A lista végpont (GET) a kérés törzse helyett az URL-ben kapja a beállításokat: a kérdőjel után kulcs=érték párok, & jellel elválasztva. Ezek a lekérdezési paraméterek (query string).</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Paraméter</th><th>Példa</th><th>Jelentés</th></tr></thead><tbody><tr><td><code>category_id</code></td><td><code>?category_id=2</code></td><td>csak az adott kategória jegyzetei</td></tr><tr><td><code>search</code></td><td><code>?search=lista</code></td><td>a címben keres (részleges egyezés)</td></tr><tr><td><code>pinned</code></td><td><code>?pinned=1</code></td><td>csak a kitűzöttek</td></tr><tr><td><code>tag</code></td><td><code>?tag=fontos</code></td><td>csak az ilyen címkéjű jegyzetek (kapcsolódó tábla!)</td></tr><tr><td><code>sort</code></td><td><code>?sort=-created_at</code></td><td>rendezés; mínusz jellel csökkenő. Alapból: <code>-created_at</code></td></tr><tr><td><code>per_page</code></td><td><code>?per_page=10</code></td><td>elemek egy oldalon, 1–100, alapból 15</td></tr><tr><td><code>page</code></td><td><code>?page=2</code></td><td>hányadik oldal (ezt a Laravel lapozója kezeli)</td></tr></tbody></table></div>
+<h3>Paraméterek olvasása a controllerben</h3>
+<div class="tbl"><table class=stack><thead><tr><th>Kód</th><th>Mit ad?</th></tr></thead><tbody><tr><td><code>$request->filled('search')</code></td><td>igaz, ha a paraméter szerepel <b>és</b> nem üres</td></tr><tr><td><code>$request->search</code>, <code>$request->input('search')</code></td><td>az értéke (szövegként)</td></tr><tr><td><code>$request->input('sort', '-created_at')</code></td><td>az értéke, vagy az alapértelmezés</td></tr><tr><td><code>$request->boolean('pinned')</code></td><td><code>true</code>, ha <code>1</code>, <code>true</code>, <code>on</code>, <code>yes</code>; különben <code>false</code></td></tr><tr><td><code>$request->integer('per_page', 15)</code></td><td>egész számként, alapértelmezéssel</td></tr></tbody></table></div>
+<div class="note"><p>A <code>has()</code> akkor is igaz, ha a paraméter üres (<code>?search=</code>). Szűrésnél ezért a <code>filled()</code> a jobb választás: üres keresőmezőnél ne szűrjön semmire.</p></div>
+
+</div></section>
+<section class="sec" id="validalas"><div class="wrap">
+<h2>2. A paramétereket is validálni kell</h2>
+<p class="point">Egy rossz paraméter (pl. sort=jelszo vagy per_page=100000) hibát okozhat, vagy fölösleges terhelést. A lista végpontnak ezért saját FormRequest-je van.</p>
+
+<div class="cb"><div class="fn">app/Http/Requests/IndexNoteRequest.php</div><pre><code class="language-php">class IndexNoteRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        // A szűrőparamétereket is validáljuk: mind elhagyható
+        return [
+            'category_id' =&gt; ['sometimes', 'integer'],
+            'search' =&gt; ['sometimes', 'string', 'max:100'],
+            'tag' =&gt; ['sometimes', 'string', 'max:30'],
+            'pinned' =&gt; ['sometimes', 'boolean'],
+            'sort' =&gt; ['sometimes', 'in:title,-title,created_at,-created_at,id,-id'],
+            'per_page' =&gt; ['sometimes', 'integer', 'min:1', 'max:100'],
+        ];
+    }
+}</code></pre></div>
+<ul>
+<li>Minden paraméter <code>sometimes</code>: ha nincs megadva, nem hiba.</li>
+<li>A <code>sort</code> csak a felsorolt értékek egyike lehet (<b>fehérlista</b>). Így a kliens nem tud tetszőleges oszlop szerint rendezni.</li>
+<li>Hibás paraméterre <b>422</b>: <code>?sort=body&amp;per_page=500&amp;pinned=igen</code> → hiba a <code>sort</code>, a <code>per_page</code> és a <code>pinned</code> mezőre.</li>
+</ul>
+<div class="note warn"><p>A lekérdezési paraméter mindig szöveg. A <code>boolean</code> szabály az <code>1</code> és a <code>0</code> értéket fogadja el, a <code>?pinned=false</code> szöveget nem: arra is 422 jön. A kliens ezért <code>1</code>-et vagy <code>0</code>-t küldjön.</p></div>
+
+</div></section>
+<section class="sec" id="szures"><div class="wrap">
+<h2>3. Szűrés lépésről lépésre</h2>
+<p class="point">A lekérdezést darabonként építjük fel: először az alap, majd minden megadott paraméterhez egy feltétel. A lekérdezés csak a végén fut le.</p>
+
+<div class="cb"><div class="fn">NoteController::index (részlet)</div><pre><code class="language-php">$query = Note::with(['category', 'tags']);
+
+// Szűrés: minden feltétel csak akkor kerül a lekérdezésbe, ha a paraméter meg van adva
+if ($request-&gt;filled('category_id')) {
+    $query-&gt;where('category_id', $request-&gt;category_id);
+}
+
+if ($request-&gt;filled('search')) {
+    $query-&gt;where('title', 'like', '%'.$request-&gt;search.'%');
+}
+
+if ($request-&gt;boolean('pinned')) {
+    $query-&gt;where('is_pinned', true);
+}</code></pre></div>
+<ul>
+<li>A <code>Note::with(…)</code> még nem kérdez le semmit: egy lekérdezés-építőt (query builder) ad, amelyhez feltételek fűzhetők.</li>
+<li>A <code>like</code> részleges egyezés: a <code>%</code> bármennyi karaktert jelent. <code>%lista%</code>: bárhol szerepel a címben.</li>
+<li>A <code>?pinned=0</code> nem szűr: a <code>boolean()</code> hamis, így a feltétel kimarad, és minden jegyzet megjelenik.</li>
+</ul>
+<h3>Rövidebben: when()</h3>
+<div class="cb"><div class="fn">ugyanaz, mint az if-es változat</div><pre><code class="language-php">$query-&gt;when($request-&gt;search, function ($q, $search) {
+    $q-&gt;where('title', 'like', "%{$search}%");
+});</code></pre></div>
+<p>A <code>when()</code> csak akkor futtatja a függvényt, ha az első paramétere „igaz” (nem üres). Az if-es változat kezdőknek könnyebben olvasható; a kettő ugyanazt csinálja.</p>
+<div class="note"><p>SQLite-ban a <code>like</code> az angol ábécé betűinél nem tesz különbséget kis- és nagybetű között (<code>lista</code> megtalálja a <code>heti LISTA</code>-t), az ékezetes betűknél viszont igen: az <code>ágy</code> nem találja meg az <code>Ágyneműcsere</code> címet. Ezt a példaprojektben kipróbáltuk.</p></div>
+
+</div></section>
+<section class="sec" id="wherehas"><div class="wrap">
+<h2>4. Szűrés a kapcsolódó táblára: whereHas</h2>
+<p class="point">A ?tag=fontos paraméternél nem a notes tábla egy oszlopára szűrünk, hanem arra, hogy van-e a jegyzetnek ilyen nevű címkéje. Erre való a whereHas.</p>
+
+<div class="cb"><div class="fn">NoteController::index (részlet)</div><pre><code class="language-php">// Szűrés a kapcsolódó táblára: van-e ilyen nevű címkéje
+if ($request-&gt;filled('tag')) {
+    $query-&gt;whereHas('tags', function ($q) use ($request) {
+        $q-&gt;where('name', $request-&gt;tag);
+    });
+}</code></pre></div>
+<ul>
+<li>Az első paraméter a kapcsolat neve a modellben (<code>tags</code>).</li>
+<li>A függvényben a <b>kapcsolódó</b> táblára (tags) írunk feltételt.</li>
+<li>A <code>use ($request)</code> azért kell, hogy a névtelen függvényen belül is elérhető legyen a <code>$request</code>.</li>
+</ul>
+<p>A Laravel ebből egy <code>EXISTS</code> allekérdezést készít:</p>
+<div class="cb"><div class="fn">a generált SQL (toSql())</div><pre><code class="language-bash">select * from "notes" where exists (
+    select * from "tags"
+    inner join "note_tag" on "tags"."id" = "note_tag"."tag_id"
+    where "notes"."id" = "note_tag"."note_id" and "name" = ?
+)</code></pre></div>
+<h3>Más hasznos feltételek</h3>
+<div class="tbl"><table class=stack><thead><tr><th>Kód</th><th>Jelentés</th></tr></thead><tbody><tr><td><code>whereDate('starts_at', '2026-11-05')</code></td><td>csak a dátumrész egyezzen (az idő mindegy)</td></tr><tr><td><code>where('ticket_price', '<=', 2500)</code></td><td>összehasonlítás</td></tr><tr><td><code>where('starts_at', '>', now())</code></td><td>csak a még el nem kezdődöttek</td></tr><tr><td><code>whereIn('id', [1, 2, 3])</code></td><td>az id a listában van</td></tr><tr><td><code>whereNull('left_at')</code></td><td>az oszlop üres (pl. aktív parkolás)</td></tr><tr><td><code>has('tags')</code>, <code>doesntHave('tags')</code></td><td>van / nincs legalább egy kapcsolódó rekordja</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="rendezes"><div class="wrap">
+<h2>5. Rendezés: a mínusz jel csökkenőt jelent</h2>
+<p class="point">A sort paraméter egy oszlopnevet kap, előtte mínusz jellel, ha csökkenő sorrend kell. Ez egy elterjedt megállapodás REST API-kban.</p>
+
+<div class="cb"><div class="fn">NoteController::index (részlet)</div><pre><code class="language-php">// Rendezés: a mínusz jel csökkenő sorrendet jelent
+$sort = $request-&gt;input('sort', '-created_at');
+$direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
+$column = ltrim($sort, '-');
+$query-&gt;orderBy($column, $direction)-&gt;orderBy('id');</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th><code>sort</code></th><th><code>$column</code></th><th><code>$direction</code></th></tr></thead><tbody><tr><td><code>title</code></td><td><code>title</code></td><td><code>asc</code> (A–Z)</td></tr><tr><td><code>-title</code></td><td><code>title</code></td><td><code>desc</code> (Z–A)</td></tr><tr><td>nincs megadva</td><td><code>created_at</code></td><td><code>desc</code> (a legújabb elöl)</td></tr></tbody></table></div>
+<ul>
+<li>A <code>str_starts_with</code> megnézi, mínusszal kezdődik-e; az <code>ltrim</code> leveszi a mínuszt.</li>
+<li>Az oszlopnév a kliensből jön, ezért kell a fehérlista a validálásban (<code>in:</code>). Validálás nélkül egy nem létező oszlopnév adatbázis-hibát (500) okozna.</li>
+<li>A második <code>orderBy('id')</code> döntetlen esetére kell: ha két jegyzetnek ugyanaz a címe, a sorrendjük így oldalról oldalra is állandó marad.</li>
+</ul>
+
+</div></section>
+<section class="sec" id="lapozas"><div class="wrap">
+<h2>6. Lapozás: paginate()</h2>
+<p class="point">Egy lista végpont ne adja vissza egyszerre az összes rekordot: ezer jegyzetnél ez lassú és fölösleges. A paginate() egy oldalnyit ad vissza, és a válaszhoz csatolja a lapozás adatait.</p>
+
+<div class="cb"><div class="fn">NoteController::index (részlet)</div><pre><code class="language-php">// Lapozás: a lapozó linkekben megmaradnak a szűrők
+$notes = $query-&gt;paginate($request-&gt;integer('per_page', 15))-&gt;withQueryString();
+
+return NoteResource::collection($notes);</code></pre></div>
+<p>A <code>page</code> paramétert a <code>paginate()</code> magától olvassa ki a kérésből. A Resource-gyűjtemény a lapozott eredményt felismeri, és a <code>data</code> mellé <code>links</code> és <code>meta</code> részt tesz.</p>
+<div class="cb"><div class="fn">valódi válasz (rövidítve)</div><pre><code class="language-json">GET /api/notes?search=lista&amp;per_page=1
+
+{
+  "data": [ { "id": 1, "title": "Bevásárlólista", ... } ],
+  "links": {
+    "first": "http://localhost:8000/api/notes?search=lista&amp;per_page=1&amp;page=1",
+    "last": "http://localhost:8000/api/notes?search=lista&amp;per_page=1&amp;page=2",
+    "prev": null,
+    "next": "http://localhost:8000/api/notes?search=lista&amp;per_page=1&amp;page=2"
+  },
+  "meta": {
+    "current_page": 1, "from": 1, "last_page": 2,
+    "links": [ ... ], "path": "http://localhost:8000/api/notes",
+    "per_page": 1, "to": 1, "total": 2
+  }
+}</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th>Mező</th><th>Jelentés</th></tr></thead><tbody><tr><td><code>meta.total</code></td><td>az összes találat száma (minden oldalon együtt)</td></tr><tr><td><code>meta.current_page</code>, <code>meta.last_page</code></td><td>az aktuális és az utolsó oldal száma</td></tr><tr><td><code>meta.per_page</code></td><td>hány elem van egy oldalon</td></tr><tr><td><code>links.next</code>, <code>links.prev</code></td><td>a következő / előző oldal címe, vagy <code>null</code></td></tr></tbody></table></div>
+<h3>withQueryString()</h3>
+<p>Nélküle a <code>links.next</code> csak <code>?page=2</code> lenne: a második oldalon elveszne a keresés és a rendezés. A <code>withQueryString()</code> a lapozó linkekbe is beleteszi a kérés összes paraméterét.</p>
+<div class="note"><p>Az utolsó oldalon túli kérés (pl. <code>?page=5</code>, ha csak 1 oldal van) nem hiba: 200-as válasz jön, üres <code>data</code> tömbbel.</p></div>
+
+</div></section>
+<section class="sec" id="teljes"><div class="wrap">
+<h2>7. A teljes index metódus</h2>
+<p class="point">A szűrés, a rendezés és a lapozás egymás után kerül a lekérdezésbe. A sorrend számít: a paginate() futtatja le a lekérdezést, ezért annak kell az utolsónak lennie.</p>
+
+<div class="cb"><div class="fn">app/Http/Controllers/NoteController.php</div><pre><code class="language-php">// GET /api/notes?category_id=2&amp;tag=fontos&amp;search=lista&amp;pinned=1&amp;sort=-created_at&amp;per_page=10
+public function index(IndexNoteRequest $request)
+{
+    $query = Note::with(['category', 'tags']);
+
+    // Szűrés: minden feltétel csak akkor kerül a lekérdezésbe, ha a paraméter meg van adva
+    if ($request-&gt;filled('category_id')) {
+        $query-&gt;where('category_id', $request-&gt;category_id);
+    }
+
+    if ($request-&gt;filled('search')) {
+        $query-&gt;where('title', 'like', '%'.$request-&gt;search.'%');
+    }
+
+    if ($request-&gt;boolean('pinned')) {
+        $query-&gt;where('is_pinned', true);
+    }
+
+    // Szűrés a kapcsolódó táblára: van-e ilyen nevű címkéje
+    if ($request-&gt;filled('tag')) {
+        $query-&gt;whereHas('tags', function ($q) use ($request) {
+            $q-&gt;where('name', $request-&gt;tag);
+        });
+    }
+
+    // Rendezés: a mínusz jel csökkenő sorrendet jelent
+    $sort = $request-&gt;input('sort', '-created_at');
+    $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
+    $column = ltrim($sort, '-');
+    $query-&gt;orderBy($column, $direction)-&gt;orderBy('id');
+
+    // Lapozás: a lapozó linkekben megmaradnak a szűrők
+    $notes = $query-&gt;paginate($request-&gt;integer('per_page', 15))-&gt;withQueryString();
+
+    return NoteResource::collection($notes);
+}</code></pre></div>
+<p>A <code>with(['category', 'tags'])</code> miatt egy oldalnyi jegyzet összesen 4 lekérdezéssel jön le (a jegyzetek, a darabszám a lapozáshoz, a kategóriák, a címkék), akárhány jegyzet van az oldalon.</p>
+<h3>Egyszerűbb lapozott lista</h3>
+<div class="cb"><div class="fn">CategoryController::notes</div><pre><code class="language-php">// GET /api/categories/{category}/notes
+public function notes(Category $category)
+{
+    $notes = $category-&gt;notes()-&gt;with('tags')-&gt;latest()-&gt;paginate(10);
+
+    return NoteResource::collection($notes);
+}</code></pre></div>
+<p>A <code>latest()</code> a <code>orderBy('created_at', 'desc')</code> rövidítése.</p>
+
+</div></section>
+<section class="sec" id="kiprobalas"><div class="wrap">
+<h2>8. Kipróbálás</h2>
+<p class="point">A szűrőket egyenként, majd együtt érdemes kipróbálni, és a hibás paramétereket is.</p>
+
+<div class="cb"><div class="fn">notes.http</div><pre><code class="language-bash">### Keresés a címben
+GET {{base}}/notes?search=lista
+Accept: application/json
+
+### Kitűzött, fontos címkéjű jegyzetek, cím szerint
+GET {{base}}/notes?pinned=1&amp;tag=fontos&amp;sort=title
+Accept: application/json
+
+### Második oldal, 5-ösével
+GET {{base}}/notes?per_page=5&amp;page=2
+Accept: application/json
+
+### Hibás paraméterek: 422
+GET {{base}}/notes?sort=body&amp;per_page=500&amp;pinned=igen
+Accept: application/json</code></pre></div>
+<p>Mit érdemes nézni? A <code>meta.total</code> egyezik-e a várt találatszámmal; a <code>links.next</code> tartalmazza-e a szűrőket; a rendezés iránya helyes-e; a hibás paraméterekre 422 jön-e.</p>
+
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>9. Gyakori hibák</h2>
+<p class="point">A lista végpont hibái gyakran csak a második oldalon vagy egy ritkán használt paraméternél derülnek ki.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody><tr><td>a 2. oldalon elveszik a szűrés</td><td>hiányzik a <code>withQueryString()</code></td><td>a <code>paginate()</code> után hozzáírni</td></tr><tr><td>üres paraméter (<code>?search=</code>) is szűrőként fut le</td><td><code>has()</code> a <code>filled()</code> helyett</td><td><code>filled()</code></td></tr><tr><td>500 egy <code>sort</code> értékre</td><td>nem létező oszlop, nincs fehérlista</td><td><code>in:</code> szabály</td></tr><tr><td><code>?pinned=false</code> 422-t ad</td><td>a <code>boolean</code> szabály a „false” szöveget nem fogadja el</td><td><code>?pinned=0</code></td></tr><tr><td>a sorrend oldalról oldalra változik</td><td>egyforma értékek, nincs második rendezési szempont</td><td><code>->orderBy('id')</code></td></tr><tr><td>a válaszban nincs <code>links</code> és <code>meta</code></td><td><code>get()</code> a <code>paginate()</code> helyett</td><td><code>paginate()</code></td></tr><tr><td>sok lekérdezés egy oldalnál</td><td>nincs előtöltés</td><td><code>with([...])</code></td></tr><tr><td>a keresés nem találja az ékezetes nagybetűt</td><td>SQLite <code>like</code>: ékezetes betűknél kis- és nagybetűérzékeny</td><td>tudni róla; más adatbázisnál másképp viselkedhet</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>10. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a lekérdezési paraméter (query string)?</summary><p>Az URL kérdőjel utáni része: kulcs=érték párok & jellel elválasztva, pl. ?search=lista&per_page=10.</p></details><details><summary>Mi a különbség a has() és a filled() között?</summary><p>A has() akkor is igaz, ha a paraméter szerepel, de üres; a filled() csak akkor, ha nem üres.</p></details><details><summary>Miért kell a lekérdezési paramétereket is validálni?</summary><p>Mert a kliensből jönnek: egy rossz érték hibát (pl. nem létező oszlop szerinti rendezés) vagy fölösleges terhelést (per_page=100000) okozhat.</p></details><details><summary>Mire való a whereHas?</summary><p>A kapcsolódó tábla alapján szűr: pl. azokat a jegyzeteket adja, amelyeknek van ilyen nevű címkéje.</p></details><details><summary>Mit jelent a sort=-title?</summary><p>Rendezés a title oszlop szerint, csökkenő sorrendben (Z–A).</p></details><details><summary>Miért kell egy második orderBy('id')?</summary><p>Ha több rekordnak ugyanaz az értéke a rendezési oszlopban, a sorrendjük különben nem állandó, és lapozáskor elemek ismétlődhetnek vagy kimaradhatnak.</p></details><details><summary>Mit ad a meta.total?</summary><p>Az összes találat számát, az összes oldalon együtt.</p></details><details><summary>Mire való a withQueryString()?</summary><p>A lapozó linkekbe (first, last, prev, next) a kérés összes paraméterét beleteszi, így a többi oldalon is megmarad a szűrés és a rendezés.</p></details><details><summary>Miért a paginate() a lánc utolsó eleme?</summary><p>Mert az futtatja le a lekérdezést. Ami utána jönne, az már nem kerülne bele az SQL-be.</p></details><details><summary>Mi a válasz, ha a page nagyobb, mint az utolsó oldal?</summary><p>200, üres data tömbbel; a meta mezők ilyenkor is kitöltve vannak.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+</style>
+<footer><div class="wrap">Jegyzetfüzet API példa · Laravel 13 · minden paramétert egy futó projektben próbáltunk ki. Előző rész: validálás · következő: Query Builder és Eloquent.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

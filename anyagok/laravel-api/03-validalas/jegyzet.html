@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel API 3. rész: Validálás</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-pass{background:#137a43;color:#fff;padding:0 6px;font-weight:600}
+.t-fail{background:#ff2e7e;color:#06222e;padding:0 6px;font-weight:600}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<style>
+.er{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.er svg{display:block;min-width:640px;width:100%;height:auto}
+.req{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.lbl{font:600 13px Inter,sans-serif;color:#7fa6b3;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.t-key{color:#9fd3e6}.t-str{color:#ffd28a}.t-num{color:#ffb3cf}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Validálás FormRequest osztályokkal</h1>
+    <p class="lead">Szabályok, kötelező és elhagyható mezők, egyediség, tömbök, saját üzenetek és a 422-es válasz. A cél: hibás adat ne jusson el a controllerig.</p>
+    <p class="meta">Laravel REST API · 3. rész · Laravel 13 · példa: Jegyzetfüzet API</p>
+    <div class="req">
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>kérés</span></div><pre><span class="t-key">POST</span> /api/notes
+Accept: application/json
+Content-Type: application/json
+
+{
+  <span class="t-key">"category_id"</span>: <span class="t-num">999</span>,
+  <span class="t-key">"title"</span>: <span class="t-str">""</span>,
+  <span class="t-key">"tags"</span>: [<span class="t-num">1</span>, <span class="t-num">1</span>]
+}</pre></div>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>válasz · 422 Unprocessable Content</span></div><pre>{
+  <span class="t-key">"message"</span>: <span class="t-str">"The selected category id is invalid.
+              (and 4 more errors)"</span>,
+  <span class="t-key">"errors"</span>: {
+    <span class="t-key">"category_id"</span>: [<span class="t-str">"The selected category id is invalid."</span>],
+    <span class="t-key">"title"</span>: [<span class="t-str">"The title field is required."</span>],
+    <span class="t-key">"body"</span>: [<span class="t-str">"The body field is required."</span>],
+    <span class="t-key">"tags.0"</span>: [<span class="t-str">"Each tag can be added only once."</span>],
+    <span class="t-key">"tags.1"</span>: [<span class="t-str">"Each tag can be added only once."</span>]
+  }
+}</pre></div>
+</div>
+<p class="sample">A 422-es válasz minden hibás mezőt egyszerre felsorol. Az üzenetek a példaprojektből valók; a message mező a hosszú sor miatt itt két sorba tört.</p>
+  </div>
+</header>
+<style>
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. sometimes, unique, tags.*)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#miert">1. Miért?</a><a href="#formrequest">2. FormRequest</a><a href="#szabalyok">3. Szabályok</a><a href="#kotelezo">4. required, nullable, sometimes</a><a href="#egyedi">5. unique és exists</a><a href="#tombok">6. Tömbök</a><a href="#uzenetek">7. Saját üzenetek</a><a href="#valasz">8. A 422-es válasz</a><a href="#inline">9. Gyors validálás</a><a href="#hibak">10. Gyakori hibák</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.pu{background:#9fd3e6}.tag.pe{background:#ffb3cf}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.pair .cb pre{padding-right:16px;padding-top:44px}
+.pair .copy{top:30px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+</style>
+<main>
+<section class="sec" id="miert"><div class="wrap">
+<h2>1. Miért kell validálni?</h2>
+<p class="point">Egy API-hoz bárki küldhet bármit: hiányzó mezőt, túl hosszú szöveget, nem létező azonosítót. Ha ezt nem szűrjük ki, az adatbázis hibát dob (500), vagy ami rosszabb, hibás adat kerül a táblákba.</p>
+
+<div class="two"><div class="card"><h4>Validálás nélkül</h4><p>hiányzó cím: adatbázis-hiba, 500; nem létező kategória: idegenkulcs-hiba; túl hosszú szöveg: SQLite-ban elmentődik, más adatbázisban hiba.</p></div><div class="card"><h4>Validálással</h4><p>a kérés el sem jut a controller kódjáig: a kliens <b>422</b>-es választ kap, benne minden hibás mezővel és egy érthető üzenettel.</p></div></div>
+<p>A Laravelben a validálás helye a <b>FormRequest</b> osztály. A controller így csak azzal foglalkozik, amit a végpontnak csinálnia kell.</p>
+<h3>Hogyan jut el a kérés a controllerig?</h3>
+<ol class="steps"><li>A kérés megérkezik az útvonalhoz.</li><li>A Laravel látja, hogy a controller-metódus paramétere egy FormRequest (pl. <code>StoreNoteRequest $request</code>), ezért először azt futtatja.</li><li>Lefut az <code>authorize()</code>: szabad-e ezt a kérést elküldeni? (Itt még mindig <code>true</code>, a 7. részben lesz szerepe.)</li><li>Lefut a validálás a <code>rules()</code> szabályai szerint. Ha bármelyik hibás: <b>422</b>, a controller nem fut le.</li><li>Ha minden rendben: lefut a controller-metódus, és a <code>$request->validated()</code> az ellenőrzött adatokat adja.</li></ol>
+
+</div></section>
+<section class="sec" id="formrequest"><div class="wrap">
+<h2>2. Az első FormRequest</h2>
+<p class="point">Egy FormRequest osztály két metódusból áll: authorize() és rules(). Végpontonként (műveletenként) egy osztály: StoreNoteRequest, UpdateNoteRequest.</p>
+
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">php artisan make:request StoreNoteRequest</code></pre></div>
+<div class="cb"><div class="fn">app/Http/Requests/StoreNoteRequest.php</div><pre><code class="language-php">class StoreNoteRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'category_id' =&gt; ['required', 'integer', 'exists:categories,id'],
+            'title' =&gt; ['required', 'string', 'max:100'],
+            'body' =&gt; ['required', 'string'],
+            'is_pinned' =&gt; ['sometimes', 'boolean'],
+            // Tömb: címkeazonosítók, mindegyik létező, és egy sem ismétlődhet
+            'tags' =&gt; ['sometimes', 'array', 'max:5'],
+            'tags.*' =&gt; ['integer', 'distinct', 'exists:tags,id'],
+        ];
+    }
+}</code></pre></div>
+<div class="note warn"><p>A generált osztályban az <code>authorize()</code> alapból <code>false</code>-t ad vissza: ha így marad, minden kérés <b>403</b>-at kap. Bejelentkezés nélküli API-nál írjuk át <code>true</code>-ra.</p></div>
+<h3>A controllerben</h3>
+<div class="cb"><div class="fn">app/Http/Controllers/NoteController.php (részlet)</div><pre><code class="language-php">public function store(StoreNoteRequest $request)
+{
+    $data = $request-&gt;validated();   // csak az ellenőrzött mezők
+    // ...
+}</code></pre></div>
+<p>A <code>validated()</code> csak a <code>rules()</code>-ban felsorolt mezőket adja vissza. Ha a kliens <code>"id": 77</code>-et vagy egy kitalált mezőt is küld, az nem jut el a <code>create()</code>-ig.</p>
+<p>A szabályok megadhatók szövegként is: <code>'required|string|max:100'</code>. A tömbös forma áttekinthetőbb, és abban osztályok (pl. <code>Rule::unique(…)</code>) is szerepelhetnek.</p>
+
+</div></section>
+<section class="sec" id="szabalyok"><div class="wrap">
+<h2>3. A leggyakoribb szabályok</h2>
+<p class="point">A szabályok balról jobbra futnak le. Ha egy mezőnél több szabály is hibás, mindegyik üzenete megjelenik; a bail szabállyal az első hibánál megáll.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Szabály</th><th>Jelentés</th><th>Példa</th></tr></thead><tbody><tr><td><code>required</code></td><td>kötelező: nem hiányozhat, nem lehet üres (üres tömb sem)</td><td><code>title</code></td></tr><tr><td><code>string</code>, <code>integer</code>, <code>numeric</code>, <code>boolean</code></td><td>típus</td><td></td></tr><tr><td><code>max:100</code>, <code>min:1</code></td><td>szövegnél a hossz, számnál az érték, tömbnél az elemszám</td><td><code>title</code>: max:100</td></tr><tr><td><code>between:1,10</code></td><td>a kettő között (a határok is)</td><td></td></tr><tr><td><code>in:red,green</code></td><td>csak a felsorolt értékek egyike</td><td>rendezési paraméter</td></tr><tr><td><code>exists:categories,id</code></td><td>létezik ilyen rekord a megadott táblában</td><td><code>category_id</code></td></tr><tr><td><code>unique:categories,name</code></td><td>még nincs ilyen érték a táblában</td><td>kategória neve</td></tr><tr><td><code>email</code></td><td>e-mail-cím formátum</td><td></td></tr><tr><td><code>date</code>, <code>after:now</code></td><td>dátum; csak jövőbeli időpont</td><td>vetítés kezdete</td></tr><tr><td><code>array</code>, <code>distinct</code></td><td>tömb; a tömb elemei nem ismétlődhetnek</td><td><code>tags</code></td></tr><tr><td><code>nullable</code></td><td>lehet <code>null</code> vagy üres</td><td>nem kötelező leírás</td></tr><tr><td><code>sometimes</code></td><td>csak akkor ellenőrzi, ha a mező szerepel a kérésben</td><td>PATCH</td></tr><tr><td><code>bail</code></td><td>a mező első hibájánál abbahagyja a többi szabály ellenőrzését</td><td></td></tr></tbody></table></div>
+<h3>Néhány alapüzenet</h3>
+<div class="cb"><div class="fn">a Laravel angol nyelvű üzenetei</div><pre><code class="language-bash">The title field is required.
+The title field must not be greater than 100 characters.
+The selected category id is invalid.          (exists)
+The name has already been taken.              (unique)
+The is pinned field must be true or false.    (boolean)
+The due field must be a date after now.       (after:now)
+The age field must be between 1 and 10.       (between)</code></pre></div>
+<div class="note"><p>A <code>boolean</code> szabály a <code>true</code>, <code>false</code>, <code>1</code>, <code>0</code>, <code>"1"</code>, <code>"0"</code> értékeket fogadja el. A <code>"true"</code> szöveget nem: arra is a „must be true or false” hibát adja.</p></div>
+
+</div></section>
+<section class="sec" id="kotelezo"><div class="wrap">
+<h2>4. required, nullable, sometimes: mi a különbség?</h2>
+<p class="point">Ez a három szabály azt dönti el, mi történik, ha egy mező hiányzik, vagy üres értékkel érkezik. Ezt érdemes egyszer pontosan végiggondolni.</p>
+
+<div class="tbl"><table><thead><tr><th></th><th>a mező hiányzik</th><th><code>null</code> vagy <code>""</code></th><th>van értéke</th></tr></thead><tbody><tr><td><code>required</code></td><td>hiba</td><td>hiba</td><td>a többi szabály ellenőrzi</td></tr><tr><td><code>nullable</code></td><td>rendben</td><td>rendben</td><td>a többi szabály ellenőrzi</td></tr><tr><td><code>sometimes</code></td><td>rendben, nem ellenőrzi</td><td>a többi szabály ellenőrzi</td><td>a többi szabály ellenőrzi</td></tr><tr><td><code>sometimes</code> + <code>required</code></td><td>rendben, nem ellenőrzi</td><td>hiba</td><td>a többi szabály ellenőrzi</td></tr></tbody></table></div>
+<h3>Létrehozás és módosítás</h3>
+<div class="pair"><div class="cb"><div class="fn">StoreNoteRequest: minden mező kell</div><pre><code class="language-php">'category_id' =&gt; ['required', 'integer',
+    'exists:categories,id'],
+'title' =&gt; ['required', 'string', 'max:100'],
+'body' =&gt; ['required', 'string'],</code></pre></div><div class="cb"><div class="fn">UpdateNoteRequest: PATCH, csak ami jön</div><pre><code class="language-php">'category_id' =&gt; ['sometimes', 'required',
+    'integer', 'exists:categories,id'],
+'title' =&gt; ['sometimes', 'required',
+    'string', 'max:100'],
+'body' =&gt; ['sometimes', 'required', 'string'],</code></pre></div></div>
+<ul>
+<li><code>PATCH /api/notes/1</code> <code>{"title": "Új cím"}</code> – csak a cím változik, a többi mezőt nem kéri.</li>
+<li><code>PATCH /api/notes/1</code> <code>{"title": null}</code> – <b>422</b>: „The title field is required.” A cím nem törölhető ki.</li>
+<li><code>PATCH /api/notes/1</code> <code>{}</code> – 200, nem változik semmi.</li>
+</ul>
+
+</div></section>
+<section class="sec" id="egyedi"><div class="wrap">
+<h2>5. Létezik-e, egyedi-e?</h2>
+<p class="point">Az exists azt nézi, hogy egy hivatkozott rekord létezik-e (idegen kulcsnál). A unique azt, hogy az érték még nem foglalt-e. Módosításnál a unique-nek a saját rekordot ki kell hagynia.</p>
+
+<div class="cb"><div class="fn">exists: a categories tábla id oszlopában van-e ilyen</div><pre><code class="language-php">'category_id' =&gt; ['required', 'integer', 'exists:categories,id'],</code></pre></div>
+<div class="cb"><div class="fn">StoreCategoryRequest: új kategória neve még nem foglalt</div><pre><code class="language-php">'name' =&gt; ['required', 'string', 'max:50', 'unique:categories,name'],</code></pre></div>
+<h3>Egyediség módosításkor</h3>
+<p>Ha egy kategóriát úgy módosítunk, hogy a neve ugyanaz marad (pl. csak a limitet írjuk át), a sima <code>unique</code> hibát adna: „The name has already been taken.” – hiszen a saját neve már szerepel a táblában. A megoldás: a saját rekordot ki kell hagyni az ellenőrzésből.</p>
+<div class="cb"><div class="fn">app/Http/Requests/UpdateCategoryRequest.php</div><pre><code class="language-php">use Illuminate\Validation\Rule;
+
+public function rules(): array
+{
+    return [
+        // sometimes: csak akkor ellenőrzi, ha a mező szerepel a kérésben (PATCH)
+        // A saját nevét megtarthatja: az egyediség-vizsgálat kihagyja ezt a rekordot
+        'name' =&gt; ['sometimes', 'required', 'string', 'max:50',
+            Rule::unique('categories', 'name')-&gt;ignore($this-&gt;route('category'))],
+        'max_notes' =&gt; ['sometimes', 'integer', 'min:1', 'max:100'],
+    ];
+}</code></pre></div>
+<p>A <code>$this->route('category')</code> az útvonal <code>{category}</code> paramétere, vagyis a módosított kategória. Ha egy <b>másik</b> kategória nevét adják meg, továbbra is 422 a válasz.</p>
+
+</div></section>
+<section class="sec" id="tombok"><div class="wrap">
+<h2>6. Tömbök validálása</h2>
+<p class="point">Ha egy mező tömb (pl. címkeazonosítók listája), két szinten kell ellenőrizni: magát a tömböt, és a tömb minden elemét.</p>
+
+<div class="cb"><div class="fn">StoreNoteRequest (részlet)</div><pre><code class="language-php">'tags' =&gt; ['sometimes', 'array', 'max:5'],
+'tags.*' =&gt; ['integer', 'distinct', 'exists:tags,id'],</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th>Kulcs</th><th>Mit ellenőriz?</th></tr></thead><tbody><tr><td><code>tags</code></td><td>tömb-e, és legfeljebb 5 elemű-e</td></tr><tr><td><code>tags.*</code></td><td>a tömb <b>minden</b> elemét: egész szám, nem ismétlődik, létező címke</td></tr></tbody></table></div>
+<p>A hibaüzenet kulcsa megmondja, hányadik elem hibás (0-tól számolva):</p>
+<div class="cb"><div class="fn">kérés és a hibák</div><pre><code class="language-bash">{"tags": [3, 3, 77]}
+
+"tags.0": ["Each tag can be added only once."],
+"tags.1": ["Each tag can be added only once."],
+"tags.2": ["The selected tags.2 is invalid."]</code></pre></div>
+<h3>Objektumok tömbje</h3>
+<p>Ha a tömb elemei maguk is objektumok (pl. egy foglalás tételei: melyik vetítés, hány jegy), a pont után a mező neve következik:</p>
+<div class="cb"><div class="fn">példa egy foglalás tételeire</div><pre><code class="language-php">'screenings' =&gt; ['required', 'array', 'min:1'],
+'screenings.*.screening_id' =&gt; ['required', 'integer', 'distinct', 'exists:screenings,id'],
+'screenings.*.tickets' =&gt; ['required', 'integer', 'between:1,10'],</code></pre></div>
+
+</div></section>
+<section class="sec" id="uzenetek"><div class="wrap">
+<h2>7. Saját hibaüzenetek</h2>
+<p class="point">Az alapüzenetek többnyire érthetők, de néha pontosabb szöveg kell. A messages() metódusban szabályonként megadható.</p>
+
+<div class="cb"><div class="fn">StoreNoteRequest (részlet)</div><pre><code class="language-php">// Saját hibaüzenetek egy-egy szabályhoz
+public function messages(): array
+{
+    return [
+        'tags.max' =&gt; 'A note can have at most 5 tags.',
+        'tags.*.distinct' =&gt; 'Each tag can be added only once.',
+    ];
+}</code></pre></div>
+<p>A kulcs: <code>mező.szabály</code>. A <code>tags.*.distinct</code> a tömb bármelyik elemének <code>distinct</code> hibájára vonatkozik.</p>
+<h3>Mezőnevek az üzenetben</h3>
+<p>Az alapüzenet a mező nevéből képez szöveget: <code>category_id</code> → „category id”, <code>is_pinned</code> → „is pinned”. Ha ez nem elég szép, az <code>attributes()</code> metódus átnevezi:</p>
+<div class="cb"><div class="fn">egy FormRequest-ben</div><pre><code class="language-php">public function attributes(): array
+{
+    return [
+        'category_id' =&gt; 'category',
+    ];
+}
+// → "The selected category is invalid." </code></pre></div>
+<h3>Magyar üzenetek</h3>
+<p>Ha az API magyar üzeneteket ad, a <code>.env</code>-ben <code>APP_LOCALE=hu</code>, és kell egy <code>lang/hu/validation.php</code> fájl a lefordított üzenetekkel (a <code>php artisan lang:publish</code> az angol változatot másolja ki mintának). Hogy a feladat angol vagy magyar üzeneteket kér, azt mindig a feladatlap mondja meg.</p>
+
+</div></section>
+<section class="sec" id="valasz"><div class="wrap">
+<h2>8. A 422-es válasz felépítése</h2>
+<p class="point">A validációs hibák válasza mindig ugyanolyan formájú, így a kliens (pl. egy frontend) egyformán tudja feldolgozni.</p>
+
+<div class="cb"><div class="fn">valódi 422-es válasz</div><pre><code class="language-json">{
+  "message": "The selected category id is invalid. (and 5 more errors)",
+  "errors": {
+    "category_id": ["The selected category id is invalid."],
+    "title": ["The title field must not be greater than 100 characters."],
+    "body": ["The body field is required."],
+    "tags.0": ["Each tag can be added only once."],
+    "tags.1": ["Each tag can be added only once."],
+    "tags.2": ["The selected tags.2 is invalid."]
+  }
+}</code></pre></div>
+<ul>
+<li><code>message</code> – az első hiba, és hogy még hány van.</li>
+<li><code>errors</code> – mezőnként egy lista, mert egy mezőnek több hibája is lehet (pl. nem egész szám, és túl nagy is). Ha a mező elejére <code>bail</code> kerül, az első hibánál megáll.</li>
+<li>Ugyanebben a formában adhatók vissza a saját üzleti hibák is (pl. „a kategória megtelt”), erről az 6. rész szól.</li>
+</ul>
+<div class="note"><p>Ha a kérés nem JSON-t vár (nincs <code>Accept: application/json</code>), a Laravel webes űrlapnak hiszi, és visszairányít az előző oldalra (302). Az API-ban ezt a <code>shouldRenderJsonWhen</code> beállítás előzi meg (2. rész): az <code>/api</code> útvonalakon ilyenkor is 422 JSON jön.</p></div>
+
+</div></section>
+<section class="sec" id="inline"><div class="wrap">
+<h2>9. Validálás FormRequest nélkül</h2>
+<p class="point">Egészen egyszerű esetben a validálás a controllerben is megírható. Nagyobb projektben, és a feladatlapok szerint is, a FormRequest a megszokott hely.</p>
+
+<div class="cb"><div class="fn">validate() a controllerben</div><pre><code class="language-php">public function store(Request $request)
+{
+    $data = $request-&gt;validate([
+        'name' =&gt; ['required', 'string', 'max:30', 'unique:tags,name'],
+    ]);
+
+    return new TagResource(Tag::create($data));
+}</code></pre></div>
+<p>Ugyanúgy 422-t ad, és ugyanúgy csak az ellenőrzött mezőket adja vissza. Hátránya: a szabályok a controller kódjával keverednek, és a módosításnál meg kell ismételni őket.</p>
+
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>10. Gyakori hibák</h2>
+<p class="point">A leggyakoribb hiba, hogy a validálás lefut, de nem azt engedi, amit szeretnénk.</p>
+
+<div class="tbl"><table class=stack><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody><tr><td>minden kérésre 403</td><td>az <code>authorize()</code> <code>false</code>-t ad (alapértelmezés)</td><td><code>return true;</code></td></tr><tr><td>302 átirányítás 422 helyett</td><td>nincs <code>Accept: application/json</code>, és nincs beállítva a JSON-hibakezelés</td><td>fejléc + <code>shouldRenderJsonWhen</code></td></tr><tr><td>módosításkor „already been taken” a saját nevére</td><td>sima <code>unique</code> a módosításnál</td><td><code>Rule::unique(…)->ignore(…)</code></td></tr><tr><td>PATCH-nél minden mezőt kér</td><td>az Update kérés <code>sometimes</code> nélkül</td><td><code>sometimes</code> a mezők elé</td></tr><tr><td>egy mező nem mentődik el</td><td>nincs a <code>rules()</code>-ban, így a <code>validated()</code> nem adja vissza</td><td>felvenni (akár csak <code>sometimes</code>-szal)</td></tr><tr><td>500 nem létező kategóriánál</td><td>hiányzik az <code>exists</code></td><td><code>exists:categories,id</code></td></tr><tr><td>a tömb elemei nincsenek ellenőrizve</td><td>csak <code>tags</code> van, <code>tags.*</code> nincs</td><td><code>tags.*</code> szabály</td></tr></tbody></table></div>
+
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi történik, ha a FormRequest validálása hibát talál?</summary><p>A controller-metódus nem fut le; a kliens 422-es választ kap, az errors mezőben az összes hibás mezővel.</p></details><details><summary>Miért kell az authorize() metódust true-ra írni?</summary><p>Mert a generált osztályban false-t ad vissza, és ilyenkor minden kérés 403-at kap. A jogosultságot a 7. részben valódi feltétel váltja fel.</p></details><details><summary>Mit ad vissza a validated()?</summary><p>Csak a rules()-ban felsorolt, sikeresen ellenőrzött mezőket. A kliens által küldött egyéb mezők kimaradnak.</p></details><details><summary>Mi a különbség a nullable és a sometimes között?</summary><p>A nullable megengedi a null vagy üres értéket. A sometimes miatt a mező csak akkor kerül ellenőrzésre, ha szerepel a kérésben; ha hiányzik, nem hiba.</p></details><details><summary>Miért kell sometimes az Update kérésben?</summary><p>Mert PATCH-nél csak a módosítandó mezőket küldik; a sometimes nélkül a required szabály a hiányzó mezőkre is hibát adna.</p></details><details><summary>Mire való az exists szabály?</summary><p>Ellenőrzi, hogy a megadott azonosítójú rekord létezik-e a táblában, pl. exists:categories,id.</p></details><details><summary>Miért kell ignore() a unique szabályhoz módosításkor?</summary><p>Mert a módosított rekord saját értéke már szerepel a táblában; az ignore kihagyja ezt a rekordot az ellenőrzésből.</p></details><details><summary>Mit jelent a tags.* kulcs a szabályokban?</summary><p>A tags tömb minden elemére vonatkozó szabályokat.</p></details><details><summary>Hogyan adható meg saját hibaüzenet?</summary><p>A FormRequest messages() metódusában, mező.szabály kulccsal, pl. tags.max.</p></details><details><summary>Milyen formájú a 422-es válasz?</summary><p>Egy message mező (az első hiba és a többi hiba száma) és egy errors objektum, amelyben mezőnként egy üzenetlista van.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+</style>
+<footer><div class="wrap">Jegyzetfüzet API példa · Laravel 13 · a szabályokat és az üzeneteket egy futó projektben ellenőriztük. Előző rész: végpontok · következő: szűrés, rendezés, lapozás.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>
