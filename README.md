@@ -4,7 +4,7 @@ Elméleti jegyzetek és mintaprojektek a szoftverfejlesztő és -tesztelő képz
 Minden jegyzet önálló HTML-oldal, a mintaprojektek a jegyzetek példáit tartalmazzák futtatható formában.
 
 > A jegyzeteket a GitHub forrásként mutatja. Megtekintéshez töltsd le a `jegyzet.html` fájlt, és nyisd meg böngészőben.
-> Hamarosan egy weboldalon is elérhetők lesznek (lásd: [docs/oldalterv.md](docs/oldalterv.md)).
+> A `site/` mappában lévő weboldal hamarosan nyilvánosan is elérhető lesz (lásd: [docs/oldalterv.md](docs/oldalterv.md)).
 
 ## Kurzusok
 
@@ -75,6 +75,7 @@ anyagok/
    │  └─ info.yml             cím, sorszám, a hozzá tartozó mintaprojekt
    └─ mintaprojektek/
       └─ <projekt>/           futtatható példa, saját README-vel
+site/                         a weboldal (Astro), lásd lent
 docs/
 └─ oldalterv.md               a weboldal terve
 ```
@@ -94,6 +95,7 @@ docs/
    leiras: "Egy mondat a kurzusról."
    technologiak: ["Laravel", "PHP"]
    sorrend: 2
+   szin: "#f26b3a"   # a kurzus kiemelő színe az oldalon
    ```
 4. Mintaprojektnél `node_modules`, `vendor` és `.env` ne kerüljön fel (a projektek `.gitignore`-ja kizárja őket).
 
@@ -104,3 +106,22 @@ Minden mintaprojekt mappájában van egy `README.md` a pontos lépésekkel. Röv
 - **Angular:** `npm install`, majd `npm start`
 - **Laravel:** `composer install`, `.env.example` → `.env`, `php artisan key:generate`, `php artisan serve`
 - **C# WPF + MySQL:** `konyvtar.sql` importálása phpMyAdminban, majd a `.slnx` megnyitása Visual Studióban
+
+## A weboldal
+
+A `site/` mappában lévő Astro-projekt az `anyagok/` mappából építi fel az oldalt: kezdőlap, kurzusoldalak,
+a jegyzetek navigációs sávval, mintaprojekt-oldalak és keresés (Pagefind). Kézzel vezetett lista nincs:
+új rész vagy kurzus után az oldal magától frissül.
+
+Helyben kipróbálni (Node 22 kell):
+
+```bash
+cd site
+npm install
+npm run build      # a kész oldal a site/dist mappába kerül
+npm run preview    # megnyitás: http://localhost:4321
+```
+
+A `npm run dev` gyorsabb fejlesztői mód, de a keresés csak `build` után működik.
+Az oldal címe, alcíme és a szerző neve a `site/src/site.config.ts` fájlban módosítható.
+Minden push után a GitHub Actions lefordítja az oldalt (`.github/workflows/oldal.yml`).

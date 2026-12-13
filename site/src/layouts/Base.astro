@@ -1,0 +1,75 @@
+---
+import '../styles/global.css';
+import { oldal } from '../site.config';
+import { url } from '../lib/url';
+
+interface Props {
+  cim?: string;
+  leiras?: string;
+}
+const { cim, leiras = oldal.leiras } = Astro.props;
+const teljesCim = cim ? `${cim} · ${oldal.cim}` : `${oldal.cim} · ${oldal.alcim}`;
+---
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{teljesCim}</title>
+    <meta name="description" content={leiras} />
+    <meta property="og:title" content={teljesCim} />
+    <meta property="og:description" content={leiras} />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <script is:inline>
+      try { const t = localStorage.getItem('oa-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="sr" href="#tartalom">Ugrás a tartalomra</a>
+    <header class="site-head">
+      <div class="wrap">
+        <a class="logo" href={url()}>
+          <img class="logo-mark" src={url('favicon.svg')} alt="" width="30" height="30" />
+          <span>{oldal.cim}<small>{oldal.alcim}</small></span>
+        </a>
+        <nav class="head-nav" aria-label="Fő navigáció">
+          <a class="hide-sm" href={url('#kurzusok')}>Kurzusok</a>
+          <a class="search-link" href={url('kereses/')} aria-label="Keresés">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span>Keresés…</span><kbd>/</kbd>
+          </a>
+          <button class="icon-btn" id="tema" type="button" aria-label="Világos vagy sötét mód">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main id="tartalom">
+      <slot />
+    </main>
+    <footer class="site-foot">
+      <div class="wrap">
+        <span>{oldal.cim} · {oldal.alcim} · Készítette: {oldal.szerzo}</span>
+        <a href={oldal.github}>Forrás a GitHubon</a>
+      </div>
+    </footer>
+    <script is:inline define:vars={{ keresoUrl: url('kereses/') }}>
+      document.getElementById('tema')?.addEventListener('click', () => {
+        const de = document.documentElement;
+        const sotet = de.dataset.theme ? de.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        de.dataset.theme = sotet ? 'light' : 'dark';
+        try { localStorage.setItem('oa-theme', de.dataset.theme); } catch {}
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? '')) {
+          e.preventDefault();
+          location.href = keresoUrl;
+        }
+      });
+    </script>
+  </body>
+</html>

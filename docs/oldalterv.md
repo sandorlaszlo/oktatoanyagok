@@ -1,6 +1,6 @@
 # A weboldal terve
 
-Állapot: **terv**. Az anyagok már a repóban vannak; az oldal és az automatikus közzététel a következő lépés.
+Állapot: **az oldal elkészült** (`site/` mappa), a GitHub Actions minden push után lefordítja. A közzététel helye még nyitott.
 
 ## Cél
 
@@ -42,7 +42,7 @@ Keresés  (fejlécben, minden oldalon)
 | Rész | Választás | Miért |
 |---|---|---|
 | Oldalgenerátor | Astro | Statikus HTML-t készít, bárhová kitehető; a meglévő HTML-ek gond nélkül beilleszthetők |
-| Stílus | Tailwind CSS | A jegyzetek is ezt használják, egységes lesz a megjelenés |
+| Stílus | Saját CSS a jegyzetek színeivel és betűivel | Egységes a megjelenés a jegyzetekkel, nincs külön függőség |
 | Keresés | Pagefind | Statikus, magyar szövegen is működik |
 | Közzététel | GitHub Actions | Minden push után build és feltöltés |
 
@@ -50,7 +50,7 @@ Keresés  (fejlécben, minden oldalon)
 
 - Világos és sötét mód, a rendszer beállítását követi.
 - Mobilon is olvasható (a diákok gyakran telefonon nézik).
-- Kurzusonként egy kiemelő szín (Angular, Laravel, C#, Regex), ezt használják a kártyák és a jelvények.
+- Kurzusonként egy kiemelő szín (a `kurzus.yml` `szin` mezője), ezt használják a kártyák és a jelvények.
 - Nyomtatható jegyzet oldal (navigációs sáv nélkül).
 
 ## Nyitott kérdések

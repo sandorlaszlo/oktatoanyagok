@@ -1,0 +1,76 @@
+---
+import Base from '../../layouts/Base.astro';
+import { kurzusok, datum, tartomany, type Kurzus } from '../../lib/anyagok';
+import { url, githubLink } from '../../lib/url';
+
+export function getStaticPaths() {
+  return kurzusok().map((k) => ({ params: { kurzus: k.slug }, props: { k } }));
+}
+const { k } = Astro.props as { k: Kurzus };
+const elso = k.reszek[0];
+---
+<Base cim={k.cim} leiras={k.leiras}>
+  <section class="hero" style={`--c:${k.szin}`}>
+    <div class="hero-grid" aria-hidden="true"></div>
+    <div class="wrap">
+      <p class="crumbs"><a href={url()}>Kurzusok</a> › {k.cim}</p>
+      <h1><span class="dot" style="width:16px;height:16px;vertical-align:middle;margin-right:12px"></span>{k.cim}</h1>
+      <p class="lead">{k.leiras}</p>
+      <ul class="chips" style="margin-top:18px">{k.technologiak.map((t) => <li class="chip">{t}</li>)}</ul>
+      {elso && (
+        <p style="margin:26px 0 0;display:flex;gap:10px;flex-wrap:wrap">
+          <a class="btn primary" href={url(`${k.slug}/${elso.slug}/`)}>Kezdés: {elso.sorszam}. rész →</a>
+          <a class="btn" href={githubLink(`anyagok/${k.slug}`)}>Forrás a GitHubon</a>
+        </p>
+      )}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Részek</h2>
+        <p>{k.reszek.length} jegyzet · frissítve: {datum(k.frissitve)}</p>
+      </div>
+      <ol class="parts">
+        {k.reszek.map((r) => (
+          <li>
+            <a class="part" href={url(`${k.slug}/${r.slug}/`)} style={`--c:${k.szin}`}>
+              <span class="num">{r.sorszam}</span>
+              <h3>{r.cim}</h3>
+              {r.leiras && <p>{r.leiras}</p>}
+              <span class="side">
+                {r.mintaprojekt && <span class="tag">Mintaprojekt</span>}
+                <span>{datum(r.frissitve)}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  {k.mintaprojektek.length > 0 && (
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Mintaprojektek</h2>
+          <p>A jegyzetek példái futtatható formában.</p>
+        </div>
+        <div class="projects">
+          {k.mintaprojektek.map((p) => (
+            <article class="project" style={`--c:${k.szin}`}>
+              <h3><span class="dot"></span>{p.cim}</h3>
+              {p.reszek.length > 0 && !p.cim.includes('rész') && <ul class="chips"><li class="chip">{tartomany(p.reszek)}</li></ul>}
+              <p>{p.leiras}</p>
+              <div class="actions">
+                <a class="btn primary" href={url(`${k.slug}/minta/${p.slug}/`)}>Leírás és indítás</a>
+                <a class="btn" href={githubLink(`anyagok/${k.slug}/mintaprojektek/${p.slug}`)}>Kód a GitHubon</a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+</Base>

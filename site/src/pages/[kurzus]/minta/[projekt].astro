@@ -1,0 +1,59 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { marked } from 'marked';
+import { kurzusok, tartomany, type Kurzus, type Mintaprojekt } from '../../../lib/anyagok';
+import { url, githubLink } from '../../../lib/url';
+import { oldal } from '../../../site.config';
+
+export function getStaticPaths() {
+  return kurzusok().flatMap((k) =>
+    k.mintaprojektek.map((p) => ({ params: { kurzus: k.slug, projekt: p.slug }, props: { k, p } })),
+  );
+}
+const { k, p } = Astro.props as { k: Kurzus; p: Mintaprojekt };
+const mappa = `anyagok/${k.slug}/mintaprojektek/${p.slug}`;
+
+// A README relatív linkjei a GitHubra mutassanak.
+// Az első bekezdés már a fejlécben szerepel, ezért itt kimarad.
+const html = (await marked.parse(p.readme)).replace(/<p>([\s\S]*?)<\/p>/, (m, t) =>
+  t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().replace(/:$/, '.') === p.leiras ? '' : m,
+).replace(
+  /href="(?!https?:|#|mailto:)([^"]+)"/g,
+  (_, h) => `href="${githubLink(`${mappa}/${h}`, !/\.[a-z0-9]+$/i.test(h))}"`,
+);
+const reszek = k.reszek.filter((r) => r.mintaprojekt === p.slug);
+---
+<Base cim={`${p.cim} – ${k.cim}`} leiras={p.leiras}>
+  <section class="hero" style={`--c:${k.szin}`}>
+    <div class="hero-grid" aria-hidden="true"></div>
+    <div class="wrap">
+      <p class="crumbs"><a href={url()}>Kurzusok</a> › <a href={url(`${k.slug}/`)}>{k.cim}</a> › Mintaprojekt</p>
+      <h1>{p.cim}</h1>
+      <p class="lead">{p.leiras}</p>
+      <p style="margin:24px 0 0;display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn primary" href={githubLink(mappa)}>Kód a GitHubon</a>
+        <a class="btn" href={`${oldal.github}/archive/refs/heads/${oldal.ag}.zip`}>A teljes repó letöltése (ZIP)</a>
+      </p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap" style="display:grid;gap:40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start">
+      <article class="prose" style="grid-column:span 2" set:html={html} />
+      {reszek.length > 0 && (
+        <aside style="position:sticky;top:90px">
+          <h2 style="font-size:20px;margin:0 0 12px">Ezekhez a részekhez ({tartomany(p.reszek)})</h2>
+          <ol class="parts">
+            {reszek.map((r) => (
+              <li>
+                <a class="part" style={`--c:${k.szin};grid-template-columns:40px 1fr;padding:10px 14px 10px 10px`} href={url(`${k.slug}/${r.slug}/`)}>
+                  <span class="num" style="width:36px;height:36px;font-size:16px;grid-row:auto">{r.sorszam}</span>
+                  <h3 style="font-size:16px">{r.cim}</h3>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </aside>
+      )}
+    </div>
+  </section>
+</Base>

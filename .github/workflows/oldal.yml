@@ -1,0 +1,36 @@
+# A weboldal fordítása minden push után.
+# A közzétételi lépés (Cloudflare Pages / GitHub Pages / iskolai szerver)
+# akkor kerül ide, amikor eldől, hová kerül az oldal.
+name: Weboldal
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # a „frissítve” dátumokhoz kell a teljes előzmény
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - run: npm ci
+      - run: npm run build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weboldal
+          path: site/dist
+          retention-days: 14

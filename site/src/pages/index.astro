@@ -1,0 +1,74 @@
+---
+import Base from '../layouts/Base.astro';
+import { kurzusok, osszesResz, datum } from '../lib/anyagok';
+import { url } from '../lib/url';
+import { oldal } from '../site.config';
+
+const lista = kurzusok();
+const reszek = osszesResz();
+const projektek = lista.flatMap((k) => k.mintaprojektek);
+const legutobbi = [...reszek].sort((a, b) => b.frissitve.getTime() - a.frissitve.getTime()).slice(0, 6);
+const kurzusOf = (slug: string) => lista.find((k) => k.slug === slug)!;
+---
+<Base>
+  <section class="hero">
+    <div class="hero-grid" aria-hidden="true"></div>
+    <div class="wrap">
+      <p class="eyebrow">{oldal.alcim}</p>
+      <h1>Jegyzetek és mintaprojektek <span class="accent">egy helyen</span></h1>
+      <p class="lead">{oldal.leiras} Minden rész egy önálló, kereshető jegyzet, kipróbált példákkal és ellenőrző kérdésekkel.</p>
+      <ul class="stats">
+        <li><b>{lista.length}</b>kurzus</li>
+        <li><b>{reszek.length}</b>jegyzet</li>
+        <li><b>{projektek.length}</b>mintaprojekt</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="kurzusok">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Kurzusok</h2>
+        <p>Válassz egy témát, és kezdd az első résszel.</p>
+      </div>
+      <div class="cards">
+        {lista.map((k) => (
+          <a class="card" href={url(`${k.slug}/`)} style={`--c:${k.szin}`}>
+            <ul class="chips">{k.technologiak.map((t) => <li class="chip">{t}</li>)}</ul>
+            <h3>{k.cim}</h3>
+            <p>{k.leiras}</p>
+            <div class="meta">
+              <span><b>{k.reszek.length}</b> rész</span>
+              {k.mintaprojektek.length > 0 && <span><b>{k.mintaprojektek.length}</b> mintaprojekt</span>}
+              <span>Frissítve: {datum(k.frissitve)}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Legutóbb frissítve</h2>
+      </div>
+      <ul class="recent">
+        {legutobbi.map((r) => {
+          const k = kurzusOf(r.kurzus);
+          return (
+            <li>
+              <a href={url(`${r.kurzus}/${r.slug}/`)} style={`--c:${k.szin}`}>
+                <span class="dot"></span>
+                <span>
+                  <span class="t">{r.cim}</span><br />
+                  <span class="s">{k.cim} · {r.sorszam}. rész · {datum(r.frissitve)}</span>
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+</Base>
