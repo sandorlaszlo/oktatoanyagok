@@ -51,11 +51,12 @@ Backend fejlesztés Laravellel: adatbázistól az éles üzemig, egy Jegyzetfüz
 
 ### C# és MySQL
 
-Adatbázis-elérés C# WPF alkalmazásból MySQL-lel: lekérdezés, módosítás, tranzakció.
+Adatbázis-elérés C# WPF alkalmazásból MySQL-lel: lekérdezés, módosítás, tranzakció, majd ugyanez Dapperrel.
 
 | # | Rész | Mintaprojekt |
 |---|---|---|
 | 1 | [Adatbázis-elérés](anyagok/csharp-mysql/01-adatbazis-eleres/jegyzet.html) | [konyvtar](anyagok/csharp-mysql/mintaprojektek/konyvtar/) |
+| 2 | [Dapper](anyagok/csharp-mysql/02-dapper/jegyzet.html) | [konyvtar-dapper](anyagok/csharp-mysql/mintaprojektek/konyvtar-dapper/) |
 
 ### Reguláris kifejezések
 
@@ -105,7 +106,7 @@ Minden mintaprojekt mappájában van egy `README.md` a pontos lépésekkel. Röv
 
 - **Angular:** `npm install`, majd `npm start`
 - **Laravel:** `composer install`, `.env.example` → `.env`, `php artisan key:generate`, `php artisan serve`
-- **C# WPF + MySQL:** `konyvtar.sql` importálása phpMyAdminban, majd a `.slnx` megnyitása Visual Studióban
+- **C# WPF + MySQL:** `konyvtar.sql` importálása phpMyAdminban, majd a `.slnx` megnyitása Visual Studióban (a `konyvtar` és a `konyvtar-dapper` ugyanazt az adatbázist használja)
 
 ## A weboldal
 
