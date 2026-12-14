@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# és MySQL: Entity Framework Core haladó – jegyzet</title>
+<meta name="claude:search" content="Tanulói jegyzet az Entity Framework Core haladó témáiról C# WPF programban MariaDB/MySQL-lel (Pomelo, EF Core 9): változáskövetés és állapotok, SQL naplózása, AsNoTracking, Find és SetValues, ExecuteUpdate és ExecuteDelete, explicit tranzakció, explicit betöltés és vetítés, törlési viselkedés (Restrict), Code First modell Fluent API-val, HasData, migrációk (migrations add, database update, migrations script), a modell módosítása új oszloppal. Kereshető, fejezetmenüs oldal másolható kódblokkokkal és ellenőrző kérdésekkel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-pass{background:#137a43;color:#fff;padding:0 6px;font-weight:600}
+.t-fail{background:#ff2e7e;color:#06222e;padding:0 6px;font-weight:600}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+
+
+.er{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.er svg{display:block;min-width:640px;width:100%;height:auto}
+.req{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.lbl{font:600 13px Inter,sans-serif;color:#7fa6b3;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.t-key{color:#9fd3e6}.t-str{color:#ffd28a}.t-num{color:#ffb3cf}
+
+
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.pu{background:#9fd3e6}.tag.pe{background:#ffb3cf}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.pair .cb pre{padding-right:16px;padding-top:44px}
+.pair .copy{top:30px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+
+
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+
+.tag.ok{background:#4fd18b}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>C# és MySQL: Entity Framework Core haladó</h1>
+    <p class="lead">Mit csinál a háttérben a változáskövető, hogyan látszik a generált SQL, és hogyan készül az adatbázis C#-kódból (Code First) migrációkkal. A Könyvtár alkalmazás új adatbázist kap, és egy ISBN-mezővel bővül.</p>
+    <p class="meta">13.A · C# CRUD · 4. rész · .NET 10 WPF · EF Core 9 · Pomelo 9 · MySQL / MariaDB (XAMPP) · példa: Könyvtár</p>
+    <div class="req">
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Változáskövető: db.ChangeTracker.DebugView.LongView</span></div><pre>Konyv {Id: 4} <span class="t-x">Modified</span>
+    Id: 4 PK
+    Ar: 3390 <span class="t-x">Modified</span> Originally <span class="t-num">3290.00</span>
+    Cim: <span class="t-str">'Tüskevár'</span>
+    Isbn: &lt;null&gt;
+    KiadasEve: 1957
+    Kolcsonozve: 'False'
+    Megjegyzes: &lt;null&gt;
+    MufajId: 2 FK
+    Szerzo: <span class="t-str">'Fekete István'</span>
+  Mufaj: &lt;null&gt;</pre></div>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Parancssor: az adatbázis a modellből készül</span></div><pre><span class="t-dim">&gt;</span> dotnet ef migrations add <span class="t-ok">Kezdeti</span>
+<span class="t-dim">&gt;</span> dotnet ef database update
+
+<span class="t-dim">&gt;</span> <span class="t-dim">// új tulajdonság: public string? Isbn</span>
+<span class="t-dim">&gt;</span> dotnet ef migrations add <span class="t-ok">IsbnHozzaadasa</span>
+<span class="t-x">An operation was scaffolded that may result in the
+loss of data. Please review the migration for accuracy.</span>
+<span class="t-dim">&gt;</span> dotnet ef database update</pre></div>
+</div>
+<p class="sample">Valódi kimenetek: a bal oldali a mintaprojekt adataival készült, a figyelmeztetés az ISBN-migráció létrehozásakor jelent meg.</p>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. SetValues, ExecuteUpdate, migrations, HasData)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#kovetes">1. Változáskövetés</a><a href="#naplo">2. SQL naplózása</a><a href="#notracking">3. AsNoTracking</a><a href="#setvalues">4. Find + SetValues</a><a href="#execute">5. ExecuteUpdate/Delete</a><a href="#tranzakcio">6. Tranzakció</a><a href="#betoltes">7. Betöltési módok</a><a href="#torles">8. Törlés és kapcsolat</a><a href="#codefirst">9. Code First</a><a href="#migraciok">10. Migrációk</a><a href="#bovites">11. Új oszlop</a><a href="#hibak">12. Gyakori hibák</a><a href="#kerdesek">13. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+
+<section class="sec" id="kovetes"><div class="wrap">
+<h2>1. A változáskövető (Change Tracker)</h2>
+<p class="point">A context minden betöltött vagy hozzáadott objektumhoz feljegyez egy állapotot és az eredeti értékeket. A <code>SaveChanges</code> ebből dönti el, milyen INSERT, UPDATE és DELETE kell.</p>
+<div class="tbl"><table class=stack><thead><tr><th>Állapot</th><th>Jelentése</th><th>Mi lesz belőle a SaveChanges-nél?</th></tr></thead><tbody>
+<tr><td><code>Detached</code></td><td>A context nem tud róla (pl. <code>new Konyv()</code>, vagy <code>AsNoTracking</code>-gel betöltve).</td><td>semmi</td></tr>
+<tr><td><code>Added</code></td><td><code>Add</code> után: még nincs az adatbázisban.</td><td>INSERT</td></tr>
+<tr><td><code>Unchanged</code></td><td>Betöltve, azóta nem változott.</td><td>semmi</td></tr>
+<tr><td><code>Modified</code></td><td>Betöltve, és legalább egy tulajdonsága megváltozott.</td><td>UPDATE a megváltozott oszlopokra</td></tr>
+<tr><td><code>Deleted</code></td><td><code>Remove</code> után.</td><td>DELETE</td></tr>
+</tbody></table></div>
+<p>Az állapot a <code>db.Entry(objektum).State</code> tulajdonságból olvasható ki. Egy kipróbált példa a mintaadatbázison:</p>
+<div class="cb"><div class="fn">állapotok</div><pre><code class="language-csharp">using (var db = new KonyvtarContext())
+{
+    var k = db.Konyvek.First(x =&gt; x.Id == 4);
+    Console.WriteLine(db.Entry(k).State);     // Unchanged
+    k.Ar = 3390;
+    Console.WriteLine(db.Entry(k).State);     // Modified
+
+    var uj = new Konyv { Cim = "Új", Szerzo = "Valaki", KiadasEve = 2020, Ar = 100 };
+    Console.WriteLine(db.Entry(uj).State);    // Detached
+    db.Konyvek.Add(uj);
+    Console.WriteLine(db.Entry(uj).State);    // Added
+
+    db.Konyvek.Remove(db.Konyvek.Find(12)!);
+
+    Console.WriteLine(db.ChangeTracker.DebugView.ShortView);
+    // Konyv {Id: -2147482647} Added FK {MufajId: &lt;null&gt;}
+    // Konyv {Id: 4} Modified FK {MufajId: 2}
+    // Konyv {Id: 12} Deleted FK {MufajId: &lt;null&gt;}
+}</code></pre></div>
+<ul><li>A <code>DebugView.LongView</code> tulajdonságonként is megmutatja, mi változott, és mi volt az eredeti érték (a fenti fekete dobozban: <code>Ar: 3390 Modified Originally 3290.00</code>). Hibakereséskor a Visual Studio Watch ablakában is megnézhető.</li><li>Az <code>Added</code> könyv ideiglenes, negatív <code>Id</code>-t kap. A valódit a <code>SaveChanges</code> írja be.</li><li>A <code>db.ChangeTracker.Clear()</code> mindent elfelejt: utána a <code>SaveChanges</code> nem küld semmit. A példában a <code>Clear()</code> után az ár az adatbázisban 3290 maradt.</li></ul>
+<div class="note"><p>A 3. rész két jelensége innen érthető. A <code>Find</code> azért nem kérdez másodszor, mert a könyv már követve van. Az <code>Update</code> azért módosított más könyveket is, mert az egész elérhető objektumgráfot <code>Modified</code> állapotba tette.</p></div>
+</div></section>
+
+<section class="sec" id="naplo"><div class="wrap">
+<h2>2. A generált SQL naplózása</h2>
+<p class="point">A <code>LogTo</code> beállítással az EF Core minden lefuttatott SQL-utasítást kiír. WPF-ben a <code>Debug.WriteLine</code> a Visual Studio Output ablakába ír.</p>
+<div class="cb"><div class="fn">KonyvtarContext.cs</div><pre><code class="language-csharp">using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+
+protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+{
+    szerverVerzio ??= ServerVersion.AutoDetect(Adatbazis.ConnectionString);
+    optionsBuilder
+        .UseMySql(Adatbazis.ConnectionString, szerverVerzio)
+        // A generált SQL a Visual Studio Output ablakában (Debug) látszik
+        .LogTo(uzenet =&gt; Debug.WriteLine(uzenet), LogLevel.Information);
+}</code></pre></div>
+<p>A program futtatása (F5) után az Output ablakban, a <b>Debug</b> kimenetben ilyen sorok jelennek meg:</p>
+<div class="cb"><div class="fn">Output ablak (az időbélyeg nélkül)</div><pre><code class="language-none">info: RelationalEventId.CommandExecuted[20101] (Microsoft.EntityFrameworkCore.Database.Command)
+      Executed DbCommand (1ms) [Parameters=[@p2='?' (DbType = Int32), @p0='?' (Size = 17), @p1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SET AUTOCOMMIT = 1;
+      UPDATE `konyvek` SET `Isbn` = @p0, `MufajId` = @p1
+      WHERE `Id` = @p2;
+      SELECT ROW_COUNT();</code></pre></div>
+<ul><li>A paraméterek értéke alapból <code>?</code>, mert jelszó vagy személyes adat is lehet benne. Fejlesztés közben az <code>.EnableSensitiveDataLogging()</code> hívás az értékeket is kiírja (<code>@p0='978-963-07-1234-5'</code>). Kész programban ezt nem szabad bekapcsolva hagyni.</li><li>A <code>LogLevel.Information</code> a lefuttatott utasításokat mutatja. A <code>LogLevel.Debug</code> sokkal részletesebb: a kapcsolat nyitását és zárását, a tranzakció kezdetét és végét is.</li><li>Egy lekérdezés SQL-je futtatás nélkül is megnézhető: <code>db.Konyvek.Where(…).ToQueryString()</code>. A paraméterek értékét ez néha közvetlenül a szövegbe írja, a valódi futtatás viszont paraméterekkel történik.</li></ul>
+</div></section>
+
+<section class="sec" id="notracking"><div class="wrap">
+<h2>3. Lekérdezés követés nélkül: AsNoTracking</h2>
+<p class="point">Ha az eredményt csak megjelenítjük, felesleges, hogy a context feljegyezze. Az <code>AsNoTracking()</code> kikapcsolja a követést: gyorsabb, és nincs mit elrontani rajta.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">// SELECT követés nélkül: a lista csak megjelenítésre kell, a változásfigyelés felesleges
+public static List&lt;Konyv&gt; Betoltes()
+{
+    using (var db = new KonyvtarContext())
+    {
+        return db.Konyvek
+            .AsNoTracking()
+            .Include(k =&gt; k.Mufaj)
+            .OrderBy(k =&gt; k.Cim)
+            .ToList();
+    }
+}</code></pre></div>
+<p>A követés nélkül betöltött objektum <code>Detached</code> állapotú. Ha átírjuk, a <code>SaveChanges</code> nem küld semmit. Kipróbálva: <code>k.Ar = 1; db.SaveChanges();</code> után az ár az adatbázisban változatlanul 3290.</p>
+<div class="tbl"><table class=stack><thead><tr><th>Követéssel (alapértelmezés)</th><th>AsNoTracking</th></tr></thead><tbody>
+<tr><td>Akkor kell, ha a betöltött objektumot módosítani és menteni akarjuk ugyanabban a contextben.</td><td>Listákhoz, kereséshez, megjelenítéshez.</td></tr>
+<tr><td>Az azonos kulcsú sorokból egy objektum lesz (pl. egy közös <code>Mufaj</code>).</td><td>Minden sor külön objektumot kaphat.</td></tr>
+<tr><td>A <code>Find</code> a követett objektumok között is keres.</td><td>Mindig az adatbázisból olvas.</td></tr>
+</tbody></table></div>
+<p>A mintaprojekt minden megjelenítésre szánt lekérdezést (<code>Betoltes</code>, <code>Kereses</code>, <code>EgyKonyv</code>, <code>Mufaj.Betoltes</code>) <code>AsNoTracking</code>-gel futtat.</p>
+</div></section>
+
+<section class="sec" id="setvalues"><div class="wrap">
+<h2>4. Módosítás csak a változott oszlopokra: Find + SetValues</h2>
+<p class="point">A 3. rész <code>Update</code>-je helyett: betöltjük a tárolt változatot, rámásoljuk az új értékeket, és a változáskövető dönti el, mi változott. A navigációs tulajdonságot ez a módszer nem érinti.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static Konyv Modositas(Konyv konyv)
+{
+    using (var db = new KonyvtarContext())
+    {
+        var tarolt = db.Konyvek.Find(konyv.Id);
+        if (tarolt == null)
+        {
+            throw new InvalidOperationException($"A(z) „{konyv.Cim}” című könyv már nincs az adatbázisban.");
+        }
+
+        // Csak az egyszerű tulajdonságokat másolja (a Mufaj navigációt nem)
+        db.Entry(tarolt).CurrentValues.SetValues(konyv);
+        db.SaveChanges();   // ha semmi nem változott, nem is küld UPDATE-et
+    }
+    return EgyKonyv(konyv.Id);
+}</code></pre></div>
+<p>A <code>SetValues</code> a <code>konyv</code> azonos nevű tulajdonságait másolja át. A változáskövető összeveti őket az eredeti értékekkel, és csak a különbségeket jelöli meg. Kipróbálva „A hobbit” könyvön, amelynek csak az ISBN-jét és a műfaját írtuk át:</p>
+<div class="cb"><div class="fn">generált SQL</div><pre><code class="language-sql">-- módosult: Isbn, MufajId
+UPDATE `konyvek` SET `Isbn` = @p0, `MufajId` = @p1
+WHERE `Id` = @p2;
+SELECT ROW_COUNT();</code></pre></div>
+<ul><li>Ha a szerkesztőablakban semmit nem változtatnak, az állapot <code>Unchanged</code> marad, és a <code>SaveChanges</code> <code>0</code>-t ad vissza UPDATE nélkül.</li><li>A 3. rész csapdája itt nem jelentkezik. Ha a felület az eredeti, <code>Mufaj</code>-jal betöltött objektumot adná át átírt <code>MufajId</code>-val, a <code>SetValues</code> a <code>MufajId</code>-t másolja, a <code>Mufaj</code> navigációt figyelmen kívül hagyja. A más könyvek és a műfaj sem kapnak UPDATE-et.</li><li>Ára egy plusz SELECT (a <code>Find</code>). Cserébe a kiírt adat pontosan az, ami változott.</li></ul>
+<div class="note"><p>Ha két felhasználó egyszerre szerkeszti ugyanazt a könyvet, az utolsó mentés nyer, de csak azokban az oszlopokban, amelyeket ő módosított. Az <code>Update</code>-tel az összes oszlop felülíródna a saját (esetleg régi) értékeivel.</p></div>
+</div></section>
+
+<section class="sec" id="execute"><div class="wrap">
+<h2>5. Tömeges műveletek: ExecuteUpdate és ExecuteDelete</h2>
+<p class="point">Az <code>ExecuteUpdate</code> és az <code>ExecuteDelete</code> egy LINQ-feltételből közvetlenül UPDATE-et, illetve DELETE-et készít. Nem töltenek be semmit, nem használják a változáskövetőt, és rögtön lefutnak, <code>SaveChanges</code> nélkül.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">// DELETE közvetlenül az adatbázisban, betöltés nélkül
+public static void Torles(Konyv konyv)
+{
+    using (var db = new KonyvtarContext())
+    {
+        int torolt = db.Konyvek
+            .Where(k =&gt; k.Id == konyv.Id)
+            .ExecuteDelete();
+
+        if (torolt == 0)
+        {
+            throw new InvalidOperationException($"A(z) „{konyv.Cim}” című könyv már nincs az adatbázisban.");
+        }
+    }
+}
+
+// UPDATE egy oszlopra, betöltés nélkül
+public static void Visszahozas(Konyv konyv)
+{
+    using (var db = new KonyvtarContext())
+    {
+        db.Konyvek
+            .Where(k =&gt; k.Id == konyv.Id)
+            .ExecuteUpdate(s =&gt; s.SetProperty(k =&gt; k.Kolcsonozve, false));
+    }
+}</code></pre></div>
+<div class="pair"><div class="cb"><div class="fn">ExecuteDelete → SQL</div><pre><code class="language-sql">DELETE `k`
+FROM `konyvek` AS `k`
+WHERE `k`.`Id` = @__konyv_Id_0</code></pre></div><div class="cb"><div class="fn">ExecuteUpdate → SQL</div><pre><code class="language-sql">UPDATE `konyvek` AS `k`
+SET `k`.`Kolcsonozve` = FALSE
+WHERE `k`.`Id` = @__konyv_Id_0</code></pre></div></div>
+<ul><li>Mindkettő az érintett sorok számát adja vissza, mint a Dapper <code>Execute</code>-ja. A törlésnél ebből derül ki, ha a könyv már nincs meg: a 3. rész <code>DbUpdateConcurrencyException</code>-je helyett saját, érthető üzenetet adhatunk.</li><li>A <code>Where</code> több sorra is illeszkedhet: <code>db.Konyvek.Where(k =&gt; k.MufajId == 4).ExecuteDelete()</code> egy utasítással törli a műfaj összes könyvét.</li><li>A <code>SetProperty</code> több is lehet egymás után: <code>s =&gt; s.SetProperty(k =&gt; k.Ar, k =&gt; k.Ar * 1.1m).SetProperty(…)</code>.</li></ul>
+<div class="note warn"><p><b>Figyelem:</b> mivel ezek megkerülik a változáskövetőt, az ugyanabban a contextben már betöltött objektumok nem frissülnek. Ha a context egy könyvet követ, és <code>ExecuteUpdate</code>-tel átírjuk az adatbázisban, a memóriában lévő objektum a régi értéket mutatja. Rövid életű contextnél, mint a mintaprojektben, ez nem okoz gondot.</p></div>
+</div></section>
+
+<section class="sec" id="tranzakcio"><div class="wrap">
+<h2>6. Explicit tranzakció</h2>
+<p class="point">Ha több utasításnak kell egy egységet alkotnia, és nem egyetlen <code>SaveChanges</code>-ről van szó, a tranzakciót mi indítjuk: <code>db.Database.BeginTransaction()</code>, a végén <code>Commit</code> vagy <code>Rollback</code>.</p>
+<p>A 3. rész kölcsönzése először ellenőrzött, aztán mentett. A kettő között egy másik felhasználó kikölcsönözhette ugyanazt a könyvet. Az 1–2. rész ezt úgy zárta ki, hogy a feltétel az UPDATE része volt (<code>WHERE Id = @Id AND Kolcsonozve = FALSE</code>), és az érintett sorok számát vizsgálta. Ugyanez EF Core-ral:</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static void Kolcsonzes(List&lt;Konyv&gt; konyvek)
+{
+    using (var db = new KonyvtarContext())
+    using (var tranzakcio = db.Database.BeginTransaction())
+    {
+        foreach (var konyv in konyvek)
+        {
+            int erintett = db.Konyvek
+                .Where(k =&gt; k.Id == konyv.Id &amp;&amp; !k.Kolcsonozve)
+                .ExecuteUpdate(s =&gt; s.SetProperty(k =&gt; k.Kolcsonozve, true));
+
+            if (erintett == 0)
+            {
+                tranzakcio.Rollback();
+                throw new InvalidOperationException($"A(z) „{konyv.Cim}” című könyv már ki van kölcsönözve.");
+            }
+        }
+        tranzakcio.Commit();
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn">generált SQL (könyvenként)</div><pre><code class="language-sql">UPDATE `konyvek` AS `k`
+SET `k`.`Kolcsonozve` = TRUE
+WHERE (`k`.`Id` = @__konyv_Id_0) AND NOT (`k`.`Kolcsonozve`)</code></pre></div>
+<ul><li>A tranzakció a contexthez tartozik: minden ezen a contexten futó művelet (lekérdezés, <code>ExecuteUpdate</code>, <code>SaveChanges</code>) benne van. A Dapperrel ellentétben nem kell külön átadni.</li><li>Ha a <code>using</code> <code>Commit</code> nélkül ér véget (például kivétel miatt), a tranzakció automatikusan visszagörgetődik. A kifejezett <code>Rollback()</code> csak olvashatóbbá teszi a kódot.</li><li>Kipróbálva: „A Pál utcai fiúk”, a „Tüskevár” és a már kölcsönzött „Egri csillagok” együttes kölcsönzésekor az első kettő UPDATE-je már lefutott, de a <code>Rollback</code> után egyik sincs kölcsönözve.</li></ul>
+<div class="note"><p>Ha a módosításokat egyetlen <code>SaveChanges</code> írja ki, explicit tranzakció nem kell: a <code>SaveChanges</code> maga is tranzakcióban dolgozik (3. rész, 13. fejezet).</p></div>
+</div></section>
+
+<section class="sec" id="betoltes"><div class="wrap">
+<h2>7. A kapcsolódó adatok betöltésének módjai</h2>
+<p class="point">Az <code>Include</code> mellett két másik mód is van: az explicit betöltés (utólag, igény szerint) és a vetítés (<code>Select</code>), amely csak a szükséges oszlopokat kéri le.</p>
+<div class="tbl"><table class=stack><thead><tr><th>Módszer</th><th>Kód</th><th>Mikor jó?</th></tr></thead><tbody>
+<tr><td><b>Include</b> (mohó betöltés)</td><td><code>db.Konyvek.Include(k =&gt; k.Mufaj)</code></td><td>Ha a kapcsolódó adat biztosan kell, egy JOIN-nal együtt jön.</td></tr>
+<tr><td><b>Explicit betöltés</b></td><td><code>db.Entry(k).Reference(x =&gt; x.Mufaj).Load()</code></td><td>Ha csak bizonyos esetekben kell, utólag.</td></tr>
+<tr><td><b>Vetítés</b></td><td><code>.Select(k =&gt; new { k.Cim, Mufaj = k.Mufaj!.Nev })</code></td><td>Ha csak néhány oszlop kell, nem egész objektumok.</td></tr>
+</tbody></table></div>
+<div class="cb"><div class="fn">explicit betöltés</div><pre><code class="language-csharp">var k = db.Konyvek.Find(5)!;              // SELECT … FROM konyvek WHERE Id = 5
+Console.WriteLine(k.Mufaj == null);        // True
+db.Entry(k).Reference(x =&gt; x.Mufaj).Load(); // SELECT … FROM mufajok WHERE Id = 1
+Console.WriteLine(k.Mufaj!.Nev);           // Regény</code></pre></div>
+<p>Gyűjteménynél a <code>Reference</code> helyett <code>Collection</code> kell: <code>db.Entry(mufaj).Collection(m =&gt; m.Konyvek).Load()</code>.</p>
+<div class="cb"><div class="fn">vetítés</div><pre><code class="language-csharp">var sorok = db.Konyvek
+    .Where(k =&gt; k.Kolcsonozve)
+    .Select(k =&gt; new { k.Cim, Mufaj = k.Mufaj!.Nev })
+    .ToList();
+// Egri csillagok – Regény, Abigél – Ifjúsági, Légy jó mindhalálig – Regény, Harry Potter… – Fantasy</code></pre></div>
+<div class="cb"><div class="fn">a vetítés SQL-je</div><pre><code class="language-sql">SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`
+FROM `konyvek` AS `k`
+LEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`
+WHERE `k`.`Kolcsonozve`</code></pre></div>
+<p>A <code>Select</code>-ben a navigáción keresztüli hivatkozáshoz (<code>k.Mufaj!.Nev</code>) nem kell <code>Include</code>: az EF Core magától készít JOIN-t. A vetítés eredménye nem entitás, ezért a változáskövető nem követi.</p>
+<div class="note"><p><b>Lusta betöltés</b> (a navigáció első használatakor automatikus lekérdezés) az EF Core-ban külön csomaggal (<code>Microsoft.EntityFrameworkCore.Proxies</code>) kapcsolható be. Kezdőknek nem ajánlott: észrevétlenül sok lekérdezést indíthat, és rövid életű contexttel <code>ObjectDisposedException</code>-t okoz.</p></div>
+</div></section>
+
+<section class="sec" id="torles"><div class="wrap">
+<h2>8. Törlés és kapcsolatok: a DeleteBehavior</h2>
+<p class="point">Mi történjen a könyvekkel, ha töröljük a műfajukat? Az adatbázisban ezt az idegen kulcs dönti el. Az EF Core-ban azonban az is számít, hogy a könyvek be vannak-e töltve.</p>
+<p>A Code First modellben a kapcsolat <code>Restrict</code> beállítást kapott (9. fejezet): az adatbázis nem engedi törölni azt a műfajt, amelyhez könyv tartozik. Kipróbálva két esetben:</p>
+<div class="tbl"><table class=stack><thead><tr><th>Mit csinálunk?</th><th>Mi történik?</th></tr></thead><tbody>
+<tr><td>A műfajt betöltjük (<code>Find</code>), a könyveit nem, majd <code>Remove</code> + <code>SaveChanges</code></td><td>Az adatbázis megtagadja: <code>DbUpdateException</code>, belső: <code>Cannot delete or update a parent row: a foreign key constraint fails (… CONSTRAINT `FK_konyvek_mufajok_MufajId` …)</code></td></tr>
+<tr><td>A műfajt a könyveivel együtt töltjük be (<code>Include(m =&gt; m.Konyvek)</code>), majd <code>Remove</code> + <code>SaveChanges</code></td><td><b>A törlés sikerül.</b> Az EF Core a betöltött könyvek <code>MufajId</code>-ját <code>NULL</code>-ra állítja (a könyv <code>Modified</code> lesz), és utána törli a műfajt.</td></tr>
+</tbody></table></div>
+<p>A második eset meglepő, de így működik: ha a kapcsolat nem kötelező (<code>int? MufajId</code>), és a gyerekek be vannak töltve, az EF Core a kapcsolatot „elvágja”, mielőtt törölne. Az adatbázis ilyenkor már nem lát olyan könyvet, amely a törlendő műfajra hivatkozna.</p>
+<div class="tbl"><table class=stack><thead><tr><th>DeleteBehavior</th><th>Adatbázisban</th><th>Betöltött gyerekeknél (nem kötelező kapcsolat)</th></tr></thead><tbody>
+<tr><td><code>Cascade</code></td><td><code>ON DELETE CASCADE</code>: a könyvek is törlődnek</td><td>a könyvek is törlődnek</td></tr>
+<tr><td><code>SetNull</code></td><td><code>ON DELETE SET NULL</code></td><td><code>MufajId</code> = <code>NULL</code></td></tr>
+<tr><td><code>Restrict</code></td><td><code>ON DELETE RESTRICT</code>: tiltja</td><td><code>MufajId</code> = <code>NULL</code>, és a törlés sikerül</td></tr>
+<tr><td><code>ClientSetNull</code> (alapértelmezés nem kötelező kapcsolatnál)</td><td>nincs szabály, az adatbázis tiltja</td><td><code>MufajId</code> = <code>NULL</code>, és a törlés sikerül</td></tr>
+</tbody></table></div>
+<p>A 3. rész (meglévő adatbázis) ugyanígy viselkedett: ott a kapcsolat beállítás nélkül <code>ClientSetNull</code> volt, és a könyveivel együtt betöltött műfaj törlése a könyvek műfaját <code>NULL</code>-ra állította. Ha a műfajt ténylegesen védeni kell, a törlés előtt a programnak kell ellenőriznie: <code>if (db.Konyvek.Any(k =&gt; k.MufajId == id)) …</code>.</p>
+</div></section>
+
+<section class="sec" id="codefirst"><div class="wrap">
+<h2>9. Code First: az adatbázis a modellből</h2>
+<p class="point">Eddig az adatbázis volt meg előbb (<code>konyvtar.sql</code>), és a modell igazodott hozzá. Code First esetén fordítva: a C#-osztályokból és a context beállításaiból készül el az adatbázis szerkezete.</p>
+<p>A mintaprojekt új adatbázist használ, hogy a régi <code>konyvtar</code> érintetlen maradjon:</p>
+<div class="cb"><div class="fn">Adatbazis.cs</div><pre><code class="language-csharp">// Code First: a konyvtar_ef adatbázist a migrációk hozzák létre, előre nem kell létezni.
+public const string ConnectionString = "Server=localhost; Database=konyvtar_ef; Uid=root; Pwd=; CharSet=utf8mb4;";</code></pre></div>
+<p>Az entitások ugyanazok, mint a 3. részben. Mivel most a modellből készül a tábla, mindent meg kell adni, amit a <code>konyvtar.sql</code> eddig tartalmazott: hosszakat, pontosságot, egyedi indexet, ellenőrző feltételeket, a törlési szabályt és a kezdő adatokat. Erre az <code>OnModelCreating</code> szolgál (Fluent API):</p>
+<div class="cb"><div class="fn">KonyvtarContext.cs</div><pre><code class="language-csharp">protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    // Magyar ábécé szerinti rendezés és összehasonlítás (mint az eredeti konyvtar adatbázisban)
+    modelBuilder.UseCollation("utf8mb4_hungarian_ci");
+
+    modelBuilder.Entity&lt;Mufaj&gt;(entity =&gt;
+    {
+        entity.ToTable("mufajok");
+        entity.Property(m =&gt; m.Nev).HasMaxLength(50);
+        entity.HasIndex(m =&gt; m.Nev).IsUnique();   // két műfajnak nem lehet ugyanaz a neve
+
+        // Kezdő adatok: a migráció INSERT-ként viszi be őket
+        entity.HasData(
+            new Mufaj { Id = 1, Nev = "Regény" },
+            new Mufaj { Id = 2, Nev = "Ifjúsági" },
+            …
+            new Mufaj { Id = 6, Nev = "Ismeretterjesztő" });
+    });
+
+    modelBuilder.Entity&lt;Konyv&gt;(entity =&gt;
+    {
+        entity.ToTable("konyvek", t =&gt;
+        {
+            t.HasCheckConstraint("chk_ar", "Ar &gt;= 0");
+            t.HasCheckConstraint("chk_kiadas", "KiadasEve BETWEEN 1450 AND 2100");
+        });
+
+        entity.Property(k =&gt; k.Cim).HasMaxLength(100);
+        entity.Property(k =&gt; k.Szerzo).HasMaxLength(100);
+        entity.Property(k =&gt; k.Ar).HasPrecision(10, 2);
+        entity.Property(k =&gt; k.Megjegyzes).HasMaxLength(255);
+
+        // 1:N kapcsolat. Restrict: műfaj nem törölhető, amíg könyv tartozik hozzá
+        entity.HasOne(k =&gt; k.Mufaj)
+              .WithMany(m =&gt; m.Konyvek)
+              .HasForeignKey(k =&gt; k.MufajId)
+              .OnDelete(DeleteBehavior.Restrict);
+
+        entity.HasData(
+            new Konyv { Id = 1, Cim = "Egri csillagok", Szerzo = "Gárdonyi Géza", KiadasEve = 1899, Ar = 3490m, Kolcsonozve = true, Megjegyzes = "Kötelező olvasmány", MufajId = 1 },
+            …
+            new Konyv { Id = 12, Cim = "A kis herceg", Szerzo = "Antoine de Saint-Exupéry", KiadasEve = 1943, Ar = 2490m, Kolcsonozve = false, Megjegyzes = "Még nincs besorolva" });
+    });
+}</code></pre></div>
+<div class="tbl"><table class=stack><thead><tr><th>Beállítás</th><th>Ebből lesz az adatbázisban</th></tr></thead><tbody>
+<tr><td><code>HasMaxLength(100)</code></td><td><code>varchar(100)</code> (nélküle <code>longtext</code> lenne)</td></tr>
+<tr><td><code>HasPrecision(10, 2)</code></td><td><code>decimal(10,2)</code></td></tr>
+<tr><td><code>HasIndex(m =&gt; m.Nev).IsUnique()</code></td><td><code>CREATE UNIQUE INDEX `IX_mufajok_Nev`</code></td></tr>
+<tr><td><code>HasCheckConstraint("chk_ar", "Ar &gt;= 0")</code></td><td><code>CONSTRAINT `chk_ar` CHECK (Ar &gt;= 0)</code></td></tr>
+<tr><td><code>OnDelete(DeleteBehavior.Restrict)</code></td><td><code>FOREIGN KEY … ON DELETE RESTRICT</code></td></tr>
+<tr><td><code>UseCollation("utf8mb4_hungarian_ci")</code></td><td>a szöveges oszlopok és táblák összevetése (magyar ábécé szerinti rendezés és összehasonlítás)</td></tr>
+<tr><td><code>HasData(…)</code></td><td><code>INSERT</code> utasítások a migrációban</td></tr>
+</tbody></table></div>
+<ul><li>A <code>HasData</code> soraiban a kulcsot (<code>Id</code>) kötelező megadni, mert a migrációnak tudnia kell, melyik sorról van szó.</li><li>A beállítások egy része attribútummal is megadható az entitáson (<code>[MaxLength(100)]</code>, <code>[Precision(10, 2)]</code>). A mintaprojekt mindent egy helyen, az <code>OnModelCreating</code>-ben tart.</li></ul>
+</div></section>
+
+<section class="sec" id="migraciok"><div class="wrap">
+<h2>10. Migrációk</h2>
+<p class="point">A migráció a modell egy változásának leírása C#-ban: mit kell létrehozni, átírni vagy törölni az adatbázisban. A <code>migrations add</code> elkészíti, a <code>database update</code> lefuttatja.</p>
+<h3>Előkészület</h3>
+<div class="cb"><div class="fn">parancssor (a projekt mappájában)</div><pre><code class="language-bash">dotnet tool install --global dotnet-ef --version 9.0.23
+dotnet add package Microsoft.EntityFrameworkCore.Design --version 9.0.23</code></pre></div>
+<ul><li>A <code>dotnet-ef</code> a parancssori eszköz, a <b>Design</b> csomag a projektbe kerül (a migrációk generálásához kell). Ez is csak 9.0.x lehet.</li><li>A parancsokat a projekt mappájában (ahol a <code>.csproj</code> van) kell kiadni. Az eszköz lefordítja a projektet, és a <code>KonyvtarContext</code> paraméter nélküli konstruktorával hozza létre a contextet, így az <code>OnConfiguring</code> kapcsolati sztringjét használja.</li><li>A XAMPP-ban a MySQL-nek futnia kell, mert a <code>ServerVersion.AutoDetect</code> a migráció létrehozásakor is rákérdez a szerverre.</li></ul>
+<div class="note"><p>Visual Studióban a <b>Package Manager Console</b> is használható a <code>Microsoft.EntityFrameworkCore.Tools</code> (9.0.x) csomaggal: <code>Add-Migration Kezdeti</code>, <code>Update-Database</code>, <code>Script-Migration</code>. Ugyanazt csinálják, mint a <code>dotnet ef</code> parancsok.</p></div>
+<h3>Az első migráció</h3>
+<div class="cb"><div class="fn">parancssor</div><pre><code class="language-bash">dotnet ef migrations add Kezdeti</code></pre></div>
+<p>A parancs a <code>Migrations</code> mappába három fájlt készít (az időbélyeg a létrehozás ideje):</p>
+<div class="tbl"><table class=stack><thead><tr><th>Fájl</th><th>Tartalma</th></tr></thead><tbody>
+<tr><td><code>20261214110801_Kezdeti.cs</code></td><td>A migráció: <code>Up</code> (mit kell csinálni) és <code>Down</code> (hogyan lehet visszacsinálni).</td></tr>
+<tr><td><code>20261214110801_Kezdeti.Designer.cs</code></td><td>A modell állapota ennél a migrációnál (az EF Core használja, nem kell szerkeszteni).</td></tr>
+<tr><td><code>KonyvtarContextModelSnapshot.cs</code></td><td>A modell legutóbbi állapota. A következő <code>migrations add</code> ehhez hasonlítja a modellt.</td></tr>
+</tbody></table></div>
+<div class="cb"><div class="fn">Migrations/20261214110801_Kezdeti.cs (részlet, generált)</div><pre><code class="language-csharp">public partial class Kezdeti : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.CreateTable(
+            name: "mufajok",
+            columns: table =&gt; new
+            {
+                Id = table.Column&lt;int&gt;(type: "int", nullable: false)
+                    .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
+                Nev = table.Column&lt;string&gt;(type: "varchar(50)", maxLength: 50, nullable: false, collation: "utf8mb4_hungarian_ci")
+            },
+            constraints: table =&gt;
+            {
+                table.PrimaryKey("PK_mufajok", x =&gt; x.Id);
+            })
+            .Annotation("Relational:Collation", "utf8mb4_hungarian_ci");
+
+        migrationBuilder.CreateTable(
+            name: "konyvek",
+            columns: table =&gt; new
+            {
+                Id = table.Column&lt;int&gt;(type: "int", nullable: false)
+                    .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
+                Cim = table.Column&lt;string&gt;(type: "varchar(100)", maxLength: 100, nullable: false, collation: "utf8mb4_hungarian_ci"),
+                …
+                Ar = table.Column&lt;decimal&gt;(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false),
+                Kolcsonozve = table.Column&lt;bool&gt;(type: "tinyint(1)", nullable: false),
+                MufajId = table.Column&lt;int&gt;(type: "int", nullable: true)
+            },
+            constraints: table =&gt;
+            {
+                table.PrimaryKey("PK_konyvek", x =&gt; x.Id);
+                table.CheckConstraint("chk_ar", "Ar &gt;= 0");
+                table.CheckConstraint("chk_kiadas", "KiadasEve BETWEEN 1450 AND 2100");
+                table.ForeignKey(
+                    name: "FK_konyvek_mufajok_MufajId",
+                    column: x =&gt; x.MufajId,
+                    principalTable: "mufajok",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Restrict);
+            })
+            .Annotation("Relational:Collation", "utf8mb4_hungarian_ci");
+
+        migrationBuilder.InsertData(
+            table: "mufajok",
+            columns: new[] { "Id", "Nev" },
+            values: new object[,]
+            {
+                { 1, "Regény" },
+                { 2, "Ifjúsági" },
+                …
+            });
+        …
+        migrationBuilder.CreateIndex(
+            name: "IX_mufajok_Nev",
+            table: "mufajok",
+            column: "Nev",
+            unique: true);
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropTable(name: "konyvek");
+        migrationBuilder.DropTable(name: "mufajok");
+    }
+}</code></pre></div>
+<p>A migráció C#-kód, ezért elolvasható és szükség esetén javítható, mielőtt lefuttatnánk. A <code>migrations add</code> még nem nyúl az adatbázishoz.</p>
+<h3>A migráció lefuttatása</h3>
+<div class="cb"><div class="fn">parancssor</div><pre><code class="language-bash">dotnet ef database update</code></pre></div>
+<ul><li>Ha a <code>konyvtar_ef</code> adatbázis még nincs meg, létrehozza.</li><li>Lefuttatja a még nem alkalmazott migrációk <code>Up</code> metódusát.</li><li>Egy <code>__EFMigrationsHistory</code> táblában feljegyzi, melyik migráció futott már le. A következő <code>database update</code> csak az újakat futtatja.</li></ul>
+<div class="note"><p><b>Miért nem az Oracle szolgáltatója?</b> Az Oracle <code>MySql.EntityFrameworkCore</code> csomagjával MariaDB-n (XAMPP) a <code>database update</code> és a <code>Migrate()</code> <code>InvalidCastException</code>-nel leáll. A szolgáltató a migráció idejére zárolást kér a <code>GET_LOCK('__EFMigrationsLock', -1)</code> utasítással, a MariaDB viszont negatív időkorlátra <code>NULL</code>-t ad. A Pomelóval ugyanez hibátlanul lefut.</p></div>
+<p>Ugyanez a programból is elindítható. A mintaprojekt induláskor ezt teszi, így telepítéskor nincs szükség SQL-importra:</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs (Window_Loaded)</div><pre><code class="language-csharp">// Code First: létrehozza az adatbázist, ha még nincs, és lefuttatja a még
+// alkalmazatlan migrációkat (ugyanaz, mint a dotnet ef database update)
+using (var db = new KonyvtarContext())
+{
+    db.Database.Migrate();
+}</code></pre></div>
+<h3>SQL-szkript a migrációkból</h3>
+<p>A <code>dotnet ef migrations script</code> a migrációkat SQL-szkriptté alakítja, lefuttatás nélkül. Hasznos, ha meg akarjuk nézni, mi fog történni, vagy ha a szkriptet más futtatja le (például phpMyAdminban). A Kezdeti migráció eleje:</p>
+<div class="cb"><div class="fn">dotnet ef migrations script (részlet, generált)</div><pre><code class="language-sql">CREATE TABLE IF NOT EXISTS `__EFMigrationsHistory` (
+    `MigrationId` varchar(150) CHARACTER SET utf8mb4 NOT NULL,
+    `ProductVersion` varchar(32) CHARACTER SET utf8mb4 NOT NULL,
+    CONSTRAINT `PK___EFMigrationsHistory` PRIMARY KEY (`MigrationId`)
+) CHARACTER SET=utf8mb4;
+
+START TRANSACTION;
+CREATE TABLE `mufajok` (
+    `Id` int NOT NULL AUTO_INCREMENT,
+    `Nev` varchar(50) COLLATE utf8mb4_hungarian_ci NOT NULL,
+    CONSTRAINT `PK_mufajok` PRIMARY KEY (`Id`)
+) COLLATE=utf8mb4_hungarian_ci;
+
+CREATE TABLE `konyvek` (
+    `Id` int NOT NULL AUTO_INCREMENT,
+    `Cim` varchar(100) COLLATE utf8mb4_hungarian_ci NOT NULL,
+    …
+    CONSTRAINT `PK_konyvek` PRIMARY KEY (`Id`),
+    CONSTRAINT `chk_ar` CHECK (Ar &gt;= 0),
+    CONSTRAINT `chk_kiadas` CHECK (KiadasEve BETWEEN 1450 AND 2100),
+    CONSTRAINT `FK_konyvek_mufajok_MufajId` FOREIGN KEY (`MufajId`) REFERENCES `mufajok` (`Id`) ON DELETE RESTRICT
+) COLLATE=utf8mb4_hungarian_ci;
+…
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261214110801_Kezdeti', '9.0.23');</code></pre></div>
+<p>Érdemes összevetni a <code>konyvtar.sql</code>-lel: ugyanazt írja le, csak az EF Core elnevezési szokásaival (<code>PK_…</code>, <code>FK_…</code>, <code>IX_…</code>).</p>
+</div></section>
+
+<section class="sec" id="bovites"><div class="wrap">
+<h2>11. A modell módosítása: új oszlop migrációval</h2>
+<p class="point">Új tulajdonság a modellben → új migráció → <code>database update</code>. Az adatbázis meglévő adatai megmaradnak, csak az új oszlop kerül hozzá.</p>
+<p>A könyvek ISBN-számot kapnak. Először a modell bővül:</p>
+<div class="cb"><div class="fn">Konyv.cs és KonyvtarContext.cs</div><pre><code class="language-csharp">// Konyv.cs
+public string? Isbn { get; set; }
+
+// KonyvtarContext.cs, a Konyv beállításai között
+entity.Property(k =&gt; k.Isbn).HasMaxLength(17);   // pl. 978-963-07-1234-5</code></pre></div>
+<div class="cb"><div class="fn">parancssor</div><pre><code class="language-bash">dotnet ef migrations add IsbnHozzaadasa</code></pre></div>
+<p>Az eszköz összehasonlítja a modellt a snapshottal, és csak a különbséget írja a migrációba. Egy figyelmeztetést is kiír: <code>An operation was scaffolded that may result in the loss of data. Please review the migration for accuracy.</code> Ezt a <code>Down</code> váltja ki, mert visszaállításkor az oszlop törlése az ISBN-adatok elvesztésével jár.</p>
+<div class="cb"><div class="fn">Migrations/…_IsbnHozzaadasa.cs (generált, rövidítve)</div><pre><code class="language-csharp">public partial class IsbnHozzaadasa : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.AddColumn&lt;string&gt;(
+            name: "Isbn",
+            table: "konyvek",
+            type: "varchar(17)",
+            maxLength: 17,
+            nullable: true)
+            .Annotation("MySql:CharSet", "utf8mb4");
+
+        migrationBuilder.UpdateData(
+            table: "konyvek",
+            keyColumn: "Id",
+            keyValue: 1,
+            column: "Isbn",
+            value: null);
+
+        // … ugyanez a 2–12. könyvre
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropColumn(
+            name: "Isbn",
+            table: "konyvek");
+    }
+}</code></pre></div>
+<ul><li>Az <code>UpdateData</code> sorok a <code>HasData</code> miatt kerültek bele: a kezdő adatok most az <code>Isbn</code> értékét is tartalmazzák (<code>null</code>), és a migráció ezt is szinkronban tartja. Felesleges, de nem árt.</li><li>Utána <code>dotnet ef database update</code> (vagy a program indításakor a <code>Migrate()</code>) hozzáadja az oszlopot. A meglévő könyvek megmaradnak, az ISBN-jük <code>NULL</code>.</li><li>A felületen a <code>KonyvWindow</code> egy új szövegdobozt (<code>{Binding Isbn}</code>), a DataGrid egy új oszlopot kapott. A <code>Masolat()</code> az <code>Isbn</code>-t is másolja.</li></ul>
+<h3>Visszalépés és javítás</h3>
+<div class="tbl"><table class=stack><thead><tr><th>Parancs</th><th>Mit csinál?</th></tr></thead><tbody>
+<tr><td><code>dotnet ef database update Kezdeti</code></td><td>Visszaállítja az adatbázist a <code>Kezdeti</code> migráció utáni állapotra: lefuttatja az <code>IsbnHozzaadasa</code> <code>Down</code> metódusát (az oszlop törlődik).</td></tr>
+<tr><td><code>dotnet ef database update</code></td><td>Újra a legfrissebb migrációig visz előre.</td></tr>
+<tr><td><code>dotnet ef migrations remove</code></td><td>Törli a legutolsó migrációt a projektből, ha még nem futott le az adatbázison. Elrontott <code>migrations add</code> után ezzel lehet újrakezdeni.</td></tr>
+<tr><td><code>dotnet ef migrations list</code></td><td>Kilistázza a migrációkat, és megmutatja, melyik nincs még alkalmazva.</td></tr>
+</tbody></table></div>
+<p>Kipróbálva: a visszaállítás után az <code>__EFMigrationsHistory</code> csak a <code>Kezdeti</code>-t tartalmazta, az újabb <code>database update</code> után ismét mindkettőt.</p>
+<div class="note warn"><p><b>Ne szerkesszük kézzel az adatbázist Code First mellett!</b> Ha phpMyAdminban adunk hozzá oszlopot, a modell és a snapshot nem tud róla, és a következő migráció meglepő dolgokat tartalmazhat. A szerkezet minden változása a modellben kezdődjön, és migrációval kerüljön az adatbázisba. A már lefuttatott migrációs fájlokat sem szabad utólag átírni.</p></div>
+</div></section>
+
+<section class="sec" id="hibak"><div class="wrap">
+<h2>12. Gyakori hibák</h2>
+<p class="point">A haladó témák hibái leginkább abból erednek, hogy a változáskövető mást lát, mint amit gondolunk.</p>
+<div class="tbl"><table class=stack><thead><tr><th>Hiba</th><th>Mi történik?</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td><b><code>AsNoTracking</code>-gel betöltött objektum módosítása</b></td><td>A <code>SaveChanges</code> nem ír semmit, hibaüzenet nélkül.</td><td>Követett objektum (<code>Find</code>), vagy <code>ExecuteUpdate</code>.</td></tr>
+<tr><td><b><code>SaveChanges</code> az <code>ExecuteUpdate</code>/<code>ExecuteDelete</code> után</b></td><td>Felesleges: azok már lefutottak.</td><td>Elhagyható.</td></tr>
+<tr><td><b>Követett objektum használata <code>ExecuteUpdate</code> után</b></td><td>A memóriában a régi érték marad.</td><td>Rövid életű context, vagy újratöltés.</td></tr>
+<tr><td><b>Commit hiányzik</b></td><td>A tranzakció a <code>using</code> végén visszagörgetődik, semmi nem marad meg.</td><td><code>tranzakcio.Commit()</code> a végén.</td></tr>
+<tr><td><b>Műfaj törlése a könyveivel együtt betöltve</b></td><td>A könyvek műfaja <code>NULL</code> lesz, a törlés sikerül (<code>Restrict</code> mellett is).</td><td>Törlés előtt ellenőrzés: <code>db.Konyvek.Any(…)</code>.</td></tr>
+<tr><td><b>Kézi módosítás phpMyAdminban</b></td><td>A modell és az adatbázis eltér, a migrációk összeakadnak.</td><td>Minden változás a modellben és migrációval.</td></tr>
+<tr><td><b>Lefuttatott migráció átírása</b></td><td>A <code>database update</code> nem futtatja újra, a változás nem jut el az adatbázisba.</td><td>Új migráció.</td></tr>
+<tr><td><b><code>migrations add</code> a modell módosítása nélkül</b></td><td>Üres <code>Up</code>/<code>Down</code> metódusú migráció.</td><td><code>dotnet ef migrations remove</code>.</td></tr>
+<tr><td><b>10-es Design vagy Tools csomag</b></td><td>Verzióütközés a Pomelo 9-cel.</td><td>Minden EF Core csomag 9.0.x.</td></tr>
+<tr><td><b>Nem fut a XAMPP MySQL a <code>migrations add</code>-nál</b></td><td>A <code>ServerVersion.AutoDetect</code> nem tud kapcsolódni.</td><td>MySQL elindítása a XAMPP-ban.</td></tr>
+<tr><td><b><code>HasData</code> sor <code>Id</code> nélkül</b></td><td><code>The seed entity for entity type 'Mufaj' cannot be added because a non-zero value is required for property 'Id'.</code></td><td>A kezdő adatoknak kulcs kell.</td></tr>
+<tr><td><b><code>EnableSensitiveDataLogging</code> a kész programban</b></td><td>A naplóba személyes adatok, jelszavak kerülhetnek.</td><td>Csak fejlesztés közben.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>13. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Milyen állapotai lehetnek egy objektumnak a változáskövetőben, és mi lesz belőlük mentéskor?</summary><p>Detached (semmi), Added (INSERT), Unchanged (semmi), Modified (UPDATE a változott oszlopokra), Deleted (DELETE).</p></details>
+<details><summary>Hogyan lehet megnézni, milyen SQL-t futtat az EF Core?</summary><p>A LogTo beállítással (WPF-ben Debug.WriteLine → Output ablak), vagy egy lekérdezésnél a ToQueryString()-gel. A paraméterértékekhez EnableSensitiveDataLogging kell.</p></details>
+<details><summary>Mikor érdemes AsNoTracking-et használni?</summary><p>Ha az eredményt csak megjelenítjük: listák, keresés. Gyorsabb, és a betöltött objektumok nem keverednek bele egy későbbi mentésbe.</p></details>
+<details><summary>Mit csinál a SetValues a Find után (Modositas)?</summary><p>A konyv egyszerű tulajdonságait rámásolja a követett tarolt objektumra. A változáskövető csak a ténylegesen eltérő értékeket jelöli módosítottnak, így az UPDATE csak azokat írja. A navigációs tulajdonságokat nem másolja.</p></details>
+<details><summary>Miben különbözik az ExecuteUpdate a Find + átírás + SaveChanges megoldástól?</summary><p>Az ExecuteUpdate nem tölt be semmit, nem használja a változáskövetőt, és rögtön lefut egyetlen UPDATE-ként. Visszaadja az érintett sorok számát. A memóriában lévő követett objektumokat viszont nem frissíti.</p></details>
+<details><summary>Miért kell explicit tranzakció a kölcsönzéshez, ha a SaveChanges is tranzakció?</summary><p>Mert a feltételes ExecuteUpdate-ek külön-külön futnak le, nem egy SaveChanges-ben. Az explicit tranzakció fogja őket egységbe, és ha az egyik nem sikerül, a Rollback a korábbiakat is visszavonja.</p></details>
+<details><summary>Mi történik, ha a tranzakció using blokkja Commit nélkül ér véget?</summary><p>A tranzakció automatikusan visszagörgetődik.</p></details>
+<details><summary>Mi a különbség az Include, az explicit betöltés és a vetítés között?</summary><p>Az Include a fő lekérdezéssel együtt, JOIN-nal tölti be a kapcsolódó adatot. Az explicit betöltés (Entry().Reference().Load()) utólag, külön lekérdezéssel. A vetítés (Select) csak a kért oszlopokat adja vissza, nem egész objektumokat.</p></details>
+<details><summary>Restrict beállítás mellett miért sikerülhet egy műfaj törlése, amelyhez könyvek tartoznak?</summary><p>Ha a könyvek be vannak töltve a contextbe, az EF Core a MufajId-jukat NULL-ra állítja, mielőtt a műfajt törölné, így az adatbázis már nem tiltja. Betöltés nélkül az adatbázis megtagadja a törlést.</p></details>
+<details><summary>Mi a Code First lényege?</summary><p>Az adatbázis szerkezete a C#-modellből (entitások + OnModelCreating) készül, migrációkkal, nem kézzel írt SQL-ből.</p></details>
+<details><summary>Milyen fájlokat készít a dotnet ef migrations add, és mire valók?</summary><p>A migrációt (Up és Down), a hozzá tartozó Designer fájlt (a modell akkori állapota) és a ModelSnapshot-ot (a modell legutóbbi állapota, ehhez hasonlít a következő migráció).</p></details>
+<details><summary>Honnan tudja a database update, melyik migrációt kell még lefuttatni?</summary><p>Az adatbázis __EFMigrationsHistory táblájából, amelybe minden lefuttatott migráció neve bekerül.</p></details>
+<details><summary>Miért kerültek UpdateData sorok az IsbnHozzaadasa migrációba?</summary><p>A HasData miatt: a kezdő adatok az Isbn értékét (null) is tartalmazzák, és a migráció ezt is szinkronban tartja.</p></details>
+<details><summary>Hogyan lehet visszaállítani az adatbázist az előző migrációra?</summary><p>dotnet ef database update &lt;migráció neve&gt;, például dotnet ef database update Kezdeti. Ez a későbbi migrációk Down metódusát futtatja.</p></details>
+<details><summary>Miért ne módosítsuk Code First mellett phpMyAdminban a táblákat?</summary><p>Mert a modell és a snapshot nem tud a változásról, így a következő migráció hibás vagy meglepő lesz. Minden szerkezeti változás a modellben kezdődjön.</p></details>
+</div></section>
+
+</main>
+<footer><div class="wrap">Könyvtár példa · .NET 10 · EF Core 9.0.23 · Pomelo.EntityFrameworkCore.MySql 9.0.0 · MySqlConnector 2.4 · a kódokat, a generált SQL-t, a migrációs fájlokat (az EF Core saját generátorával készítve) és a hibaüzeneteket MariaDB 10.11 szerveren futtatva ellenőriztük. Mintaprojekt: konyvtar-ef-codefirst.</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

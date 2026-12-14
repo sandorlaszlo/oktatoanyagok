@@ -51,12 +51,14 @@ Backend fejlesztés Laravellel: adatbázistól az éles üzemig, egy Jegyzetfüz
 
 ### C# és MySQL
 
-Adatbázis-elérés C# WPF alkalmazásból MySQL-lel: lekérdezés, módosítás, tranzakció, majd ugyanez Dapperrel.
+Adatbázis-elérés C# WPF alkalmazásból MySQL-lel: lekérdezés, módosítás, tranzakció, majd ugyanez Dapperrel és Entity Framework Core-ral.
 
 | # | Rész | Mintaprojekt |
 |---|---|---|
 | 1 | [Adatbázis-elérés](anyagok/csharp-mysql/01-adatbazis-eleres/jegyzet.html) | [konyvtar](anyagok/csharp-mysql/mintaprojektek/konyvtar/) |
 | 2 | [Dapper](anyagok/csharp-mysql/02-dapper/jegyzet.html) | [konyvtar-dapper](anyagok/csharp-mysql/mintaprojektek/konyvtar-dapper/) |
+| 3 | [Entity Framework Core alapok](anyagok/csharp-mysql/03-ef-core-alapok/jegyzet.html) | [konyvtar-ef](anyagok/csharp-mysql/mintaprojektek/konyvtar-ef/) |
+| 4 | [Entity Framework Core haladó](anyagok/csharp-mysql/04-ef-core-halado/jegyzet.html) | [konyvtar-ef-codefirst](anyagok/csharp-mysql/mintaprojektek/konyvtar-ef-codefirst/) |
 
 ### Reguláris kifejezések
 
@@ -106,7 +108,7 @@ Minden mintaprojekt mappájában van egy `README.md` a pontos lépésekkel. Röv
 
 - **Angular:** `npm install`, majd `npm start`
 - **Laravel:** `composer install`, `.env.example` → `.env`, `php artisan key:generate`, `php artisan serve`
-- **C# WPF + MySQL:** `konyvtar.sql` importálása phpMyAdminban, majd a `.slnx` megnyitása Visual Studióban (a `konyvtar` és a `konyvtar-dapper` ugyanazt az adatbázist használja)
+- **C# WPF + MySQL:** `konyvtar.sql` importálása phpMyAdminban, majd a `.slnx` megnyitása Visual Studióban (a `konyvtar`, a `konyvtar-dapper` és a `konyvtar-ef` ugyanazt az adatbázist használja; a `konyvtar-ef-codefirst` induláskor maga hozza létre a sajátját)
 
 ## A weboldal
 
