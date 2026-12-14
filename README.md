@@ -49,6 +49,16 @@ Backend fejlesztés Laravellel: adatbázistól az éles üzemig, egy Jegyzetfüz
 | 13 | [Adatbázis élesben](anyagok/laravel-api/13-adatbazis-elesben/jegyzet.html) | [jegyzetfuzet-api-eles](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-eles/) |
 | 14 | [Telepítés és üzemeltetés](anyagok/laravel-api/14-telepites-es-uzemeltetes/jegyzet.html) | [jegyzetfuzet-api-eles](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-eles/) |
 
+### C# WPF
+
+Ablakos alkalmazások C#-ban a nulláról: XAML, elrendezés, vezérlők, fájlból beolvasott adatok és LINQ, az adatbázis előtti lépésig. A sorozat folyamatosan bővül.
+
+| # | Rész | Mintaprojekt |
+|---|---|---|
+| 1 | [Az első WPF ablak](anyagok/csharp-wpf/01-az-elso-wpf-ablak/jegyzet.html) | – |
+| 2 | [A XAML nyelv és a megjelenés](anyagok/csharp-wpf/02-xaml-es-megjelenes/jegyzet.html) | – |
+| 3 | [Elrendezés I: a Grid](anyagok/csharp-wpf/03-elrendezes-grid/jegyzet.html) | – |
+
 ### C# és MySQL
 
 Adatbázis-elérés C# WPF alkalmazásból MySQL-lel: lekérdezés, módosítás, tranzakció, majd ugyanez Dapperrel és Entity Framework Core-ral.

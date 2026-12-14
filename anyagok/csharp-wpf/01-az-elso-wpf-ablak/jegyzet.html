@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# WPF 1. rész: Az első WPF ablak – jegyzet</title>
+<meta name="claude:search" content="C# WPF kezdő jegyzet, 1. rész: mi a WPF, új projekt Visual Studióban, a projekt fájljai, a XAML és a code-behind kapcsolata, az ablak tulajdonságai, Label és Button, a Name és a Click esemény, futtatás és hibakeresés. Kereshető, fejezetekre bontott tananyag kódpéldákkal és ellenőrző kérdésekkel, egy számláló példán.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.cols{display:flex;height:64px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cols div{display:flex;flex-direction:column;align-items:center;justify-content:center;font:13px "JetBrains Mono",monospace;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap;color:#06222e}
+.cols div:last-child{border-right:0}
+.cols .c-auto{background:#ffd28a}.cols .c-fix{background:#9fd3e6}.cols .c-star{background:#9fe0bb}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+.mp-out{background:#ffd28a55;display:inline-block;border:1px dashed #c98a1d}
+.mp-ctl{background:#dddddd;border:1px solid #707070;display:inline-block;font:14px "Segoe UI",sans-serif;color:#000}
+.mp-pad{background:#9fd3e6aa;display:inline-block}
+.mp-in{background:#fff;display:inline-block;padding:0 2px}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Az első WPF ablak</h1>
+    <p class="lead">Mi a WPF, hogyan készül egy új projekt, mit csinálnak a fájlok, és hogyan kapcsolódik össze a felület (XAML) a kóddal (C#). A végére egy működő ablak készül, amely gombnyomásra számol.</p>
+    <p class="meta">C# WPF · 1. rész · .NET 10 · Visual Studio 2026 · példa: Számláló</p>
+
+<div class="heroGrid">
+<figure style="margin:0">
+<div class="win" style="width:340px;margin:0 auto">
+  <div class="wt"><b>Számláló</b><i>—</i><i>☐</i><i>✕</i></div>
+  <div class="wb" style="padding:20px">
+    <div style="text-align:center;font-size:24px;padding:5px">Kattintások: <span id="demoN">0</span></div>
+    <div class="wbtn" style="display:flex;margin-top:10px;padding:5px 10px" id="demoK" role="button" tabindex="0">Kattints!</div>
+    <div class="wbtn" style="display:flex;margin-top:10px;padding:5px 10px" id="demoR" role="button" tabindex="0">Nullázás</div>
+  </div>
+</div>
+</figure>
+<div class="tree">Szamlalo/
+├─ App.xaml            <span class="t-dim">← az alkalmazás, innen indul</span>
+├─ App.xaml.cs
+├─ <b>MainWindow.xaml</b>     <span class="t-dim">← az ablak kinézete (XAML)</span>
+├─ <b>MainWindow.xaml.cs</b>  <span class="t-dim">← az ablak működése (C#)</span>
+├─ AssemblyInfo.cs
+├─ Szamlalo.csproj     <span class="t-dim">← a projekt beállításai</span>
+├─ bin/                <span class="t-dim">← a lefordított program</span>
+└─ obj/                <span class="t-dim">← fordítási segédfájlok</span></div>
+</div><p class="sample">A rész példája: egy ablak, amely számolja a kattintásokat. A fenti makett ki is próbálható. Jobbra egy új WPF projekt fájljai.</p>
+
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. InitializeComponent, Click, Name)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#projekt">2. Új projekt</a><a href="#fajlok">3. A projekt fájljai</a><a href="#inditas">4. Indulás</a><a href="#xaml">5. MainWindow.xaml</a><a href="#ablak">6. Az ablak</a><a href="#vezerlok">7. Első vezérlők</a><a href="#esemeny">8. Név és esemény</a><a href="#futtatas">9. Futtatás, hibakeresés</a><a href="#pelda">10. Teljes példa</a><a href="#hibak">11. Gyakori hibák</a><a href="#kerdesek">12. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="attekintes" data-toc="1. Áttekintés"><div class="wrap">
+<h2>1. Miről szól ez a sorozat?</h2>
+<p class="point">A WPF (Windows Presentation Foundation) a .NET része, ablakos, grafikus asztali alkalmazások készítésére Windowsra. A felület leírása XAML nyelven készül, a működés C#-ban.</p>
+<p>Eddig konzolos programokat írtál: a program az elejétől a végéig lefutott, közben néha bekért valamit a felhasználótól. Egy ablakos program másképp működik: elindul, kirajzolja az ablakot, és utána <b>vár</b>. Ha a felhasználó kattint, gépel vagy kiválaszt valamit, az egy <b>esemény</b>, és a programnak az erre megírt része lefut. Ezt nevezzük <b>eseményvezérelt</b> programozásnak.</p>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>Konzolos program</th><th>WPF program</th></tr></thead><tbody>
+<tr><td><b>Futás</b></td><td>a <code>Main</code> elejétől a végéig, sorban</td><td>elindul, megjeleníti az ablakot, és eseményekre vár</td></tr>
+<tr><td><b>Bevitel</b></td><td><code>Console.ReadLine()</code>: a program megáll és vár</td><td>beviteli mezők, gombok, listák; a felhasználó dönti el a sorrendet</td></tr>
+<tr><td><b>Kiírás</b></td><td><code>Console.WriteLine()</code></td><td>a vezérlők tulajdonságainak módosítása (pl. egy felirat szövege)</td></tr>
+<tr><td><b>Vége</b></td><td>a <code>Main</code> utolsó sora után</td><td>amikor a felhasználó bezárja az ablakot</td></tr>
+</tbody></table></div>
+<h3>XAML és C#</h3>
+<p>Minden ablak két fájlból áll. A <b>XAML</b> (ejtsd: „zemmel”) egy XML-alapú nyelv: azt írja le, <i>mi</i> van az ablakon és hogyan néz ki. A <b>C#</b> fájl (code-behind) azt, hogy mi történjen, ha a felhasználó csinál valamit. A kettő ugyanannak az osztálynak két fele.</p>
+<div class="pair">
+<div class="cb"><div class="fn">MainWindow.xaml – mi van az ablakon</div><pre><code class="language-markup">&lt;Button Name="btnKattints" Content="Kattints!" Click="btnKattints_Click"/&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs – mi történjen</div><pre><code class="language-csharp">private void btnKattints_Click(object sender, RoutedEventArgs e)
+{
+    lblSzamlalo.Content = "Rákattintottál!";
+}</code></pre></div>
+</div>
+<h3>A sorozat felépítése</h3>
+<p>Az első részek a felülettel foglalkoznak, mindegyik egy kis, önálló példával. A 8. résztől egy közös adatállomány fut végig: fájlból beolvasott adatok, LINQ-lekérdezések, módosítás és mentés. Az adatbázis és az adatkötés (Binding) a következő év anyaga.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Rész</th><th>Téma</th></tr></thead><tbody>
+<tr><td><b>1. Az első WPF ablak</b></td><td>projekt, fájlok, XAML és C#, gomb és felirat, kattintás</td></tr>
+<tr><td>2. A XAML nyelv és a megjelenés</td><td>szintaxis, méretek, margók, igazítás, színek, betűk; tulajdonságok kódból</td></tr>
+<tr><td>3. Elrendezés I: a Grid</td><td>sorok és oszlopok, méretezés, átnyúló cellák</td></tr>
+<tr><td>4. Elrendezés II</td><td>StackPanel, WrapPanel, DockPanel, Border, ScrollViewer</td></tr>
+<tr><td>5–7. Vezérlők és események</td><td>szövegbevitel és ellenőrzés; jelölőnégyzet, rádiógomb, legördülő lista, csúszka; listák kezelése kódból</td></tr>
+<tr><td>8–12. Adatok és LINQ</td><td>adatok fájlból, LINQ alapok és haladó LINQ, lekérdezések a felületen, módosítás és mentés</td></tr>
+<tr><td>13–15. Lezárás</td><td>több ablak, stílusok, záró projekt</td></tr>
+</tbody></table></div>
+<div class="note"><p>A jegyzet feltételezi, hogy a konzolos C#-ot már ismered: változók, ciklusok, metódusok, osztályok, <code>List</code>, fájlolvasás. A WPF-ben ugyanez a C# fut, csak a ki- és bevitel módja más.</p></div>
+</div></section>
+
+<section class="sec" id="projekt" data-toc="2. Új projekt"><div class="wrap">
+<h2>2. Új WPF projekt létrehozása</h2>
+<p class="point">A Visual Studióban a „WPF Application” sablonnal készül az új projekt. Figyelj, hogy ne a régi, .NET Frameworkös változatot válaszd.</p>
+<ol class="steps">
+<li><b>Create a new project</b> (Új projekt). A keresőbe írd be: <code>WPF</code>, a nyelvnél legyen <b>C#</b>.</li>
+<li>Válaszd a <b>WPF Application</b> sablont. <i>Nem</i> a „WPF App (.NET Framework)” kell: az a régi, már nem fejlesztett keretrendszer.</li>
+<li>Add meg a projekt nevét (pl. <code>Szamlalo</code>) és a helyét. A név ékezet és szóköz nélkül, betűvel kezdődjön.</li>
+<li>A <b>Framework</b> legyen <b>.NET 10.0 (Long Term Support)</b>. Kattints a <b>Create</b> gombra.</li>
+<li>Elkészül a projekt, és megnyílik a <code>MainWindow.xaml</code>: fent a tervező (Design) nézet, lent a XAML kód.</li>
+</ol>
+<div class="note warn"><p>Ha a projekt neve számmal kezdődik (pl. <code>20260930_Elso</code>), a névtér (namespace) neve aláhúzással kezdődik majd: <code>_20260930_Elso</code>. Működik, de csúnya, és könnyű elgépelni. Jobb a betűvel kezdődő név: <code>ElsoAblak</code>, <code>Szamlalo</code>. A dátumot a <i>mappa</i> nevébe érdemes tenni.</p></div>
+<div class="note"><p>A WPF csak Windowson fut. Linuxon és macOS-en a projekt nem indítható el (más keretrendszer kellene, pl. Avalonia vagy MAUI, de ezekkel a sorozat nem foglalkozik).</p></div>
+</div></section>
+
+<section class="sec" id="fajlok" data-toc="3. A projekt fájljai"><div class="wrap">
+<h2>3. A projekt fájljai</h2>
+<p class="point">Egy új WPF projektben öt fontos fájl van. A munka nagy része a MainWindow.xaml és a MainWindow.xaml.cs fájlban zajlik.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Fájl</th><th>Szerepe</th></tr></thead><tbody>
+<tr><td><code>App.xaml</code></td><td>az alkalmazás egésze; itt van megadva, melyik ablak nyíljon meg indításkor (<code>StartupUri</code>), és ide kerülnek majd a közös stílusok</td></tr>
+<tr><td><code>App.xaml.cs</code></td><td>az alkalmazás kódja; kezdetben üres osztály</td></tr>
+<tr><td><code>MainWindow.xaml</code></td><td>a főablak kinézete: milyen vezérlők vannak rajta, hol, hogyan néznek ki</td></tr>
+<tr><td><code>MainWindow.xaml.cs</code></td><td>a főablak kódja (code-behind): az eseménykezelők és az adatok</td></tr>
+<tr><td><code>AssemblyInfo.cs</code></td><td>technikai beállítás (témák helye); nem kell hozzányúlni</td></tr>
+<tr><td><code>Szamlalo.csproj</code></td><td>a projekt beállításai: keretrendszer, programtípus, WPF használata</td></tr>
+<tr><td><code>Szamlalo.slnx</code></td><td>a megoldás (solution) fájlja; ezt kell megnyitni a Visual Studióban</td></tr>
+<tr><td><code>bin/</code>, <code>obj/</code></td><td>a fordítás eredménye és segédfájljai; törölhetők, a fordítás újra létrehozza őket</td></tr>
+</tbody></table></div>
+<p>A <code>.csproj</code> fájlban három sor különbözteti meg a WPF projektet egy konzolostól:</p>
+<div class="cb"><div class="fn">Szamlalo.csproj</div><pre><code class="language-markup">&lt;Project Sdk="Microsoft.NET.Sdk"&gt;
+
+  &lt;PropertyGroup&gt;
+    &lt;OutputType&gt;WinExe&lt;/OutputType&gt;                    &lt;!-- ablakos program, nincs konzolablak --&gt;
+    &lt;TargetFramework&gt;net10.0-windows&lt;/TargetFramework&gt; &lt;!-- .NET 10, csak Windowsra --&gt;
+    &lt;Nullable&gt;enable&lt;/Nullable&gt;
+    &lt;ImplicitUsings&gt;enable&lt;/ImplicitUsings&gt;
+    &lt;UseWPF&gt;true&lt;/UseWPF&gt;                              &lt;!-- a WPF könyvtárak használata --&gt;
+  &lt;/PropertyGroup&gt;
+
+&lt;/Project&gt;</code></pre></div>
+<div class="note"><p>Ha a projektet beadod vagy továbbküldöd, a <code>bin</code> és <code>obj</code> mappa nélkül tömörítsd: így sokkal kisebb, és a másik gépen úgyis újrafordul.</p></div>
+</div></section>
+
+<section class="sec" id="inditas" data-toc="4. Indulás"><div class="wrap">
+<h2>4. Mi történik indításkor?</h2>
+<p class="point">Indításkor az App.xaml megnyitja a főablakot, a főablak konstruktora pedig az InitializeComponent() hívással felépíti a XAML-ben leírt vezérlőket.</p>
+<ol class="steps">
+<li>Elindul az alkalmazás (<code>App</code> osztály). Konzolos programnál a <code>Main</code> metódust te írtad; itt a fordító készíti el, ezért nem látod.</li>
+<li>Az <code>App.xaml</code> <code>StartupUri</code> tulajdonsága megmondja, melyik ablak nyíljon meg: <code>MainWindow.xaml</code>.</li>
+<li>Létrejön egy <code>MainWindow</code> objektum, lefut a konstruktora.</li>
+<li>A konstruktorban az <code>InitializeComponent()</code> beolvassa a XAML-t, és létrehozza belőle a vezérlő-objektumokat (gombokat, feliratokat).</li>
+<li>Megjelenik az ablak, és a program az eseményekre vár. Az ablak bezárásakor a program véget ér.</li>
+</ol>
+<div class="pair">
+<div class="cb"><div class="fn">App.xaml</div><pre><code class="language-markup">&lt;Application x:Class="Szamlalo.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Szamlalo"
+             StartupUri="MainWindow.xaml"&gt;
+    &lt;Application.Resources&gt;
+    &lt;/Application.Resources&gt;
+&lt;/Application&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs (rövidítve)</div><pre><code class="language-csharp">namespace Szamlalo
+{
+    public partial class MainWindow : Window
+    {
+        public MainWindow()
+        {
+            InitializeComponent();   // a XAML-ből felépíti az ablakot
+        }
+    }
+}</code></pre></div>
+</div>
+<h3>Miért partial az osztály?</h3>
+<p>A <code>partial</code> kulcsszó azt jelenti, hogy az osztály több fájlban van megírva. A <code>MainWindow</code> egyik fele a te <code>MainWindow.xaml.cs</code> fájlod. A másik felét a fordító készíti el a XAML-ből (az <code>obj</code> mappában, <code>MainWindow.g.cs</code> néven). Ebben van az <code>InitializeComponent()</code> metódus, és egy-egy mező minden elnevezett vezérlőhöz. Ezért éred el a kódból a XAML-ben elnevezett gombot úgy, mintha mező lenne.</p>
+<div class="note warn"><p>Az <code>InitializeComponent()</code> sort soha ne töröld, és ne írj elé olyan kódot, amely vezérlőt használ: előtte a vezérlők még nem léteznek, a program <code>NullReferenceException</code> hibával leáll.</p></div>
+</div></section>
+
+<section class="sec" id="xaml" data-toc="5. MainWindow.xaml"><div class="wrap">
+<h2>5. A MainWindow.xaml felépítése</h2>
+<p class="point">A XAML fájl gyökéreleme a Window. Az első sorok a névtereket adják meg, ezekhez nem kell nyúlni. Az ablak tartalma a Window nyitó és záró címkéje közé kerül.</p>
+<div class="cb"><div class="fn">MainWindow.xaml (az új projektben)</div><pre><code class="language-markup">&lt;Window x:Class="Szamlalo.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Szamlalo"
+        mc:Ignorable="d"
+        Title="MainWindow" Height="450" Width="800"&gt;
+    &lt;Grid&gt;
+
+    &lt;/Grid&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Sor</th><th>Jelentése</th></tr></thead><tbody>
+<tr><td><code>x:Class="Szamlalo.MainWindow"</code></td><td>melyik C# osztályhoz tartozik a XAML (névtér + osztálynév); egyeznie kell a <code>.xaml.cs</code> fájl névterével és osztálynevével</td></tr>
+<tr><td><code>xmlns="…/presentation"</code></td><td>az alap névtér: innen jönnek a WPF elemek (<code>Window</code>, <code>Button</code>, <code>Grid</code>…)</td></tr>
+<tr><td><code>xmlns:x="…/xaml"</code></td><td>a XAML nyelv saját elemei, <code>x:</code> előtaggal (pl. <code>x:Class</code>, <code>x:Name</code>)</td></tr>
+<tr><td><code>xmlns:d</code>, <code>xmlns:mc</code>, <code>mc:Ignorable="d"</code></td><td>csak a tervezőnek szóló beállítások (pl. mintaadatok); futáskor figyelmen kívül maradnak</td></tr>
+<tr><td><code>xmlns:local</code></td><td>a saját projekt névtere; később saját osztályok használatához kell</td></tr>
+<tr><td><code>Title</code>, <code>Height</code>, <code>Width</code></td><td>az ablak címsora és kezdeti mérete</td></tr>
+<tr><td><code>&lt;Grid&gt;…&lt;/Grid&gt;</code></td><td>az ablak tartalma; a sablon egy üres rácsot tesz bele</td></tr>
+</tbody></table></div>
+<h3>Egy ablaknak egy tartalma van</h3>
+<p>A <code>Window</code> csak <b>egyetlen</b> elemet tartalmazhat. Ha több vezérlőt akarsz rátenni, egy <b>panelbe</b> kell tenni őket, és a panel lesz az ablak egyetlen tartalma. A panel dolga, hogy a benne lévő elemeket elrendezze. A sablon ezért tesz a <code>Window</code>-ba egy <code>Grid</code>-et.</p>
+<p>Ebben a részben a legegyszerűbb panelt, a <code>StackPanel</code>-t használjuk: ez a benne lévő elemeket egyszerűen <b>egymás alá</b> teszi. A paneleket a 3. és 4. rész tárgyalja részletesen.</p>
+<div class="cb"><div class="fn">MainWindow.xaml <span class="tag bad">hibás</span></div><pre><code class="language-markup">&lt;Window ...&gt;
+    &lt;Label Content="Első"/&gt;
+    &lt;Label Content="Második"/&gt;   &lt;!-- hiba: a Window-nak már van tartalma --&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml <span class="tag ok">jó</span></div><pre><code class="language-markup">&lt;Window ...&gt;
+    &lt;StackPanel&gt;
+        &lt;Label Content="Első"/&gt;
+        &lt;Label Content="Második"/&gt;
+    &lt;/StackPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+</div></section>
+
+<section class="sec" id="ablak" data-toc="6. Az ablak"><div class="wrap">
+<h2>6. Az ablak tulajdonságai</h2>
+<p class="point">A Window elem attribútumaival állítható be az ablak címe, mérete, kezdőhelye és átméretezhetősége.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tulajdonság</th><th>Példa</th><th>Jelentése</th></tr></thead><tbody>
+<tr><td><code>Title</code></td><td><code>Title="Számláló"</code></td><td>a címsor szövege</td></tr>
+<tr><td><code>Width</code>, <code>Height</code></td><td><code>Width="350" Height="250"</code></td><td>kezdeti szélesség és magasság (képpontban, a keret is beleszámít)</td></tr>
+<tr><td><code>MinWidth</code>, <code>MinHeight</code></td><td><code>MinWidth="300"</code></td><td>ennél kisebbre nem húzható az ablak</td></tr>
+<tr><td><code>WindowStartupLocation</code></td><td><code>CenterScreen</code></td><td>hol jelenjen meg: a képernyő közepén (<code>CenterScreen</code>), a Windows döntése szerint (<code>Manual</code>, ez az alapértelmezett)</td></tr>
+<tr><td><code>ResizeMode</code></td><td><code>NoResize</code></td><td><code>CanResize</code> (alapértelmezett), <code>CanMinimize</code> (csak kicsinyíthető), <code>NoResize</code> (fix méret)</td></tr>
+<tr><td><code>SizeToContent</code></td><td><code>WidthAndHeight</code></td><td>az ablak akkora lesz, amekkora a tartalma (ekkor a Width/Height nem kell)</td></tr>
+<tr><td><code>Topmost</code></td><td><code>True</code></td><td>mindig a többi ablak fölött marad</td></tr>
+<tr><td><code>FontSize</code></td><td><code>FontSize="16"</code></td><td>betűméret; az ablakon lévő vezérlők öröklik (2. rész)</td></tr>
+<tr><td><code>Background</code></td><td><code>Background="LightYellow"</code></td><td>háttérszín</td></tr>
+</tbody></table></div>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Szamlalo.MainWindow"
+        ...
+        Title="Számláló" Height="250" Width="350"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanMinimize" FontSize="16"&gt;</code></pre></div>
+<div class="note"><p>A <code>...</code> itt és a jegyzet további részében a változatlan névtérsorokat jelöli. A saját fájlodban ezeket ne töröld ki.</p></div>
+</div></section>
+
+<section class="sec" id="vezerlok" data-toc="7. Első vezérlők"><div class="wrap">
+<h2>7. Az első vezérlők: Label és Button</h2>
+<p class="point">A vezérlők (controls) az ablak elemei: feliratok, gombok, beviteli mezők, listák. A Label szöveget jelenít meg, a Button egy kattintható gomb. Mindkettő tartalmát a Content tulajdonság adja.</p>
+<div class="two">
+<div class="card"><h4>Label – felirat</h4><p>Szöveg megjelenítésére való, a felhasználó nem írhat bele. Tipikusan egy mező elé kerül („Név:”), vagy egy eredményt mutat.</p><p><code>&lt;Label Content="Név:"/&gt;</code></p></div>
+<div class="card"><h4>Button – gomb</h4><p>Kattintásra kiváltja a <code>Click</code> eseményt. A felirata szintén a <code>Content</code>.</p><p><code>&lt;Button Content="Mentés"/&gt;</code></p></div>
+</div>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;StackPanel Margin="20"&gt;
+    &lt;Label Content="Kattintások: 0" FontSize="24" HorizontalAlignment="Center"/&gt;
+    &lt;Button Content="Kattints!" Padding="10,5"/&gt;
+&lt;/StackPanel&gt;</code></pre></div>
+<p>A <code>Margin</code> a vezérlő körüli külső hely, a <code>Padding</code> a belső (pl. a gomb felirata és a széle közötti) hely. A <code>HorizontalAlignment="Center"</code> középre igazít. Ezeket a 2. rész részletezi.</p>
+<h3>Tervező vagy XAML?</h3>
+<p>A vezérlőket a <b>Toolbox</b> ablakból is rá lehet húzni a tervezőre. Ilyenkor a Visual Studio minden elemhez egy fix <code>Margin</code>-t ír (pl. <code>Margin="127,10,0,0"</code>) és bal felső igazítást. Ez pixelre pontos, abszolút elhelyezés: nagyobb ablakban az elemek a helyükön maradnak, kisebb ablakban lelógnak, és egy új elem beszúrásakor az összes többit kézzel kell arrébb tolni.</p>
+<div class="cb"><div class="fn">a tervező által írt XAML <span class="tag bad">kerülendő</span></div><pre><code class="language-markup">&lt;Button Content="Kattints!" HorizontalAlignment="Left" Margin="127,48,0,0" VerticalAlignment="Top"/&gt;</code></pre></div>
+<p>Ezért a sorozatban a XAML-t <b>kézzel írjuk</b>, és az elrendezést panelekre bízzuk. A tervező nézet ettől még hasznos: mutatja, hogyan néz ki az ablak, és a <b>Properties</b> (Tulajdonságok) ablakban böngészhetők a kijelölt elem tulajdonságai és eseményei.</p>
+<div class="note"><p>A XAML szerkesztő kiegészíti a kódot: írd be, hogy <code>&lt;Bu</code>, és felajánlja a <code>Button</code>-t; egy elemen belül szóközt ütve listázza a tulajdonságokat.</p></div>
+</div></section>
+
+<section class="sec" id="esemeny" data-toc="8. Név és esemény"><div class="wrap">
+<h2>8. Név és esemény: a XAML és a kód összekötése</h2>
+<p class="point">Ahhoz, hogy a kódból elérj egy vezérlőt, nevet kell adni neki (Name). Ahhoz, hogy egy kattintásra lefusson a kódod, eseménykezelőt kell rendelni a Click eseményhez.</p>
+<h3>Név adása</h3>
+<p>A <code>Name</code> tulajdonsággal elnevezett vezérlőből a fordító egy mezőt készít a <code>MainWindow</code> osztályban, így a C# kódban a nevével hivatkozhatsz rá. A <code>Name</code> és az <code>x:Name</code> ugyanazt jelenti; a sorozat a rövidebb <code>Name</code> formát használja.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Label Name="lblSzamlalo" Content="Kattintások: 0"/&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">lblSzamlalo.Content = "Kattintások: 5";   // a felirat szövegének módosítása</code></pre></div>
+<p>A névben érdemes jelölni a vezérlő típusát egy rövid előtaggal. Így a kódban ránézésre látszik, mi az, és a kódkiegészítő is csoportosítja őket:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Vezérlő</th><th>Előtag</th><th>Példa</th></tr></thead><tbody>
+<tr><td>Label</td><td><code>lbl</code></td><td><code>lblEredmeny</code></td></tr>
+<tr><td>Button</td><td><code>btn</code></td><td><code>btnMentes</code></td></tr>
+<tr><td>TextBox</td><td><code>tbx</code></td><td><code>tbxNev</code></td></tr>
+<tr><td>TextBlock</td><td><code>tbk</code></td><td><code>tbkLeiras</code></td></tr>
+<tr><td>ListBox</td><td><code>lbx</code></td><td><code>lbxTermekek</code></td></tr>
+<tr><td>ComboBox</td><td><code>cbo</code></td><td><code>cboKategoria</code></td></tr>
+<tr><td>Slider</td><td><code>sld</code></td><td><code>sldMennyiseg</code></td></tr>
+<tr><td>CheckBox / RadioButton</td><td><code>chk</code> / <code>rdo</code></td><td><code>chkHirlevel</code>, <code>rdoKartya</code></td></tr>
+</tbody></table></div>
+<p>A név betűvel kezdődjön, ne legyen benne szóköz és ékezet, és egy ablakon belül egyedi legyen. A kis- és nagybetű számít: <code>lblSzamlalo</code> és <code>LblSzamlalo</code> két különböző név.</p>
+<h3>Eseménykezelő a Click eseményhez</h3>
+<ol class="steps">
+<li>A gomb XAML-jébe írd be: <code>Click="</code>. A szerkesztő felajánlja: <b>&lt;New Event Handler&gt;</b>. Nyomj Entert.</li>
+<li>A Visual Studio beírja a metódus nevét (<code>btnKattints_Click</code>), és létrehozza az üres metódust a <code>.xaml.cs</code> fájlban.</li>
+<li>Jobb gombbal a névre kattintva a <b>Go To Definition</b> (F12) átvisz a metódushoz. Ide írd a kódot.</li>
+</ol>
+<div class="pair">
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Button Name="btnKattints" Content="Kattints!"
+        Click="btnKattints_Click"/&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void btnKattints_Click(object sender, RoutedEventArgs e)
+{
+    // ez fut le minden kattintáskor
+}</code></pre></div>
+</div>
+<p>Ha a gombnak van neve, a metódus neve <code>név_Esemény</code> lesz. Ha nincs, <code>Button_Click</code>, <code>Button_Click_1</code>… Ezeket később nehéz megkülönböztetni, ezért <b>előbb adj nevet</b>, és csak utána rendeld hozzá az eseményt.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Paraméter</th><th>Jelentése</th></tr></thead><tbody>
+<tr><td><code>object sender</code></td><td>melyik vezérlő váltotta ki az eseményt (itt: a gomb); akkor hasznos, ha több gomb ugyanazt a metódust használja (3. rész)</td></tr>
+<tr><td><code>RoutedEventArgs e</code></td><td>az eseményről szóló további adatok; egy egyszerű kattintásnál nem kell</td></tr>
+</tbody></table></div>
+<div class="note"><p>Az eseményt a Properties ablakból is hozzá lehet rendelni: a villám ikonra kattintva megjelennek a kijelölt vezérlő eseményei, és egy esemény mellé duplán kattintva létrejön a kezelő. A gombra a tervezőben duplán kattintva a <code>Click</code> kezelő jön létre.</p></div>
+<h3>Az adat helye: mező az osztályban</h3>
+<p>Az eseménykezelő minden kattintáskor elölről lefut, a benne deklarált <b>helyi változók</b> a metódus végén megszűnnek. Ha egy értéknek két kattintás között is meg kell maradnia (pl. a számláló állása), azt az osztály <b>mezőjében</b> kell tárolni.</p>
+<div class="pair">
+<div class="cb"><div class="fn">MainWindow.xaml.cs <span class="tag bad">mindig 1-et ír</span></div><pre><code class="language-csharp">private void btnKattints_Click(object sender, RoutedEventArgs e)
+{
+    int kattintasok = 0;   // minden kattintáskor újra 0 lesz
+    kattintasok++;
+    lblSzamlalo.Content = $"Kattintások: {kattintasok}";
+}</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs <span class="tag ok">jó</span></div><pre><code class="language-csharp">private int kattintasok = 0;   // mező: amíg az ablak él, megmarad
+
+private void btnKattints_Click(object sender, RoutedEventArgs e)
+{
+    kattintasok++;
+    lblSzamlalo.Content = $"Kattintások: {kattintasok}";
+}</code></pre></div>
+</div>
+<div class="note"><p>Az adatot a változóban tárold, ne a felületen. A felirat csak <i>megmutatja</i> az értéket. Ha a felirat szövegéből olvasnád vissza a számot (<code>int.Parse(lblSzamlalo.Content.ToString())</code>), egy szövegmódosítás („Kattintások: 5”) azonnal elrontaná a programot.</p></div>
+</div></section>
+
+<section class="sec" id="futtatas" data-toc="9. Futtatás, hibakeresés"><div class="wrap">
+<h2>9. Futtatás és hibakeresés</h2>
+<p class="point">Az F5 hibakeresővel indítja a programot, a Ctrl+F5 anélkül. Hibakeresés közben töréspontokkal meg lehet állítani a programot, és a XAML módosítása futás közben is látszik.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Billentyű / eszköz</th><th>Mire jó?</th></tr></thead><tbody>
+<tr><td><b>F5</b></td><td>fordítás és indítás hibakeresővel (Debug)</td></tr>
+<tr><td><b>Ctrl+F5</b></td><td>indítás hibakereső nélkül (gyorsabb)</td></tr>
+<tr><td><b>Shift+F5</b></td><td>a futó program leállítása</td></tr>
+<tr><td><b>F9</b></td><td>töréspont a kurzor sorában: a program ott megáll, és megnézheted a változók értékét</td></tr>
+<tr><td><b>F10 / F11</b></td><td>lépés a következő sorra / belelépés a metódusba</td></tr>
+<tr><td><b>Error List</b></td><td>a fordítási hibák listája; duplán kattintva a hibás sorra ugrik</td></tr>
+<tr><td><b>XAML Hot Reload</b></td><td>F5-tel futtatott programnál a XAML módosítása mentés után azonnal megjelenik a futó ablakon</td></tr>
+</tbody></table></div>
+<h3>Kiírás hibakereséshez</h3>
+<p>Ablakos programban nincs konzol, a <code>Console.WriteLine</code> kimenete nem látszik. Helyette a <code>Debug.WriteLine</code> a Visual Studio <b>Output</b> ablakába ír, a felhasználó ebből semmit sem lát:</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.Diagnostics;   // a fájl elejére
+...
+Debug.WriteLine($"Kattintások száma: {kattintasok}");</code></pre></div>
+<div class="note warn"><p>Ha a program futása közben újra az F5-öt nyomod, fordítási hibát kaphatsz: „The process cannot access the file … because it is being used by another process”. A régi példány még fut, és lefoglalja az <code>.exe</code> fájlt. Zárd be a futó ablakot (vagy Shift+F5), és indítsd újra.</p></div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="10. Teljes példa"><div class="wrap">
+<h2>10. Teljes példa: Számláló</h2>
+<p class="point">Egy ablak egy felirattal és két gombbal: a „Kattints!” növeli a számlálót, a „Nullázás” visszaállítja nullára.</p>
+<div class="mock-wrap">
+<figure>
+<div class="win" style="width:300px">
+  <div class="wt"><b>Számláló</b><i>—</i><i>✕</i></div>
+  <div class="wb" style="padding:20px">
+    <div style="text-align:center;font-size:24px;padding:5px">Kattintások: 3</div>
+    <div class="wbtn" style="display:flex;margin-top:10px;padding:5px 10px">Kattints!</div>
+    <div class="wbtn" style="display:flex;margin-top:10px;padding:5px 10px">Nullázás</div>
+  </div>
+</div>
+<figcaption class="shotcap">Így néz ki a kész ablak (ResizeMode="CanMinimize": nincs teljes méret gomb).</figcaption>
+</figure>
+</div>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Szamlalo.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Szamlalo"
+        mc:Ignorable="d"
+        Title="Számláló" Height="250" Width="350"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanMinimize" FontSize="16"&gt;
+    &lt;StackPanel Margin="20"&gt;
+        &lt;Label Name="lblSzamlalo" Content="Kattintások: 0"
+               FontSize="24" HorizontalAlignment="Center"/&gt;
+        &lt;Button Name="btnKattints" Content="Kattints!"
+                Margin="0,10,0,0" Padding="10,5" Click="btnKattints_Click"/&gt;
+        &lt;Button Name="btnNullazas" Content="Nullázás"
+                Margin="0,10,0,0" Padding="10,5" Click="btnNullazas_Click"/&gt;
+    &lt;/StackPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.Windows;
+
+namespace Szamlalo
+{
+    public partial class MainWindow : Window
+    {
+        private int kattintasok = 0;
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void btnKattints_Click(object sender, RoutedEventArgs e)
+        {
+            kattintasok++;
+            KiirSzamlalo();
+        }
+
+        private void btnNullazas_Click(object sender, RoutedEventArgs e)
+        {
+            kattintasok = 0;
+            KiirSzamlalo();
+        }
+
+        // Egy helyen frissítjük a feliratot, hogy a két gomb ugyanúgy írja ki.
+        private void KiirSzamlalo()
+        {
+            lblSzamlalo.Content = $"Kattintások: {kattintasok}";
+        }
+    }
+}</code></pre></div>
+<div class="note"><p>Az új projekt <code>.xaml.cs</code> fájljában sok <code>using</code> sor van (<code>System.Windows.Controls</code>, <code>System.Windows.Media</code>…). Ezek nem zavarnak; a fenti példában csak az kell, amit a kód valóban használ. A Visual Studio szürkével jelöli a fölöslegeseket.</p></div>
+<h3>Továbbfejlesztési ötletek</h3>
+<ul>
+<li>Legyen egy „Csökkent” gomb is, amely 0 alá nem engedi a számlálót.</li>
+<li>10 kattintás után a felirat írja ki: „Szép munka!”.</li>
+<li>A <code>Debug.WriteLine</code> írja ki az Output ablakba minden kattintás után a számláló értékét.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="11. Gyakori hibák"><div class="wrap">
+<h2>11. Gyakori hibák</h2>
+<p class="point">Az első napokban a legtöbb hiba abból adódik, hogy a XAML és a C# fájl nem „illik össze”: eltér egy név, hiányzik egy metódus, vagy rossz helyre kerül egy elem.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td><code>The name 'lblSzamlalo' does not exist in the current context</code></td><td>a vezérlőnek nincs <code>Name</code>-je, vagy más a kis- és nagybetű</td><td>a XAML-ben a <code>Name</code> ellenőrzése, betűre pontosan</td></tr>
+<tr><td><code>'MainWindow' does not contain a definition for 'btnKattints_Click'</code></td><td>a XAML-ben ott maradt a <code>Click="…"</code>, de a metódust törölted vagy átnevezted</td><td>a metódus visszaírása, vagy a <code>Click</code> attribútum törlése a XAML-ből</td></tr>
+<tr><td><code>The property 'Content' is set more than once</code></td><td>a <code>Window</code>-ba (vagy egy gombba) több elem került</td><td>az elemeket egy panelbe (pl. <code>StackPanel</code>) kell tenni</td></tr>
+<tr><td><code>The name 'InitializeComponent' does not exist in the current context</code></td><td>a <code>.xaml.cs</code> névtere vagy osztályneve eltér az <code>x:Class</code>-ban megadottól (pl. átnevezés után)</td><td>a kettő összehangolása, majd újrafordítás</td></tr>
+<tr><td>a számláló mindig 1-et mutat</td><td>a változó az eseménykezelőn belül van deklarálva</td><td>mezőként, az osztály szintjén kell deklarálni</td></tr>
+<tr><td><code>The process cannot access the file … .exe</code></td><td>a program előző példánya még fut</td><td>az ablak bezárása vagy Shift+F5, majd újraindítás</td></tr>
+<tr><td>a projektben <code>Form1</code> vagy <code>packages.config</code> van, régi a sablon</td><td>WinForms vagy „WPF App (.NET Framework)” sablonnal készült</td><td>új projekt a <b>WPF Application</b> sablonnal, .NET 10-zel</td></tr>
+<tr><td>nagyobb ablakban az elemek a bal felső sarokban maradnak</td><td>a tervezőből húzott elemek fix <code>Margin</code>-t kaptak</td><td>a <code>Margin</code> és az igazítás törlése, panelek használata (3–4. rész)</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="12. Kérdések"><div class="wrap">
+<h2>12. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Miben különbözik egy WPF program futása egy konzolos programétól?</summary><p>A konzolos program a Main elejétől a végéig sorban fut. A WPF program megjeleníti az ablakot, és utána eseményekre (kattintás, gépelés) vár; mindig az adott eseményhez megírt kód fut le. Akkor ér véget, amikor a felhasználó bezárja az ablakot.</p></details>
+<details><summary>Mi a XAML és a code-behind szerepe?</summary><p>A XAML írja le, mi van az ablakon és hogyan néz ki. A code-behind (.xaml.cs) tartalmazza a működést: az eseménykezelőket és az adatokat. A kettő ugyanannak a partial osztálynak két fele.</p></details>
+<details><summary>Melyik sablont kell választani új projektnél?</summary><p>A „WPF Application” sablont (C#), .NET 10-zel. A „WPF App (.NET Framework)” a régi keretrendszerhez tartozik.</p></details>
+<details><summary>Honnan tudja a program, melyik ablakot nyissa meg indításkor?</summary><p>Az App.xaml StartupUri tulajdonságából (alapból MainWindow.xaml).</p></details>
+<details><summary>Mit csinál az InitializeComponent()?</summary><p>Beolvassa a XAML-t, és létrehozza belőle a vezérlő-objektumokat. Előtte a vezérlők még nem léteznek, ezért nem szabad törölni, és nem szabad elé olyan kódot írni, amely vezérlőt használ.</p></details>
+<details><summary>Miért kell a több vezérlőt egy panelbe tenni?</summary><p>Mert a Window tartalma (Content) csak egyetlen elem lehet. A panel (pl. StackPanel, Grid) ez az egy elem, és ő rendezi el a benne lévő vezérlőket.</p></details>
+<details><summary>Mire való a Name tulajdonság?</summary><p>A Name-mel elnevezett vezérlőből a fordító mezőt készít az ablak osztályában, így a C# kódból a nevével elérhető (pl. lblSzamlalo.Content = "…").</p></details>
+<details><summary>Hogyan rendelsz eseménykezelőt egy gomb kattintásához?</summary><p>A gomb XAML-jébe Click="…" kerül, és a .xaml.cs fájlban egy ilyen nevű metódus (object sender, RoutedEventArgs e) paraméterekkel. A szerkesztő a &lt;New Event Handler&gt; választással mindkettőt elkészíti.</p></details>
+<details><summary>Miért mezőben kell tárolni a számláló értékét?</summary><p>Mert az eseménykezelő helyi változói minden futás végén megszűnnek, és a következő kattintáskor újra kezdőértéket kapnak. A mező addig él, amíg az ablak.</p></details>
+<details><summary>Miért nem jó a tervezőből húzogatni a vezérlőket?</summary><p>A tervező fix Margin-nal, pixelre pontosan helyezi el az elemeket. Az ablak átméretezésekor semmi nem igazodik, és egy új elem beszúrásakor a többit kézzel kell átrendezni. A panelekkel ezt a WPF végzi.</p></details>
+<details><summary>Hová ír a Debug.WriteLine?</summary><p>A Visual Studio Output ablakába, hibakereséses futtatás (F5) közben. A felhasználó ebből semmit sem lát.</p></details>
+</div></section>
+
+<script>
+{
+  let n = 0;
+  const out = document.getElementById('demoN');
+  const k = document.getElementById('demoK'), r = document.getElementById('demoR');
+  const act = (el, f) => { el.addEventListener('click', f); el.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } }); };
+  act(k, () => { n++; out.textContent = n; });
+  act(r, () => { n = 0; out.textContent = n; });
+}
+</script>
+</main>
+<footer><div class="wrap"><p>Számláló példa · .NET 10 · Visual Studio 2026. Következő rész: A XAML nyelv és a megjelenés.</p><p>A sorozat eddig elkészült részei: <b>1. Az első WPF ablak</b> · <a href="../02-xaml-es-megjelenes/jegyzet.html" style="color:var(--teal)">2. A XAML nyelv és a megjelenés</a> · <a href="../03-elrendezes-grid/jegyzet.html" style="color:var(--teal)">3. Elrendezés I: a Grid</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

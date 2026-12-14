@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# WPF 3. rész: Elrendezés I – a Grid – jegyzet</title>
+<meta name="claude:search" content="C# WPF jegyzet, 3. rész: miért kell elrendezési panel, a Grid sorai és oszlopai, Auto, fix és csillagos méretezés, Grid.Row, Grid.Column, RowSpan, ColumnSpan, igazítás a cellában, egymásba ágyazott Grid, ShowGridLines, GridSplitter, IsDefault és IsCancel, közös eseménykezelő a sender paraméterrel. Regisztrációs űrlap és PIN-billentyűzet példa, kipróbálható oszlopszélesség-számolóval.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.cols{display:flex;height:64px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cols div{display:flex;flex-direction:column;align-items:center;justify-content:center;font:13px "JetBrains Mono",monospace;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap;color:#06222e}
+.cols div:last-child{border-right:0}
+.cols .c-auto{background:#ffd28a}.cols .c-fix{background:#9fd3e6}.cols .c-star{background:#9fe0bb}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+.mp-out{background:#ffd28a55;display:inline-block;border:1px dashed #c98a1d}
+.mp-ctl{background:#dddddd;border:1px solid #707070;display:inline-block;font:14px "Segoe UI",sans-serif;color:#000}
+.mp-pad{background:#9fd3e6aa;display:inline-block}
+.mp-in{background:#fff;display:inline-block;padding:0 2px}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Elrendezés I: a Grid</h1>
+    <p class="lead">A Grid sorokra és oszlopokra osztja az ablakot, és a vezérlőket cellákba teszi. A méreteket arányokkal adjuk meg, így az ablak átméretezésekor minden a helyén marad. A rész két példája egy regisztrációs űrlap és egy PIN-kódos billentyűzet.</p>
+    <p class="meta">C# WPF · 3. rész · .NET 10 · példák: Regisztrációs űrlap, PIN-billentyűzet</p>
+
+<div class="mock-wrap" style="margin:0">
+<figure style="margin:0">
+<div class="win" style="width:420px">
+  <div class="wt"><b>Regisztráció</b><i>—</i><i>☐</i><i>✕</i></div>
+  <div class="wb" style="padding:16px">
+    <div style="display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto auto 90px auto">
+      <div class="gl" style="grid-column:1/3;font-size:20px;font-weight:700;padding:2px 2px 10px">Új fiók létrehozása</div>
+      <div class="gl wlb" style="padding:7px 10px 7px 5px">Név:</div><div class="gl" style="padding:4px 0"><div class="wtx">Kiss Bence</div></div>
+      <div class="gl wlb" style="padding:7px 10px 7px 5px">E-mail:</div><div class="gl" style="padding:4px 0"><div class="wtx">bence@pelda.hu</div></div>
+      <div class="gl wlb" style="padding:7px 10px 7px 5px">Jelszó:</div><div class="gl" style="padding:4px 0"><div class="wtx">●●●●●●●●</div></div>
+      <div class="gl wlb" style="padding:7px 10px 7px 5px">Bemutatkozás:</div><div class="gl" style="padding:4px 0;display:flex"><div class="wtx" style="flex:1"></div></div>
+      <div class="gl" style="grid-column:1/3;display:flex;align-items:center;gap:8px;padding-top:12px"><span style="flex:1;color:gray">Minden mező kitöltése kötelező.</span><span class="wbtn">Regisztráció</span><span class="wbtn">Mégse</span></div>
+    </div>
+  </div>
+</div>
+<figcaption class="shotcap">Regisztrációs űrlap: 2 oszlop, 6 sor (szaggatott vonal: a cellák).</figcaption>
+</figure>
+<figure style="margin:0">
+<div class="win" style="width:230px">
+  <div class="wt"><b>PIN-kód</b><i>—</i><i>☐</i><i>✕</i></div>
+  <div class="wb" style="padding:10px">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:44px;gap:8px">
+      <div style="grid-column:1/5;background:#1e2434;color:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font:20px Consolas,monospace">●●●</div>
+      <span class="wbtn">7</span><span class="wbtn">8</span><span class="wbtn">9</span><span class="wbtn">⌫</span>
+      <span class="wbtn">4</span><span class="wbtn">5</span><span class="wbtn">6</span><span class="wbtn">C</span>
+      <span class="wbtn">1</span><span class="wbtn">2</span><span class="wbtn">3</span><span class="wbtn" style="grid-row:span 2">OK</span>
+      <span class="wbtn" style="grid-column:span 3">0</span>
+    </div>
+  </div>
+</div>
+<figcaption class="shotcap">PIN-billentyűzet: 4 × 5-ös rács, átnyúló cellákkal.</figcaption>
+</figure>
+</div>
+
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. ColumnSpan, Auto, sender)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#miert">1. Miért panel?</a><a href="#sorok">2. Sorok és oszlopok</a><a href="#meretezes">3. Méretezés</a><a href="#cella">4. Igazítás a cellában</a><a href="#span">5. Átnyúlás</a><a href="#beagyazas">6. Egymásba ágyazás</a><a href="#extrak">7. Hasznos extrák</a><a href="#tervezes">8. Tervezés</a><a href="#urlap">9. Példa: űrlap</a><a href="#pin">10. Példa: PIN</a><a href="#hibak">11. Gyakori hibák</a><a href="#kerdesek">12. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="miert" data-toc="1. Miért panel?"><div class="wrap">
+<h2>1. Miért kell elrendezési panel?</h2>
+<p class="point">A fix Margin-nal elhelyezett vezérlők nem igazodnak az ablak méretéhez. Az elrendezési panel helyett ezt a WPF számolja ki: mi csak azt mondjuk meg, milyen sorokból, oszlopokból áll a felület, és mi hova kerül.</p>
+<p>Ha a tervezőből húzod a vezérlőket, mindegyik egy pixelpontos <code>Margin</code>-t kap a bal felső saroktól. Ennek következményei:</p>
+<ul>
+<li>nagyobb ablakban üres sáv marad jobbra és lent, a listák és szövegmezők nem nőnek;</li>
+<li>kisebb ablakban a jobb oldali elemek lelógnak;</li>
+<li>egy új sor beszúrásakor az alatta lévő összes elem <code>Margin</code>-ját át kell írni;</li>
+<li>nagyobb betűméretnél vagy hosszabb szövegnél az elemek egymásra csúsznak.</li>
+</ul>
+<div class="pair">
+<div class="cb"><div class="fn">fix Margin <span class="tag bad">kerülendő</span></div><pre><code class="language-markup">&lt;Label Content="E-mail:" HorizontalAlignment="Left"
+       Margin="10,46,0,0" VerticalAlignment="Top"/&gt;
+&lt;TextBox Name="tbxEmail" HorizontalAlignment="Left"
+         Margin="80,50,0,0" VerticalAlignment="Top" Width="250"/&gt;</code></pre></div>
+<div class="cb"><div class="fn">Grid-del <span class="tag ok">jó</span></div><pre><code class="language-markup">&lt;Label   Grid.Row="2" Grid.Column="0" Content="E-mail:"/&gt;
+&lt;TextBox Grid.Row="2" Grid.Column="1" Name="tbxEmail"/&gt;</code></pre></div>
+</div>
+<p>A jobb oldali változatban egyetlen szám sem adja meg a vezérlők <i>helyét</i>: csak azt, hogy melyik cellában vannak. A cella méretét a Grid számolja.</p>
+<h3>A WPF elrendezési paneljei</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Panel</th><th>Hogyan rendez?</th><th>Rész</th></tr></thead><tbody>
+<tr><td><b>Grid</b></td><td>sorokba és oszlopokba, mint egy táblázat; a legtöbb ablak váza ez</td><td>3.</td></tr>
+<tr><td>StackPanel</td><td>egymás alá vagy egymás mellé, egy sorban</td><td>4.</td></tr>
+<tr><td>WrapPanel</td><td>egymás mellé, és ha betelt a sor, új sort kezd</td><td>4.</td></tr>
+<tr><td>DockPanel</td><td>a szélekhez tapasztva (fent, lent, balra, jobbra), a maradék középre</td><td>4.</td></tr>
+<tr><td>Canvas</td><td>pontos koordinátákkal; rajzoláshoz, játékhoz, nem űrlaphoz</td><td>4.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="sorok" data-toc="2. Sorok és oszlopok"><div class="wrap">
+<h2>2. Sorok és oszlopok</h2>
+<p class="point">Először megadjuk a Grid sorait és oszlopait, utána minden vezérlőnél a Grid.Row és Grid.Column csatolt tulajdonsággal azt, hogy melyik cellába kerül. A számozás 0-tól indul.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Grid&gt;
+    &lt;Grid.RowDefinitions&gt;        &lt;!-- három sor --&gt;
+        &lt;RowDefinition/&gt;
+        &lt;RowDefinition/&gt;
+        &lt;RowDefinition/&gt;
+    &lt;/Grid.RowDefinitions&gt;
+    &lt;Grid.ColumnDefinitions&gt;     &lt;!-- két oszlop --&gt;
+        &lt;ColumnDefinition/&gt;
+        &lt;ColumnDefinition/&gt;
+    &lt;/Grid.ColumnDefinitions&gt;
+
+    &lt;Button Grid.Row="0" Grid.Column="0" Content="bal felső"/&gt;
+    &lt;Button Grid.Row="0" Grid.Column="1" Content="jobb felső"/&gt;
+    &lt;Button Grid.Row="2" Grid.Column="1" Content="jobb alsó"/&gt;
+&lt;/Grid&gt;</code></pre></div>
+<div class="mock-wrap"><figure>
+<div class="win" style="width:300px">
+  <div class="wt"><b>MainWindow</b><i>—</i><i>☐</i><i>✕</i></div>
+  <div class="wb" style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:60px 60px 60px">
+    <span class="wbtn gl">bal felső</span><span class="wbtn gl">jobb felső</span><span class="gl"></span><span class="gl"></span><span class="gl"></span><span class="wbtn gl">jobb alsó</span>
+  </div>
+</div>
+<figcaption class="shotcap">Az eredmény: a gombok kitöltik a cellájukat (Stretch), a többi cella üres.</figcaption></figure></div>
+<ul>
+<li>Ha egy elemnél nem adod meg a <code>Grid.Row</code>-t vagy a <code>Grid.Column</code>-t, az értéke 0: az elem a bal felső cellába kerül.</li>
+<li>Ha nincs <code>RowDefinitions</code>, a Gridnek egy sora van; ha nincs <code>ColumnDefinitions</code>, egy oszlopa.</li>
+<li>A vezérlők sorrendje a XAML-ben nem számít, csak a <code>Grid.Row</code>/<code>Grid.Column</code>. Az áttekinthetőség kedvéért viszont érdemes sorrendben írni őket.</li>
+<li>Egy cellában több elem is lehet: ezek egymásra kerülnek, és a később leírt lesz felül.</li>
+</ul>
+<div class="note"><p>Tervezés közben kapcsold be a rácsvonalakat: <code>&lt;Grid ShowGridLines="True"&gt;</code>. Szaggatott vonallal látszanak a cellák határai, így rögtön kiderül, ha valami rossz cellába került. A kész programból vedd ki.</p></div>
+</div></section>
+
+<section class="sec" id="meretezes" data-toc="3. Méretezés"><div class="wrap">
+<h2>3. Sorok és oszlopok mérete</h2>
+<p class="point">Egy sor magassága (Height) vagy egy oszlop szélessége (Width) háromféle lehet: Auto (akkora, mint a tartalma), fix szám, vagy * (a maradék hely aránya).</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Méret</th><th>Jelentése</th><th>Tipikus használat</th></tr></thead><tbody>
+<tr><td><code>Auto</code></td><td>akkora, amekkora a benne lévő legnagyobb elem</td><td>feliratok oszlopa, egy sor szövegmező, gombsor</td></tr>
+<tr><td><code>100</code></td><td>pontosan 100 képpont</td><td>térköz, fix szélességű oldalsáv</td></tr>
+<tr><td><code>*</code></td><td>a maradék helyből egy rész (ez az alapértelmezés)</td><td>a nyúló rész: lista, többsoros szöveg</td></tr>
+<tr><td><code>2*</code></td><td>a maradékból két rész: kétszer akkora, mint egy <code>*</code></td><td>arányos felosztás (pl. 1:2)</td></tr>
+</tbody></table></div>
+<p>A Grid így számol: először kiosztja a fix és az <code>Auto</code> méreteket, és ami marad, azt a csillagos sorok (oszlopok) között osztja szét a csillagok arányában. Ha nem marad hely, a csillagos oszlopok összezsugorodnak.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Grid.ColumnDefinitions&gt;
+    &lt;ColumnDefinition Width="Auto"/&gt;   &lt;!-- a feliratok szélessége --&gt;
+    &lt;ColumnDefinition Width="*"/&gt;      &lt;!-- a maradék 1/3-a --&gt;
+    &lt;ColumnDefinition Width="2*"/&gt;     &lt;!-- a maradék 2/3-a --&gt;
+    &lt;ColumnDefinition Width="100"/&gt;    &lt;!-- mindig 100 --&gt;
+&lt;/Grid.ColumnDefinitions&gt;</code></pre></div>
+<div class="lab" id="gridLab">
+<h4>Próbáld ki: oszlopszélességek kiszámítása</h4>
+<div class="ctl">
+<label>Oszlopok <input type="text" id="glDefs" value="Auto, *, 2*, 100"></label>
+<label>Grid szélessége <input type="range" id="glW" min="200" max="900" value="600"> <output id="glWo">600</output> px</label>
+<label>Auto tartalom <input type="range" id="glA" min="20" max="200" value="80"> <output id="glAo">80</output> px</label>
+</div>
+<div class="cols" id="glCols"></div>
+<div class="legend"><span class="l-auto">Auto</span><span class="l-fix">fix</span><span class="l-star">csillagos</span></div>
+<p class="sample" id="glTxt"></p>
+<p class="err" id="glErr"></p>
+</div>
+<p>Az utolsó oszlop vagy sor legyen általában csillagos (vagy legyen benne egy csillagos), különben nagy ablakban a maradék hely üresen marad a jobb szélen vagy alul.</p>
+</div></section>
+
+<section class="sec" id="cella" data-toc="4. Igazítás a cellában"><div class="wrap">
+<h2>4. Elhelyezés a cellán belül</h2>
+<p class="point">A vezérlő alapból kitölti a celláját. Ha nem ezt szeretnéd, a HorizontalAlignment és a VerticalAlignment helyezi el a cellán belül, a Margin pedig távolságot tart a cella szélétől.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;!-- a felirat függőlegesen középen, a cella jobb szélén --&gt;
+&lt;Label Grid.Row="1" Grid.Column="0" Content="Név:"
+       HorizontalAlignment="Right" VerticalAlignment="Center"/&gt;
+
+&lt;!-- a szövegmező kitölti a cella szélességét, fent és lent 4 képpont hely --&gt;
+&lt;TextBox Grid.Row="1" Grid.Column="1" Name="tbxNev" Margin="0,4"/&gt;
+
+&lt;!-- a gomb csak akkora, amekkora a felirata, a cella jobb alsó sarkában --&gt;
+&lt;Button Grid.Row="3" Grid.Column="1" Content="Mentés" Padding="12,4"
+        HorizontalAlignment="Right" VerticalAlignment="Bottom"/&gt;</code></pre></div>
+<p>Egy <code>Auto</code> magasságú sorban a <code>VerticalAlignment</code>-nek csak akkor van hatása, ha a sorban lévő elemek nem egyforma magasak: a sor a legmagasabbhoz igazodik, a többi elem ebben a magasságban helyezkedik el. Egy felirat és egy szövegmező egy sorban ezért <code>VerticalAlignment="Center"</code>-rel áll jól.</p>
+<div class="note"><p>A Gridben a <code>Margin</code> térköz: a cella szélétől tartott távolság. Ha egy cellában <code>Margin="0,4"</code> van, az a sorok között 2 × 4 képpont helyet hagy. Ha az összes mező ugyanakkora térközt kap, az űrlap rendezett lesz.</p></div>
+</div></section>
+
+<section class="sec" id="span" data-toc="5. Átnyúlás"><div class="wrap">
+<h2>5. Több cellán átnyúló elem</h2>
+<p class="point">A Grid.ColumnSpan és a Grid.RowSpan megadja, hány oszlopot, illetve sort foglal el egy elem a kezdő cellától jobbra, illetve lefelé.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;!-- a cím a 0. sorban mindkét oszlopon átnyúlik --&gt;
+&lt;TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"
+           Text="Új fiók létrehozása" FontSize="22" FontWeight="Bold"/&gt;
+
+&lt;!-- az OK gomb a 3. sortól két sor magas --&gt;
+&lt;Button Grid.Row="3" Grid.Column="3" Grid.RowSpan="2" Content="OK"/&gt;</code></pre></div>
+<p>Tipikus használat: egy cím vagy egy gombsor az ablak teljes szélességében, egy lista az ablak teljes magasságában, egy nagyobb gomb egy billentyűzeten.</p>
+<div class="note warn"><p>Az átnyúlás nem „foglalja le” a cellákat: ha egy másik elemet is a lefedett cellába teszel, az rá fog kerülni. A Grid nem jelez hibát, csak a futó programon látszik az egymásra csúszás.</p></div>
+</div></section>
+
+<section class="sec" id="beagyazas" data-toc="6. Egymásba ágyazás"><div class="wrap">
+<h2>6. Grid a Gridben</h2>
+<p class="point">Egy cellába egy újabb panel is kerülhet, saját sorokkal és oszlopokkal. Így bonyolult ablakok is egyszerű részekből rakhatók össze.</p>
+<p>Ha egy sor elemei nem illeszkednek a fő rács oszlopaiba, ne bonyolítsd a fő rácsot újabb oszlopokkal: tegyél a sorba egy belső Gridet. A regisztrációs űrlap gombsora például egy belső rács: balra egy tájékoztató szöveg, ami kitölti a helyet, jobbra a két gomb.</p>
+<div class="cb"><div class="fn">MainWindow.xaml – a gombsor egy belső Gridben</div><pre><code class="language-markup">&lt;Grid Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,12,0,0"&gt;
+    &lt;Grid.ColumnDefinitions&gt;
+        &lt;ColumnDefinition Width="*"/&gt;      &lt;!-- szöveg: kitölti a helyet --&gt;
+        &lt;ColumnDefinition Width="Auto"/&gt;   &lt;!-- 1. gomb --&gt;
+        &lt;ColumnDefinition Width="Auto"/&gt;   &lt;!-- 2. gomb --&gt;
+    &lt;/Grid.ColumnDefinitions&gt;
+    &lt;TextBlock Grid.Column="0" Name="tbkAllapot" Text="Minden mező kitöltése kötelező."
+               VerticalAlignment="Center" Foreground="Gray"/&gt;
+    &lt;Button Grid.Column="1" Content="Regisztráció" Padding="14,4" Margin="8,0"/&gt;
+    &lt;Button Grid.Column="2" Content="Mégse" Padding="14,4"/&gt;
+&lt;/Grid&gt;</code></pre></div>
+<p>A belső Grid <code>Grid.Row</code>-ja és <code>Grid.Column</code>-ja a <i>külső</i> rácsra vonatkozik (hol van a belső rács), a benne lévő elemeké pedig a <i>belső</i> rácsra.</p>
+</div></section>
+
+<section class="sec" id="extrak" data-toc="7. Hasznos extrák"><div class="wrap">
+<h2>7. Hasznos kiegészítők</h2>
+<p class="point">Néhány tulajdonság és elem, amely a Grid-del készült ablakokat kényelmesebbé teszi.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Eszköz</th><th>Mire jó?</th></tr></thead><tbody>
+<tr><td><code>MinWidth</code>, <code>MaxWidth</code> a <code>ColumnDefinition</code>-ön</td><td>a csillagos oszlop se túl keskeny, se túl széles ne legyen: <code>&lt;ColumnDefinition Width="*" MinWidth="150"/&gt;</code></td></tr>
+<tr><td><code>MinWidth</code>, <code>MinHeight</code> az ablakon</td><td>ennél kisebbre nem húzható, így az elrendezés nem esik szét</td></tr>
+<tr><td><code>GridSplitter</code></td><td>az ablakban egérrel húzható elválasztó két oszlop (vagy sor) között</td></tr>
+<tr><td><code>UniformGrid</code></td><td>minden cella egyforma, és nem kell <code>Grid.Row</code>/<code>Column</code>: az elemek sorban töltik ki a cellákat (pl. egy 3 × 3-as játéktábla)</td></tr>
+<tr><td><code>IsDefault="True"</code> a gombon</td><td>az Enter megnyomása erre a gombra kattint</td></tr>
+<tr><td><code>IsCancel="True"</code> a gombon</td><td>az Esc megnyomása erre a gombra kattint</td></tr>
+</tbody></table></div>
+<div class="cb"><div class="fn">GridSplitter: a bal oszlop szélessége egérrel állítható</div><pre><code class="language-markup">&lt;Grid&gt;
+    &lt;Grid.ColumnDefinitions&gt;
+        &lt;ColumnDefinition Width="200" MinWidth="120"/&gt;
+        &lt;ColumnDefinition Width="5"/&gt;      &lt;!-- az elválasztó oszlopa --&gt;
+        &lt;ColumnDefinition Width="*"/&gt;
+    &lt;/Grid.ColumnDefinitions&gt;
+    &lt;ListBox Grid.Column="0"/&gt;
+    &lt;GridSplitter Grid.Column="1" HorizontalAlignment="Stretch"/&gt;
+    &lt;TextBox Grid.Column="2" TextWrapping="Wrap"/&gt;
+&lt;/Grid&gt;</code></pre></div>
+<div class="cb"><div class="fn">UniformGrid: 3 × 3 egyforma gomb</div><pre><code class="language-markup">&lt;UniformGrid Rows="3" Columns="3"&gt;
+    &lt;Button Content="1"/&gt; &lt;Button Content="2"/&gt; &lt;Button Content="3"/&gt;
+    &lt;Button Content="4"/&gt; &lt;Button Content="5"/&gt; &lt;Button Content="6"/&gt;
+    &lt;Button Content="7"/&gt; &lt;Button Content="8"/&gt; &lt;Button Content="9"/&gt;
+&lt;/UniformGrid&gt;</code></pre></div>
+<div class="note"><p>Az <code>IsCancel</code> gomb a főablakot nem zárja be magától (csak a párbeszédablakokat, 13. rész). A főablakban a kattintás eseménykezelőjében a <code>Close();</code> hívás zárja be az ablakot.</p></div>
+</div></section>
+
+<section class="sec" id="tervezes" data-toc="8. Tervezés"><div class="wrap">
+<h2>8. Egy ablak megtervezése lépésről lépésre</h2>
+<p class="point">Mielőtt XAML-t írsz, rajzold le az ablakot, és húzd be a sorokat és oszlopokat. Ebből kiderül, hány sor és oszlop kell, és melyik legyen Auto, fix vagy csillagos.</p>
+<ol class="steps">
+<li><b>Rajz:</b> vázold fel papíron (vagy a feladat mintaképén) az ablakot.</li>
+<li><b>Vonalak:</b> húzz vízszintes vonalat minden sor közé, ahol egymás alatti elemek vannak, és függőlegest, ahol egymás melletti oszlopok vannak.</li>
+<li><b>Méretek:</b> döntsd el, melyik sor vagy oszlop nőjön az ablakkal (<code>*</code>), melyik igazodjon a tartalomhoz (<code>Auto</code>). Általában egy nyúló sor és egy nyúló oszlop van.</li>
+<li><b>Átnyúlások:</b> jelöld, mi foglal el több cellát (cím, gombsor).</li>
+<li><b>Részek:</b> ahol egy cellán belül más a felosztás, oda belső panel kerül.</li>
+<li><b>XAML:</b> először a <code>RowDefinitions</code> és <code>ColumnDefinitions</code>, kommenttel jelölve, melyik sor mi; utána a vezérlők sorról sorra.</li>
+<li><b>Próba:</b> <code>ShowGridLines="True"</code>, futtatás, az ablak átméretezése. Ha minden jó, a rácsvonalak kikapcsolása.</li>
+</ol>
+</div></section>
+
+<section class="sec" id="urlap" data-toc="9. Példa: űrlap"><div class="wrap">
+<h2>9. Teljes példa: Regisztrációs űrlap</h2>
+<p class="point">Egy kétoszlopos űrlap: balra a feliratok (Auto), jobbra a mezők (*). A bemutatkozás sora csillagos, ezért az ablak nagyításakor ez a mező nő. Alul egy belső Grid a gombokkal.</p>
+<p>A jelszóhoz <code>PasswordBox</code>-ot használunk: ez a beírt karakterek helyett pontokat mutat (az 5. rész részletezi). A többsoros szövegmezőhöz a <code>TextWrapping</code>, az <code>AcceptsReturn</code> (Enter = új sor) és a görgetősáv kell.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Regisztracio.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Regisztracio"
+        mc:Ignorable="d"
+        Title="Regisztráció" Height="420" Width="480" MinHeight="360" MinWidth="380"
+        WindowStartupLocation="CenterScreen" FontSize="15"&gt;
+    &lt;Grid Margin="16"&gt;
+        &lt;Grid.ColumnDefinitions&gt;
+            &lt;ColumnDefinition Width="Auto"/&gt;   &lt;!-- feliratok --&gt;
+            &lt;ColumnDefinition Width="*"/&gt;      &lt;!-- mezők --&gt;
+        &lt;/Grid.ColumnDefinitions&gt;
+        &lt;Grid.RowDefinitions&gt;
+            &lt;RowDefinition Height="Auto"/&gt;     &lt;!-- 0: cím --&gt;
+            &lt;RowDefinition Height="Auto"/&gt;     &lt;!-- 1: név --&gt;
+            &lt;RowDefinition Height="Auto"/&gt;     &lt;!-- 2: e-mail --&gt;
+            &lt;RowDefinition Height="Auto"/&gt;     &lt;!-- 3: jelszó --&gt;
+            &lt;RowDefinition Height="*"/&gt;        &lt;!-- 4: bemutatkozás (ez nő) --&gt;
+            &lt;RowDefinition Height="Auto"/&gt;     &lt;!-- 5: gombsor --&gt;
+        &lt;/Grid.RowDefinitions&gt;
+
+        &lt;TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"
+                   Text="Új fiók létrehozása" FontSize="22" FontWeight="Bold" Margin="0,0,0,12"/&gt;
+
+        &lt;Label Grid.Row="1" Grid.Column="0" Content="Név:"
+               VerticalAlignment="Center" Margin="0,0,8,0"/&gt;
+        &lt;TextBox Grid.Row="1" Grid.Column="1" Name="tbxNev" Margin="0,4" Padding="2"/&gt;
+
+        &lt;Label Grid.Row="2" Grid.Column="0" Content="E-mail:"
+               VerticalAlignment="Center" Margin="0,0,8,0"/&gt;
+        &lt;TextBox Grid.Row="2" Grid.Column="1" Name="tbxEmail" Margin="0,4" Padding="2"/&gt;
+
+        &lt;Label Grid.Row="3" Grid.Column="0" Content="Jelszó:"
+               VerticalAlignment="Center" Margin="0,0,8,0"/&gt;
+        &lt;PasswordBox Grid.Row="3" Grid.Column="1" Name="pwbJelszo" Margin="0,4" Padding="2"/&gt;
+
+        &lt;Label Grid.Row="4" Grid.Column="0" Content="Bemutatkozás:"
+               VerticalAlignment="Top" Margin="0,4,8,0"/&gt;
+        &lt;TextBox Grid.Row="4" Grid.Column="1" Name="tbxBemutatkozas" Margin="0,4"
+                 TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/&gt;
+
+        &lt;Grid Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,12,0,0"&gt;
+            &lt;Grid.ColumnDefinitions&gt;
+                &lt;ColumnDefinition Width="*"/&gt;
+                &lt;ColumnDefinition Width="Auto"/&gt;
+                &lt;ColumnDefinition Width="Auto"/&gt;
+            &lt;/Grid.ColumnDefinitions&gt;
+            &lt;TextBlock Grid.Column="0" Name="tbkAllapot" Text="Minden mező kitöltése kötelező."
+                       VerticalAlignment="Center" Foreground="Gray" TextWrapping="Wrap"/&gt;
+            &lt;Button Grid.Column="1" Name="btnRegisztracio" Content="Regisztráció"
+                    Padding="14,4" Margin="8,0" IsDefault="True" Click="btnRegisztracio_Click"/&gt;
+            &lt;Button Grid.Column="2" Name="btnMegse" Content="Mégse"
+                    Padding="14,4" IsCancel="True" Click="btnMegse_Click"/&gt;
+        &lt;/Grid&gt;
+    &lt;/Grid&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.Windows;
+using System.Windows.Media;
+
+namespace Regisztracio
+{
+    public partial class MainWindow : Window
+    {
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void btnRegisztracio_Click(object sender, RoutedEventArgs e)
+        {
+            // Az adatok ellenőrzése az 5. rész témája; most csak visszajelzünk.
+            tbkAllapot.Text = $"Köszönjük, {tbxNev.Text}! A regisztráció elkészült.";
+            tbkAllapot.Foreground = Brushes.Green;
+        }
+
+        private void btnMegse_Click(object sender, RoutedEventArgs e)
+        {
+            Close();   // az ablak bezárása; a főablakkal a program is véget ér
+        }
+    }
+}</code></pre></div>
+<h3>Próbáld ki</h3>
+<ul>
+<li>Húzd szélesebbre az ablakot: a mezők nőnek, a feliratok oszlopa marad.</li>
+<li>Húzd magasabbra: csak a bemutatkozás mezője nő, a gombsor lent marad.</li>
+<li>Kapcsold be a rácsvonalakat (<code>ShowGridLines="True"</code>), és nézd meg a hat sort.</li>
+<li>Nyomj Entert egy mezőben (<code>IsDefault</code>), vagy Esc-et (<code>IsCancel</code>).</li>
+<li>Írd át a „Bemutatkozás:” feliratot „Néhány mondat magadról:”-ra: a feliratok oszlopa magától kiszélesedik.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="pin" data-toc="10. Példa: PIN"><div class="wrap">
+<h2>10. Teljes példa: PIN-billentyűzet</h2>
+<p class="point">Egy 4 oszlopos, 5 soros rács, egyforma csillagos sorokkal és oszlopokkal. A 0 gomb három oszlopon, az OK két soron nyúlik át. A tíz számgomb egyetlen közös eseménykezelőt használ, a sender paraméterből tudja meg, melyik gombot nyomták meg.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="PinBillentyuzet.MainWindow"
+        ...
+        Title="PIN-kód" Height="400" Width="300" MinHeight="300" MinWidth="240"
+        WindowStartupLocation="CenterScreen" FontSize="20"&gt;
+    &lt;Grid Margin="10"&gt;
+        &lt;Grid.RowDefinitions&gt;
+            &lt;RowDefinition Height="Auto"/&gt;   &lt;!-- kijelző --&gt;
+            &lt;RowDefinition/&gt;                 &lt;!-- 7 8 9 ⌫ --&gt;
+            &lt;RowDefinition/&gt;                 &lt;!-- 4 5 6 C --&gt;
+            &lt;RowDefinition/&gt;                 &lt;!-- 1 2 3 OK --&gt;
+            &lt;RowDefinition/&gt;                 &lt;!-- 0     OK --&gt;
+        &lt;/Grid.RowDefinitions&gt;
+        &lt;Grid.ColumnDefinitions&gt;
+            &lt;ColumnDefinition/&gt;
+            &lt;ColumnDefinition/&gt;
+            &lt;ColumnDefinition/&gt;
+            &lt;ColumnDefinition/&gt;
+        &lt;/Grid.ColumnDefinitions&gt;
+
+        &lt;Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="4"
+                Background="#1E2434" CornerRadius="6" Padding="10" Margin="4,4,4,10"&gt;
+            &lt;TextBlock Name="tbkKijelzo" Text="PIN-kód" Foreground="White"
+                       FontFamily="Consolas" TextAlignment="Center"/&gt;
+        &lt;/Border&gt;
+
+        &lt;Button Grid.Row="1" Grid.Column="0" Content="7" Margin="4" Click="Szamjegy_Click"/&gt;
+        &lt;Button Grid.Row="1" Grid.Column="1" Content="8" Margin="4" Click="Szamjegy_Click"/&gt;
+        &lt;Button Grid.Row="1" Grid.Column="2" Content="9" Margin="4" Click="Szamjegy_Click"/&gt;
+        &lt;Button Grid.Row="1" Grid.Column="3" Content="⌫" Margin="4" Name="btnVissza" Click="btnVissza_Click"/&gt;
+
+        &lt;Button Grid.Row="2" Grid.Column="0" Content="4" Margin="4" Click="Szamjegy_Click"/&gt;
+        &lt;Button Grid.Row="2" Grid.Column="1" Content="5" Margin="4" Click="Szamjegy_Click"/&gt;
+        &lt;Button Grid.Row="2" Grid.Column="2" Content="6" Margin="4" Click="Szamjegy_Click"/&gt;
+        &lt;Button Grid.Row="2" Grid.Column="3" Content="C" Margin="4" Name="btnTorol" Click="btnTorol_Click"/&gt;
+
+        &lt;Button Grid.Row="3" Grid.Column="0" Content="1" Margin="4" Click="Szamjegy_Click"/&gt;
+        &lt;Button Grid.Row="3" Grid.Column="1" Content="2" Margin="4" Click="Szamjegy_Click"/&gt;
+        &lt;Button Grid.Row="3" Grid.Column="2" Content="3" Margin="4" Click="Szamjegy_Click"/&gt;
+        &lt;Button Grid.Row="3" Grid.Column="3" Grid.RowSpan="2" Content="OK" Margin="4"
+                Name="btnOk" Click="btnOk_Click" IsDefault="True"/&gt;
+
+        &lt;Button Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Content="0" Margin="4"
+                Click="Szamjegy_Click"/&gt;
+    &lt;/Grid&gt;
+&lt;/Window&gt;</code></pre></div>
+<p>A számgomboknak nem adtunk nevet: a kód nem hivatkozik rájuk egyenként. Mind a tíz ugyanazt a <code>Szamjegy_Click</code> metódust hívja.</p>
+<h3>Közös eseménykezelő: a sender paraméter</h3>
+<p>Az eseménykezelő első paramétere, a <code>sender</code> az a vezérlő, amelyik az eseményt kiváltotta. A típusa <code>object</code>, ezért típuskényszerítéssel (<code>(Button)sender</code>) lesz belőle gomb, és ezután elérhető a <code>Content</code>-je: a megnyomott számjegy.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace PinBillentyuzet
+{
+    public partial class MainWindow : Window
+    {
+        private const string HelyesPin = "1234";
+        private string pin = "";   // az eddig beütött számjegyek
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void Szamjegy_Click(object sender, RoutedEventArgs e)
+        {
+            Button gomb = (Button)sender;    // melyik gombot nyomták meg?
+            if (pin.Length &lt; 4)
+            {
+                pin += gomb.Content.ToString();
+                KijelzoFrissitese();
+            }
+        }
+
+        private void btnVissza_Click(object sender, RoutedEventArgs e)
+        {
+            if (pin.Length &gt; 0)
+            {
+                pin = pin.Substring(0, pin.Length - 1);   // az utolsó számjegy törlése
+                KijelzoFrissitese();
+            }
+        }
+
+        private void btnTorol_Click(object sender, RoutedEventArgs e)
+        {
+            pin = "";
+            KijelzoFrissitese();
+        }
+
+        private void btnOk_Click(object sender, RoutedEventArgs e)
+        {
+            if (pin == HelyesPin)
+            {
+                tbkKijelzo.Text = "Belépve ✔";
+                tbkKijelzo.Foreground = Brushes.LightGreen;
+            }
+            else
+            {
+                tbkKijelzo.Text = "Hibás PIN";
+                tbkKijelzo.Foreground = Brushes.Salmon;
+            }
+            pin = "";
+        }
+
+        // A kijelző a beütött számjegyek helyett pontokat mutat.
+        private void KijelzoFrissitese()
+        {
+            tbkKijelzo.Foreground = Brushes.White;
+            if (pin.Length == 0)
+            {
+                tbkKijelzo.Text = "PIN-kód";
+            }
+            else
+            {
+                tbkKijelzo.Text = new string('●', pin.Length);
+            }
+        }
+    }
+}</code></pre></div>
+<div class="note"><p>A <code>(Button)sender</code> kivételt dob, ha a sender mégsem gomb. Ugyanez az <code>as</code> kulcsszóval is írható: <code>Button? gomb = sender as Button;</code> – ez hibás típusnál <code>null</code>-t ad, ezért utána ellenőrizni kell.</p></div>
+<p>Minden gombon ott van a <code>Margin="4"</code>. Az ismétlődő beállításokat a 14. részben egy <b>stílusba</b> gyűjtjük, így elég lesz egyszer leírni.</p>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="11. Gyakori hibák"><div class="wrap">
+<h2>11. Gyakori hibák</h2>
+<p class="point">A Grid hibái ritkán okoznak fordítási hibát: a program elindul, csak rossz helyen vannak a vezérlők. Ilyenkor a ShowGridLines az első lépés.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>minden elem a bal felső sarokban van, egymáson</td><td>hiányzik a <code>Grid.Row</code>/<code>Grid.Column</code>, vagy elmaradt a <code>RowDefinitions</code></td><td>a sorok, oszlopok megadása, minden elemnél a cella</td></tr>
+<tr><td>egy elem az utolsó sorba került, pedig nem oda írtad</td><td>a <code>Grid.Row</code> nagyobb, mint ahány sor van (pl. 6 sor esetén <code>Grid.Row="6"</code>); a Grid ilyenkor az utolsó sort használja</td><td>a sorok számolása 0-tól; új sornál új <code>RowDefinition</code></td></tr>
+<tr><td>két elem egymásra csúszik</td><td>ugyanabba a cellába kerültek, vagy egy <code>ColumnSpan</code> lefedi a másikat</td><td>a cellák ellenőrzése rácsvonalakkal</td></tr>
+<tr><td>nagy ablakban üres sáv marad jobbra vagy lent</td><td>minden oszlop (sor) <code>Auto</code> vagy fix</td><td>a nyúló rész csillagos legyen</td></tr>
+<tr><td>a szövegmező nagyon magas lett</td><td>egy csillagos sorban van, és kitölti</td><td>a sor legyen <code>Auto</code>, vagy a mező kapjon <code>VerticalAlignment="Top"</code>/<code>"Center"</code>-t</td></tr>
+<tr><td>a felirat és a mező nincs egy vonalban</td><td>eltérő magasságok egy <code>Auto</code> sorban</td><td><code>VerticalAlignment="Center"</code> a feliraton</td></tr>
+<tr><td><code>Unable to cast object of type '…' to type 'System.Windows.Controls.Button'</code></td><td>a közös eseménykezelőt nem gomb hívta (pl. egy CheckBox <code>Click</code> eseményéhez is hozzárendelted)</td><td>az esemény csak gombokra kerüljön, vagy <code>as</code> + <code>null</code>-ellenőrzés</td></tr>
+<tr><td>az Esc nem zárja be az ablakot</td><td>az <code>IsCancel</code> a főablakot nem zárja be</td><td><code>Close();</code> a gomb eseménykezelőjében</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="12. Kérdések"><div class="wrap">
+<h2>12. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Miért jobb a Grid, mint a tervező által írt fix Margin?</summary><p>A Grid cellákba teszi a vezérlőket, és a cellák méretét az ablak méretéhez igazítva számolja. Átméretezéskor az elemek nőnek vagy a helyükön maradnak, új sor beszúrásakor nem kell a többit átírni.</p></details>
+<details><summary>Hova kerül egy elem, amelynél nincs Grid.Row és Grid.Column?</summary><p>A 0. sor 0. oszlopába, vagyis a bal felső cellába.</p></details>
+<details><summary>Mi a különbség az Auto, a 100 és a * méret között?</summary><p>Az Auto akkora, mint a tartalom; a 100 pontosan 100 képpont; a * a fix és Auto méretek kiosztása után maradó hely egy része.</p></details>
+<details><summary>Egy 600 képpont széles Gridben az oszlopok: 100, *, 2*. Milyen szélesek?</summary><p>A maradék 500 képpont 3 részre oszlik: 100, 166,7 és 333,3 képpont.</p></details>
+<details><summary>Mire való a Grid.ColumnSpan?</summary><p>Megadja, hány oszlopot foglal el az elem a kezdő oszloptól jobbra (pl. egy cím az ablak teljes szélességében).</p></details>
+<details><summary>Mikor érdemes belső Gridet használni?</summary><p>Ha egy cellán belül más felosztás kell, mint a fő rácsban (pl. egy gombsor saját oszlopokkal). Így a fő rács egyszerű marad.</p></details>
+<details><summary>Mire jó a ShowGridLines="True"?</summary><p>Szaggatott vonallal mutatja a cellák határait. Tervezéshez és hibakereséshez hasznos, a kész programból ki kell venni.</p></details>
+<details><summary>Mit csinál az IsDefault és az IsCancel?</summary><p>Az IsDefault gombra az Enter, az IsCancel gombra az Esc megnyomása kattint. A főablakot az IsCancel nem zárja be, ahhoz a Close() hívás kell.</p></details>
+<details><summary>Mi a sender paraméter, és mire jó?</summary><p>Az a vezérlő, amely az eseményt kiváltotta. Ha több gomb ugyanazt az eseménykezelőt használja, a (Button)sender típuskényszerítés után a megnyomott gomb tulajdonságai (pl. Content) elérhetők.</p></details>
+<details><summary>Miért nem kell a számgomboknak nevet adni a PIN-példában?</summary><p>Mert a kód nem hivatkozik rájuk egyenként: mind ugyanazt az eseménykezelőt hívja, és a megnyomott gombot a sender adja meg.</p></details>
+<details><summary>Miben más a UniformGrid, mint a Grid?</summary><p>Minden cellája egyforma, és nem kell Grid.Row/Grid.Column: az elemek a megadás sorrendjében töltik ki a cellákat.</p></details>
+</div></section>
+
+<script>
+{
+  const defs = document.getElementById('glDefs'), w = document.getElementById('glW'), a = document.getElementById('glA');
+  const wo = document.getElementById('glWo'), ao = document.getElementById('glAo');
+  const cols = document.getElementById('glCols'), txt = document.getElementById('glTxt'), err = document.getElementById('glErr');
+  const fmt = x => (Math.round(x * 10) / 10).toString().replace('.', ',');
+  const upd = () => {
+    wo.textContent = w.value; ao.textContent = a.value;
+    const W = +w.value, A = +a.value;
+    const items = defs.value.split(',').map(s => s.trim()).filter(s => s !== '');
+    const parsed = [];
+    for (const s of items) {
+      if (/^auto$/i.test(s)) parsed.push({ k: 'auto', v: A, s: 'Auto' });
+      else if (/^\d*(\.\d+)?\*$/.test(s)) parsed.push({ k: 'star', f: s === '*' ? 1 : parseFloat(s), s });
+      else if (/^\d+(\.\d+)?$/.test(s)) parsed.push({ k: 'fix', v: parseFloat(s), s });
+      else { err.textContent = `Ismeretlen méret: „${s}”. Használható: Auto, szám, *, 2*`; cols.innerHTML = ''; txt.textContent = ''; return; }
+    }
+    if (!parsed.length) { err.textContent = 'Adj meg legalább egy oszlopot.'; return; }
+    err.textContent = '';
+    const used = parsed.filter(p => p.k !== 'star').reduce((s, p) => s + p.v, 0);
+    const rest = Math.max(0, W - used);
+    const stars = parsed.filter(p => p.k === 'star').reduce((s, p) => s + p.f, 0);
+    parsed.forEach(p => { if (p.k === 'star') p.v = stars ? rest * p.f / stars : 0; });
+    const total = Math.max(W, parsed.reduce((s, p) => s + p.v, 0));
+    cols.innerHTML = parsed.map(p => `<div class="c-${p.k}" style="width:${p.v / total * 100}%" title="${p.s}: ${fmt(p.v)} px"><b>${p.s}</b><span>${fmt(p.v)}</span></div>`).join('');
+    txt.textContent = `Fix és Auto összesen: ${fmt(used)} px · maradék a csillagoknak: ${fmt(rest)} px` +
+      (stars ? ` · egy csillag = ${fmt(rest / stars)} px` : ' · nincs csillagos oszlop: a maradék kihasználatlan') +
+      (used > W ? ' · a fix és Auto oszlopok nem férnek el, a Grid levágja a végét' : '');
+  };
+  [defs, w, a].forEach(el => el.addEventListener('input', upd)); upd();
+}
+</script>
+</main>
+<footer><div class="wrap"><p>Regisztrációs űrlap és PIN-billentyűzet példa · .NET 10 · Visual Studio 2026. Előző rész: A XAML nyelv és a megjelenés. Következő rész: Elrendezés II (StackPanel, WrapPanel, DockPanel, Border, ScrollViewer).</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-wpf-ablak/jegyzet.html" style="color:var(--teal)">1. Az első WPF ablak</a> · <a href="../02-xaml-es-megjelenes/jegyzet.html" style="color:var(--teal)">2. A XAML nyelv és a megjelenés</a> · <b>3. Elrendezés I: a Grid</b></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# WPF 2. rész: A XAML nyelv és a megjelenés – jegyzet</title>
+<meta name="claude:search" content="C# WPF jegyzet, 2. rész: a XAML szintaxisa, elemek és tulajdonságok, Content és Text, tulajdonságelem-szintaxis, méretek, Margin és Padding, igazítás, színek és ecsetek, betűk, tulajdonság-öröklődés, Visibility és IsEnabled, tulajdonságok módosítása C# kódból. Kipróbálható margó-padding szemléltetővel, névjegykártya példán.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.cols{display:flex;height:64px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cols div{display:flex;flex-direction:column;align-items:center;justify-content:center;font:13px "JetBrains Mono",monospace;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap;color:#06222e}
+.cols div:last-child{border-right:0}
+.cols .c-auto{background:#ffd28a}.cols .c-fix{background:#9fd3e6}.cols .c-star{background:#9fe0bb}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+.mp-out{background:#ffd28a55;display:inline-block;border:1px dashed #c98a1d}
+.mp-ctl{background:#dddddd;border:1px solid #707070;display:inline-block;font:14px "Segoe UI",sans-serif;color:#000}
+.mp-pad{background:#9fd3e6aa;display:inline-block}
+.mp-in{background:#fff;display:inline-block;padding:0 2px}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>A XAML nyelv és a megjelenés</h1>
+    <p class="lead">Hogyan épül fel egy XAML leírás, és mivel állítható be a vezérlők mérete, helye, színe és betűje. A rész végén ugyanezeket a tulajdonságokat C# kódból is módosítjuk: egy névjegykártya gombnyomásra sötét módba vált.</p>
+    <p class="meta">C# WPF · 2. rész · .NET 10 · példa: Névjegykártya</p>
+
+<div class="mock-wrap" style="margin:0">
+<figure style="margin:0">
+<div class="win" style="width:340px">
+  <div class="wt"><b>Névjegykártya</b><i>—</i><i>☐</i><i>✕</i></div>
+  <div class="wb" style="padding:18px;background:#eef3f7">
+    <div style="background:#fff;border:2px solid #2a3e79;border-radius:10px;padding:14px">
+      <div style="font-size:24px;font-weight:700;color:#2a3e79">Kovács Anna</div>
+      <div style="font-style:italic;color:gray;margin-bottom:8px">szoftverfejlesztő</div>
+      <div>Telefon: +36 30 123 4567</div>
+      <div>E-mail: anna.kovacs@pelda.hu</div>
+    </div>
+    <div style="text-align:right;margin-top:10px"><span class="wbtn">Részletek</span> <span class="wbtn">Sötét mód</span></div>
+  </div>
+</div>
+</figure>
+<figure style="margin:0">
+<div class="win" style="width:340px">
+  <div class="wt"><b>Névjegykártya</b><i>—</i><i>☐</i><i>✕</i></div>
+  <div class="wb" style="padding:18px;background:#121621;color:#fff">
+    <div style="background:#1e2434;border:2px solid gold;border-radius:10px;padding:14px">
+      <div style="font-size:24px;font-weight:700;color:gold">Kovács Anna</div>
+      <div style="font-style:italic;color:gray;margin-bottom:8px">szoftverfejlesztő</div>
+      <div>Telefon: +36 30 123 4567</div>
+      <div>E-mail: anna.kovacs@pelda.hu</div>
+      <div style="margin-top:8px">Kedvenc nyelv: C#<br>Hobbi: túrázás, társasjátékok</div>
+    </div>
+    <div style="text-align:right;margin-top:10px"><span class="wbtn">Kevesebb</span> <span class="wbtn">Világos mód</span></div>
+  </div>
+</div>
+</figure>
+</div>
+<p class="sample">A rész példája: egy névjegykártya. A gombok kódból módosítják a színeket és egy szöveg láthatóságát (jobbra: sötét mód, kinyitott részletekkel).</p>
+
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. Margin, Brushes, Collapsed)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#kapcsolat">1. XAML és C#</a><a href="#szintaxis">2. Szabályok</a><a href="#tartalom">3. Content és Text</a><a href="#tulelem">4. Tulajdonságelemek</a><a href="#meretek">5. Méretek</a><a href="#margo">6. Margin, Padding</a><a href="#igazitas">7. Igazítás</a><a href="#szinek">8. Színek</a><a href="#betuk">9. Betűk</a><a href="#allapot">10. Láthatóság</a><a href="#kodbol">11. Kódból</a><a href="#pelda">12. Teljes példa</a><a href="#hibak">13. Gyakori hibák</a><a href="#kerdesek">14. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="kapcsolat" data-toc="1. XAML és C#"><div class="wrap">
+<h2>1. Elem = objektum, attribútum = tulajdonság</h2>
+<p class="point">A XAML minden eleme egy C# objektum, minden attribútuma az objektum egy tulajdonsága. Amit XAML-ben leírsz, azt C#-ban is meg lehetne írni, csak hosszabb lenne.</p>
+<p>Amikor az <code>InitializeComponent()</code> feldolgozza a XAML-t, minden elemhez létrehoz egy objektumot (<code>new Button()</code>), és az attribútumok alapján beállítja a tulajdonságait. A két leírás ugyanazt a gombot hozza létre:</p>
+<div class="pair">
+<div class="cb"><div class="fn">XAML</div><pre><code class="language-markup">&lt;Button Content="Mentés" Width="120" FontSize="16"/&gt;</code></pre></div>
+<div class="cb"><div class="fn">ugyanez C#-ban</div><pre><code class="language-csharp">Button gomb = new Button();
+gomb.Content = "Mentés";
+gomb.Width = 120;
+gomb.FontSize = 16;</code></pre></div>
+</div>
+<p>A XAML-ben minden érték szövegként (idézőjelek között) szerepel. A WPF <b>típusátalakítói</b> (type converter) alakítják át a megfelelő típusra: a <code>"120"</code>-ból <code>double</code> lesz, a <code>"Red"</code>-ből ecset, a <code>"10,5"</code>-ből margó. A C# kódban ilyen automatikus átalakítás nincs, ott a pontos típust kell megadni (11. fejezet).</p>
+<p>A beágyazás (melyik elem van melyiken belül) a <b>vezérlőfát</b> adja: az ablakban egy panel van, a panelben a vezérlők, egy gombban lehet egy kép és egy szöveg.</p>
+</div></section>
+
+<section class="sec" id="szintaxis" data-toc="2. Szabályok"><div class="wrap">
+<h2>2. A XAML írásának szabályai</h2>
+<p class="point">A XAML XML, ezért szigorú: minden elemet le kell zárni, az attribútumértékek idézőjelek közé kerülnek, és az elemek, tulajdonságok neve kis- és nagybetűre érzékeny.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Szabály</th><th>Helyes</th><th>Hibás</th></tr></thead><tbody>
+<tr><td>az elem nevét pontosan kell írni</td><td><code>&lt;Button/&gt;</code></td><td><code>&lt;button/&gt;</code></td></tr>
+<tr><td>a tulajdonság nevét is</td><td><code>FontSize="16"</code></td><td><code>fontsize="16"</code></td></tr>
+<tr><td>minden érték idézőjelben</td><td><code>Width="120"</code></td><td><code>Width=120</code></td></tr>
+<tr><td>minden elemet le kell zárni</td><td><code>&lt;Label/&gt;</code> vagy <code>&lt;Label&gt;…&lt;/Label&gt;</code></td><td><code>&lt;Label&gt;</code> lezárás nélkül</td></tr>
+<tr><td>egy tulajdonság csak egyszer szerepelhet</td><td><code>Margin="10"</code></td><td><code>Margin="10" Margin="5"</code></td></tr>
+<tr><td>a sorrend számít a beágyazásnál</td><td><code>&lt;A&gt;&lt;B&gt;&lt;/B&gt;&lt;/A&gt;</code></td><td><code>&lt;A&gt;&lt;B&gt;&lt;/A&gt;&lt;/B&gt;</code></td></tr>
+</tbody></table></div>
+<p>Ha egy elemnek nincs tartalma, a rövid, önlezáró forma (<code>&lt;Button … /&gt;</code>) használható. Az attribútumok sorrendje nem számít, és több sorba is tördelhetők.</p>
+<h3>Megjegyzés és különleges karakterek</h3>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;!-- Ez megjegyzés: a program nem veszi figyelembe --&gt;
+&lt;Label Content="Ár &amp;lt; 1000 Ft &amp;amp; ingyenes szállítás"/&gt;   &lt;!-- megjelenik: Ár &lt; 1000 Ft &amp; ingyenes szállítás --&gt;
+&lt;TextBlock Text="Első sor&amp;#10;Második sor"/&gt;                &lt;!-- &amp;#10; = sortörés --&gt;</code></pre></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Karakter</th><th>XAML-ben</th></tr></thead><tbody>
+<tr><td><code>&lt;</code></td><td><code>&amp;lt;</code></td></tr>
+<tr><td><code>&gt;</code></td><td><code>&amp;gt;</code></td></tr>
+<tr><td><code>&amp;</code></td><td><code>&amp;amp;</code></td></tr>
+<tr><td><code>"</code> (idézőjelen belül)</td><td><code>&amp;quot;</code></td></tr>
+<tr><td>sortörés</td><td><code>&amp;#10;</code></td></tr>
+</tbody></table></div>
+<div class="note"><p>A tulajdonságok <i>értékeinél</i> (pl. <code>Center</code>, <code>Red</code>) a WPF általában nem nézi a kis- és nagybetűt, de írd őket úgy, ahogy a kódkiegészítő felajánlja. Az elemek és a tulajdonságok <i>nevénél</i> viszont minden betű számít.</p></div>
+</div></section>
+
+<section class="sec" id="tartalom" data-toc="3. Content és Text"><div class="wrap">
+<h2>3. Content és Text</h2>
+<p class="point">A Label és a Button tartalma a Content tulajdonság, amely nemcsak szöveg, hanem egy másik elem is lehet. A TextBlock szövege a Text tulajdonság, és ez csak szöveg lehet.</p>
+<p>A <code>Content</code> tulajdonságú vezérlőknél (<code>Label</code>, <code>Button</code>, <code>CheckBox</code>, <code>Window</code>…) a tartalmat a nyitó és záró címke közé is lehet írni. Ha a tartalom nem szöveg, csak így lehet megadni:</p>
+<div class="pair">
+<div class="cb"><div class="fn">szöveg tartalom (a két sor ugyanaz)</div><pre><code class="language-markup">&lt;Button Content="Mentés"/&gt;
+&lt;Button&gt;Mentés&lt;/Button&gt;</code></pre></div>
+<div class="cb"><div class="fn">összetett tartalom: egy panel a gombban</div><pre><code class="language-markup">&lt;Button Padding="10,4"&gt;
+    &lt;StackPanel Orientation="Horizontal"&gt;
+        &lt;TextBlock Text="💾" Margin="0,0,6,0"/&gt;
+        &lt;TextBlock Text="Mentés"/&gt;
+    &lt;/StackPanel&gt;
+&lt;/Button&gt;</code></pre></div>
+</div>
+<p>A <code>Content</code> is csak <b>egyetlen</b> elem lehet: ha több kell, panelbe kerülnek, ahogy a fenti gombban.</p>
+<h3>Label vagy TextBlock?</h3>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>Label</th><th>TextBlock</th></tr></thead><tbody>
+<tr><td><b>Szöveg</b></td><td><code>Content</code></td><td><code>Text</code></td></tr>
+<tr><td><b>Tördelés</b></td><td>nincs, egy sorban marad</td><td><code>TextWrapping="Wrap"</code></td></tr>
+<tr><td><b>Belső margó</b></td><td>van (alapból 5 képpont minden oldalon)</td><td>nincs</td></tr>
+<tr><td><b>Mire jó?</b></td><td>rövid felirat egy mező előtt („Név:”)</td><td>hosszabb szöveg, eredmény, leírás</td></tr>
+</tbody></table></div>
+<div class="note"><p>Kódból a Label szövegét a <code>Content</code>-tel, a TextBlockét a <code>Text</code>-tel módosítod: <code>lblNev.Content = "…"</code>, <code>tbkLeiras.Text = "…"</code>. A gyakori hiba a <code>lblNev.Text</code>: a Labelnek nincs <code>Text</code> tulajdonsága.</p></div>
+</div></section>
+
+<section class="sec" id="tulelem" data-toc="4. Tulajdonságelemek"><div class="wrap">
+<h2>4. Tulajdonságelem-szintaxis és csatolt tulajdonság</h2>
+<p class="point">Ha egy tulajdonság értéke nem írható le egy rövid szöveggel, a tulajdonság külön elemként is megadható: Elem.Tulajdonság formában.</p>
+<p>Egyszínű hátteret attribútumként adsz meg. Egy színátmenet viszont maga is egy objektum, saját tulajdonságokkal, ezért a <code>Background</code>-ot elemként kell írni:</p>
+<div class="pair">
+<div class="cb"><div class="fn">attribútumként</div><pre><code class="language-markup">&lt;Button Content="Indítás" Background="LightGreen"/&gt;</code></pre></div>
+<div class="cb"><div class="fn">tulajdonságelemként</div><pre><code class="language-markup">&lt;Button Content="Indítás"&gt;
+    &lt;Button.Background&gt;
+        &lt;LinearGradientBrush StartPoint="0,0" EndPoint="0,1"&gt;
+            &lt;GradientStop Color="White" Offset="0"/&gt;
+            &lt;GradientStop Color="LightGreen" Offset="1"/&gt;
+        &lt;/LinearGradientBrush&gt;
+    &lt;/Button.Background&gt;
+&lt;/Button&gt;</code></pre></div>
+</div>
+<p>Ugyanezt a formát látod majd a Grid sorainál is: <code>&lt;Grid.RowDefinitions&gt;</code>.</p>
+<h3>Csatolt tulajdonság (attached property)</h3>
+<p>Van, amikor egy elemen olyan tulajdonságot állítasz be, amely nem az övé, hanem a szülő panelé. Ilyen a <code>Grid.Row</code>: a gombnak nincs „sor” tulajdonsága, de a Grid megkérdezi tőle, melyik sorba kerüljön. Az ilyen tulajdonságot <code>Panel.Tulajdonság</code> formában írjuk:</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Button Content="OK" Grid.Row="2" Grid.Column="1"/&gt;</code></pre></div>
+</div></section>
+
+<section class="sec" id="meretek" data-toc="5. Méretek"><div class="wrap">
+<h2>5. Méretek</h2>
+<p class="point">Ha nem adsz meg méretet, a vezérlő akkora lesz, amekkorát a tartalma és a panel enged. Fix méretet csak akkor adj meg, ha tényleg szükséges; inkább alsó és felső határt állíts be.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tulajdonság</th><th>Jelentése</th></tr></thead><tbody>
+<tr><td><code>Width</code>, <code>Height</code></td><td>fix szélesség és magasság; ha nincs megadva: <code>Auto</code></td></tr>
+<tr><td><code>MinWidth</code>, <code>MinHeight</code></td><td>legalább ekkora legyen (pl. egy gomb ne legyen keskenyebb 100-nál)</td></tr>
+<tr><td><code>MaxWidth</code>, <code>MaxHeight</code></td><td>legfeljebb ekkora (pl. egy szövegdoboz ne nyúljon túl széles képernyőn)</td></tr>
+<tr><td><code>ActualWidth</code>, <code>ActualHeight</code></td><td>csak olvasható: a vezérlő tényleges mérete a megjelenítés után (kódból)</td></tr>
+</tbody></table></div>
+<p>A WPF mértékegysége az <b>eszközfüggetlen képpont</b>: 1/96 hüvelyk. 100%-os Windows-nagyításnál ez egy képpont, 150%-nál másfél. Így az ablak minden kijelzőn ugyanakkorának látszik, nagy felbontáson sem lesz apró.</p>
+<div class="note"><p>Fix <code>Width</code> és <code>Height</code> leginkább gombokon hasznos, hogy egy gombsor egyforma legyen. Szöveges elemeknél kerüld: más betűmérettel, hosszabb szöveggel a tartalom levágódik.</p></div>
+</div></section>
+
+<section class="sec" id="margo" data-toc="6. Margin, Padding"><div class="wrap">
+<h2>6. Margin és Padding</h2>
+<p class="point">A Margin a vezérlő körüli külső hely: ennyire tartja magát a szomszédoktól és a panel szélétől. A Padding a belső hely: a vezérlő széle és a tartalma között.</p>
+<p>Mindkettőnek négy oldala van. Egy, kettő vagy négy számmal adhatók meg:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Megadás</th><th>Jelentése</th></tr></thead><tbody>
+<tr><td><code>Margin="10"</code></td><td>mind a négy oldalon 10</td></tr>
+<tr><td><code>Margin="10,5"</code></td><td>balra és jobbra 10, fent és lent 5</td></tr>
+<tr><td><code>Margin="10,5,20,0"</code></td><td>bal 10, fent 5, jobb 20, lent 0 (<b>bal, fent, jobb, lent</b>)</td></tr>
+</tbody></table></div>
+<div class="note warn"><p>A sorrend a <b>bal–fent–jobb–lent</b>, az óramutató szerint a bal oldaltól. A CSS-ben (webes formázásnál) a felsővel kezdődik: ha onnan jössz, ez könnyen összekeveredik.</p></div>
+<div class="lab" id="mpLab">
+<h4>Próbáld ki: Margin és Padding egy gombon</h4>
+<div class="ctl">
+<label>Margin <input type="text" id="mpM" value="20,10"></label>
+<label>Padding <input type="text" id="mpP" value="15,5"></label>
+<span class="err" id="mpErr"></span>
+</div>
+<div style="background:var(--ice);display:inline-block;border-radius:6px;padding:0;outline:1px solid var(--line)">
+<div class="mp-out" id="mpOut"><div class="mp-ctl"><div class="mp-pad" id="mpPad"><span class="mp-in">Mentés</span></div></div></div>
+</div>
+<div class="legend"><span class="l-auto">Margin (a gombon kívül)</span><span class="l-fix">Padding (a gombon belül)</span></div>
+<p class="sample" id="mpTxt"></p>
+</div>
+<p>Elrendezésnél a <code>Margin</code> a vezérlők közötti <b>térköz</b> megadására való (pl. <code>Margin="0,0,0,10"</code>: 10 képpont hely alatta). Nem arra, hogy a vezérlő helyét kijelöld az ablakon: az a panel dolga.</p>
+</div></section>
+
+<section class="sec" id="igazitas" data-toc="7. Igazítás"><div class="wrap">
+<h2>7. Igazítás</h2>
+<p class="point">A HorizontalAlignment és a VerticalAlignment azt adja meg, hol helyezkedjen el a vezérlő a számára kijelölt helyen. A ...ContentAlignment párjuk azt, hogy a tartalom hol legyen a vezérlőn belül.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tulajdonság</th><th>Értékek</th><th>Mit igazít?</th></tr></thead><tbody>
+<tr><td><code>HorizontalAlignment</code></td><td><code>Left</code>, <code>Center</code>, <code>Right</code>, <code>Stretch</code></td><td>a vezérlőt vízszintesen a rendelkezésre álló helyen</td></tr>
+<tr><td><code>VerticalAlignment</code></td><td><code>Top</code>, <code>Center</code>, <code>Bottom</code>, <code>Stretch</code></td><td>a vezérlőt függőlegesen</td></tr>
+<tr><td><code>HorizontalContentAlignment</code></td><td>ugyanazok</td><td>a tartalmat (pl. a gomb feliratát) a vezérlőn belül vízszintesen</td></tr>
+<tr><td><code>VerticalContentAlignment</code></td><td>ugyanazok</td><td>a tartalmat függőlegesen (pl. egy magas TextBoxban a szöveget középre)</td></tr>
+</tbody></table></div>
+<p>Az alapértelmezés a legtöbb vezérlőnél a <code>Stretch</code>: a vezérlő kitölti a neki jutó helyet. Ezért nyúlik ki egy gomb a függőleges StackPanel teljes szélességében. Ha megadsz neki <code>Width</code>-et is, a fix szélesség az erősebb, és a vezérlő középre kerül.</p>
+<div class="pair">
+<div class="cb"><div class="fn">a gomb csak akkora, amekkora a felirata, jobbra</div><pre><code class="language-markup">&lt;StackPanel&gt;
+    &lt;Button Content="Tovább" HorizontalAlignment="Right" Padding="12,4"/&gt;
+&lt;/StackPanel&gt;</code></pre></div>
+<div class="cb"><div class="fn">széles gomb, a felirat balra</div><pre><code class="language-markup">&lt;StackPanel&gt;
+    &lt;Button Content="Tovább" HorizontalContentAlignment="Left" Padding="12,4"/&gt;
+&lt;/StackPanel&gt;</code></pre></div>
+</div>
+<div class="note"><p>A <code>TextBlock</code> szövegét a <code>TextAlignment</code> igazítja (<code>Left</code>, <code>Center</code>, <code>Right</code>, <code>Justify</code>), mert nincs Content-je.</p></div>
+</div></section>
+
+<section class="sec" id="szinek" data-toc="8. Színek"><div class="wrap">
+<h2>8. Színek és ecsetek</h2>
+<p class="point">A WPF-ben a felületeket ecsettel (Brush) festjük. A háttér a Background, a szöveg színe a Foreground, a keret színe a BorderBrush. Az ecset lehet egyszínű vagy színátmenetes.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Megadás</th><th>Példa</th><th>Megjegyzés</th></tr></thead><tbody>
+<tr><td>név</td><td><code>Background="LightSteelBlue"</code></td><td>kb. 140 előre elnevezett szín; a kódkiegészítő listázza</td></tr>
+<tr><td><code>#RRGGBB</code></td><td><code>Foreground="#2A3E79"</code></td><td>vörös, zöld, kék 00–FF között (16-os számrendszer)</td></tr>
+<tr><td><code>#AARRGGBB</code></td><td><code>Background="#802A3E79"</code></td><td>az első két jegy az átlátszatlanság (alfa): <code>00</code> átlátszó, <code>FF</code> teljesen fedő</td></tr>
+<tr><td>átlátszó</td><td><code>Background="Transparent"</code></td><td>nem fest semmit, de kattintható marad</td></tr>
+</tbody></table></div>
+<div class="note warn"><p>A WPF-ben az alfa az <b>elején</b> van (<code>#AARRGGBB</code>), a CSS-ben a végén (<code>#RRGGBBAA</code>). A Visual Studio tervezője mindig nyolcjegyű formát ír: a <code>#FFF5ABAB</code> egy teljesen fedő világospiros.</p></div>
+<h3>Keret</h3>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;TextBox BorderBrush="DarkRed" BorderThickness="2"/&gt;</code></pre></div>
+<p>A <code>BorderThickness</code> a Margin-hoz hasonlóan 1, 2 vagy 4 számmal adható meg.</p>
+<h3>Színátmenet</h3>
+<p>A <code>LinearGradientBrush</code> egy irány mentén vált színt. A <code>StartPoint</code> és az <code>EndPoint</code> a vezérlő méretéhez viszonyított pont (0 és 1 között): <code>0,0</code> a bal felső, <code>1,1</code> a jobb alsó sarok. A <code>GradientStop</code>-ok adják meg, hol milyen szín legyen.</p>
+<div class="cb"><div class="fn">MainWindow.xaml – balról jobbra kék, majd lila</div><pre><code class="language-markup">&lt;Border Height="60"&gt;
+    &lt;Border.Background&gt;
+        &lt;LinearGradientBrush StartPoint="0,0" EndPoint="1,0"&gt;
+            &lt;GradientStop Color="#0090FF" Offset="0"/&gt;
+            &lt;GradientStop Color="#8A2BE2" Offset="1"/&gt;
+        &lt;/LinearGradientBrush&gt;
+    &lt;/Border.Background&gt;
+&lt;/Border&gt;</code></pre></div>
+<p>Az <code>Opacity</code> tulajdonság (0 és 1 között) az egész vezérlőt teszi áttetszővé, a tartalmával együtt.</p>
+</div></section>
+
+<section class="sec" id="betuk" data-toc="9. Betűk"><div class="wrap">
+<h2>9. Betűk és tulajdonság-öröklődés</h2>
+<p class="point">A betűk megjelenését a Font… tulajdonságok adják meg. Ezeket a vezérlők öröklik a szülőjüktől: ami a Window-on van beállítva, az az összes vezérlőre érvényes, hacsak egy vezérlő felül nem írja.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tulajdonság</th><th>Példa</th></tr></thead><tbody>
+<tr><td><code>FontSize</code></td><td><code>FontSize="16"</code></td></tr>
+<tr><td><code>FontWeight</code></td><td><code>Normal</code>, <code>SemiBold</code>, <code>Bold</code></td></tr>
+<tr><td><code>FontStyle</code></td><td><code>Normal</code>, <code>Italic</code></td></tr>
+<tr><td><code>FontFamily</code></td><td><code>"Segoe UI"</code>, <code>"Consolas"</code> (fix szélességű), <code>"Comic Sans MS"</code></td></tr>
+<tr><td><code>TextDecorations</code> (TextBlock)</td><td><code>Underline</code>, <code>Strikethrough</code></td></tr>
+<tr><td><code>TextWrapping</code> (TextBlock, TextBox)</td><td><code>Wrap</code>: tördelés a szélességhez</td></tr>
+</tbody></table></div>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window ... FontSize="16" FontFamily="Segoe UI"&gt;       &lt;!-- minden vezérlő 16-os lesz --&gt;
+    &lt;StackPanel&gt;
+        &lt;Label Content="Normál felirat"/&gt;               &lt;!-- 16, örökölt --&gt;
+        &lt;Label Content="Cím" FontSize="24" FontWeight="Bold"/&gt;   &lt;!-- felülírja --&gt;
+    &lt;/StackPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<p>Ezért érdemes a betűméretet a <code>Window</code>-on beállítani, nem egyenként minden vezérlőn.</p>
+<div class="note"><p>Nem minden tulajdonság öröklődik. A betűtulajdonságok és a <code>Foreground</code> igen, a <code>Background</code>, a <code>Margin</code> és a méretek nem. Arra is figyelj, hogy a <code>Label</code>, <code>Button</code> és <code>TextBox</code> alapstílusa saját betűszínt állít be, ezért a <code>Window</code> <code>Foreground</code>-ját közülük nem veszik át. A <code>TextBlock</code> átveszi.</p></div>
+</div></section>
+
+<section class="sec" id="allapot" data-toc="10. Láthatóság"><div class="wrap">
+<h2>10. Láthatóság, engedélyezés, súgó</h2>
+<p class="point">A Visibility elrejti a vezérlőt, az IsEnabled letiltja (látszik, de nem kattintható). A ToolTip egy kis súgószöveget mutat, ha az egér a vezérlő fölött áll.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tulajdonság</th><th>Értékek</th><th>Hatása</th></tr></thead><tbody>
+<tr><td><code>Visibility</code></td><td><code>Visible</code></td><td>látszik (alapértelmezett)</td></tr>
+<tr><td></td><td><code>Hidden</code></td><td>nem látszik, de a <b>helyét megtartja</b>: üres folt marad</td></tr>
+<tr><td></td><td><code>Collapsed</code></td><td>nem látszik, és <b>helyet sem foglal</b>: a többi elem összezár</td></tr>
+<tr><td><code>IsEnabled</code></td><td><code>True</code> / <code>False</code></td><td>letiltva szürke, nem kattintható; a tartalmazott elemekre is hat</td></tr>
+<tr><td><code>ToolTip</code></td><td>szöveg</td><td>súgó az egér alatt</td></tr>
+<tr><td><code>Cursor</code></td><td><code>Hand</code>, <code>Wait</code>, <code>IBeam</code>…</td><td>az egérmutató alakja a vezérlő fölött</td></tr>
+</tbody></table></div>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Button Name="btnTorles" Content="Törlés" IsEnabled="False"
+        ToolTip="Előbb jelölj ki egy elemet a listában"/&gt;
+&lt;TextBlock Name="tbkHiba" Text="Hibás adat!" Foreground="Red" Visibility="Collapsed"/&gt;</code></pre></div>
+<div class="note"><p>Egy letiltott gombon a <code>ToolTip</code> alapból nem jelenik meg. Ha mégis kell (pl. hogy elmagyarázd, miért tiltott), add meg a <code>ToolTipService.ShowOnDisabled="True"</code> tulajdonságot is.</p></div>
+</div></section>
+
+<section class="sec" id="kodbol" data-toc="11. Kódból"><div class="wrap">
+<h2>11. Tulajdonságok módosítása kódból</h2>
+<p class="point">Bármelyik tulajdonság módosítható a C# kódból is, a vezérlő nevén keresztül. A különbség: a kódban nincs automatikus szöveg-átalakítás, a pontos típusú értéket kell megadni.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>XAML</th><th>C#</th></tr></thead><tbody>
+<tr><td><code>Content="Kész"</code></td><td><code>lblAllapot.Content = "Kész";</code></td></tr>
+<tr><td><code>Width="120"</code></td><td><code>btnOk.Width = 120;</code></td></tr>
+<tr><td><code>Width="Auto"</code></td><td><code>btnOk.Width = double.NaN;</code></td></tr>
+<tr><td><code>IsEnabled="False"</code></td><td><code>btnTorles.IsEnabled = false;</code></td></tr>
+<tr><td><code>Foreground="Red"</code></td><td><code>lblHiba.Foreground = Brushes.Red;</code></td></tr>
+<tr><td><code>Background="#FF8000"</code></td><td><code>Background = new SolidColorBrush(Color.FromRgb(255, 128, 0));</code></td></tr>
+<tr><td><code>Background="#80FF8000"</code></td><td><code>new SolidColorBrush(Color.FromArgb(128, 255, 128, 0))</code></td></tr>
+<tr><td><code>FontWeight="Bold"</code></td><td><code>lblCim.FontWeight = FontWeights.Bold;</code></td></tr>
+<tr><td><code>FontStyle="Italic"</code></td><td><code>lblCim.FontStyle = FontStyles.Italic;</code></td></tr>
+<tr><td><code>FontFamily="Consolas"</code></td><td><code>tbkKod.FontFamily = new FontFamily("Consolas");</code></td></tr>
+<tr><td><code>Margin="10,5"</code></td><td><code>btnOk.Margin = new Thickness(10, 5, 10, 5);</code></td></tr>
+<tr><td><code>Visibility="Collapsed"</code></td><td><code>tbkHiba.Visibility = Visibility.Collapsed;</code></td></tr>
+<tr><td><code>HorizontalAlignment="Center"</code></td><td><code>btnOk.HorizontalAlignment = HorizontalAlignment.Center;</code></td></tr>
+</tbody></table></div>
+<p>A <code>Brushes</code> osztályban megvan az összes elnevezett szín kész ecsetként (<code>Brushes.Red</code>, <code>Brushes.LightSteelBlue</code>). Saját színhez a <code>Color.FromRgb(r, g, b)</code> egy <b>színt</b> ad, ebből a <code>new SolidColorBrush(…)</code> készít <b>ecsetet</b>.</p>
+<div class="note warn"><p><code>Color</code> és <code>Brush</code> nem ugyanaz. A <code>Colors.Red</code> egy szín, a <code>Brushes.Red</code> egy ecset. A <code>Background</code> és a <code>Foreground</code> ecsetet vár, ezért a <code>lbl.Foreground = Colors.Red;</code> fordítási hibát ad.</p></div>
+<h3>Az ablak saját tulajdonságai</h3>
+<p>Az eseménykezelők a <code>MainWindow</code> osztályban vannak, ezért az ablak tulajdonságait név nélkül, közvetlenül éred el (vagy a <code>this</code> szóval):</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">Title = "Mentve";                 // az ablak címsora
+Background = Brushes.LightYellow; // az ablak háttere
+this.FontSize = 18;               // ugyanaz a this-szel kiírva</code></pre></div>
+<h3>Váltás két állapot között</h3>
+<p>Gyakori feladat, hogy egy gomb ki-be kapcsoljon valamit. Ilyenkor az aktuális állapotot vagy egy <code>bool</code> mezőben tárolod, vagy magát a tulajdonságot vizsgálod:</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void btnReszletek_Click(object sender, RoutedEventArgs e)
+{
+    if (tbkReszletek.Visibility == Visibility.Collapsed)
+    {
+        tbkReszletek.Visibility = Visibility.Visible;
+        btnReszletek.Content = "Kevesebb";
+    }
+    else
+    {
+        tbkReszletek.Visibility = Visibility.Collapsed;
+        btnReszletek.Content = "Részletek";
+    }
+}</code></pre></div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="12. Teljes példa"><div class="wrap">
+<h2>12. Teljes példa: Névjegykártya</h2>
+<p class="point">Egy névjegykártya keretben, alatta két gomb. A „Részletek” kinyit egy rejtett szöveget, a „Sötét mód” kódból cseréli az ablak, a kártya és a szöveg színét.</p>
+<p>A kártya egy <code>Border</code>-ben van: ez egy olyan elem, amely egyetlen tartalom köré keretet, hátteret és lekerekített sarkot (<code>CornerRadius</code>) rajzol. A 4. rész részletesen tárgyalja.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Nevjegykartya.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Nevjegykartya"
+        mc:Ignorable="d"
+        Title="Névjegykártya" Height="360" Width="420"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI" FontSize="15" Background="#EEF3F7"&gt;
+    &lt;StackPanel Margin="20"&gt;
+        &lt;Border Name="brdKartya" Background="White" BorderBrush="#2A3E79"
+                BorderThickness="2" CornerRadius="10" Padding="16"&gt;
+            &lt;StackPanel&gt;
+                &lt;TextBlock Name="tbkNev" Text="Kovács Anna"
+                           FontSize="26" FontWeight="Bold" Foreground="#2A3E79"/&gt;
+                &lt;TextBlock Text="szoftverfejlesztő" FontStyle="Italic"
+                           Foreground="Gray" Margin="0,0,0,10"/&gt;
+                &lt;TextBlock Text="Telefon: +36 30 123 4567"/&gt;
+                &lt;TextBlock Text="E-mail: anna.kovacs@pelda.hu"/&gt;
+                &lt;TextBlock Name="tbkReszletek" Visibility="Collapsed"
+                           Margin="0,10,0,0" TextWrapping="Wrap"
+                           Text="Kedvenc nyelv: C#&amp;#10;Hobbi: túrázás, társasjátékok"/&gt;
+            &lt;/StackPanel&gt;
+        &lt;/Border&gt;
+        &lt;StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0"&gt;
+            &lt;Button Name="btnReszletek" Content="Részletek" Padding="12,4"
+                    Margin="0,0,8,0" Click="btnReszletek_Click"/&gt;
+            &lt;Button Name="btnSotet" Content="Sötét mód" Padding="12,4"
+                    Click="btnSotet_Click"/&gt;
+        &lt;/StackPanel&gt;
+    &lt;/StackPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.Windows;
+using System.Windows.Media;
+
+namespace Nevjegykartya
+{
+    public partial class MainWindow : Window
+    {
+        private bool sotetMod = false;
+
+        // A világos mód saját színei; egyszer hozzuk létre őket.
+        private readonly Brush vilagosHatter = new SolidColorBrush(Color.FromRgb(0xEE, 0xF3, 0xF7));
+        private readonly Brush kek = new SolidColorBrush(Color.FromRgb(0x2A, 0x3E, 0x79));
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void btnReszletek_Click(object sender, RoutedEventArgs e)
+        {
+            if (tbkReszletek.Visibility == Visibility.Collapsed)
+            {
+                tbkReszletek.Visibility = Visibility.Visible;
+                btnReszletek.Content = "Kevesebb";
+            }
+            else
+            {
+                tbkReszletek.Visibility = Visibility.Collapsed;
+                btnReszletek.Content = "Részletek";
+            }
+        }
+
+        private void btnSotet_Click(object sender, RoutedEventArgs e)
+        {
+            sotetMod = !sotetMod;   // átváltjuk az állapotot
+
+            if (sotetMod)
+            {
+                Background = new SolidColorBrush(Color.FromRgb(18, 22, 33));
+                brdKartya.Background = new SolidColorBrush(Color.FromRgb(30, 36, 52));
+                brdKartya.BorderBrush = Brushes.Gold;
+                Foreground = Brushes.White;      // a TextBlockok öröklik
+                tbkNev.Foreground = Brushes.Gold;
+                btnSotet.Content = "Világos mód";
+            }
+            else
+            {
+                Background = vilagosHatter;
+                brdKartya.Background = Brushes.White;
+                brdKartya.BorderBrush = kek;
+                Foreground = Brushes.Black;
+                tbkNev.Foreground = kek;
+                btnSotet.Content = "Sötét mód";
+            }
+        }
+    }
+}</code></pre></div>
+<p>Figyeld meg a <code>Foreground = Brushes.White;</code> sort: az ablak betűszínét állítja, és ezt a kártya összes olyan <code>TextBlock</code>-ja átveszi, amelyiknek nincs saját színe. A névnek és a beosztásnak van, ezért a nevet külön átszínezzük, a beosztás szürke marad. A gombok nem változnak, mert a <code>Button</code> alapstílusa saját betűszínt használ.</p>
+<h3>Továbbfejlesztési ötletek</h3>
+<ul>
+<li>Sötét módban a kártya kapjon színátmenetes hátteret (kódból: <code>new LinearGradientBrush(szín1, szín2, 90)</code>).</li>
+<li>Egy harmadik gomb nagyítsa a betűket: minden kattintásra az ablak <code>FontSize</code>-a legyen 2-vel nagyobb, legfeljebb 25.</li>
+<li>Ha a részletek nyitva vannak, a „Sötét mód” gomb legyen letiltva (<code>IsEnabled</code>).</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="13. Gyakori hibák"><div class="wrap">
+<h2>13. Gyakori hibák</h2>
+<p class="point">A legtöbb hiba elírás, vagy abból adódik, hogy a kódban nem olyan típusú értéket adunk, mint amit a tulajdonság vár.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td><code>The member "fontsize" is not recognized or is not accessible</code></td><td>a tulajdonság neve rossz kis- és nagybetűvel</td><td><code>FontSize</code>, pontosan</td></tr>
+<tr><td><code>Cannot implicitly convert type 'Color' to 'Brush'</code></td><td><code>Colors.Red</code> szerepel ecset helyett</td><td><code>Brushes.Red</code>, vagy <code>new SolidColorBrush(…)</code></td></tr>
+<tr><td><code>'Label' does not contain a definition for 'Text'</code></td><td>a Label szövege a <code>Content</code></td><td><code>lbl.Content = …</code> (TextBlocknál <code>Text</code>)</td></tr>
+<tr><td><code>Cannot implicitly convert type 'string' to 'System.Windows.Thickness'</code></td><td><code>btn.Margin = "10";</code> a kódban</td><td><code>new Thickness(10)</code></td></tr>
+<tr><td>a szín nem az, amire számítottál</td><td>nyolcjegyű kódnál az első két jegy az alfa</td><td><code>#AARRGGBB</code>: pl. <code>#FF2A3E79</code></td></tr>
+<tr><td>a szöveg levágódik</td><td>fix <code>Width</code>/<code>Height</code>, vagy Label hosszú szöveggel</td><td>méret helyett <code>MinWidth</code>; hosszú szöveghez TextBlock <code>TextWrapping="Wrap"</code>-pel</td></tr>
+<tr><td>az elrejtett elem helyén üres hely marad</td><td><code>Visibility.Hidden</code></td><td><code>Visibility.Collapsed</code></td></tr>
+<tr><td>a <code>Window</code> <code>Foreground</code>-ja nem hat a gombokra</td><td>a Button alapstílusa saját színt ad</td><td>a gombon külön kell beállítani (vagy stílussal, 14. rész)</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="14. Kérdések"><div class="wrap">
+<h2>14. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi felel meg C#-ban egy XAML elemnek és egy attribútumnak?</summary><p>Az elem egy objektum (new Button()), az attribútum az objektum egy tulajdonsága (gomb.Content = "…").</p></details>
+<details><summary>Miért lehet XAML-ben Width="120", ha a Width double típusú?</summary><p>Mert a XAML-ben minden érték szöveg, és a WPF típusátalakítói alakítják át a tulajdonság típusára. C#-ban ilyen automatikus átalakítás nincs.</p></details>
+<details><summary>Hogyan írsz &lt; jelet egy Content szövegébe XAML-ben?</summary><p>&amp;lt; formában, mert a &lt; az XML-ben egy elem kezdetét jelöli.</p></details>
+<details><summary>Mi a különbség a Label és a TextBlock között?</summary><p>A Label tartalma a Content (bármi lehet), van belső margója, nem tördel. A TextBlock szövege a Text, nincs belső margója, és a TextWrapping="Wrap" tördeli.</p></details>
+<details><summary>Mikor kell tulajdonságelem-szintaxist használni?</summary><p>Ha az érték nem írható le egy rövid szöveggel, mert maga is összetett objektum, például egy színátmenetes ecset (&lt;Button.Background&gt;…).</p></details>
+<details><summary>Mit jelent a Margin="10,5,20,0"?</summary><p>Bal 10, fent 5, jobb 20, lent 0 képpont külső hely.</p></details>
+<details><summary>Mi a különbség a Margin és a Padding között?</summary><p>A Margin a vezérlőn kívüli hely (a szomszédoktól), a Padding a vezérlőn belüli hely a széle és a tartalma között.</p></details>
+<details><summary>Mi a HorizontalAlignment alapértéke, és mit jelent?</summary><p>A legtöbb vezérlőnél Stretch: a vezérlő kitölti a neki jutó helyet a szélességben.</p></details>
+<details><summary>Mit jelent a #80FF0000 szín?</summary><p>Félig átlátszó piros: az első két jegy (80) az alfa, utána FF vörös, 00 zöld, 00 kék.</p></details>
+<details><summary>Miért elég a FontSize-ot a Window-on beállítani?</summary><p>Mert a betűtulajdonságok öröklődnek: a vezérlők átveszik a szülőjüktől, amíg egy vezérlő felül nem írja.</p></details>
+<details><summary>Mi a különbség a Hidden és a Collapsed között?</summary><p>Mindkettő elrejti a vezérlőt, de a Hidden megtartja a helyét, a Collapsed nem foglal helyet.</p></details>
+<details><summary>Miért hibás a lbl.Foreground = Colors.Red; sor?</summary><p>Mert a Colors.Red egy Color (szín), a Foreground pedig Brush (ecset) típusú. Helyesen: Brushes.Red.</p></details>
+<details><summary>Hogyan adsz meg kódból egy saját színt háttérnek?</summary><p>Background = new SolidColorBrush(Color.FromRgb(r, g, b)); – a Color.FromRgb színt ad, a SolidColorBrush ecsetet készít belőle.</p></details>
+</div></section>
+
+<script>
+{
+  const m = document.getElementById('mpM'), p = document.getElementById('mpP');
+  const out = document.getElementById('mpOut'), pad = document.getElementById('mpPad');
+  const err = document.getElementById('mpErr'), txt = document.getElementById('mpTxt');
+  const parse = s => {
+    const v = s.split(',').map(x => x.trim()).filter(x => x !== '').map(Number);
+    if (v.some(x => isNaN(x) || x < 0 || x > 60)) return null;
+    if (v.length === 1) return [v[0], v[0], v[0], v[0]];
+    if (v.length === 2) return [v[0], v[1], v[0], v[1]];
+    if (v.length === 4) return v;
+    return null;
+  };
+  const css = t => `${t[1]}px ${t[2]}px ${t[3]}px ${t[0]}px`;
+  const upd = () => {
+    const a = parse(m.value), b = parse(p.value);
+    if (!a || !b) { err.textContent = '1, 2 vagy 4 nemnegatív szám kell (max. 60), vesszővel elválasztva.'; return; }
+    err.textContent = '';
+    out.style.padding = css(a); pad.style.padding = css(b);
+    txt.textContent = `Margin: bal ${a[0]}, fent ${a[1]}, jobb ${a[2]}, lent ${a[3]} · Padding: bal ${b[0]}, fent ${b[1]}, jobb ${b[2]}, lent ${b[3]}`;
+  };
+  m.addEventListener('input', upd); p.addEventListener('input', upd); upd();
+}
+</script>
+</main>
+<footer><div class="wrap"><p>Névjegykártya példa · .NET 10 · Visual Studio 2026. Előző rész: Az első WPF ablak. Következő rész: Elrendezés I: a Grid.</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-wpf-ablak/jegyzet.html" style="color:var(--teal)">1. Az első WPF ablak</a> · <b>2. A XAML nyelv és a megjelenés</b> · <a href="../03-elrendezes-grid/jegyzet.html" style="color:var(--teal)">3. Elrendezés I: a Grid</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>
