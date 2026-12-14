@@ -58,6 +58,8 @@ Ablakos alkalmazások C#-ban a nulláról: XAML, elrendezés, vezérlők, fájlb
 | 1 | [Az első WPF ablak](anyagok/csharp-wpf/01-az-elso-wpf-ablak/jegyzet.html) | – |
 | 2 | [A XAML nyelv és a megjelenés](anyagok/csharp-wpf/02-xaml-es-megjelenes/jegyzet.html) | – |
 | 3 | [Elrendezés I: a Grid](anyagok/csharp-wpf/03-elrendezes-grid/jegyzet.html) | – |
+| 4 | [Elrendezés II: StackPanel, WrapPanel, DockPanel](anyagok/csharp-wpf/04-elrendezes-ii/jegyzet.html) | – |
+| 5 | [Szövegbevitel és ellenőrzés](anyagok/csharp-wpf/05-szovegbevitel-es-ellenorzes/jegyzet.html) | – |
 
 ### C# és MySQL
 

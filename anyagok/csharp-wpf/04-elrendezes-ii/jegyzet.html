@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# WPF 4. rész: Elrendezés II – StackPanel, WrapPanel, DockPanel – jegyzet</title>
+<meta name="claude:search" content="C# WPF jegyzet, 4. rész: StackPanel, WrapPanel, DockPanel, Border, ScrollViewer, Canvas, GroupBox, Expander és TabControl; melyik panel mire való, a panelek egymásba ágyazása, alkalmazáskeret DockPanellel. Receptgyűjtemény példa, kipróbálható WrapPanel-szemléltetővel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.cols{display:flex;height:64px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cols div{display:flex;flex-direction:column;align-items:center;justify-content:center;font:13px "JetBrains Mono",monospace;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap;color:#06222e}
+.cols div:last-child{border-right:0}
+.cols .c-auto{background:#ffd28a}.cols .c-fix{background:#9fd3e6}.cols .c-star{background:#9fe0bb}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+.mp-out{background:#ffd28a55;display:inline-block;border:1px dashed #c98a1d}
+.mp-ctl{background:#dddddd;border:1px solid #707070;display:inline-block;font:14px "Segoe UI",sans-serif;color:#000}
+.mp-pad{background:#9fd3e6aa;display:inline-block}
+.mp-in{background:#fff;display:inline-block;padding:0 2px}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Elrendezés II: StackPanel, WrapPanel, DockPanel</h1>
+    <p class="lead">A Grid mellett a WPF-nek több egyszerűbb panelje is van: egymás alá vagy mellé pakoló, sort törő és szélekhez tapadó. Ebben a részben ezeket, a keretet adó Bordert és a görgetést adó ScrollViewert vesszük sorra, és egy ablakban egymásba ágyazzuk őket.</p>
+    <p class="meta">C# WPF · 4. rész · .NET 10 · példa: Receptgyűjtemény</p>
+
+<figure style="margin:0">
+<div class="win" style="width:640px">
+  <div class="wt"><b>Receptek</b><i>—</i><i>☐</i><i>✕</i></div>
+  <div class="wb" style="display:grid;grid-template-columns:150px 1fr;grid-template-rows:auto 230px auto">
+    <div style="grid-column:1/3;background:#2a3e79;color:#fff;padding:9px 14px;display:flex;align-items:center"><b style="flex:1;font-size:19px">Receptgyűjtemény</b><span class="wbtn" style="width:32px">A−</span>&nbsp;<span class="wbtn" style="width:32px">A+</span></div>
+    <div class="wlist" style="border-width:0 1px 0 0"><div class="sel">Palacsinta</div><div>Lencsefőzelék</div><div>Almás pite</div></div>
+    <div style="padding:14px 18px;overflow:hidden">
+      <div style="font-size:22px;font-weight:700">Palacsinta</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px"><span style="background:#e3f2e8;border-radius:10px;padding:1px 8px">vegetáriánus</span><span style="background:#e3f2e8;border-radius:10px;padding:1px 8px">30 perc</span><span style="background:#e3f2e8;border-radius:10px;padding:1px 8px">könnyű</span><span style="background:#e3f2e8;border-radius:10px;padding:1px 8px">4 adag</span></div>
+      <div style="font-weight:600;font-size:16px">Hozzávalók</div>
+      <div>• 2 tojás<br>• 2 dl tej<br>• 2 dl szódavíz<br>• 20 dkg liszt</div>
+    </div>
+    <div style="grid-column:1/3;background:#eef1f4;border-top:1px solid #ccd3da;padding:3px 10px;font-size:13px">3 recept &nbsp;|&nbsp; Betűméret: 14</div>
+  </div>
+</div>
+</figure>
+<p class="sample">A rész példája: egy receptnézegető ablak. A keret DockPanel (fejléc, állapotsor, lista balra), a tartalom görgethető, a címkék WrapPanelben törnek sort.</p>
+
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. DockPanel, ScrollViewer, Orientation)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Melyik panel?</a><a href="#stack">2. StackPanel</a><a href="#wrap">3. WrapPanel</a><a href="#dock">4. DockPanel</a><a href="#border">5. Border</a><a href="#scroll">6. ScrollViewer</a><a href="#canvas">7. Canvas</a><a href="#tarolok">8. További tárolók</a><a href="#egyutt">9. Egymásba ágyazás</a><a href="#pelda">10. Teljes példa</a><a href="#hibak">11. Gyakori hibák</a><a href="#kerdesek">12. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="attekintes" data-toc="1. Melyik panel?"><div class="wrap">
+<h2>1. Melyik panel mire való?</h2>
+<p class="point">Minden panel másképp osztja ki a helyet a gyerekelemei között. Egy ablakban általában több panel van egymásba ágyazva: mindegyik azt a részt rendezi, amire a legalkalmasabb.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Panel</th><th>Elrendezés</th><th>Tipikus használat</th></tr></thead><tbody>
+<tr><td><b>Grid</b> (3. rész)</td><td>sorok és oszlopok</td><td>űrlap, az ablak fő váza</td></tr>
+<tr><td><b>StackPanel</b></td><td>egymás alá vagy egymás mellé, egy sorban</td><td>gombsor, egy oszlop felirat, kis csoportok</td></tr>
+<tr><td><b>WrapPanel</b></td><td>egymás mellé, és ha nem fér ki, új sorba</td><td>címkék, kártyák, képek rácsa</td></tr>
+<tr><td><b>DockPanel</b></td><td>a szélekhez tapasztva, a maradék középre</td><td>alkalmazáskeret: menü fent, állapotsor lent, lista oldalt</td></tr>
+<tr><td><b>Canvas</b></td><td>pontos koordinátákkal</td><td>rajz, játék, diagram</td></tr>
+</tbody></table></div>
+<p>A panelek mellett van néhány <b>tároló</b> is, amely nem rendez, csak egyetlen tartalmat vesz körül valamivel: a <code>Border</code> kerettel és háttérrel, a <code>ScrollViewer</code> görgetősávval.</p>
+<h3>Hogyan válassz?</h3>
+<ol class="steps">
+<li>Az ablak egészéhez: ha vannak „sávok” a széleken (fejléc, állapotsor, oldalsáv), <b>DockPanel</b>; ha cellás felosztás kell, <b>Grid</b>.</li>
+<li>Egy űrlaphoz (felirat–mező párok): <b>Grid</b>, mert így a mezők egy vonalba kerülnek.</li>
+<li>Néhány egymás utáni elemhez (gombsor, két sor szöveg): <b>StackPanel</b>.</li>
+<li>Változó számú, egyforma elemhez, amelynek sort kell törnie: <b>WrapPanel</b>.</li>
+<li>Ha valamit pontosan egy adott koordinátára kell tenni: <b>Canvas</b>.</li>
+</ol>
+</div></section>
+
+<section class="sec" id="stack" data-toc="2. StackPanel"><div class="wrap">
+<h2>2. StackPanel</h2>
+<p class="point">A StackPanel a gyerekeit egymás alá (Vertical, alapértelmezett) vagy egymás mellé (Horizontal) teszi. A halmozás irányában mindegyik csak akkora, amekkora a tartalma; a másik irányban kitölti a panelt.</p>
+<div class="pair">
+<div class="cb"><div class="fn">függőleges (alapértelmezett)</div><pre><code class="language-markup">&lt;StackPanel Margin="10"&gt;
+    &lt;Label Content="Kedvenc színed:"/&gt;
+    &lt;TextBox Margin="0,0,0,8"/&gt;
+    &lt;Button Content="Mentés"/&gt;
+&lt;/StackPanel&gt;</code></pre></div>
+<div class="cb"><div class="fn">vízszintes gombsor, jobbra igazítva</div><pre><code class="language-markup">&lt;StackPanel Orientation="Horizontal" HorizontalAlignment="Right"&gt;
+    &lt;Button Content="Mentés" Padding="12,4" Margin="0,0,8,0"/&gt;
+    &lt;Button Content="Mégse" Padding="12,4"/&gt;
+&lt;/StackPanel&gt;</code></pre></div>
+</div>
+<div class="mock-wrap">
+<figure><div class="win" style="width:240px"><div class="wt"><b>Vertical</b><i>✕</i></div><div class="wb" style="padding:10px"><div class="wlb">Kedvenc színed:</div><div class="wtx" style="margin-bottom:8px"></div><div class="wbtn" style="display:flex">Mentés</div></div></div><figcaption class="shotcap">Függőlegesen a gomb kinyúlik a teljes szélességben.</figcaption></figure>
+<figure><div class="win" style="width:240px"><div class="wt"><b>Horizontal</b><i>✕</i></div><div class="wb" style="padding:10px;text-align:right"><span class="wbtn" style="padding:4px 12px">Mentés</span>&nbsp; <span class="wbtn" style="padding:4px 12px">Mégse</span></div></div><figcaption class="shotcap">Vízszintesen a gombok csak akkorák, mint a feliratuk.</figcaption></figure>
+</div>
+<p>Az elemek közötti térközt a <code>Margin</code> adja: függőlegesen az alsó, vízszintesen a jobb oldali margó. A StackPanelnek nincs saját „távolság” tulajdonsága.</p>
+<div class="note warn"><p>A StackPanel a halmozás irányában <b>korlátlan</b> helyet ad a gyerekeinek. Ezért egy függőleges StackPanelbe tett <code>ListBox</code> vagy többsoros <code>TextBox</code> sosem kap görgetősávot: egyszerűen lelóg az ablak aljáról. Ha egy elemnek a maradék helyet kell kitöltenie és görgetnie, Grid csillagos sorába vagy DockPanel utolsó elemének tedd.</p></div>
+</div></section>
+
+<section class="sec" id="wrap" data-toc="3. WrapPanel"><div class="wrap">
+<h2>3. WrapPanel</h2>
+<p class="point">A WrapPanel egymás mellé teszi az elemeket, és amikor a sor betelt, újat kezd. Az ablak szélesítésekor több elem fér egy sorba, keskenyítéskor kevesebb.</p>
+<div class="cb"><div class="fn">MainWindow.xaml – címkék</div><pre><code class="language-markup">&lt;WrapPanel&gt;
+    &lt;Border Background="#E3F2E8" CornerRadius="10" Padding="8,2" Margin="0,0,6,6"&gt;
+        &lt;TextBlock Text="vegetáriánus"/&gt;
+    &lt;/Border&gt;
+    &lt;Border Background="#E3F2E8" CornerRadius="10" Padding="8,2" Margin="0,0,6,6"&gt;
+        &lt;TextBlock Text="30 perc"/&gt;
+    &lt;/Border&gt;
+    &lt;!-- ... további címkék --&gt;
+&lt;/WrapPanel&gt;</code></pre></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Tulajdonság</th><th>Jelentése</th></tr></thead><tbody>
+<tr><td><code>Orientation</code></td><td><code>Horizontal</code> (alapértelmezett): sorokba tördel; <code>Vertical</code>: oszlopokba</td></tr>
+<tr><td><code>ItemWidth</code>, <code>ItemHeight</code></td><td>minden elem ugyanekkora helyet kap; így a tördelt elemek rácsba rendeződnek</td></tr>
+</tbody></table></div>
+<div class="lab" id="wpLab">
+<h4>Próbáld ki: WrapPanel</h4>
+<div class="ctl">
+<label>A panel szélessége <input type="range" id="wpW" min="140" max="640" value="360"> <output id="wpWo">360</output> px</label>
+<label><input type="checkbox" id="wpI"> ItemWidth="110"</label>
+<label><input type="checkbox" id="wpV"> Orientation="Vertical" (Height="120")</label>
+</div>
+<div id="wpBox" style="background:#fff;border:1px dashed #e0457b;display:flex;flex-wrap:wrap;align-content:flex-start;padding:4px"></div>
+<p class="sample">A szaggatott keret a WrapPanel. Húzd a csúszkát: az elemek a szélességhez igazodva törnek sort.</p>
+</div>
+</div></section>
+
+<section class="sec" id="dock" data-toc="4. DockPanel"><div class="wrap">
+<h2>4. DockPanel</h2>
+<p class="point">A DockPanel a gyerekeit a széleihez tapasztja: a DockPanel.Dock csatolt tulajdonság mondja meg, melyikhez (Top, Bottom, Left, Right). Az utolsó elem kitölti a maradék helyet.</p>
+<div class="cb"><div class="fn">MainWindow.xaml – egy tipikus alkalmazáskeret</div><pre><code class="language-markup">&lt;DockPanel&gt;
+    &lt;Border DockPanel.Dock="Top" Background="#2A3E79" Padding="10"&gt;
+        &lt;TextBlock Text="Fejléc" Foreground="White" FontSize="18"/&gt;
+    &lt;/Border&gt;
+    &lt;Border DockPanel.Dock="Bottom" Background="#EEF1F4" Padding="8,3"&gt;
+        &lt;TextBlock Text="Állapotsor"/&gt;
+    &lt;/Border&gt;
+    &lt;ListBox DockPanel.Dock="Left" Width="160"/&gt;
+    &lt;TextBox TextWrapping="Wrap"/&gt;   &lt;!-- utolsó elem: kitölti a maradékot --&gt;
+&lt;/DockPanel&gt;</code></pre></div>
+<h3>A sorrend számít</h3>
+<p>Az elemek a XAML-beli sorrendjükben foglalják el a helyüket: mindegyik a <i>még szabad</i> területből harap le egy sávot. Ha a fejléc van előbb, az a teljes szélességet kapja, és a bal oldali lista alatta kezdődik. Ha a lista van előbb, a lista a teljes magasságot kapja, és a fejléc csak mellette fut.</p>
+<div class="mock-wrap">
+<figure><div class="win" style="width:260px"><div class="wt"><b>Top előbb</b><i>✕</i></div><div class="wb" style="display:grid;grid-template-columns:70px 1fr;grid-template-rows:34px 100px 26px;font-size:12px">
+<div style="grid-column:1/3;background:#2a3e79;color:#fff;padding:8px">1. Top</div>
+<div style="background:#ffd28a;padding:6px">3. Left</div><div style="background:#9fe0bb;padding:6px">4. kitölt</div>
+<div style="grid-column:1/3;background:#eef1f4;padding:4px 8px">2. Bottom</div></div></div><figcaption class="shotcap">Top, Bottom, Left, utolsó</figcaption></figure>
+<figure><div class="win" style="width:260px"><div class="wt"><b>Left előbb</b><i>✕</i></div><div class="wb" style="display:grid;grid-template-columns:70px 1fr;grid-template-rows:34px 100px 26px;font-size:12px">
+<div style="grid-row:1/4;background:#ffd28a;padding:6px">1. Left</div>
+<div style="background:#2a3e79;color:#fff;padding:8px">2. Top</div><div style="background:#9fe0bb;padding:6px">4. kitölt</div>
+<div style="background:#eef1f4;padding:4px 8px">3. Bottom</div></div></div><figcaption class="shotcap">Left, Top, Bottom, utolsó</figcaption></figure>
+</div>
+<div class="tbl"><table class="stack"><thead><tr><th>Tulajdonság</th><th>Jelentése</th></tr></thead><tbody>
+<tr><td><code>DockPanel.Dock</code> (a gyereken)</td><td><code>Top</code>, <code>Bottom</code>, <code>Left</code>, <code>Right</code>; ha nincs megadva: <code>Left</code></td></tr>
+<tr><td><code>LastChildFill</code> (a panelen)</td><td><code>True</code> (alapértelmezett): az utolsó elem kitölti a maradékot, a <code>Dock</code>-ja ilyenkor nem számít</td></tr>
+</tbody></table></div>
+<div class="note"><p>Egy fejlécen belül gyakori, hogy balra egy cím, jobbra néhány gomb kerül. Erre is jó egy kis DockPanel: a gombok <code>DockPanel.Dock="Right"</code>-tal előre, a cím utolsónak, és kitölti a maradékot.</p></div>
+</div></section>
+
+<section class="sec" id="border" data-toc="5. Border"><div class="wrap">
+<h2>5. Border</h2>
+<p class="point">A Border egyetlen elemet vesz körül kerettel, háttérrel, lekerekített sarokkal és belső margóval. Önmagában nem rendez semmit: ha több elemet akarsz bekeretezni, a Borderbe egy panel kerül.</p>
+<div class="cb"><div class="fn">MainWindow.xaml – kártya</div><pre><code class="language-markup">&lt;Border Background="White" BorderBrush="#CCD3DA" BorderThickness="1"
+        CornerRadius="8" Padding="12" Margin="0,0,0,10"&gt;
+    &lt;StackPanel&gt;
+        &lt;TextBlock Text="Palacsinta" FontWeight="Bold" FontSize="16"/&gt;
+        &lt;TextBlock Text="30 perc · könnyű" Foreground="Gray"/&gt;
+    &lt;/StackPanel&gt;
+&lt;/Border&gt;</code></pre></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Tulajdonság</th><th>Példa</th><th>Jelentése</th></tr></thead><tbody>
+<tr><td><code>Background</code></td><td><code>White</code></td><td>háttér</td></tr>
+<tr><td><code>BorderBrush</code>, <code>BorderThickness</code></td><td><code>Gray</code>, <code>0,0,0,2</code></td><td>keret színe és vastagsága; oldalanként is megadható (itt csak alul)</td></tr>
+<tr><td><code>CornerRadius</code></td><td><code>8</code> vagy <code>8,8,0,0</code></td><td>lekerekítés; négy értéknél: bal felső, jobb felső, jobb alsó, bal alsó</td></tr>
+<tr><td><code>Padding</code></td><td><code>12</code></td><td>hely a keret és a tartalom között</td></tr>
+</tbody></table></div>
+<p>A <code>BorderThickness="0,0,0,1"</code> csak egy alsó vonalat rajzol: így készül egy elválasztó vonal két rész között.</p>
+</div></section>
+
+<section class="sec" id="scroll" data-toc="6. ScrollViewer"><div class="wrap">
+<h2>6. ScrollViewer</h2>
+<p class="point">A ScrollViewer görgetősávot ad a tartalmának, ha az nem fér el. Csak akkor működik, ha neki magának korlátozott a mérete: Grid csillagos sorában vagy DockPanel utolsó elemeként igen, StackPanelben nem.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;ScrollViewer VerticalScrollBarVisibility="Auto"&gt;
+    &lt;StackPanel Margin="20"&gt;
+        &lt;!-- hosszú tartalom --&gt;
+    &lt;/StackPanel&gt;
+&lt;/ScrollViewer&gt;</code></pre></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Érték</th><th>Jelentése</th></tr></thead><tbody>
+<tr><td><code>Auto</code></td><td>a sáv csak akkor jelenik meg, ha kell (általában ezt érdemes választani)</td></tr>
+<tr><td><code>Visible</code></td><td>mindig látszik; függőlegesen ez az alapértelmezés</td></tr>
+<tr><td><code>Hidden</code></td><td>nem látszik, de egérgörgővel görgethető</td></tr>
+<tr><td><code>Disabled</code></td><td>nincs görgetés; vízszintesen ez az alapértelmezés, így a tartalom tördelődik</td></tr>
+</tbody></table></div>
+<div class="note"><p>A <code>ListBox</code>, a <code>DataGrid</code> és a többsoros <code>TextBox</code> saját görgetéssel rendelkezik, ezeket nem kell ScrollViewerbe tenni. A ScrollViewer olyan tartalomhoz kell, amely sok egyszerű elemből áll (szövegek, kártyák).</p></div>
+</div></section>
+
+<section class="sec" id="canvas" data-toc="7. Canvas"><div class="wrap">
+<h2>7. Canvas</h2>
+<p class="point">A Canvas pontos koordinátákkal helyezi el az elemeket: a Canvas.Left és Canvas.Top a panel bal felső sarkától mért távolság. Nem igazodik semmihez, ezért űrlapra nem való; rajzhoz, játékhoz annál inkább.</p>
+<div class="cb"><div class="fn">MainWindow.xaml – egy kis rajz</div><pre><code class="language-markup">&lt;Canvas Width="300" Height="200" Background="AliceBlue"&gt;
+    &lt;Rectangle Canvas.Left="20" Canvas.Top="120" Width="260" Height="60" Fill="ForestGreen"/&gt;
+    &lt;Ellipse Canvas.Left="210" Canvas.Top="20" Width="60" Height="60" Fill="Gold"/&gt;
+    &lt;TextBlock Canvas.Left="20" Canvas.Top="20" Text="Rét napsütésben" FontSize="16"/&gt;
+&lt;/Canvas&gt;</code></pre></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Tulajdonság</th><th>Jelentése</th></tr></thead><tbody>
+<tr><td><code>Canvas.Left</code>, <code>Canvas.Top</code></td><td>az elem bal felső sarkának helye</td></tr>
+<tr><td><code>Canvas.Right</code>, <code>Canvas.Bottom</code></td><td>a jobb, illetve alsó széltől mért távolság</td></tr>
+<tr><td><code>Panel.ZIndex</code></td><td>melyik elem legyen felül (nagyobb szám = feljebb)</td></tr>
+<tr><td><code>ClipToBounds="True"</code></td><td>a Canvason kívül eső részek ne látszódjanak (alapból kilóghatnak)</td></tr>
+</tbody></table></div>
+<p>Kódból a helyet a <code>Canvas.SetLeft(elem, 100);</code> és a <code>Canvas.GetLeft(elem)</code> állítja és kérdezi le. Így mozgatható például egy játékfigura gombnyomásra.</p>
+<div class="note warn"><p>A tervezőből húzott vezérlők fix <code>Margin</code>-ja lényegében ugyanaz, mint a Canvas: abszolút elhelyezés. Ha egy űrlapon Canvast vagy ilyen Margin-okat látsz, az átméretezésnél szét fog esni.</p></div>
+</div></section>
+
+<section class="sec" id="tarolok" data-toc="8. További tárolók"><div class="wrap">
+<h2>8. További tárolók: GroupBox, Expander, TabControl</h2>
+<p class="point">Három vezérlő, amely szintén részekre bontja az ablakot: a GroupBox bekeretez és címet ad, az Expander kinyitható-becsukható, a TabControl lapokra oszt.</p>
+<div class="pair">
+<div class="cb"><div class="fn">GroupBox és Expander</div><pre><code class="language-markup">&lt;GroupBox Header="Szállítási cím" Padding="8"&gt;
+    &lt;StackPanel&gt;
+        &lt;TextBox Margin="0,0,0,6"/&gt;
+        &lt;TextBox/&gt;
+    &lt;/StackPanel&gt;
+&lt;/GroupBox&gt;
+
+&lt;Expander Header="Haladó beállítások" IsExpanded="False"&gt;
+    &lt;CheckBox Content="Napló készítése" Margin="20,6"/&gt;
+&lt;/Expander&gt;</code></pre></div>
+<div class="cb"><div class="fn">TabControl</div><pre><code class="language-markup">&lt;TabControl&gt;
+    &lt;TabItem Header="Adatok"&gt;
+        &lt;Grid Margin="10"&gt;&lt;!-- ... --&gt;&lt;/Grid&gt;
+    &lt;/TabItem&gt;
+    &lt;TabItem Header="Statisztika"&gt;
+        &lt;StackPanel Margin="10"&gt;&lt;!-- ... --&gt;&lt;/StackPanel&gt;
+    &lt;/TabItem&gt;
+&lt;/TabControl&gt;</code></pre></div>
+</div>
+<p>Mindhárom egyetlen tartalmat fogad (Content), tehát több elemhez itt is panel kell. A <code>TabControl</code> akkor hasznos, ha egy feladat több, egymástól független részből áll (pl. adatlista, keresés, statisztika): ilyenkor nem kell mindent egy ablakba zsúfolni.</p>
+</div></section>
+
+<section class="sec" id="egyutt" data-toc="9. Egymásba ágyazás"><div class="wrap">
+<h2>9. Panelek egymásban</h2>
+<p class="point">Egy valódi ablakban a panelek egy fát alkotnak. Kívül általában egy DockPanel vagy Grid adja a vázat, a részeken belül kisebb panelek rendeznek.</p>
+<div class="tree">Window
+└─ DockPanel                        <span class="t-dim">← az ablak váza</span>
+   ├─ Border (Top)                  <span class="t-dim">← fejléc</span>
+   │  └─ DockPanel
+   │     ├─ StackPanel (Right)      <span class="t-dim">← A− A+ gombok</span>
+   │     └─ TextBlock               <span class="t-dim">← cím, kitölti a maradékot</span>
+   ├─ Border (Bottom)               <span class="t-dim">← állapotsor</span>
+   │  └─ StackPanel Horizontal
+   ├─ ListBox (Left)                <span class="t-dim">← receptek listája</span>
+   └─ ScrollViewer                  <span class="t-dim">← utolsó: kitölti, görget</span>
+      └─ StackPanel                 <span class="t-dim">← a recept részei egymás alatt</span>
+         ├─ TextBlock               <span class="t-dim">← cím</span>
+         ├─ WrapPanel               <span class="t-dim">← címkék, sort törnek</span>
+         └─ TextBlock …             <span class="t-dim">← hozzávalók, elkészítés</span></div>
+<p>Érdemes a XAML-ben minden nagyobb rész elé egy megjegyzést írni (<code>&lt;!-- Fejléc --&gt;</code>), és a beágyazást következetesen behúzni. A Visual Studio a <b>Ctrl+K, Ctrl+D</b> billentyűkkel rendbe teszi a behúzást.</p>
+<div class="note"><p>Nem kell mindenhova panel. Ha egy cellába csak egy elem kerül, tedd közvetlenül oda. A fölösleges, egyetlen elemet tartalmazó StackPanelek csak nehezítik az olvasást.</p></div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="10. Teljes példa"><div class="wrap">
+<h2>10. Teljes példa: Receptgyűjtemény</h2>
+<p class="point">A fenti fa XAML-ben. A recepteket most még kézzel írjuk a XAML-be; a lista kezelése kódból a 7. rész, a fájlból betöltés a 9. rész témája. A két gomb a recept betűméretét állítja: nagy betűnél megjelenik a görgetősáv.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Receptek.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Receptek"
+        mc:Ignorable="d"
+        Title="Receptek" Height="500" Width="760" MinHeight="350" MinWidth="520"
+        WindowStartupLocation="CenterScreen" FontSize="14"&gt;
+    &lt;DockPanel&gt;
+        &lt;!-- Fejléc: balra a cím, jobbra a gombok --&gt;
+        &lt;Border DockPanel.Dock="Top" Background="#2A3E79" Padding="16,10"&gt;
+            &lt;DockPanel&gt;
+                &lt;StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"&gt;
+                    &lt;Button Name="btnKisebb" Content="A−" Width="36" Margin="0,0,6,0"
+                            ToolTip="Kisebb betű" Click="btnKisebb_Click"/&gt;
+                    &lt;Button Name="btnNagyobb" Content="A+" Width="36"
+                            ToolTip="Nagyobb betű" Click="btnNagyobb_Click"/&gt;
+                &lt;/StackPanel&gt;
+                &lt;TextBlock Text="Receptgyűjtemény" Foreground="White"
+                           FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/&gt;
+            &lt;/DockPanel&gt;
+        &lt;/Border&gt;
+
+        &lt;!-- Állapotsor --&gt;
+        &lt;Border DockPanel.Dock="Bottom" Background="#EEF1F4" BorderBrush="#CCD3DA"
+                BorderThickness="0,1,0,0" Padding="10,4"&gt;
+            &lt;StackPanel Orientation="Horizontal"&gt;
+                &lt;TextBlock Text="3 recept"/&gt;
+                &lt;TextBlock Text="  |  " Foreground="Gray"/&gt;
+                &lt;TextBlock Name="tbkBetumeret" Text="Betűméret: 14"/&gt;
+            &lt;/StackPanel&gt;
+        &lt;/Border&gt;
+
+        &lt;!-- Receptek listája a bal oldalon --&gt;
+        &lt;ListBox DockPanel.Dock="Left" Width="180" BorderThickness="0,0,1,0"&gt;
+            &lt;ListBoxItem Content="Palacsinta" IsSelected="True"/&gt;
+            &lt;ListBoxItem Content="Lencsefőzelék"/&gt;
+            &lt;ListBoxItem Content="Almás pite"/&gt;
+        &lt;/ListBox&gt;
+
+        &lt;!-- A recept: utolsó elem, kitölti a maradékot, és görget --&gt;
+        &lt;ScrollViewer Name="svrRecept" VerticalScrollBarVisibility="Auto"&gt;
+            &lt;StackPanel Margin="20"&gt;
+                &lt;TextBlock Text="Palacsinta" FontSize="26" FontWeight="Bold"/&gt;
+
+                &lt;WrapPanel Margin="0,8,0,12"&gt;
+                    &lt;Border Background="#E3F2E8" CornerRadius="10" Padding="8,2" Margin="0,0,6,6"&gt;
+                        &lt;TextBlock Text="vegetáriánus"/&gt;
+                    &lt;/Border&gt;
+                    &lt;Border Background="#E3F2E8" CornerRadius="10" Padding="8,2" Margin="0,0,6,6"&gt;
+                        &lt;TextBlock Text="30 perc"/&gt;
+                    &lt;/Border&gt;
+                    &lt;Border Background="#E3F2E8" CornerRadius="10" Padding="8,2" Margin="0,0,6,6"&gt;
+                        &lt;TextBlock Text="könnyű"/&gt;
+                    &lt;/Border&gt;
+                    &lt;Border Background="#E3F2E8" CornerRadius="10" Padding="8,2" Margin="0,0,6,6"&gt;
+                        &lt;TextBlock Text="4 adag"/&gt;
+                    &lt;/Border&gt;
+                &lt;/WrapPanel&gt;
+
+                &lt;TextBlock Text="Hozzávalók" FontSize="18" FontWeight="SemiBold"/&gt;
+                &lt;TextBlock Margin="0,4,0,12" TextWrapping="Wrap"
+                           Text="• 2 tojás&amp;#10;• 2 dl tej&amp;#10;• 2 dl szódavíz&amp;#10;• 20 dkg liszt&amp;#10;• 1 csipet só&amp;#10;• 2 evőkanál olaj"/&gt;
+
+                &lt;TextBlock Text="Elkészítés" FontSize="18" FontWeight="SemiBold"/&gt;
+                &lt;TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
+                           Text="A tojásokat a tejjel, a szódavízzel, a sóval és az olajjal összekeverjük, majd apránként hozzáadjuk a lisztet, és csomómentesre keverjük. Fél órát pihentetjük. Forró serpenyőben vékonyan kisütjük, és ízlés szerint töltjük."/&gt;
+            &lt;/StackPanel&gt;
+        &lt;/ScrollViewer&gt;
+    &lt;/DockPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.Windows;
+
+namespace Receptek
+{
+    public partial class MainWindow : Window
+    {
+        private double betumeret = 14;
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void btnNagyobb_Click(object sender, RoutedEventArgs e)
+        {
+            if (betumeret &lt; 24)
+            {
+                betumeret += 2;
+                BetumeretAlkalmazasa();
+            }
+        }
+
+        private void btnKisebb_Click(object sender, RoutedEventArgs e)
+        {
+            if (betumeret &gt; 10)
+            {
+                betumeret -= 2;
+                BetumeretAlkalmazasa();
+            }
+        }
+
+        private void BetumeretAlkalmazasa()
+        {
+            // A ScrollViewer betűméretét a benne lévő TextBlockok öröklik,
+            // kivéve a címeket, amelyeknek saját FontSize-uk van.
+            svrRecept.FontSize = betumeret;
+            tbkBetumeret.Text = $"Betűméret: {betumeret}";
+            btnNagyobb.IsEnabled = betumeret &lt; 24;
+            btnKisebb.IsEnabled = betumeret &gt; 10;
+        }
+    }
+}</code></pre></div>
+<h3>Próbáld ki</h3>
+<ul>
+<li>Nyomd meg néhányszor az A+ gombot: a szöveg nő, és megjelenik a görgetősáv.</li>
+<li>Keskenyítsd az ablakot: a címkék új sorba törnek.</li>
+<li>Tedd a <code>ListBox</code>-ot a XAML-ben a fejléc elé: a lista az ablak teljes magasságát kapja.</li>
+<li>Cseréld a <code>ScrollViewer</code>-t egy <code>StackPanel</code>-re: a görgetés megszűnik, a szöveg lelóg.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="11. Gyakori hibák"><div class="wrap">
+<h2>11. Gyakori hibák</h2>
+<p class="point">A panelek hibái ritkán okoznak fordítási hibát: az elemek „csak” rossz helyen vannak, vagy nem görgetnek. A legtöbbször a StackPanel korlátlan helye a ludas.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>a ListBox nem görget, lelóg az ablakról</td><td>függőleges StackPanelben van</td><td>Grid csillagos sora vagy DockPanel utolsó eleme</td></tr>
+<tr><td>a ScrollViewer nem görget</td><td>a ScrollViewer maga is StackPanelben van, így korlátlan magas</td><td>a ScrollViewer kapjon korlátozott helyet</td></tr>
+<tr><td>a DockPanel közepe üres, az utolsó elem a bal szélen van</td><td><code>LastChildFill="False"</code> van beállítva</td><td>az alapértelmezett <code>LastChildFill="True"</code>, és az utolsó elemnek ne legyen fix mérete</td></tr>
+<tr><td>az állapotsor nem a legalján, hanem a lista mellett van</td><td>a <code>Bottom</code> elem a <code>Left</code> után áll a XAML-ben</td><td>a szélső sávokat (Top, Bottom) írd előre</td></tr>
+<tr><td><code>The property 'Child' is set more than once</code></td><td>a Borderbe több elem került</td><td>a Borderbe egy panel kerüljön, abba a többi</td></tr>
+<tr><td>a WrapPanel nem tör sort</td><td>vízszintes StackPanelben vagy ScrollViewerben van, vízszintes görgetéssel, így korlátlan széles</td><td>a WrapPanel szélessége legyen korlátozott (a ScrollViewer vízszintes görgetése <code>Disabled</code>)</td></tr>
+<tr><td>a vízszintes StackPanelben a gombok nem egyforma szélesek</td><td>mindegyik a saját felirata szerint méretez</td><td><code>MinWidth</code> a gombokon, vagy Grid/UniformGrid</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="12. Kérdések"><div class="wrap">
+<h2>12. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a StackPanel alapértelmezett iránya, és hogyan változtatod meg?</summary><p>Függőleges (Vertical). Vízszinteshez: Orientation="Horizontal".</p></details>
+<details><summary>Miért nem görget egy függőleges StackPanelbe tett ListBox?</summary><p>Mert a StackPanel a halmozás irányában korlátlan helyet ad, így a ListBox akkora lesz, amekkora a tartalma, és lelóg az ablakról. Görgetéshez korlátozott hely kell (Grid csillagos sor, DockPanel utolsó eleme).</p></details>
+<details><summary>Mikor jobb a WrapPanel, mint a StackPanel?</summary><p>Ha az elemek száma változó, és ha nem férnek el egy sorban, új sorba kell törniük (pl. címkék, kártyák).</p></details>
+<details><summary>Mire való a WrapPanel ItemWidth tulajdonsága?</summary><p>Minden elem ugyanakkora szélességet kap, így a tördelt elemek egymás alatt egy vonalba, rácsba kerülnek.</p></details>
+<details><summary>Hogyan dönti el a DockPanel, melyik elem kapja a teljes szélességet?</summary><p>A XAML-beli sorrend alapján: az előbb leírt elem foglal előbb, a teljes még szabad területből. Ezért a Top és Bottom sávokat érdemes először írni.</p></details>
+<details><summary>Mi történik a DockPanel utolsó elemével?</summary><p>Alapból (LastChildFill="True") kitölti a maradék helyet, a Dock értéke ilyenkor nem számít.</p></details>
+<details><summary>Hány elem lehet egy Borderben?</summary><p>Egy. Több elemhez a Borderbe egy panel kerül, és abba a többi elem.</p></details>
+<details><summary>Mit jelent a CornerRadius="8,8,0,0"?</summary><p>A bal felső és a jobb felső sarok 8-as lekerekítést kap, a két alsó sarok szögletes marad.</p></details>
+<details><summary>Mi a különbség a ScrollViewer Auto és Visible értéke között?</summary><p>Auto: a görgetősáv csak akkor jelenik meg, ha a tartalom nem fér el. Visible: mindig látszik.</p></details>
+<details><summary>Miért nem való a Canvas űrlaphoz?</summary><p>Mert pontos koordinátákkal helyez el, és az ablak átméretezésekor semmi nem igazodik. Rajzhoz, játékhoz való.</p></details>
+<details><summary>Mikor érdemes TabControlt használni?</summary><p>Ha a feladat több, egymástól független részből áll (pl. adatok, keresés, statisztika), és ezek nem férnek el kényelmesen egy ablakban.</p></details>
+</div></section>
+
+<script>
+{
+  const w = document.getElementById('wpW'), wo = document.getElementById('wpWo');
+  const iw = document.getElementById('wpI'), vv = document.getElementById('wpV'), box = document.getElementById('wpBox');
+  const tags = ['vegetáriánus', '30 perc', 'könnyű', '4 adag', 'olcsó', 'gyerekbarát', 'reggeli', 'édes', 'serpenyős', 'gyors'];
+  const upd = () => {
+    wo.textContent = w.value;
+    box.style.width = w.value + 'px';
+    box.style.flexDirection = vv.checked ? 'column' : 'row';
+    box.style.height = vv.checked ? '120px' : 'auto';
+    box.innerHTML = tags.map(t => `<span style="box-sizing:border-box;${iw.checked ? 'width:110px;' : ''}margin:0 6px 6px 0;font:13px 'Segoe UI',sans-serif"><span style="display:inline-block;background:#e3f2e8;border-radius:10px;padding:1px 8px;color:#000">${t}</span></span>`).join('');
+  };
+  [w, iw, vv].forEach(el => el.addEventListener('input', upd)); upd();
+}
+</script>
+</main>
+<footer><div class="wrap"><p>Receptgyűjtemény példa · .NET 10 · Visual Studio 2026. Előző rész: Elrendezés I: a Grid. Következő rész: Szövegbevitel és ellenőrzés.</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-wpf-ablak/jegyzet.html" style="color:var(--teal)">1. Az első WPF ablak</a> · <a href="../02-xaml-es-megjelenes/jegyzet.html" style="color:var(--teal)">2. A XAML nyelv és a megjelenés</a> · <a href="../03-elrendezes-grid/jegyzet.html" style="color:var(--teal)">3. Elrendezés I: a Grid</a> · <b>4. Elrendezés II</b> · <a href="../05-szovegbevitel-es-ellenorzes/jegyzet.html" style="color:var(--teal)">5. Szövegbevitel és ellenőrzés</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>
