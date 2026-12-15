@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# WPF 9. rész: Adatok fájlból és megjelenítésük – jegyzet</title>
+<meta name="claude:search" content="C# WPF jegyzet, 9. rész: adatok beolvasása szövegfájlból (File.ReadAllLines, Split, int.Parse), modellosztály tulajdonságokkal, a fájl helye a projektben (Copy to Output Directory), beolvasás a Loaded eseményben, hibakezelés (FileNotFoundException, IOException, FormatException, IndexOutOfRangeException), lista feltöltése ItemsSource-szal, ToString és DisplayMemberPath, SelectedItem, DataGrid automatikus oszlopokkal (AutoGenerateColumns, IsReadOnly, AutoGeneratingColumn). Könyvtár példa, kipróbálható sorfeldolgozó, fájlhely-, lista- és DataGrid-szemléltetővel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.cols{display:flex;height:64px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cols div{display:flex;flex-direction:column;align-items:center;justify-content:center;font:13px "JetBrains Mono",monospace;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap;color:#06222e}
+.cols div:last-child{border-right:0}
+.cols .c-auto{background:#ffd28a}.cols .c-fix{background:#9fd3e6}.cols .c-star{background:#9fe0bb}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+.mp-out{background:#ffd28a55;display:inline-block;border:1px dashed #c98a1d}
+.mp-ctl{background:#dddddd;border:1px solid #707070;display:inline-block;font:14px "Segoe UI",sans-serif;color:#000}
+.mp-pad{background:#9fd3e6aa;display:inline-block}
+.mp-in{background:#fff;display:inline-block;padding:0 2px}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* Névjegyzék-előnézet (fix Margin vs Grid) */
+.nv-stage{background:repeating-linear-gradient(45deg,var(--ice) 0 10px,transparent 10px 20px);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:hidden}
+.nv-scaler{transform-origin:0 0}
+.nv-verdict{margin:10px 0 0;font-weight:600}
+.nv-win{background:#fff;color:#111;border:1px solid #8a8f96;box-shadow:0 8px 24px rgba(0,0,0,.18);font:16px/1.25 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.nv-tb{height:32px;flex:none;display:flex;align-items:center;gap:10px;padding:0 0 0 10px;font-size:13px;border-bottom:1px solid #eee}
+.nv-tb i{width:14px;height:14px;background:#1f4e9a;border-radius:2px}
+.nv-tb span{flex:1}.nv-tb b{font-weight:400;width:44px;text-align:center;color:#333}
+.nv-cl{position:relative;flex:1;overflow:hidden}
+.nv-lb{padding:5px}.nv-bold{font-weight:700}
+.nv-cbx{border:1px solid #adadad;background:linear-gradient(#f3f3f3,#e5e5e5);padding:3px 8px;display:flex;justify-content:space-between;align-items:center;height:28px}
+.nv-cbx::after{content:"⌄";font-size:13px}
+.nv-btn{border:1px solid #adadad;background:#e1e1e1;display:flex;align-items:center;justify-content:center;height:30px}
+.nv-tbx{border:1px solid #abadb3;background:#fff;height:26px;padding:2px 4px;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+.nv-tbx.nv-ml{align-items:flex-start;height:100%}
+.nv-lst{border:1px solid #abadb3;background:#fff;padding:3px 2px;overflow:hidden}
+.nv-lst div{padding:3px 6px}.nv-lst .nv-sel{background:#cce8ff}
+.nv-ab>*{position:absolute}
+.nv-gw{position:absolute;inset:0;padding:10px;display:grid;grid-template-columns:260px 20px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.nv-gl,.nv-gr{display:grid;min-height:0}
+.nv-gl{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.nv-gr{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(60px,1fr) auto}
+.nv-wp{display:flex;flex-wrap:wrap;margin:8px 0 4px}
+.nv-wp>span{margin:0 14px 6px 0}
+.nv-ck{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.nv-ck i{width:15px;height:15px;border:1px solid #333;background:#fff;font:700 12px/13px sans-serif;text-align:center;font-style:normal}
+.nv-hs{display:flex}
+.nv-gx{pointer-events:none;outline:1px dashed #ff4f00;outline-offset:-1px;display:none}
+.nv-lines .nv-gx{display:block}
+.nv-lines .nv-gw,.nv-lines .nv-gl,.nv-lines .nv-gr{outline:1.5px solid #ff4f0099;outline-offset:-1px}
+.nv-lines .nv-wp{outline:1.5px dotted #1f4e9a;outline-offset:-1px}
+.nv-lines .nv-sp{outline:1.5px dotted #1d7a3a;outline-offset:-1px}
+.nv-legend{display:none;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.nv-legend.on{display:flex}
+.nv-legend span::before{content:"";display:inline-block;width:18px;height:0;border-top:2px dashed #ff4f00;vertical-align:middle;margin-right:6px}
+.nv-legend .nv-lw::before{border-top:2px dotted #1f4e9a}.nv-legend .nv-ls::before{border-top:2px dotted #1d7a3a}
+/* igazítás egy cellában */
+.al-cell{display:grid;width:280px;max-width:100%;height:150px;border:1.5px dashed #ff4f00;background:#fff;font:14px "Segoe UI",sans-serif}
+.al-cell .wbtn{display:flex}
+/* GridSplitter */
+.spl{display:grid;height:160px;border:1px solid #8a8f96;background:#fff;color:#000;font:14px "Segoe UI",sans-serif;max-width:560px}
+.spl .wlist{border:0;overflow:hidden}
+.spb{background:#d0d0d0;cursor:col-resize;touch-action:none}
+.spb:hover,.spb:focus-visible{background:#9aa3ad;outline:none}
+/* StackPanel / WrapPanel kipróbáló */
+.pp-box{margin-top:12px;height:230px;max-width:100%;border:1px solid #8a8f96;background:#fff;color:#111;position:relative;overflow:hidden;font:15px "Segoe UI",system-ui,sans-serif;transition:width .15s}
+.pp-in{display:flex;padding:6px}
+.pp-in.v{flex-direction:column;align-items:stretch}
+.pp-in.h{flex-direction:row;align-items:flex-start}
+.pp-in.w{flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+.pp-it{border:1px solid #adadad;background:#e1e1e1;padding:4px 10px;margin:0 5px 5px 0;white-space:nowrap;flex:none}
+.pp-clip{position:absolute;right:8px;bottom:8px;background:#b3261e;color:#fff;font-size:13px;padding:3px 8px;border-radius:4px;display:none}
+.pp-clip.on{display:block}
+/* ScrollViewer összevetés */
+.sv-pair{display:flex;flex-wrap:wrap;gap:22px}
+.sv-pair figure{margin:0}
+.sv-box{width:230px;height:170px;border:1px solid #8a8f96;background:#fff;color:#111;font:14px "Segoe UI",sans-serif;position:relative}
+.sv-box>div{padding:4px 8px}
+.sv-box div div{padding:3px 0;border-bottom:1px solid #eee}
+/* TryParse kipróbáló */
+.tp{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg)}
+.tp td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tp td:first-child{font:13.5px "JetBrains Mono",monospace;width:46%}
+.tp .y{color:#14804a;font-weight:600}.tp .n{color:#b3261e;font-weight:600}
+/* futó kód a kipróbálókban */
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+/* indulás lépései */
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+/* képernyő az ablak-kipróbálóhoz */
+.scr{position:relative;width:100%;max-width:600px;aspect-ratio:16/9;background:linear-gradient(160deg,#4f86b5,#a9cde6);border-radius:8px;overflow:hidden;border:1px solid #2f5f86}
+.scr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7%;background:#1e2a36cc}
+.scr .win{position:absolute;transition:all .2s;box-shadow:0 6px 18px #0005;font-size:12px}
+.scr .win .wt{height:24px;font-size:11px}
+.scr .win .wt i{width:30px}
+.wt i.dis{color:#bbb}
+.chk-bg{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px}
+.swatch{width:180px;height:90px;border:1px solid #8a8f96;border-radius:6px}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.vbar{padding:9px;font:700 14px "Segoe UI",sans-serif;text-align:center}
+/* natív vezérlők a makettekben */
+.win input[type=checkbox],.win input[type=radio]{accent-color:#1f6fd1;width:15px;height:15px;margin:0 6px 0 0;vertical-align:-2px}
+.win select,.win input[type=date]{font:14px "Segoe UI",sans-serif;border:1px solid #adadad;background:#f0f0f0;padding:3px 4px;min-height:28px;color:#000}
+.win input[type=range]{accent-color:#1f6fd1;width:100%}
+.win label{display:inline-flex;align-items:center;margin:0 14px 4px 0;cursor:pointer}
+.frm{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+/* eseménynapló */
+.evlog{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:8px 12px;font:12.5px/1.6 "JetBrains Mono",monospace;min-height:150px}
+.evlog div{white-space:pre-wrap}
+.evlog div:first-child{color:#9fe0bb}
+.evlog .cm{color:#8fb3c0}
+/* lista makett */
+.lbx{background:#fff;border:1px solid #abadb3;min-height:150px;font:14px "Segoe UI",sans-serif;color:#000;user-select:none}
+.lbx div{padding:2px 6px;cursor:pointer;display:flex;gap:8px}
+.lbx div i{font-style:normal;color:#8a8f96;font:12px "JetBrains Mono",monospace;min-width:18px}
+.lbx div.sel{background:#cce8ff;outline:1px solid #99d1ff}
+.lbx div.del{background:#ffd6d6;text-decoration:line-through}
+.lbx div.skip{background:#fff3c4}
+.lbx div.cur{outline:2px solid #e0457b;outline-offset:-2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* DataGrid-makett (9. rész) */
+.dgr{background:#fff;border:1px solid #abadb3;font:13px "Segoe UI",Inter,sans-serif;color:#000;overflow:auto;max-height:280px}
+.dgr table{border-collapse:collapse;width:100%;margin:0}
+.dgr th{position:sticky;top:0;color:#000;background:#f3f3f3;border:0;border-right:1px solid #d5d5d5;border-bottom:1px solid #c8c8c8;padding:3px 8px;text-align:left;font-weight:400;cursor:pointer;white-space:nowrap;user-select:none}
+.dgr th:hover{background:#e5f1fb}
+.dgr th small{color:#555;margin-left:4px}
+.dgr td{border:0;border-right:1px solid #eee;border-bottom:1px solid #eee;padding:2px 8px;white-space:nowrap}
+.dgr td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dgr tr{cursor:default}
+.dgr tr.sel td{background:#0078d7;color:#fff}
+.dgr tr.uj td{color:#999;font-style:italic}
+.dgr td[contenteditable=true]{outline:0}
+.dgr td[contenteditable=true]:focus{background:#fffbe0;color:#000}
+.dgr input[type=checkbox]{accent-color:#1f6fd1;margin:0;vertical-align:-2px}
+.split{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.split span{font:13px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-radius:6px;padding:3px 7px}
+.split span b{color:var(--teal);font-weight:600;margin-right:6px}
+.split span.bad{border-color:var(--pink)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Adatok fájlból és megjelenítésük</h1>
+    <p class="lead">Eddig a programok adatai a kódban vagy a felhasználó fejében voltak. Mostantól egy szövegfájlból jönnek: a program beolvassa a sorokat, mindegyikből egy objektumot készít, és az objektumok listáját egyetlen utasítással egy ListBoxba vagy egy táblázatba (DataGrid) teszi.</p>
+    <p class="meta">C# WPF · 9. rész · .NET 10 · példa: Könyvtár (a 9–16. rész közös adatállománya)</p>
+
+<figure style="margin:0">
+<div class="win" style="width:580px">
+  <div class="wt"><b>Könyvtár</b><i>—</i><i>☐</i><i>✕</i></div>
+  <div class="wb">
+    <div style="background:#2A3E79;color:#fff;font:700 18px 'Segoe UI',sans-serif;padding:8px 14px">Könyvtár</div>
+    <div style="display:flex;gap:10px;padding:10px">
+      <div class="lbx" id="heroLbx" style="flex:1;height:230px;overflow:auto"></div>
+      <div style="flex:0 0 210px;background:#f5f7fa;border:1px solid #ccd3da;border-radius:8px;padding:10px;font-size:13px" id="heroDet"></div>
+    </div>
+    <div style="background:#eef1f4;border-top:1px solid #ccd3da;padding:3px 10px;font-size:12px" id="heroAll"></div>
+  </div>
+</div>
+</figure>
+<p class="sample">A rész példája: a könyvtár állománya egy szövegfájlból. Kattints egy könyvre a fenti makettben!</p>
+
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. ItemsSource, DataGrid, Split)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#adat">2. Az adatállomány</a><a href="#modell">3. A modellosztály</a><a href="#fajl">4. A fájl helye</a><a href="#beolvasas">5. Beolvasás</a><a href="#hibakezeles">6. Hibakezelés</a><a href="#itemssource">7. ItemsSource</a><a href="#datagrid">8. DataGrid</a><a href="#pelda">9. Teljes példa</a><a href="#hibak">10. Gyakori hibák</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="attekintes" data-toc="1. Áttekintés"><div class="wrap">
+<h2>1. Fájlból a képernyőre: az út áttekintése</h2>
+<p class="point">Az adatok útja négy lépés: a fájl sorai → szövegtömb → objektumok listája → vezérlő. A felület (ListBox, DataGrid) a végén egyetlen értékadással kapja meg a teljes listát.</p>
+<div class="flow">
+<div><b>konyvek.txt</b>soronként egy könyv, pontosvesszővel tagolva</div><i>→</i>
+<div><b>string[] sorok</b><code>File.ReadAllLines(…)</code></div><i>→</i>
+<div><b>List&lt;Konyv&gt; konyvek</b>soronként egy <code>new Konyv(sor)</code></div><i>→</i>
+<div><b>lbxKonyvek</b><code>ItemsSource = konyvek</code></div>
+</div>
+<p>A konzolos programokból ismert lépések (fájl beolvasása, sorok feldarabolása, osztály, lista) változatlanok. Ami új: hova kerül a fájl egy WPF-projektben, mikor olvassuk be, mi legyen, ha hiba van benne, és hogyan jelenik meg egy objektumlista a vezérlőkben.</p>
+<div class="note"><p>A sorozat 9–16. része ugyanazzal az adatállománnyal dolgozik: egy könyvtár 32 könyvével. A 10–11. részben ezen gyakoroljuk a LINQ-t, a 13. részben módosítjuk és visszamentjük. Jövőre a „C# és MySQL” sorozat ugyanezt a könyvtárat már adatbázisból kezeli.</p></div>
+</div></section>
+
+<section class="sec" id="adat" data-toc="2. Az adatállomány"><div class="wrap">
+<h2>2. Az adatállomány</h2>
+<p class="point">Az adatok egy UTF-8 kódolású szövegfájlban vannak: az első sor a fejléc (az oszlopok neve), utána soronként egy könyv, az adatok pontosvesszővel elválasztva.</p>
+<div class="cb"><div class="fn">konyvek.txt (az eleje)</div><pre><code class="language-none">Id;Cim;Szerzo;Mufaj;KiadasEve;Oldalszam;Ar;Kolcsonozve
+1;Egri csillagok;Gárdonyi Géza;történelmi;1899;624;3990;igen
+2;A Pál utcai fiúk;Molnár Ferenc;ifjúsági;1907;224;2490;nem
+3;Az ember tragédiája;Madách Imre;dráma;1861;232;2990;nem
+4;Légy jó mindhalálig;Móricz Zsigmond;regény;1920;312;2990;igen</code></pre></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Oszlop</th><th>Jelentés</th><th>Példa</th><th>C# típus</th></tr></thead><tbody>
+<tr><td>Id</td><td>azonosító (egyedi)</td><td>1</td><td><code>int</code></td></tr>
+<tr><td>Cim</td><td>a könyv címe</td><td>Egri csillagok</td><td><code>string</code></td></tr>
+<tr><td>Szerzo</td><td>a szerző neve</td><td>Gárdonyi Géza</td><td><code>string</code></td></tr>
+<tr><td>Mufaj</td><td>műfaj</td><td>történelmi</td><td><code>string</code></td></tr>
+<tr><td>KiadasEve</td><td>az első kiadás éve</td><td>1899</td><td><code>int</code></td></tr>
+<tr><td>Oldalszam</td><td>a könyvtári példány oldalszáma</td><td>624</td><td><code>int</code></td></tr>
+<tr><td>Ar</td><td>beszerzési ár forintban</td><td>3990</td><td><code>int</code></td></tr>
+<tr><td>Kolcsonozve</td><td>ki van-e kölcsönözve</td><td>igen / nem</td><td><code>bool</code></td></tr>
+</tbody></table></div>
+<p>Miért pontosvessző és nem vessző? Mert a címekben és a nevekben lehet vessző (pl. „Hány az óra, Vekker úr?”), pontosvessző viszont szinte soha. Az elválasztó karaktert mindig úgy kell választani, hogy az adatokban ne forduljon elő.</p>
+<details><summary>A teljes konyvek.txt (32 könyv) – a projekthez innen másolható</summary>
+<div class="cb"><div class="fn">konyvek.txt</div><pre><code class="language-none">Id;Cim;Szerzo;Mufaj;KiadasEve;Oldalszam;Ar;Kolcsonozve
+1;Egri csillagok;Gárdonyi Géza;történelmi;1899;624;3990;igen
+2;A Pál utcai fiúk;Molnár Ferenc;ifjúsági;1907;224;2490;nem
+3;Az ember tragédiája;Madách Imre;dráma;1861;232;2990;nem
+4;Légy jó mindhalálig;Móricz Zsigmond;regény;1920;312;2990;igen
+5;A kőszívű ember fiai;Jókai Mór;történelmi;1869;640;4490;nem
+6;Tüskevár;Fekete István;ifjúsági;1957;336;3290;igen
+7;Abigél;Szabó Magda;ifjúsági;1970;400;3790;igen
+8;Az arany ember;Jókai Mór;regény;1872;544;4290;nem
+9;Édes Anna;Kosztolányi Dezső;regény;1926;256;2990;nem
+10;Sorstalanság;Kertész Imre;regény;1975;296;3490;igen
+11;A Gyűrűk Ura;J. R. R. Tolkien;fantasy;1954;1216;8990;igen
+12;A hobbit;J. R. R. Tolkien;fantasy;1937;336;3990;nem
+13;Harry Potter és a bölcsek köve;J. K. Rowling;fantasy;1997;336;4490;igen
+14;Alapítvány;Isaac Asimov;sci-fi;1951;272;3990;nem
+15;Dűne;Frank Herbert;sci-fi;1965;704;5990;igen
+16;1984;George Orwell;sci-fi;1949;352;3790;nem
+17;Állatfarm;George Orwell;regény;1945;128;2490;nem
+18;Gyilkosság az Orient expresszen;Agatha Christie;krimi;1934;256;3490;igen
+19;A sátán kutyája;Arthur Conan Doyle;krimi;1902;224;2990;nem
+20;A kis herceg;Antoine de Saint-Exupéry;ifjúsági;1943;96;2490;nem
+21;Robinson Crusoe;Daniel Defoe;kalandregény;1719;384;3290;nem
+22;A Pendragon-legenda;Szerb Antal;krimi;1934;288;3490;nem
+23;Utas és holdvilág;Szerb Antal;regény;1937;256;3290;igen
+24;Rozsdatemető;Fejes Endre;regény;1962;224;2990;nem
+25;A marsi;Andy Weir;sci-fi;2011;416;4490;igen
+26;Az éhezők viadala;Suzanne Collins;ifjúsági;2008;384;3990;igen
+27;A Da Vinci-kód;Dan Brown;krimi;2003;560;4290;nem
+28;Az idő rövid története;Stephen Hawking;ismeretterjesztő;1988;256;3990;nem
+29;Sapiens;Yuval Noah Harari;ismeretterjesztő;2011;512;5490;igen
+30;Toldi;Arany János;verses epika;1847;128;1990;nem
+31;János vitéz;Petőfi Sándor;verses epika;1845;112;1990;igen
+32;A láthatatlan ember;Gárdonyi Géza;történelmi;1902;432;3490;nem</code></pre></div>
+</details>
+</div></section>
+
+<section class="sec" id="modell" data-toc="3. A modellosztály"><div class="wrap">
+<h2>3. A modellosztály: egy sorból egy objektum</h2>
+<p class="point">Minden könyv egy Konyv típusú objektum lesz. Az osztálynak egy tulajdonsága van a fájl minden oszlopához, és egy konstruktora, amely egy sort darabol fel és alakít át.</p>
+<p>A projekthez új osztályt a <b>Project → Add Class…</b> menüponttal adunk (név: <code>Konyv.cs</code>). Az osztály ugyanolyan, mint a konzolos programokban:</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">namespace Konyvtar
+{
+    // Egy könyv a könyvtár állományából: a konyvek.txt egy sora.
+    // Tulajdonságok (get; set;), nem mezők: a ListBox DisplayMemberPath-ja és a DataGrid
+    // oszlopai csak tulajdonságokat látnak.
+    public class Konyv
+    {
+        public int Id { get; set; }
+        public string Cim { get; set; }
+        public string Szerzo { get; set; }
+        public string Mufaj { get; set; }
+        public int KiadasEve { get; set; }
+        public int Oldalszam { get; set; }
+        public int Ar { get; set; }
+        public bool Kolcsonozve { get; set; }
+
+        // Egy sor feldolgozása, pl.:
+        // 1;Egri csillagok;Gárdonyi Géza;történelmi;1899;624;3990;igen
+        // Ha a sor hibás, kivételt dob: kevés adat → IndexOutOfRangeException,
+        // nem szám ott, ahol számnak kell lennie → FormatException.
+        public Konyv(string sor)
+        {
+            string[] adatok = sor.Split(';');
+            Id = int.Parse(adatok[0]);
+            Cim = adatok[1];
+            Szerzo = adatok[2];
+            Mufaj = adatok[3];
+            KiadasEve = int.Parse(adatok[4]);
+            Oldalszam = int.Parse(adatok[5]);
+            Ar = int.Parse(adatok[6]);
+            Kolcsonozve = adatok[7] == "igen";
+        }
+
+        // Ezt a szöveget mutatja a ListBox (és a ComboBox), ha nincs DisplayMemberPath.
+        public override string ToString()
+        {
+            return $"{Cim} ({Szerzo})";
+        }
+    }
+}</code></pre></div>
+<h3>Tulajdonság, nem mező</h3>
+<p>A <code>{ get; set; }</code> attól lesz tulajdonság (property), és nem mező (field). Konzolban mindegy lenne, itt nem: a WPF a megjelenítéshez (<code>DisplayMemberPath</code>, a DataGrid oszlopai) <b>csak a nyilvános tulajdonságokat</b> látja, a mezőket nem.</p>
+<div class="pair">
+<div class="cb"><div class="fn">mező – a WPF nem látja <span class="tag bad">hibás</span></div><pre><code class="language-csharp">public string Cim;</code></pre></div>
+<div class="cb"><div class="fn">tulajdonság – a WPF látja <span class="tag ok">jó</span></div><pre><code class="language-csharp">public string Cim { get; set; }</code></pre></div>
+</div>
+<h3>A Split és a feldolgozás sorrendje</h3>
+<p>A <code>sor.Split(';')</code> a sort a pontosvesszőknél darabolja: 8 oszlopnál egy 8 elemű tömböt kapunk, az indexek 0-tól 7-ig mennek. A konstruktor sorban halad: ha valamelyik szám helyén szöveg áll, az <code>int.Parse</code> <code>FormatException</code>-t dob; ha a sorban kevesebb adat van, az első hiányzó indexnél <code>IndexOutOfRangeException</code> jön. Mindkettőt a beolvasó kód kezeli (6. fejezet).</p>
+<div class="lab" id="spLab">
+<h4>Próbáld ki: mit csinál a konstruktor egy sorral?</h4>
+<div class="ctl"><input type="text" id="spIn" style="width:100%;max-width:720px" aria-label="A feldolgozandó sor"></div>
+<div class="presets btnrow" id="spPre">
+<button type="button" class="wbtn" data-s="1;Egri csillagok;Gárdonyi Géza;történelmi;1899;624;3990;igen">jó sor</button>
+<button type="button" class="wbtn" data-s="2;A Pál utcai fiúk;Molnár Ferenc;ifjúsági;1907;224;2490">hiányzik az utolsó adat</button>
+<button type="button" class="wbtn" data-s="3;Az ember tragédiája;Madách Imre;dráma;18x1;232;2990;nem">betű az évszámban</button>
+<button type="button" class="wbtn" data-s="4,Légy jó mindhalálig,Móricz Zsigmond,regény,1920,312,2990,igen">vessző az elválasztó</button>
+<button type="button" class="wbtn" data-s="">üres sor</button>
+<button type="button" class="wbtn" data-s="Id;Cim;Szerzo;Mufaj;KiadasEve;Oldalszam;Ar;Kolcsonozve">a fejlécsor</button>
+<button type="button" class="wbtn" data-s="6;Tüskevár;Fekete István;ifjúsági; 1957 ;336;3290;Igen">szóköz és „Igen”</button>
+<button type="button" class="wbtn" data-s="7;Abigél;Szabó Magda;ifjúsági;1970;400;3790;igen;kedvenc">egy adattal több</button>
+</div>
+<p style="margin:10px 0 0;font-size:14px"><code>string[] adatok = sor.Split(';');</code> → <span id="spLen"></span></p>
+<div class="split" id="spParts"></div>
+<div class="out" id="spOut"></div>
+</div>
+</div></section>
+
+<section class="sec" id="fajl" data-toc="4. A fájl helye"><div class="wrap">
+<h2>4. Hová kerüljön a fájl?</h2>
+<p class="point">A program a fájlnevet (útvonal nélkül) a saját mappájában keresi, ami a fordítás után a bin\Debug\net10.0-windows mappa, nem a projekt mappája. Ezért a fájlt a projekthez adjuk, és beállítjuk, hogy a fordítás mellé másolja.</p>
+<ol>
+<li>A fájl a projekthez: <b>Project → Add Existing Item…</b> (meglévő fájl), vagy <b>Add New Item… → Text File</b> (új fájl). A Solution Explorerben megjelenik.</li>
+<li>A fájlon jobb klikk → <b>Properties</b>: <b>Copy to Output Directory</b> = <b>Copy if newer</b>. (A <i>Build Action</i> maradjon <i>None</i>.)</li>
+<li>A kódban elég a fájlnév: <code>File.ReadAllLines("konyvek.txt")</code>.</li>
+</ol>
+<p>A beállítás a projektfájlba (<code>.csproj</code>) kerül; kézzel is beírható:</p>
+<div class="cb"><div class="fn">Konyvtar.csproj (részlet)</div><pre><code class="language-markup">&lt;ItemGroup&gt;
+  &lt;None Update="konyvek.txt"&gt;
+    &lt;CopyToOutputDirectory&gt;PreserveNewest&lt;/CopyToOutputDirectory&gt;
+  &lt;/None&gt;
+&lt;/ItemGroup&gt;</code></pre></div>
+<div class="lab" id="cpLab">
+<h4>Próbáld ki: megtalálja-e a program a fájlt?</h4>
+<div class="ctl"><span class="lbl">Copy to Output Directory:</span>
+<div class="seg" id="cpSeg"><button type="button" data-v="no" aria-pressed="false">Do not copy</button><button type="button" data-v="always" aria-pressed="false">Copy always</button><button type="button" data-v="newer" aria-pressed="true">Copy if newer</button></div></div>
+<div class="ctl"><span class="lbl">A kódban:</span>
+<div class="seg" id="cpPath"><button type="button" data-v="rel" aria-pressed="true">"konyvek.txt"</button><button type="button" data-v="abs" aria-pressed="false">@"C:\Users\anna\Desktop\konyvek.txt"</button></div></div>
+<div class="lab-row"><pre class="tree" id="cpTree"></pre><div class="out" id="cpOut" style="margin:0;white-space:pre-wrap"></div></div>
+</div>
+<div class="note warn"><p>Teljes (abszolút) útvonalat ne írjunk a kódba: a saját gépünkön működik, máshol nem, mert ott nincs ilyen mappa. A fájl a programmal együtt utazzon.</p></div>
+</div></section>
+
+<section class="sec" id="beolvasas" data-toc="5. Beolvasás"><div class="wrap">
+<h2>5. Beolvasás: mikor és hogyan?</h2>
+<p class="point">A beolvasás az ablak Loaded eseményében történik: ekkor már minden vezérlő létezik, és az ablak látszik, így egy esetleges hibaüzenet az ablak fölött jelenik meg. A sorokat a File.ReadAllLines adja, a ciklus az 1-es indextől indul, mert a 0. sor a fejléc.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window ... Loaded="Window_Loaded"&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.IO;   // a File osztály miatt
+
+private List&lt;Konyv&gt; konyvek = new List&lt;Konyv&gt;();   // mező: az ablak minden metódusa eléri
+
+private void Window_Loaded(object sender, RoutedEventArgs e)
+{
+    string[] sorok = File.ReadAllLines("konyvek.txt");
+    for (int i = 1; i &lt; sorok.Length; i++)    // a 0. sor a fejléc
+    {
+        konyvek.Add(new Konyv(sorok[i]));
+    }
+    lbxKonyvek.ItemsSource = konyvek;
+}</code></pre></div>
+<p>A lista azért <b>mező</b>, mert később más metódusoknak is kell (kiválasztás, keresés, mentés). A konstruktorban is beolvashatnánk, de ott egy hiba esetén a hibaüzenet még az ablak megjelenése előtt ugrana fel, és a vezérlőket is csak az <code>InitializeComponent()</code> után szabad használni.</p>
+<div class="note"><p>A <code>File.ReadAllLines</code> az egész fájlt egyszerre beolvassa; egy iskolai adatállománynál (néhány ezer sor) ez teljesen rendben van. A konzolos programokból ismert <code>StreamReader</code> is használható, ugyanúgy.</p></div>
+</div></section>
+
+<section class="sec" id="hibakezeles" data-toc="6. Hibakezelés"><div class="wrap">
+<h2>6. Ha valami nincs rendben: hibakezelés</h2>
+<p class="point">Két szinten lehet hiba: a fájl egészével (nincs meg, nem olvasható), vagy egy-egy sorával (hiányzó adat, szöveg a szám helyén). Az előbbinél üzenet és üres lista, az utóbbinál a hibás sort kihagyjuk, és a végén jelezzük, hány ilyen volt.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs – a beolvasás hibakezeléssel</div><pre><code class="language-csharp">// Beolvassa a fájlt a konyvek listába. Visszaadja, hány sort kellett kihagyni.
+private int Beolvasas()
+{
+    string[] sorok;
+    try
+    {
+        sorok = File.ReadAllLines(Fajlnev);
+    }
+    catch (FileNotFoundException)
+    {
+        MessageBox.Show($"Nem található a(z) {Fajlnev} fájl.", "Hiba",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+        return 0;
+    }
+    catch (IOException ex)
+    {
+        // pl. a fájlt egy másik program (Excel) nyitva tartja
+        MessageBox.Show($"A(z) {Fajlnev} nem olvasható be:\n{ex.Message}", "Hiba",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+        return 0;
+    }
+
+    int hibas = 0;
+    for (int i = 1; i &lt; sorok.Length; i++)
+    {
+        if (string.IsNullOrWhiteSpace(sorok[i]))
+        {
+            continue;   // üres sor (pl. a fájl végén): nem hiba
+        }
+        try
+        {
+            konyvek.Add(new Konyv(sorok[i]));
+        }
+        catch (FormatException)
+        {
+            hibas++;    // nem szám ott, ahol számnak kell lennie
+        }
+        catch (IndexOutOfRangeException)
+        {
+            hibas++;    // kevesebb adat van a sorban, mint kellene
+        }
+    }
+    return hibas;
+}</code></pre></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Kivétel</th><th>Mikor jön?</th><th>Mit tegyünk?</th></tr></thead><tbody>
+<tr><td><code>FileNotFoundException</code></td><td>nincs ilyen fájl a program mappájában</td><td>üzenet a felhasználónak, üres lista</td></tr>
+<tr><td><code>IOException</code></td><td>a fájl létezik, de nem olvasható (pl. egy másik program zárolja)</td><td>üzenet, üres lista</td></tr>
+<tr><td><code>FormatException</code></td><td><code>int.Parse</code> szám helyett szöveget kap (az üres szöveg is ilyen)</td><td>a sor kihagyása, számolás</td></tr>
+<tr><td><code>IndexOutOfRangeException</code></td><td>a sorban kevesebb adat van, mint ahány indexet a konstruktor olvas</td><td>a sor kihagyása, számolás</td></tr>
+</tbody></table></div>
+<div class="note warn"><p>A <code>catch</code>-ágak sorrendje számít: a <code>FileNotFoundException</code> egyfajta <code>IOException</code>, ezért a konkrétabbnak kell előbb állnia. Fordított sorrendnél a fordító hibát jelez, mert a második ág soha nem futna le.</p></div>
+<p>Hibás sort ne hagyjunk ki szó nélkül: ha egy 32 soros fájlból 30 könyv jelenik meg, a felhasználónak tudnia kell, hogy kettő hiányzik. A példában az állapotsor írja ki.</p>
+</div></section>
+
+<section class="sec" id="itemssource" data-toc="7. ItemsSource"><div class="wrap">
+<h2>7. Lista egy utasítással: ItemsSource</h2>
+<p class="point">A ListBox (és a ComboBox) ItemsSource tulajdonságának egy egész gyűjteményt adunk; a lista minden elemét megjeleníti. Hogy egy objektumból milyen szöveg legyen, azt a ToString() vagy a DisplayMemberPath dönti el.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">lbxKonyvek.ItemsSource = konyvek;   // a 7. részben: elemenként Items.Add(…)</code></pre></div>
+<p>A ListBox minden elemre meghívja a <code>ToString()</code>-ot. Ha az osztály nem írja felül, az az osztály teljes nevét adja vissza (<code>Konyvtar.Konyv</code>), és 32 egyforma sort látunk. Két megoldás van:</p>
+<div class="pair">
+<div class="cb"><div class="fn">Konyv.cs – ToString felülírása</div><pre><code class="language-csharp">public override string ToString()
+{
+    return $"{Cim} ({Szerzo})";
+}</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml – DisplayMemberPath</div><pre><code class="language-markup">&lt;!-- egyetlen tulajdonság neve, idézőjelben --&gt;
+&lt;ListBox Name="lbxKonyvek" DisplayMemberPath="Cim"/&gt;</code></pre></div>
+</div>
+<p>A <code>DisplayMemberPath</code> erősebb: ha meg van adva, a <code>ToString()</code>-ot nem használja a lista. A tulajdonság nevét szövegként adjuk meg, ezért egy elírásra (<code>"Cimm"</code>) nem kapunk fordítási hibát: a lista üres sorokat mutat.</p>
+<h3>A kiválasztott elem</h3>
+<p>A <code>SelectedItem</code> most nem szöveg, hanem a kiválasztott <b>Konyv objektum</b>, akármit mutat is a lista. Mivel a típusa <code>object</code>, Konyv-ként kell kezelni; az <code>is</code> egyben azt is megvizsgálja, hogy van-e kijelölés:</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void lbxKonyvek_SelectionChanged(object sender, SelectionChangedEventArgs e)
+{
+    if (lbxKonyvek.SelectedItem is Konyv k)   // null (nincs kijelölés) esetén hamis
+    {
+        tbkCim.Text = k.Cim;
+        tbkSzerzo.Text = k.Szerzo;
+    }
+}</code></pre></div>
+<div class="lab" id="lbLab">
+<h4>Próbáld ki: mit mutat a ListBox?</h4>
+<div class="presets btnrow" id="lbSeg">
+<button type="button" class="wbtn" data-v="nincs" aria-pressed="false">nincs ToString</button>
+<button type="button" class="wbtn" data-v="tostring" aria-pressed="true">ToString felülírva</button>
+<button type="button" class="wbtn" data-v="cim" aria-pressed="false">DisplayMemberPath="Cim"</button>
+<button type="button" class="wbtn" data-v="ev" aria-pressed="false">DisplayMemberPath="KiadasEve"</button>
+<button type="button" class="wbtn" data-v="elir" aria-pressed="false">DisplayMemberPath="Cimm"</button>
+<button type="button" class="wbtn" data-v="mezo" aria-pressed="false">Cim mező + DisplayMemberPath="Cim"</button>
+</div>
+<div class="lab-row" style="margin-top:12px">
+<div class="lbx" id="lbList" style="height:200px;overflow:auto;flex:0 1 330px"></div>
+<div><div class="out" id="lbCode" style="margin:0 0 10px"></div><div class="out" id="lbSel" style="margin:0;white-space:pre-wrap"></div></div>
+</div>
+</div>
+<div class="note"><p>A ComboBox ugyanígy működik: <code>cboKonyv.ItemsSource = konyvek;</code>, a <code>SelectedItem</code> itt is a kiválasztott objektum. És a 7. rész figyelmeztetése érvényes: ha a listának <code>ItemsSource</code>-a van, az <code>Items.Add</code> kivételt dob. Hogyan kerül át a felületre a lista módosítása, azt a 13. rész mutatja meg.</p></div>
+</div></section>
+
+<section class="sec" id="datagrid" data-toc="8. DataGrid"><div class="wrap">
+<h2>8. Táblázat: a DataGrid</h2>
+<p class="point">A DataGrid is ItemsSource-ot kap, és alapból minden nyilvános tulajdonságból egy oszlopot készít (AutoGenerateColumns). A fejlécek átnevezése és oszlopok elrejtése az AutoGeneratingColumn eseményben történik, adatkötés nélkül.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;DataGrid Name="dgrKonyvek" IsReadOnly="True" SelectionMode="Single"
+          AutoGeneratingColumn="dgrKonyvek_AutoGeneratingColumn"
+          SelectionChanged="dgrKonyvek_SelectionChanged"/&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">dgrKonyvek.ItemsSource = konyvek;</code></pre></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Tulajdonság</th><th>Alapérték</th><th>Mit csinál?</th></tr></thead><tbody>
+<tr><td><code>AutoGenerateColumns</code></td><td>True</td><td>oszlop minden nyilvános tulajdonságból; a fejléc a tulajdonság neve; <code>bool</code>-ból jelölőnégyzet-oszlop lesz</td></tr>
+<tr><td><code>IsReadOnly</code></td><td>False</td><td>True: a cellák nem szerkeszthetők, és nincs üres „új sor” a táblázat alján</td></tr>
+<tr><td><code>SelectionMode</code></td><td>Extended</td><td>Single: egyszerre egy sor jelölhető ki</td></tr>
+<tr><td><code>CanUserSortColumns</code></td><td>True</td><td>fejlécre kattintva rendez (az eredeti lista sorrendje nem változik)</td></tr>
+<tr><td><code>CanUserAddRows</code></td><td>True</td><td>False: nincs „új sor” (szerkeszthető táblázatnál)</td></tr>
+<tr><td><code>SelectedItem</code></td><td>–</td><td>a kijelölt sor objektuma, mint a ListBoxnál: <code>is Konyv k</code></td></tr>
+</tbody></table></div>
+<h3>Fejlécek és rejtett oszlopok: AutoGeneratingColumn</h3>
+<p>Ez az esemény minden automatikusan készülő oszlopnál egyszer lefut. Az <code>e.PropertyName</code> a tulajdonság neve; az <code>e.Column.Header</code> átírható, az <code>e.Cancel = true</code> pedig kihagyja az oszlopot.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void dgrKonyvek_AutoGeneratingColumn(object sender, DataGridAutoGeneratingColumnEventArgs e)
+{
+    switch (e.PropertyName)
+    {
+        case "Id":
+            e.Cancel = true;   // ez az oszlop nem jön létre
+            break;
+        case "Cim":
+            e.Column.Header = "Cím";
+            break;
+        case "KiadasEve":
+            e.Column.Header = "Kiadás éve";
+            break;
+        // ... a többi oszlop ugyanígy
+    }
+}</code></pre></div>
+<div class="lab" id="dgLab">
+<h4>Próbáld ki: a DataGrid beállításai</h4>
+<div class="ctl">
+<label><input type="checkbox" id="dgAuto" checked> AutoGeneratingColumn kezelő (magyar fejlécek, Id nélkül)</label>
+<label><input type="checkbox" id="dgRo" checked> IsReadOnly="True"</label>
+</div>
+<div class="dgr" id="dgGrid"></div>
+<p class="sample" id="dgHint">Kattints egy fejlécre a rendezéshez, egy sorra a kijelöléshez.</p>
+<div class="out" id="dgOut" style="white-space:pre-wrap"></div>
+</div>
+<div class="note"><p>A DataGrid oszlopai egyenként is leírhatók a XAML-ben (<code>AutoGenerateColumns="False"</code> és <code>DataGridTextColumn</code>-ok), de ahhoz adatkötés kell (<code>Binding</code>), ez jövő évi anyag. Addig az automatikus oszlopokat formázzuk az eseménnyel.</p></div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="9. Teljes példa"><div class="wrap">
+<h2>9. Teljes példa: Könyvtár</h2>
+<p class="point">Az ablak két lapból áll: az elsőn egy lista és a kiválasztott könyv adatai, a másodikon minden könyv egy DataGridben. Az adatok induláskor a konyvek.txt-ből jönnek; az állapotsor mutatja, hány könyv jött be, és hány sor volt hibás.</p>
+<p>A projekt: <b>WPF Application</b>, neve <code>Konyvtar</code>. A <code>konyvek.txt</code> a projekt része (Copy if newer), a <code>Konyv.cs</code> a 3. fejezetben látott osztály.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Konyvtar.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Konyvtar"
+        mc:Ignorable="d"
+        Title="Könyvtár" Height="560" Width="900" MinHeight="420" MinWidth="680"
+        WindowStartupLocation="CenterScreen" FontSize="14" Loaded="Window_Loaded"&gt;
+    &lt;DockPanel&gt;
+        &lt;!-- Fejléc --&gt;
+        &lt;Border DockPanel.Dock="Top" Background="#2A3E79" Padding="16,10"&gt;
+            &lt;TextBlock Text="Könyvtár" Foreground="White" FontSize="22" FontWeight="Bold"/&gt;
+        &lt;/Border&gt;
+
+        &lt;!-- Állapotsor: hány könyv jött be, hány sor volt hibás --&gt;
+        &lt;Border DockPanel.Dock="Bottom" Background="#EEF1F4" BorderBrush="#CCD3DA"
+                BorderThickness="0,1,0,0" Padding="10,4"&gt;
+            &lt;TextBlock Name="tbkAllapot" Text="Betöltés…"/&gt;
+        &lt;/Border&gt;
+
+        &lt;TabControl Margin="8"&gt;
+            &lt;!-- 1. lap: lista és a kiválasztott könyv adatai --&gt;
+            &lt;TabItem Header="Lista"&gt;
+                &lt;Grid Margin="8"&gt;
+                    &lt;Grid.ColumnDefinitions&gt;
+                        &lt;ColumnDefinition Width="*"/&gt;
+                        &lt;ColumnDefinition Width="300"/&gt;
+                    &lt;/Grid.ColumnDefinitions&gt;
+
+                    &lt;!-- A szöveget a Konyv.ToString() adja --&gt;
+                    &lt;ListBox Grid.Column="0" Name="lbxKonyvek" Margin="0,0,10,0"
+                             SelectionChanged="lbxKonyvek_SelectionChanged"/&gt;
+
+                    &lt;Border Grid.Column="1" Background="#F5F7FA" BorderBrush="#CCD3DA" BorderThickness="1"
+                            CornerRadius="8" Padding="14"&gt;
+                        &lt;StackPanel&gt;
+                            &lt;TextBlock Name="tbkCim" Text="Válassz egy könyvet!" FontSize="18"
+                                       FontWeight="Bold" TextWrapping="Wrap"/&gt;
+                            &lt;TextBlock Name="tbkSzerzo" Foreground="Gray" Margin="0,2,0,12" TextWrapping="Wrap"/&gt;
+                            &lt;TextBlock Name="tbkMufaj"/&gt;
+                            &lt;TextBlock Name="tbkKiadas"/&gt;
+                            &lt;TextBlock Name="tbkOldal"/&gt;
+                            &lt;TextBlock Name="tbkAr"/&gt;
+                            &lt;TextBlock Name="tbkAllapotKonyv" FontWeight="Bold" Margin="0,12,0,0"/&gt;
+                        &lt;/StackPanel&gt;
+                    &lt;/Border&gt;
+                &lt;/Grid&gt;
+            &lt;/TabItem&gt;
+
+            &lt;!-- 2. lap: minden adat táblázatban --&gt;
+            &lt;TabItem Header="Táblázat"&gt;
+                &lt;DataGrid Name="dgrKonyvek" Margin="8" IsReadOnly="True" SelectionMode="Single"
+                          AutoGeneratingColumn="dgrKonyvek_AutoGeneratingColumn"
+                          SelectionChanged="dgrKonyvek_SelectionChanged"/&gt;
+            &lt;/TabItem&gt;
+        &lt;/TabControl&gt;
+    &lt;/DockPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Konyvtar
+{
+    public partial class MainWindow : Window
+    {
+        private const string Fajlnev = "konyvek.txt";
+
+        // Az összes beolvasott könyv: ezt mutatja a ListBox és a DataGrid is.
+        private List&lt;Konyv&gt; konyvek = new List&lt;Konyv&gt;();
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        // Az ablak már látszik: ha a beolvasás hibát jelez, a hibaüzenet az ablak fölött jelenik meg.
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            int hibasSorok = Beolvasas();
+
+            lbxKonyvek.ItemsSource = konyvek;
+            dgrKonyvek.ItemsSource = konyvek;
+
+            int kolcsonzott = 0;
+            foreach (Konyv k in konyvek)
+            {
+                if (k.Kolcsonozve)
+                {
+                    kolcsonzott++;
+                }
+            }
+            tbkAllapot.Text = $"{konyvek.Count} könyv betöltve · ebből {kolcsonzott} kölcsönözve · hibás sor: {hibasSorok}";
+        }
+
+        // Beolvassa a fájlt a konyvek listába. Visszaadja, hány sort kellett kihagyni.
+        private int Beolvasas()
+        {
+            string[] sorok;
+            try
+            {
+                sorok = File.ReadAllLines(Fajlnev);
+            }
+            catch (FileNotFoundException)
+            {
+                MessageBox.Show($"Nem található a(z) {Fajlnev} fájl.\nEllenőrizd, hogy a fájl tulajdonságainál a " +
+                                "Copy to Output Directory értéke „Copy if newer”.", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+                return 0;
+            }
+            catch (IOException ex)
+            {
+                // pl. a fájlt egy másik program (Excel) nyitva tartja
+                MessageBox.Show($"A(z) {Fajlnev} nem olvasható be:\n{ex.Message}", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+                return 0;
+            }
+
+            int hibas = 0;
+            // Az első sor a fejléc: 1-től indulunk.
+            for (int i = 1; i &lt; sorok.Length; i++)
+            {
+                if (string.IsNullOrWhiteSpace(sorok[i]))
+                {
+                    continue;   // üres sor (pl. a fájl végén): nem hiba
+                }
+                try
+                {
+                    konyvek.Add(new Konyv(sorok[i]));
+                }
+                catch (FormatException)
+                {
+                    hibas++;    // nem szám ott, ahol számnak kell lennie
+                }
+                catch (IndexOutOfRangeException)
+                {
+                    hibas++;    // kevesebb adat van a sorban, mint kellene
+                }
+            }
+            return hibas;
+        }
+
+        // ----- 1. lap: lista és részletek -----
+
+        private void lbxKonyvek_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            // A SelectedItem object típusú: Konyv-ként kell kezelni.
+            if (lbxKonyvek.SelectedItem is Konyv k)
+            {
+                Reszletek(k);
+            }
+        }
+
+        private void Reszletek(Konyv k)
+        {
+            tbkCim.Text = k.Cim;
+            tbkSzerzo.Text = k.Szerzo;
+            tbkMufaj.Text = $"Műfaj: {k.Mufaj}";
+            tbkKiadas.Text = $"Első kiadás: {k.KiadasEve}";
+            tbkOldal.Text = $"Terjedelem: {k.Oldalszam} oldal";
+            tbkAr.Text = $"Ár: {k.Ar:N0} Ft";
+            if (k.Kolcsonozve)
+            {
+                tbkAllapotKonyv.Text = "Kölcsönözve";
+            }
+            else
+            {
+                tbkAllapotKonyv.Text = "A polcon van";
+            }
+        }
+
+        // ----- 2. lap: DataGrid -----
+
+        // Minden automatikusan létrejövő oszlopnál lefut: itt adunk magyar fejlécet,
+        // és itt hagyjuk ki az Id-t. (Adatkötés nélkül, csak az oszlop tulajdonságait állítjuk.)
+        private void dgrKonyvek_AutoGeneratingColumn(object sender, DataGridAutoGeneratingColumnEventArgs e)
+        {
+            switch (e.PropertyName)
+            {
+                case "Id":
+                    e.Cancel = true;   // ez az oszlop nem jön létre
+                    break;
+                case "Cim":
+                    e.Column.Header = "Cím";
+                    break;
+                case "Szerzo":
+                    e.Column.Header = "Szerző";
+                    break;
+                case "Mufaj":
+                    e.Column.Header = "Műfaj";
+                    break;
+                case "KiadasEve":
+                    e.Column.Header = "Kiadás éve";
+                    break;
+                case "Oldalszam":
+                    e.Column.Header = "Oldal";
+                    break;
+                case "Ar":
+                    e.Column.Header = "Ár (Ft)";
+                    break;
+                case "Kolcsonozve":
+                    e.Column.Header = "Kölcsönözve";
+                    break;
+            }
+        }
+
+        private void dgrKonyvek_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (dgrKonyvek.SelectedItem is Konyv k)
+            {
+                tbkAllapot.Text = $"Kiválasztva: {k.Cim} · {k.Szerzo} · {k.KiadasEve}";
+            }
+        }
+    }
+}</code></pre></div>
+<h3>Próbáld ki</h3>
+<ul>
+<li>Kattints a <b>Táblázat</b> lapon egy fejlécre (pl. Kiadás éve): a sorok rendeződnek. Váltsd vissza a <b>Lista</b> lapra: ott az eredeti sorrend maradt.</li>
+<li>Kommenteld ki a <code>ToString()</code>-ot a <code>Konyv.cs</code>-ben: mit mutat a lista? Utána a XAML-ben add meg: <code>DisplayMemberPath="Cim"</code>.</li>
+<li>A <code>konyvek.txt</code> egyik sorában írj betűt egy szám helyére, és futtasd: mit ír az állapotsor? (Utána állítsd vissza.)</li>
+<li>Nevezd át átmenetileg a fájlt a kódban (<code>"konyvek2.txt"</code>): melyik <code>catch</code>-ág fut le?</li>
+<li>Vedd ki a <code>case "Id":</code> ágat: megjelenik az Id oszlop.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="10. Gyakori hibák"><div class="wrap">
+<h2>10. Gyakori hibák</h2>
+<p class="point">A legtöbb hiba a fájl helyéből és formátumából, illetve abból jön, hogy a WPF csak a tulajdonságokat látja.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td><code>Could not find file '…\bin\Debug\net10.0-windows\konyvek.txt'</code></td><td>a fájl nem másolódik a program mellé</td><td>Properties → Copy to Output Directory: Copy if newer</td></tr>
+<tr><td><code>FormatException</code> rögtön az első könyvnél</td><td>a ciklus 0-tól indul, a fejlécsort is feldolgozza</td><td>a ciklus 1-től: <code>for (int i = 1; …)</code></td></tr>
+<tr><td><code>FormatException</code> az utolsó sornál</td><td>üres sor a fájl végén</td><td>üres sor kihagyása: <code>string.IsNullOrWhiteSpace</code></td></tr>
+<tr><td>az ékezetek helyén <code>�</code> vagy <code>?</code> áll</td><td>a fájl nem UTF-8 kódolású</td><td>mentés UTF-8-ként (Jegyzettömb: Mentés másként → Kódolás: UTF-8)</td></tr>
+<tr><td>a listában 32-szer <code>Konyvtar.Konyv</code> áll</td><td>nincs <code>ToString()</code> és <code>DisplayMemberPath</code></td><td>a kettő közül az egyik</td></tr>
+<tr><td>a lista sorai üresek</td><td>elírt <code>DisplayMemberPath</code>, vagy mező tulajdonság helyett</td><td>pontos név; <code>{ get; set; }</code></td></tr>
+<tr><td>a DataGridnek nincs egyetlen oszlopa sem</td><td>az osztályban mezők vannak, nem tulajdonságok</td><td><code>public string Cim { get; set; }</code></td></tr>
+<tr><td>minden könyv „a polcon van”, pedig a fájlban „Igen” áll</td><td>a <code>"Igen" == "igen"</code> hamis: a kis- és nagybetű számít</td><td>egységes fájl, vagy <code>adatok[7].ToLower() == "igen"</code></td></tr>
+<tr><td><code>NullReferenceException</code> a kiválasztásnál</td><td><code>((Konyv)lbx.SelectedItem).Cim</code>, amikor nincs kijelölés</td><td><code>if (lbx.SelectedItem is Konyv k)</code></td></tr>
+<tr><td><code>Operation is not valid while ItemsSource is in use</code></td><td><code>Items.Add</code> egy ItemsSource-szal feltöltött listán</td><td>a <code>konyvek</code> listát kell bővíteni (13. rész)</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="11. Kérdések"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Hol keresi a program a "konyvek.txt" fájlt?</summary><p>A saját mappájában, vagyis a fordítás kimeneti mappájában (bin\Debug\net10.0-windows), nem a projekt mappájában.</p></details>
+<details><summary>Mit kell beállítani, hogy a fájl a program mellé kerüljön?</summary><p>A fájl tulajdonságainál: Copy to Output Directory = Copy if newer (a projektfájlban: PreserveNewest).</p></details>
+<details><summary>Miért 1-től indul a beolvasó ciklus?</summary><p>Mert a 0. sor a fejléc (az oszlopok neve), abból nem lehet könyvet készíteni.</p></details>
+<details><summary>Miért a Loaded eseményben olvassuk be a fájlt?</summary><p>Mert ekkor már minden vezérlő létezik, és az ablak látszik: egy hibaüzenet az ablak fölött jelenik meg.</p></details>
+<details><summary>Milyen kivételt dob a konstruktor, ha a sorban kevesebb adat van? És ha egy szám helyén szöveg áll?</summary><p>IndexOutOfRangeException, illetve FormatException (az int.Parse-tól).</p></details>
+<details><summary>Miért kell a FileNotFoundException ágnak az IOException előtt állnia?</summary><p>Mert a FileNotFoundException egyfajta IOException: fordított sorrendnél az általánosabb ág minden hibát elkapna, és a fordító hibát jelez.</p></details>
+<details><summary>Mi a különbség a ListBox Items és ItemsSource használata között?</summary><p>Az Items-be elemenként teszünk (Add), az ItemsSource egy egész gyűjteményt kap egyszerre. Ha van ItemsSource, az Items.Add kivételt dob.</p></details>
+<details><summary>Mit mutat a ListBox egy objektumból, ha nincs se ToString, se DisplayMemberPath?</summary><p>Az osztály teljes nevét, pl. Konyvtar.Konyv.</p></details>
+<details><summary>Mi a SelectedItem típusa ItemsSource-os listánál, és hogyan használjuk?</summary><p>object, de valójában a kiválasztott Konyv objektum: if (lbx.SelectedItem is Konyv k) { … k.Cim … }.</p></details>
+<details><summary>Miért nem jelenik meg egy mező a DataGridben?</summary><p>Mert a DataGrid (és a DisplayMemberPath) csak a nyilvános tulajdonságokat ({ get; set; }) látja, a mezőket nem.</p></details>
+<details><summary>Hogyan nevezed át a DataGrid egy automatikus oszlopát, és hogyan rejtesz el egyet?</summary><p>Az AutoGeneratingColumn eseményben: e.Column.Header = "Cím"; illetve e.Cancel = true; az e.PropertyName alapján.</p></details>
+</div></section>
+
+<script>
+const KONYVEK = [{"Id": 1, "Cim": "Egri csillagok", "Szerzo": "Gárdonyi Géza", "Mufaj": "történelmi", "KiadasEve": 1899, "Oldalszam": 624, "Ar": 3990, "Kolcsonozve": true}, {"Id": 2, "Cim": "A Pál utcai fiúk", "Szerzo": "Molnár Ferenc", "Mufaj": "ifjúsági", "KiadasEve": 1907, "Oldalszam": 224, "Ar": 2490, "Kolcsonozve": false}, {"Id": 3, "Cim": "Az ember tragédiája", "Szerzo": "Madách Imre", "Mufaj": "dráma", "KiadasEve": 1861, "Oldalszam": 232, "Ar": 2990, "Kolcsonozve": false}, {"Id": 4, "Cim": "Légy jó mindhalálig", "Szerzo": "Móricz Zsigmond", "Mufaj": "regény", "KiadasEve": 1920, "Oldalszam": 312, "Ar": 2990, "Kolcsonozve": true}, {"Id": 5, "Cim": "A kőszívű ember fiai", "Szerzo": "Jókai Mór", "Mufaj": "történelmi", "KiadasEve": 1869, "Oldalszam": 640, "Ar": 4490, "Kolcsonozve": false}, {"Id": 6, "Cim": "Tüskevár", "Szerzo": "Fekete István", "Mufaj": "ifjúsági", "KiadasEve": 1957, "Oldalszam": 336, "Ar": 3290, "Kolcsonozve": true}, {"Id": 7, "Cim": "Abigél", "Szerzo": "Szabó Magda", "Mufaj": "ifjúsági", "KiadasEve": 1970, "Oldalszam": 400, "Ar": 3790, "Kolcsonozve": true}, {"Id": 8, "Cim": "Az arany ember", "Szerzo": "Jókai Mór", "Mufaj": "regény", "KiadasEve": 1872, "Oldalszam": 544, "Ar": 4290, "Kolcsonozve": false}, {"Id": 9, "Cim": "Édes Anna", "Szerzo": "Kosztolányi Dezső", "Mufaj": "regény", "KiadasEve": 1926, "Oldalszam": 256, "Ar": 2990, "Kolcsonozve": false}, {"Id": 10, "Cim": "Sorstalanság", "Szerzo": "Kertész Imre", "Mufaj": "regény", "KiadasEve": 1975, "Oldalszam": 296, "Ar": 3490, "Kolcsonozve": true}, {"Id": 11, "Cim": "A Gyűrűk Ura", "Szerzo": "J. R. R. Tolkien", "Mufaj": "fantasy", "KiadasEve": 1954, "Oldalszam": 1216, "Ar": 8990, "Kolcsonozve": true}, {"Id": 12, "Cim": "A hobbit", "Szerzo": "J. R. R. Tolkien", "Mufaj": "fantasy", "KiadasEve": 1937, "Oldalszam": 336, "Ar": 3990, "Kolcsonozve": false}, {"Id": 13, "Cim": "Harry Potter és a bölcsek köve", "Szerzo": "J. K. Rowling", "Mufaj": "fantasy", "KiadasEve": 1997, "Oldalszam": 336, "Ar": 4490, "Kolcsonozve": true}, {"Id": 14, "Cim": "Alapítvány", "Szerzo": "Isaac Asimov", "Mufaj": "sci-fi", "KiadasEve": 1951, "Oldalszam": 272, "Ar": 3990, "Kolcsonozve": false}, {"Id": 15, "Cim": "Dűne", "Szerzo": "Frank Herbert", "Mufaj": "sci-fi", "KiadasEve": 1965, "Oldalszam": 704, "Ar": 5990, "Kolcsonozve": true}, {"Id": 16, "Cim": "1984", "Szerzo": "George Orwell", "Mufaj": "sci-fi", "KiadasEve": 1949, "Oldalszam": 352, "Ar": 3790, "Kolcsonozve": false}, {"Id": 17, "Cim": "Állatfarm", "Szerzo": "George Orwell", "Mufaj": "regény", "KiadasEve": 1945, "Oldalszam": 128, "Ar": 2490, "Kolcsonozve": false}, {"Id": 18, "Cim": "Gyilkosság az Orient expresszen", "Szerzo": "Agatha Christie", "Mufaj": "krimi", "KiadasEve": 1934, "Oldalszam": 256, "Ar": 3490, "Kolcsonozve": true}, {"Id": 19, "Cim": "A sátán kutyája", "Szerzo": "Arthur Conan Doyle", "Mufaj": "krimi", "KiadasEve": 1902, "Oldalszam": 224, "Ar": 2990, "Kolcsonozve": false}, {"Id": 20, "Cim": "A kis herceg", "Szerzo": "Antoine de Saint-Exupéry", "Mufaj": "ifjúsági", "KiadasEve": 1943, "Oldalszam": 96, "Ar": 2490, "Kolcsonozve": false}, {"Id": 21, "Cim": "Robinson Crusoe", "Szerzo": "Daniel Defoe", "Mufaj": "kalandregény", "KiadasEve": 1719, "Oldalszam": 384, "Ar": 3290, "Kolcsonozve": false}, {"Id": 22, "Cim": "A Pendragon-legenda", "Szerzo": "Szerb Antal", "Mufaj": "krimi", "KiadasEve": 1934, "Oldalszam": 288, "Ar": 3490, "Kolcsonozve": false}, {"Id": 23, "Cim": "Utas és holdvilág", "Szerzo": "Szerb Antal", "Mufaj": "regény", "KiadasEve": 1937, "Oldalszam": 256, "Ar": 3290, "Kolcsonozve": true}, {"Id": 24, "Cim": "Rozsdatemető", "Szerzo": "Fejes Endre", "Mufaj": "regény", "KiadasEve": 1962, "Oldalszam": 224, "Ar": 2990, "Kolcsonozve": false}, {"Id": 25, "Cim": "A marsi", "Szerzo": "Andy Weir", "Mufaj": "sci-fi", "KiadasEve": 2011, "Oldalszam": 416, "Ar": 4490, "Kolcsonozve": true}, {"Id": 26, "Cim": "Az éhezők viadala", "Szerzo": "Suzanne Collins", "Mufaj": "ifjúsági", "KiadasEve": 2008, "Oldalszam": 384, "Ar": 3990, "Kolcsonozve": true}, {"Id": 27, "Cim": "A Da Vinci-kód", "Szerzo": "Dan Brown", "Mufaj": "krimi", "KiadasEve": 2003, "Oldalszam": 560, "Ar": 4290, "Kolcsonozve": false}, {"Id": 28, "Cim": "Az idő rövid története", "Szerzo": "Stephen Hawking", "Mufaj": "ismeretterjesztő", "KiadasEve": 1988, "Oldalszam": 256, "Ar": 3990, "Kolcsonozve": false}, {"Id": 29, "Cim": "Sapiens", "Szerzo": "Yuval Noah Harari", "Mufaj": "ismeretterjesztő", "KiadasEve": 2011, "Oldalszam": 512, "Ar": 5490, "Kolcsonozve": true}, {"Id": 30, "Cim": "Toldi", "Szerzo": "Arany János", "Mufaj": "verses epika", "KiadasEve": 1847, "Oldalszam": 128, "Ar": 1990, "Kolcsonozve": false}, {"Id": 31, "Cim": "János vitéz", "Szerzo": "Petőfi Sándor", "Mufaj": "verses epika", "KiadasEve": 1845, "Oldalszam": 112, "Ar": 1990, "Kolcsonozve": true}, {"Id": 32, "Cim": "A láthatatlan ember", "Szerzo": "Gárdonyi Géza", "Mufaj": "történelmi", "KiadasEve": 1902, "Oldalszam": 432, "Ar": 3490, "Kolcsonozve": false}];
+const igen = b => b ? 'igen' : 'nem';
+{
+  /* ---- Hős: lista + részletek ---- */
+  const lbx = document.getElementById('heroLbx'), det = document.getElementById('heroDet');
+  lbx.innerHTML = KONYVEK.map((k, i) => `<div data-i="${i}">${k.Cim} (${k.Szerzo})</div>`).join('');
+  const kolcs = KONYVEK.filter(k => k.Kolcsonozve).length;
+  document.getElementById('heroAll').textContent = `${KONYVEK.length} könyv betöltve · ebből ${kolcs} kölcsönözve · hibás sor: 0`;
+  const mutat = i => {
+    const k = KONYVEK[i];
+    lbx.querySelectorAll('div').forEach(d => d.classList.toggle('sel', +d.dataset.i === i));
+    det.innerHTML = `<div style="font:700 15px 'Segoe UI'">${k.Cim}</div><div style="color:gray;margin-bottom:8px">${k.Szerzo}</div>` +
+      `Műfaj: ${k.Mufaj}<br>Első kiadás: ${k.KiadasEve}<br>Terjedelem: ${k.Oldalszam} oldal<br>Ár: ${String(k.Ar).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Ft` +
+      `<div style="font-weight:700;margin-top:8px">${k.Kolcsonozve ? 'Kölcsönözve' : 'A polcon van'}</div>`;
+  };
+  det.innerHTML = '<div style="font:700 15px \'Segoe UI\'">Válassz egy könyvet!</div>';
+  lbx.addEventListener('click', e => { const d = e.target.closest('[data-i]'); if (d) mutat(+d.dataset.i); });
+}
+{
+  /* ---- Sorfeldolgozó ---- */
+  const inp = document.getElementById('spIn'), parts = document.getElementById('spParts'), out = document.getElementById('spOut'), len = document.getElementById('spLen');
+  const nevek = ['Id', 'Cim', 'Szerzo', 'Mufaj', 'KiadasEve', 'Oldalszam', 'Ar', 'Kolcsonozve'];
+  const szam = [true, false, false, false, true, true, true, false];
+  const fut = () => {
+    const s = inp.value, a = s.split(';');
+    len.textContent = `${a.length} elemű tömb`;
+    let hiba = null, rossz = -1, ered = [];
+    for (let i = 0; i < 8 && !hiba; i++) {
+      if (i >= a.length) { hiba = `IndexOutOfRangeException\n  Index was outside the bounds of the array.\n  (adatok[${i}] → ${nevek[i]}: a tömbnek csak ${a.length} eleme van)`; rossz = i; break; }
+      if (szam[i]) {
+        if (!/^\s*[+-]?\d+\s*$/.test(a[i])) { hiba = `FormatException\n  The input string '${a[i]}' was not in a correct format.\n  (int.Parse(adatok[${i}]) → ${nevek[i]})`; rossz = i; break; }
+        ered.push(`${nevek[i]} = ${parseInt(a[i], 10)}`);
+      } else if (i === 7) ered.push(`${nevek[i]} = ${a[i] === 'igen' ? 'true' : 'false'}` + (a[i] !== 'igen' && a[i].toLowerCase().trim() === 'igen' ? `   // "${a[i]}" != "igen"!` : ''));
+      else ered.push(`${nevek[i]} = "${a[i]}"`);
+    }
+    parts.innerHTML = a.map((x, i) => `<span class="${i === rossz ? 'bad' : ''}"><b>[${i}]</b>${x === '' ? '<i style="color:#888">""</i>' : x.replace(/ /g, '·')}</span>`).join('');
+    out.textContent = hiba ? `new Konyv(sor) → kivétel:\n${hiba}` :
+      `new Konyv(sor) → rendben:\n  ${ered.join('\n  ')}` + (a.length > 8 ? `\n  // a(z) ${a.length - 8} további adatot a konstruktor nem olvassa: nem hiba!` : '');
+    out.style.borderLeft = '4px solid ' + (hiba ? 'var(--pink)' : 'var(--green)');
+  };
+  document.querySelectorAll('#spPre [data-s]').forEach(b => b.addEventListener('click', () => { inp.value = b.dataset.s; fut(); }));
+  inp.addEventListener('input', fut);
+  inp.value = document.querySelector('#spPre [data-s]').dataset.s; fut();
+}
+{
+  /* ---- A fájl helye ---- */
+  let cp = 'newer', ut = 'rel';
+  const tree = document.getElementById('cpTree'), out = document.getElementById('cpOut');
+  const fut = () => {
+    const masol = cp !== 'no';
+    tree.innerHTML = 'Konyvtar\\                  <i style="color:var(--mute)">(a projekt mappája)</i>\n' +
+      '├─ Konyv.cs\n├─ MainWindow.xaml\n├─ <span class="hl">konyvek.txt</span>            <i style="color:var(--mute)">← ide tetted</i>\n' +
+      '└─ bin\\Debug\\net10.0-windows\\\n   ├─ Konyvtar.exe          <i style="color:var(--mute)">← innen fut a program</i>\n' +
+      (masol ? '   └─ <span class="hl">konyvek.txt</span>         <i style="color:var(--mute)">← a fordítás ide másolta</i>' : '   └─ <span class="miss">konyvek.txt</span>         <i style="color:var(--mute)">(nincs itt)</i>');
+    if (ut === 'abs') out.textContent = 'File.ReadAllLines(@"C:\\Users\\anna\\Desktop\\konyvek.txt")\n\n→ Anna gépén működik.\n→ Bármely más gépen: DirectoryNotFoundException\n  (nincs ilyen mappa). A beadott vagy átadott program nem fog futni.';
+    else if (masol) out.textContent = 'File.ReadAllLines("konyvek.txt")\n\n→ 33 sor (1 fejléc + 32 könyv)' +
+      (cp === 'always' ? '\n\n// Copy always: minden fordításnál újra másol.\n// Ha a program menti a fájlt (13. rész), a következő\n// fordítás felülírja a módosításokat.' : '\n\n// Copy if newer: csak akkor másol, ha a projektbeli\n// fájl újabb. Ez az ajánlott beállítás.');
+    else out.textContent = "File.ReadAllLines(\"konyvek.txt\")\n\n→ FileNotFoundException:\n  Could not find file\n  'C:\\…\\Konyvtar\\bin\\Debug\\net10.0-windows\\konyvek.txt'.";
+    out.style.borderLeft = '4px solid ' + ((ut === 'rel' && masol) ? 'var(--green)' : 'var(--pink)');
+  };
+  const seg = (id, set) => document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', x === b)); set(b.dataset.v); fut();
+  }));
+  seg('cpSeg', v => cp = v); seg('cpPath', v => ut = v); fut();
+}
+{
+  /* ---- ListBox: ToString / DisplayMemberPath ---- */
+  const lista = KONYVEK.slice(0, 10), list = document.getElementById('lbList'), code = document.getElementById('lbCode'), sel = document.getElementById('lbSel');
+  let mod = 'tostring', kij = -1;
+  const kodok = {
+    nincs: '// Konyv.cs: nincs ToString()\nlbxKonyvek.ItemsSource = konyvek;',
+    tostring: '// Konyv.cs: ToString() → $"{Cim} ({Szerzo})"\nlbxKonyvek.ItemsSource = konyvek;',
+    cim: '<ListBox Name="lbxKonyvek" DisplayMemberPath="Cim"/>\n// (a ToString()-ot most nem használja)',
+    ev: '<ListBox Name="lbxKonyvek" DisplayMemberPath="KiadasEve"/>',
+    elir: '<ListBox Name="lbxKonyvek" DisplayMemberPath="Cimm"/>\n// nincs fordítási hiba! Az Output ablakban:\n// BindingExpression path error: \'Cimm\' property not found',
+    mezo: '// Konyv.cs: public string Cim;   ← mező, nem tulajdonság\n<ListBox Name="lbxKonyvek" DisplayMemberPath="Cim"/>'
+  };
+  const szoveg = k => ({ nincs: 'Konyvtar.Konyv', tostring: `${k.Cim} (${k.Szerzo})`, cim: k.Cim, ev: String(k.KiadasEve), elir: '', mezo: '' })[mod];
+  const rajzol = () => {
+    list.innerHTML = lista.map((k, i) => `<div data-i="${i}" class="${i === kij ? 'sel' : ''}" style="min-height:22px">${szoveg(k) || '&nbsp;'}</div>`).join('');
+    code.textContent = kodok[mod];
+    if (kij < 0) { sel.textContent = '// kattints egy sorra (akkor is, ha üres)'; return; }
+    const k = lista[kij];
+    sel.textContent = `lbxKonyvek.SelectedIndex = ${kij}\nlbxKonyvek.SelectedItem is Konyv k → igaz\n  k.Cim       = "${k.Cim}"\n  k.Szerzo    = "${k.Szerzo}"\n  k.KiadasEve = ${k.KiadasEve}\n// A SelectedItem mindig a teljes objektum,\n// bármit mutat is a lista.`;
+  };
+  list.addEventListener('click', e => { const d = e.target.closest('[data-i]'); if (d) { kij = +d.dataset.i; rajzol(); } });
+  document.querySelectorAll('#lbSeg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#lbSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); mod = b.dataset.v; rajzol();
+  }));
+  rajzol();
+}
+{
+  /* ---- DataGrid ---- */
+  const grid = document.getElementById('dgGrid'), out = document.getElementById('dgOut'), auto = document.getElementById('dgAuto'), ro = document.getElementById('dgRo');
+  const oszlopok = [['Id', 'Id'], ['Cim', 'Cím'], ['Szerzo', 'Szerző'], ['Mufaj', 'Műfaj'], ['KiadasEve', 'Kiadás éve'], ['Oldalszam', 'Oldal'], ['Ar', 'Ár (Ft)'], ['Kolcsonozve', 'Kölcsönözve']];
+  let sorrend = KONYVEK.map((k, i) => i), rend = null, irany = 1, kij = -1;
+  const rajzol = () => {
+    const osz = oszlopok.filter(o => !(auto.checked && o[0] === 'Id'));
+    const fej = osz.map(o => `<th data-p="${o[0]}">${auto.checked ? o[1] : o[0]}${rend === o[0] ? `<small>${irany > 0 ? '▲' : '▼'}</small>` : ''}</th>`).join('');
+    const szerk = !ro.checked;
+    const sorok = sorrend.map(i => {
+      const k = KONYVEK[i];
+      return `<tr data-i="${i}" class="${i === kij ? 'sel' : ''}">` + osz.map(o => {
+        const v = k[o[0]];
+        if (typeof v === 'boolean') return `<td style="text-align:center"><input type="checkbox" ${v ? 'checked' : ''} ${szerk ? '' : 'disabled'} aria-label="${o[0]}"></td>`;
+        return `<td class="${typeof v === 'number' ? 'num' : ''}" ${szerk ? 'contenteditable="true"' : ''}>${v}</td>`;
+      }).join('') + '</tr>';
+    }).join('') + (szerk ? `<tr class="uj">${osz.map((o, j) => `<td>${j === 0 ? '(új sor – CanUserAddRows)' : ''}</td>`).join('')}</tr>` : '');
+    grid.innerHTML = `<table><thead><tr>${fej}</tr></thead><tbody>${sorok}</tbody></table>`;
+    let s = `<DataGrid Name="dgrKonyvek"${ro.checked ? ' IsReadOnly="True"' : ''}${auto.checked ? '\n          AutoGeneratingColumn="dgrKonyvek_AutoGeneratingColumn"' : ''}/>`;
+    s += `\n// ${osz.length} oszlop` + (auto.checked ? ' (az Id-nál e.Cancel = true)' : ' – a fejléc a tulajdonság neve') +
+      (rend ? `\n// rendezve: ${rend} ${irany > 0 ? 'növekvő' : 'csökkenő'} – a konyvek lista sorrendje nem változott` : '');
+    if (kij >= 0) { const k = KONYVEK[kij]; s += `\n\ndgrKonyvek.SelectedItem is Konyv k → k.Cim = "${k.Cim}", k.KiadasEve = ${k.KiadasEve}`; }
+    out.textContent = s;
+  };
+  grid.addEventListener('click', e => {
+    const th = e.target.closest('th');
+    if (th) {
+      const p = th.dataset.p;
+      irany = rend === p ? -irany : 1; rend = p;
+      sorrend.sort((a, b) => { const x = KONYVEK[a][p], y = KONYVEK[b][p]; return irany * (typeof x === 'string' ? x.localeCompare(y, 'hu') : (x > y) - (x < y)); });
+      rajzol(); return;
+    }
+    const tr = e.target.closest('tr[data-i]');
+    if (tr && !e.target.isContentEditable && e.target.tagName !== 'INPUT') { kij = +tr.dataset.i; rajzol(); }
+    else if (tr) { kij = +tr.dataset.i; grid.querySelectorAll('tr').forEach(r => r.classList.toggle('sel', r === tr)); }
+  });
+  [auto, ro].forEach(c => c.addEventListener('change', rajzol));
+  rajzol();
+}
+</script>
+</main>
+<footer><div class="wrap"><p>Könyvtár példa · .NET 10 · Visual Studio 2026. Előző rész: Vezérlők létrehozása kódból. Következő rész: Lambda és a LINQ alapjai.</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-wpf-ablak/jegyzet.html" style="color:var(--teal)">1. Az első WPF ablak</a> · <a href="../02-xaml-es-megjelenes/jegyzet.html" style="color:var(--teal)">2. A XAML nyelv és a megjelenés</a> · <a href="../03-elrendezes-grid/jegyzet.html" style="color:var(--teal)">3. Elrendezés I: a Grid</a> · <a href="../04-elrendezes-ii/jegyzet.html" style="color:var(--teal)">4. Elrendezés II</a> · <a href="../05-szovegbevitel-es-ellenorzes/jegyzet.html" style="color:var(--teal)">5. Szövegbevitel és ellenőrzés</a> · <a href="../06-valaszto-vezerlok/jegyzet.html" style="color:var(--teal)">6. Választó vezérlők</a> · <a href="../07-listak-kezelese-kodbol/jegyzet.html" style="color:var(--teal)">7. Listák kezelése kódból</a> · <a href="../08-vezerlok-letrehozasa-kodbol/jegyzet.html" style="color:var(--teal)">8. Vezérlők létrehozása kódból</a> · <b>9. Adatok fájlból és megjelenítésük</b></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

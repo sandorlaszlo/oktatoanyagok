@@ -63,6 +63,7 @@ Ablakos alkalmazások C#-ban a nulláról: XAML, elrendezés, vezérlők, fájlb
 | 6 | [Választó vezérlők](anyagok/csharp-wpf/06-valaszto-vezerlok/jegyzet.html) | [mozijegy](anyagok/csharp-wpf/mintaprojektek/mozijegy/) |
 | 7 | [Listák kezelése kódból](anyagok/csharp-wpf/07-listak-kezelese-kodbol/jegyzet.html) | [teendolista](anyagok/csharp-wpf/mintaprojektek/teendolista/) |
 | 8 | [Vezérlők létrehozása kódból](anyagok/csharp-wpf/08-vezerlok-letrehozasa-kodbol/jegyzet.html) | [memoriajatek](anyagok/csharp-wpf/mintaprojektek/memoriajatek/) |
+| 9 | [Adatok fájlból és megjelenítésük](anyagok/csharp-wpf/09-adatok-fajlbol/jegyzet.html) | [konyvtar-fajlbol](anyagok/csharp-wpf/mintaprojektek/konyvtar-fajlbol/) |
 
 ### C# és MySQL
 
