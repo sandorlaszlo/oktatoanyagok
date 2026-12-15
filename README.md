@@ -91,8 +91,10 @@ anyagok/
    ├─ NN-<resz>/              pl. 03-validalas
    │  ├─ jegyzet.html         az elméleti jegyzet
    │  └─ info.yml             cím, sorszám, a hozzá tartozó mintaprojekt
-   └─ mintaprojektek/
-      └─ <projekt>/           futtatható példa, saját README-vel
+   ├─ mintaprojektek/
+   │  └─ <projekt>/           futtatható példa, saját README-vel
+   └─ _helyi/                 csak a szerző gépén: gyakorló feladatok, diasorok,
+                              Word-fájlok, Moodle-tesztek (a .gitignore kizárja)
 site/                         a weboldal (Astro), lásd lent
 docs/
 └─ oldalterv.md               a weboldal terve
@@ -116,6 +118,7 @@ docs/
    szin: "#f26b3a"   # a kurzus kiemelő színe az oldalon
    ```
 4. Mintaprojektnél `node_modules`, `vendor` és `.env` ne kerüljön fel (a projektek `.gitignore`-ja kizárja őket).
+5. Ami nem publikus (gyakorló feladat, diasor, Moodle-teszt), az a kurzus `_helyi/` mappájába kerül; ez a mappa sosem kerül fel a GitHubra.
 
 ## Mintaprojektek indítása
 
