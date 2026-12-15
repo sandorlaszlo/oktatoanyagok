@@ -1,0 +1,180 @@
+@base = http://localhost:8000/api
+
+# A Jegyzetfüzet API 1–8. részhez tartozó kérései (VS Code REST Client).
+# Előbb a bejelentkezés fusson le: a token a többi kéréshez innen jön.
+
+### 7. rész: bejelentkezés sima felhasználóként: 200 (test@example.com / password)
+# @name login
+POST {{base}}/login
+Accept: application/json
+Content-Type: application/json
+
+{
+    "email": "test@example.com",
+    "password": "password"
+}
+
+### Bejelentkezés adminként
+# @name admin
+POST {{base}}/login
+Accept: application/json
+Content-Type: application/json
+
+{
+    "email": "admin@example.com",
+    "password": "password"
+}
+
+### Regisztráció: 201 (az is_admin hiába van benne, false lesz)
+POST {{base}}/register
+Accept: application/json
+Content-Type: application/json
+
+{
+    "name": "Nagy Péter",
+    "email": "peter@example.com",
+    "password": "titkos123",
+    "password_confirmation": "titkos123",
+    "is_admin": true
+}
+
+### A bejelentkezett felhasználó
+GET {{base}}/user
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### Token nélkül: 401
+GET {{base}}/notes
+Accept: application/json
+
+### Sima felhasználó nem hozhat létre kategóriát: 403
+POST {{base}}/categories
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+    "name": "Kert"
+}
+
+### 1–2. rész: kategóriák jegyzetszámmal (nyilvános)
+GET {{base}}/categories
+Accept: application/json
+
+### Új kategória adminként: 201
+POST {{base}}/categories
+Accept: application/json
+Authorization: Bearer {{admin.response.body.token}}
+Content-Type: application/json
+
+{
+    "name": "Kert",
+    "max_notes": 5
+}
+
+### Egy kategória: a jegyzetei csak az adminnak jelennek meg
+GET {{base}}/categories/1
+Accept: application/json
+Authorization: Bearer {{admin.response.body.token}}
+
+### Kategória törlése, amelyben van jegyzet: 409 (admin)
+DELETE {{base}}/categories/1
+Accept: application/json
+Authorization: Bearer {{admin.response.body.token}}
+
+### Nem létező jegyzet: 404
+GET {{base}}/notes/9999
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### 3. rész: új jegyzet címkékkel: 201 (a user_id a tokenből jön)
+# @name note
+POST {{base}}/notes
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+Content-Type: application/json
+
+{
+    "category_id": 1,
+    "title": "Bevásárlás",
+    "body": "Tej, kenyér",
+    "tags": [1, 2]
+}
+
+### Hibás adatok: 422
+POST {{base}}/notes
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+Content-Type: application/json
+
+{
+    "category_id": 999,
+    "title": "",
+    "tags": [1, 1]
+}
+
+### Részleges módosítás (PATCH): a fent létrehozott saját jegyzet
+PATCH {{base}}/notes/{{note.response.body.data.id}}
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+Content-Type: application/json
+
+{
+    "title": "Új cím"
+}
+
+### 4. rész: keresés, szűrés, rendezés, lapozás
+GET {{base}}/notes?search=lista&sort=title&per_page=5
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### Címkére szűrés, csak kitűzöttek
+GET {{base}}/notes?tag=fontos&pinned=1
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### Hibás paraméterek: 422
+GET {{base}}/notes?sort=body&per_page=500&pinned=igen
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### Egy kategória jegyzetei, lapozva
+GET {{base}}/categories/1/notes
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### 5. rész: ugyanaz a lista Query Builderrel (az is_pinned itt 1 / 0)
+GET {{base}}/notes-qb?search=a&tag=fontos
+Authorization: Bearer {{login.response.body.token}}
+Accept: application/json
+
+### Statisztika (csak admin, sima felhasználóval 403): count, avg, groupBy + having
+GET {{base}}/stats
+Authorization: Bearer {{admin.response.body.token}}
+Accept: application/json
+
+### 6. rész: áthelyezés a „Kicsi” kategóriába (limit: 2) – teli kategóriánál 422, semmi nem kerül át
+# Adminként: sima felhasználó csak a saját jegyzeteit helyezheti át (másé között 403)
+POST {{base}}/notes/move
+Authorization: Bearer {{admin.response.body.token}}
+Accept: application/json
+Content-Type: application/json
+
+{
+    "category_id": 6,
+    "note_ids": [1, 2, 3]
+}
+
+### Címkék
+GET {{base}}/tags
+Accept: application/json
+
+### Más jegyzete: 403 (az 1-es jegyzet gazdája véletlenszerű, lehet, hogy éppen a sajátod)
+DELETE {{base}}/notes/1
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### Kijelentkezés: 204 (utána a token már nem működik)
+POST {{base}}/logout
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}

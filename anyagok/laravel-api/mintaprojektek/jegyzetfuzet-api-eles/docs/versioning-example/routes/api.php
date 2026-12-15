@@ -7,9 +7,12 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\NoteController;
+use App\Http\Controllers\NoteQueryBuilderController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ShareNoteController;
+use App\Http\Controllers\StatsController;
+use App\Http\Controllers\TagController;
 use App\Http\Controllers\TokenController;
 use App\Http\Controllers\TrashController;
 use Illuminate\Support\Facades\Route;
@@ -22,17 +25,25 @@ Route::middleware('throttle:login')->group(function () {
     Route::post('reset-password', [PasswordResetController::class, 'reset']);
 });
 
+// Nyilvános végpontok
 Route::apiResource('categories', CategoryController::class)->only(['index', 'show']);
+Route::apiResource('tags', TagController::class)->only(['index']);
 
 // 14. rész: részletes állapot a figyelőrendszernek
 Route::get('health', HealthController::class);
 
+// 7. rész: csak érvényes tokennel, különben 401
 Route::middleware(['auth:sanctum', 'deprecated:2027-06-30'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('user', [AuthController::class, 'me']);
-    Route::apiResource('categories', CategoryController::class)->only(['store', 'destroy']);
+
+    // Kategóriák írása: csak az admin (CategoryPolicy)
+    Route::apiResource('categories', CategoryController::class)->only(['store', 'update', 'destroy']);
 
     // Olvasás: bármely érvényes tokennel
+    Route::get('categories/{category}/notes', [CategoryController::class, 'notes']);
+    Route::get('notes-qb', NoteQueryBuilderController::class);
+    Route::get('stats', StatsController::class);
     Route::apiResource('notes', NoteController::class)->only(['index', 'show']);
     Route::get('notes/{note}/attachments', [AttachmentController::class, 'index'])
         ->name('notes.attachments.index');
@@ -44,7 +55,10 @@ Route::middleware(['auth:sanctum', 'deprecated:2027-06-30'])->group(function () 
 
     // Módosítás: csak 'notes:write' jogosultságú tokennel (11. rész)
     Route::middleware('abilities:notes:write')->group(function () {
+        // 6. rész: több jegyzet áthelyezése
+        Route::post('notes/move', [NoteController::class, 'move']);
         Route::apiResource('notes', NoteController::class)->only(['store', 'update', 'destroy']);
+        Route::apiResource('tags', TagController::class)->only(['store']);
 
         // 9. rész: fájlok
         // scoped(): a {attachment} csak a {note} saját csatolmánya lehet, különben 404

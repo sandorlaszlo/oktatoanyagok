@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -22,6 +23,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // 7. rész: egyszerű szabály Policy nélkül, ha nem egy modellhez tartozik
+        Gate::define('view-stats', fn (User $user) => $user->is_admin);
+
         // 13. rész: fejlesztéskor és tesztben szigorú Eloquent:
         // - lazy loading (N+1) tiltása,
         // - nem létező / be nem töltött attribútum olvasása hiba,

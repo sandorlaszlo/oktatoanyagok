@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\NoteController;
+use App\Http\Controllers\NoteQueryBuilderController;
+use App\Http\Controllers\StatsController;
 use App\Http\Controllers\TagController;
 use Illuminate\Support\Facades\Route;
 
@@ -9,7 +11,11 @@ use Illuminate\Support\Facades\Route;
 Route::apiResource('categories', CategoryController::class);
 Route::get('categories/{category}/notes', [CategoryController::class, 'notes']);
 
-// Saját végpont: több jegyzet áthelyezése egy másik kategóriába
+// 5. rész: ugyanaz a lista Query Builderrel, és statisztika
+Route::get('notes-qb', NoteQueryBuilderController::class);
+Route::get('stats', StatsController::class);
+
+// 6. rész – saját végpont: több jegyzet áthelyezése egy másik kategóriába
 Route::post('notes/move', [NoteController::class, 'move']);
 Route::apiResource('notes', NoteController::class);
 

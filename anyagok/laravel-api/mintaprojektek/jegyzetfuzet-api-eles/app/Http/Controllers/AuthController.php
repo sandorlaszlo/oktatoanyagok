@@ -11,14 +11,10 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    /**
-     * Regisztráció: új felhasználó, aki rögtön kap egy tokent is.
-     * POST /api/register
-     */
+    // POST /api/register
     public function register(RegisterRequest $request)
     {
-        // A jelszót a User modell 'hashed' castja automatikusan titkosítja mentéskor.
-        // Az is_admin nincs a validált adatok között (és nem is fillable), így senki nem teheti magát adminná.
+        // A jelszót a 'hashed' cast titkosítja; az is_admin nincs a validált adatok között
         $user = User::create($request->validated());
 
         // 11. rész: a token 7 nap múlva lejár
@@ -30,20 +26,14 @@ class AuthController extends Controller
         ], 201);
     }
 
-    /**
-     * Bejelentkezés e-mail-címmel és jelszóval. Siker esetén tokent ad vissza.
-     * POST /api/login
-     */
+    // POST /api/login
     public function login(LoginRequest $request)
     {
         $user = User::where('email', $request->email)->first();
 
-        // Hash::check: a beírt jelszót összeveti az adatbázisban tárolt titkosított jelszóval.
-        // Szándékosan nem áruljuk el, hogy az e-mail-cím vagy a jelszó volt-e rossz.
+        // Nem áruljuk el, hogy az e-mail-cím vagy a jelszó volt-e rossz
         if (! $user || ! Hash::check($request->password, $user->password)) {
-            return response()->json([
-                'message' => 'Invalid email or password.',
-            ], 401);
+            return response()->json(['message' => 'Invalid email or password.'], 401);
         }
 
         // 11. rész: a token 7 nap múlva lejár ('*' = minden jogosultság)
@@ -55,21 +45,16 @@ class AuthController extends Controller
         ]);
     }
 
-    /**
-     * Kijelentkezés: törli azt a tokent, amellyel a kérés érkezett.
-     * POST /api/logout
-     */
+    // POST /api/logout
     public function logout(Request $request)
     {
+        // Csak azt a tokent törli, amellyel ez a kérés érkezett (a többi eszköz bejelentkezve marad)
         $request->user()->currentAccessToken()->delete();
 
         return response()->noContent();
     }
 
-    /**
-     * A bejelentkezett felhasználó adatai.
-     * GET /api/user
-     */
+    // GET /api/user
     public function me(Request $request)
     {
         return new UserResource($request->user());

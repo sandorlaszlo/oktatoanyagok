@@ -40,6 +40,7 @@ test('N+1: lekérdezések száma', function () {
     expect($lazy)->toBe(11)->and($eager)->toBe(2);
 });
 
+// pinned: elgépelés, az oszlop neve is_pinned
 test('nem létező attribútum', function () {
     Note::factory()->for($this->user)->create();
     expect(fn () => Note::first()->pinned)
@@ -117,4 +118,30 @@ test('lassú lekérdezés naplózása', function () {
     Log::spy();
     Note::count();
     Log::shouldHaveReceived('warning')->withArgs(fn ($msg, $ctx) => $msg === 'Slow query' && str_contains($ctx['sql'], 'count'));
+});
+
+test('teli kategóriába a kukából sem lehet visszaállítani', function () {
+    $category = Category::factory()->small()->create(); // max_notes = 2
+    $trashed = Note::factory()->for($this->user)->for($category)->create();
+    $trashed->delete();
+    // A kukás jegyzet nem foglal helyet, így a kategória újra megtelhet
+    Note::factory()->count(2)->for($this->user)->for($category)->create();
+
+    $this->actingAs($this->user, 'sanctum')
+        ->postJson("/api/trash/{$trashed->id}/restore")
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['category_id']);
+
+    $this->assertSoftDeleted('notes', ['id' => $trashed->id]);
+});
+
+test('a Query Builderes lekérdezések kihagyják a kukát', function () {
+    $admin = User::factory()->admin()->create();
+    Note::factory()->count(2)->for($this->user)->create();
+    Note::factory()->for($this->user)->create()->delete();
+
+    $this->actingAs($admin, 'sanctum')->getJson('/api/stats')
+        ->assertJsonPath('data.totals.notes', 2);
+    $this->actingAs($this->user, 'sanctum')->getJson('/api/notes-qb')
+        ->assertJsonCount(2, 'data');
 });

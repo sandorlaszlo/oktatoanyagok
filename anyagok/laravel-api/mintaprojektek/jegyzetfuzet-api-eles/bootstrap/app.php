@@ -20,6 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // 7. rész: az API-n a bejelentkezés nélküli kérés ne irányítódjon át egy /login oldalra
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/login');
+
         // 11. rész: az 'api' korlát minden /api/... útvonalra
         $middleware->throttleApi();
 
@@ -41,16 +44,14 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // v2 - 2. rész: saját üzenet a 401-es és a 403-as válaszhoz
-
-        // 401: nincs token, vagy érvénytelen (a bejelentkezést igénylő végpontokon)
+        // 7. rész – 401: nincs token, vagy érvénytelen (a bejelentkezést igénylő végpontokon)
         $exceptions->render(function (AuthenticationException $e, Request $request) {
             if ($request->is('api/*')) {
                 return response()->json(['message' => 'Authentication required.'], 401);
             }
         });
 
-        // 403: be van jelentkezve, de a Policy nem engedi a műveletet
+        // 7. rész – 403: be van jelentkezve, de a Policy nem engedi a műveletet
         $exceptions->render(function (AccessDeniedHttpException $e, Request $request) {
             if ($request->is('api/*')) {
                 return response()->json(['message' => 'You are not allowed to perform this action.'], 403);

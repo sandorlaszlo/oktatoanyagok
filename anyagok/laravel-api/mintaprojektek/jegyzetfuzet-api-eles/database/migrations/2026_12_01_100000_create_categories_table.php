@@ -10,7 +10,9 @@ return new class extends Migration
     {
         Schema::create('categories', function (Blueprint $table) {
             $table->id();
-            $table->string('name', 50);
+            $table->string('name', 50)->unique();
+            // Legfeljebb ennyi jegyzet lehet a kategóriában
+            $table->unsignedInteger('max_notes')->default(10);
             $table->timestamps();
         });
     }

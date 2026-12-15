@@ -7,12 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class UserResource extends JsonResource
 {
-    /**
-     * Transform the resource into an array.
-     * A jelszó és a tokenek soha nem kerülnek a válaszba.
-     *
-     * @return array<string, mixed>
-     */
+    // A jelszó és a tokenek soha nem kerülnek a válaszba
     public function toArray(Request $request): array
     {
         return [

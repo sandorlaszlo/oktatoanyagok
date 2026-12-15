@@ -49,8 +49,30 @@ paths:
   /notes:
     get:
       tags: [Notes]
-      summary: Saját jegyzetek listája (lapozva, 15 elem oldalanként)
+      summary: Saját jegyzetek listája (szűrve, rendezve, lapozva)
       parameters:
+        - name: category_id
+          in: query
+          schema: { type: integer }
+        - name: search
+          in: query
+          description: Keresés a címben
+          schema: { type: string, maxLength: 100 }
+        - name: tag
+          in: query
+          description: Csak az ilyen nevű címkével rendelkező jegyzetek
+          schema: { type: string, maxLength: 30 }
+        - name: pinned
+          in: query
+          description: 1 = csak a kitűzöttek
+          schema: { type: boolean }
+        - name: sort
+          in: query
+          description: A mínusz jel csökkenő sorrendet jelent
+          schema: { type: string, enum: [title, -title, created_at, -created_at, id, -id], default: -created_at }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 15 }
         - name: page
           in: query
           schema: { type: integer, minimum: 1, default: 1 }
@@ -74,6 +96,7 @@ paths:
                       per_page: { type: integer, example: 15 }
                       total: { type: integer, example: 1 }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationError' }
     post:
       tags: [Notes]
       summary: Új jegyzet (notes:write jogosultság kell)
@@ -119,7 +142,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     delete:
       tags: [Notes]
-      summary: Jegyzet törlése (a csatolmányokkal együtt)
+      summary: Jegyzet a kukába (soft delete); véglegesen a DELETE /trash/{note} törli
       responses:
         '204': { description: 'Törölve, nincs tartalom' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -151,6 +174,13 @@ components:
         category_name: { type: string, example: Personal }
         title: { type: string, example: Shopping list }
         body: { type: string, example: 'Milk, bread' }
+        is_pinned: { type: boolean, example: false }
+        tags:
+          type: array
+          description: A címkék nevei
+          items: { type: string }
+          example: [fontos, otthon]
+        created: { type: string, example: '2026-12-15 08:30' }
     NoteInput:
       type: object
       required: [category_id, title, body]
@@ -158,6 +188,13 @@ components:
         category_id: { type: integer, description: Létező kategória azonosítója, example: 1 }
         title: { type: string, maxLength: 100, example: Shopping list }
         body: { type: string, example: 'Milk, bread' }
+        is_pinned: { type: boolean, default: false }
+        tags:
+          type: array
+          description: Címkeazonosítók, legfeljebb 5, ismétlődés nélkül
+          maxItems: 5
+          items: { type: integer }
+          example: [1, 2]
     Error:
       type: object
       properties:

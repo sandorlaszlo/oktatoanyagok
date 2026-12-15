@@ -14,7 +14,7 @@ use Tests\TestCase;
 |
 */
 
-// v2 - 2. rész: RefreshDatabase bekapcsolva: minden teszt üres (memóriában lévő) adatbázissal indul,
+// RefreshDatabase bekapcsolva: minden teszt üres (memóriában lévő) adatbázissal indul,
 // a migrációk lefutnak, a teszt végén pedig minden változás eltűnik. A seederek NEM futnak le,
 // az adatokat minden teszt maga hozza létre (factory-kkal).
 pest()->extend(TestCase::class)

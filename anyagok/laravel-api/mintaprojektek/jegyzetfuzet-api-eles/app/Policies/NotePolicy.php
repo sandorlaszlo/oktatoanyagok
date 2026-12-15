@@ -7,6 +7,11 @@ use App\Models\User;
 
 class NotePolicy
 {
+    /**
+     * Minden más metódus ELŐTT fut.
+     * true: azonnal engedélyez, a többi metódus le sem fut (admin).
+     * null: nem dönt, a megfelelő metódus dönt.
+     */
     public function before(User $user, string $ability): ?bool
     {
         if ($user->is_admin) {
@@ -23,7 +28,7 @@ class NotePolicy
 
     public function create(User $user): bool
     {
-        return true;
+        return true; // bármely bejelentkezett felhasználó
     }
 
     public function update(User $user, Note $note): bool
