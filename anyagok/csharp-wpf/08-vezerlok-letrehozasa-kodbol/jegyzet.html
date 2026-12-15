@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# WPF 8. rész: Vezérlők létrehozása kódból – jegyzet</title>
+<meta name="claude:search" content="C# WPF jegyzet, 8. rész: vezérlők létrehozása C# kódból (new Button, objektum-inicializáló), a panel Children gyűjteménye (Add, Insert, Remove, Clear), Grid sorai és oszlopai kódból (RowDefinition, GridLength, Grid.SetRow, Grid.SetColumn), eseménykezelő hozzárendelése += és -= operátorral, sender és Tag, a Children bejárása (is Button), összetett vezérlő metódusból, await Task.Delay. Memóriajáték példa, kipróbálható Children-, Grid- és eseményszemléltetővel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.cols{display:flex;height:64px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cols div{display:flex;flex-direction:column;align-items:center;justify-content:center;font:13px "JetBrains Mono",monospace;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap;color:#06222e}
+.cols div:last-child{border-right:0}
+.cols .c-auto{background:#ffd28a}.cols .c-fix{background:#9fd3e6}.cols .c-star{background:#9fe0bb}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+.mp-out{background:#ffd28a55;display:inline-block;border:1px dashed #c98a1d}
+.mp-ctl{background:#dddddd;border:1px solid #707070;display:inline-block;font:14px "Segoe UI",sans-serif;color:#000}
+.mp-pad{background:#9fd3e6aa;display:inline-block}
+.mp-in{background:#fff;display:inline-block;padding:0 2px}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* Névjegyzék-előnézet (fix Margin vs Grid) */
+.nv-stage{background:repeating-linear-gradient(45deg,var(--ice) 0 10px,transparent 10px 20px);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:hidden}
+.nv-scaler{transform-origin:0 0}
+.nv-verdict{margin:10px 0 0;font-weight:600}
+.nv-win{background:#fff;color:#111;border:1px solid #8a8f96;box-shadow:0 8px 24px rgba(0,0,0,.18);font:16px/1.25 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.nv-tb{height:32px;flex:none;display:flex;align-items:center;gap:10px;padding:0 0 0 10px;font-size:13px;border-bottom:1px solid #eee}
+.nv-tb i{width:14px;height:14px;background:#1f4e9a;border-radius:2px}
+.nv-tb span{flex:1}.nv-tb b{font-weight:400;width:44px;text-align:center;color:#333}
+.nv-cl{position:relative;flex:1;overflow:hidden}
+.nv-lb{padding:5px}.nv-bold{font-weight:700}
+.nv-cbx{border:1px solid #adadad;background:linear-gradient(#f3f3f3,#e5e5e5);padding:3px 8px;display:flex;justify-content:space-between;align-items:center;height:28px}
+.nv-cbx::after{content:"⌄";font-size:13px}
+.nv-btn{border:1px solid #adadad;background:#e1e1e1;display:flex;align-items:center;justify-content:center;height:30px}
+.nv-tbx{border:1px solid #abadb3;background:#fff;height:26px;padding:2px 4px;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+.nv-tbx.nv-ml{align-items:flex-start;height:100%}
+.nv-lst{border:1px solid #abadb3;background:#fff;padding:3px 2px;overflow:hidden}
+.nv-lst div{padding:3px 6px}.nv-lst .nv-sel{background:#cce8ff}
+.nv-ab>*{position:absolute}
+.nv-gw{position:absolute;inset:0;padding:10px;display:grid;grid-template-columns:260px 20px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.nv-gl,.nv-gr{display:grid;min-height:0}
+.nv-gl{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.nv-gr{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(60px,1fr) auto}
+.nv-wp{display:flex;flex-wrap:wrap;margin:8px 0 4px}
+.nv-wp>span{margin:0 14px 6px 0}
+.nv-ck{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.nv-ck i{width:15px;height:15px;border:1px solid #333;background:#fff;font:700 12px/13px sans-serif;text-align:center;font-style:normal}
+.nv-hs{display:flex}
+.nv-gx{pointer-events:none;outline:1px dashed #ff4f00;outline-offset:-1px;display:none}
+.nv-lines .nv-gx{display:block}
+.nv-lines .nv-gw,.nv-lines .nv-gl,.nv-lines .nv-gr{outline:1.5px solid #ff4f0099;outline-offset:-1px}
+.nv-lines .nv-wp{outline:1.5px dotted #1f4e9a;outline-offset:-1px}
+.nv-lines .nv-sp{outline:1.5px dotted #1d7a3a;outline-offset:-1px}
+.nv-legend{display:none;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.nv-legend.on{display:flex}
+.nv-legend span::before{content:"";display:inline-block;width:18px;height:0;border-top:2px dashed #ff4f00;vertical-align:middle;margin-right:6px}
+.nv-legend .nv-lw::before{border-top:2px dotted #1f4e9a}.nv-legend .nv-ls::before{border-top:2px dotted #1d7a3a}
+/* igazítás egy cellában */
+.al-cell{display:grid;width:280px;max-width:100%;height:150px;border:1.5px dashed #ff4f00;background:#fff;font:14px "Segoe UI",sans-serif}
+.al-cell .wbtn{display:flex}
+/* GridSplitter */
+.spl{display:grid;height:160px;border:1px solid #8a8f96;background:#fff;color:#000;font:14px "Segoe UI",sans-serif;max-width:560px}
+.spl .wlist{border:0;overflow:hidden}
+.spb{background:#d0d0d0;cursor:col-resize;touch-action:none}
+.spb:hover,.spb:focus-visible{background:#9aa3ad;outline:none}
+/* StackPanel / WrapPanel kipróbáló */
+.pp-box{margin-top:12px;height:230px;max-width:100%;border:1px solid #8a8f96;background:#fff;color:#111;position:relative;overflow:hidden;font:15px "Segoe UI",system-ui,sans-serif;transition:width .15s}
+.pp-in{display:flex;padding:6px}
+.pp-in.v{flex-direction:column;align-items:stretch}
+.pp-in.h{flex-direction:row;align-items:flex-start}
+.pp-in.w{flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+.pp-it{border:1px solid #adadad;background:#e1e1e1;padding:4px 10px;margin:0 5px 5px 0;white-space:nowrap;flex:none}
+.pp-clip{position:absolute;right:8px;bottom:8px;background:#b3261e;color:#fff;font-size:13px;padding:3px 8px;border-radius:4px;display:none}
+.pp-clip.on{display:block}
+/* ScrollViewer összevetés */
+.sv-pair{display:flex;flex-wrap:wrap;gap:22px}
+.sv-pair figure{margin:0}
+.sv-box{width:230px;height:170px;border:1px solid #8a8f96;background:#fff;color:#111;font:14px "Segoe UI",sans-serif;position:relative}
+.sv-box>div{padding:4px 8px}
+.sv-box div div{padding:3px 0;border-bottom:1px solid #eee}
+/* TryParse kipróbáló */
+.tp{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg)}
+.tp td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tp td:first-child{font:13.5px "JetBrains Mono",monospace;width:46%}
+.tp .y{color:#14804a;font-weight:600}.tp .n{color:#b3261e;font-weight:600}
+/* futó kód a kipróbálókban */
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+/* indulás lépései */
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+/* képernyő az ablak-kipróbálóhoz */
+.scr{position:relative;width:100%;max-width:600px;aspect-ratio:16/9;background:linear-gradient(160deg,#4f86b5,#a9cde6);border-radius:8px;overflow:hidden;border:1px solid #2f5f86}
+.scr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7%;background:#1e2a36cc}
+.scr .win{position:absolute;transition:all .2s;box-shadow:0 6px 18px #0005;font-size:12px}
+.scr .win .wt{height:24px;font-size:11px}
+.scr .win .wt i{width:30px}
+.wt i.dis{color:#bbb}
+.chk-bg{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px}
+.swatch{width:180px;height:90px;border:1px solid #8a8f96;border-radius:6px}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.vbar{padding:9px;font:700 14px "Segoe UI",sans-serif;text-align:center}
+/* natív vezérlők a makettekben */
+.win input[type=checkbox],.win input[type=radio]{accent-color:#1f6fd1;width:15px;height:15px;margin:0 6px 0 0;vertical-align:-2px}
+.win select,.win input[type=date]{font:14px "Segoe UI",sans-serif;border:1px solid #adadad;background:#f0f0f0;padding:3px 4px;min-height:28px;color:#000}
+.win input[type=range]{accent-color:#1f6fd1;width:100%}
+.win label{display:inline-flex;align-items:center;margin:0 14px 4px 0;cursor:pointer}
+.frm{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+/* eseménynapló */
+.evlog{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:8px 12px;font:12.5px/1.6 "JetBrains Mono",monospace;min-height:150px}
+.evlog div{white-space:pre-wrap}
+.evlog div:first-child{color:#9fe0bb}
+.evlog .cm{color:#8fb3c0}
+/* lista makett */
+.lbx{background:#fff;border:1px solid #abadb3;min-height:150px;font:14px "Segoe UI",sans-serif;color:#000;user-select:none}
+.lbx div{padding:2px 6px;cursor:pointer;display:flex;gap:8px}
+.lbx div i{font-style:normal;color:#8a8f96;font:12px "JetBrains Mono",monospace;min-width:18px}
+.lbx div.sel{background:#cce8ff;outline:1px solid #99d1ff}
+.lbx div.del{background:#ffd6d6;text-decoration:line-through}
+.lbx div.skip{background:#fff3c4}
+.lbx div.cur{outline:2px solid #e0457b;outline-offset:-2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Vezérlők létrehozása kódból</h1>
+    <p class="lead">Eddig minden vezérlőt a XAML-ben írtunk le. De mi van, ha csak futás közben derül ki, hány gomb kell: egy 4 × 4-es vagy 6 × 6-os játéktábla, egy kártya minden termékhez, egy gomb minden színhez? Ilyenkor a vezérlőket C# kódból hozzuk létre, helyezzük el, és kötjük hozzájuk az eseményeket.</p>
+    <p class="meta">C# WPF · 8. rész · .NET 10 · példa: Memóriajáték</p>
+
+<figure style="margin:0">
+<div class="win" style="width:400px">
+  <div class="wt"><b>Memóriajáték</b><i>—</i><i>☐</i><i>✕</i></div>
+  <div class="wb" style="padding:10px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px"><span>Méret:</span><select disabled><option>4 × 4</option></select><span class="wbtn">Új játék</span><span style="flex:1;text-align:right" id="heroAll">Lépések: 0 · Párok: 0/8</span></div>
+    <div id="heroMem" style="display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:66px;gap:6px"></div>
+  </div>
+</div>
+</figure>
+<p class="sample">A rész példája: memóriajáték. A 16 (vagy 20, 36) gombot egy ciklus hozza létre kódból, keverve. Kattints két kártyára a fenti makettben!</p>
+
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. Children.Add, Grid.SetRow, +=)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#miert">1. Miért kódból?</a><a href="#letrehozas">2. Létrehozás</a><a href="#children">3. A Children</a><a href="#grid">4. Grid kódból</a><a href="#esemeny">5. Események kódból</a><a href="#tag">6. sender és Tag</a><a href="#bejaras">7. A Children bejárása</a><a href="#osszetett">8. Összetett vezérlő</a><a href="#pelda">9. Teljes példa</a><a href="#hibak">10. Gyakori hibák</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="miert" data-toc="1. Miért kódból?"><div class="wrap">
+<h2>1. Mikor hozunk létre vezérlőt kódból?</h2>
+<p class="point">Ha a vezérlők száma vagy tartalma csak futás közben derül ki (a felhasználó választásából, egy fájlból), vagy sok egyforma vezérlő kell, amelyeket kézzel leírni fölösleges ismétlés lenne.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Helyzet</th><th>Hol írjuk?</th></tr></thead><tbody>
+<tr><td>Az ablak állandó része: menü, űrlap, gombsor</td><td>XAML</td></tr>
+<tr><td>Játéktábla, amelynek a mérete választható (3 × 3 … 10 × 10)</td><td>kódból</td></tr>
+<tr><td>Egy gomb vagy kártya minden adatsorhoz (termékek, színek, diákok)</td><td>kódból</td></tr>
+<tr><td>16 egyforma gomb, amelyek csak a feliratukban különböznek</td><td>kódból (egy ciklus)</td></tr>
+</tbody></table></div>
+<p>A XAML és a C# ugyanazt tudja: minden XAML-elem egy objektum, minden attribútum egy tulajdonság (2. rész). Amit eddig XAML-ben írtunk, az kódból is megírható:</p>
+<div class="pair">
+<div class="cb"><div class="fn">XAML</div><pre><code class="language-markup">&lt;WrapPanel Name="pnlGombok"&gt;
+    &lt;Button Content="1" Width="50" Margin="4"/&gt;
+&lt;/WrapPanel&gt;</code></pre></div>
+<div class="cb"><div class="fn">ugyanez kódból</div><pre><code class="language-csharp">Button gomb = new Button();
+gomb.Content = "1";
+gomb.Width = 50;
+gomb.Margin = new Thickness(4);
+pnlGombok.Children.Add(gomb);   // e nélkül nem jelenik meg</code></pre></div>
+</div>
+<div class="note"><p>A panelt (itt <code>pnlGombok</code>) továbbra is a XAML-ben írjuk le, névvel: ez lesz a „tároló”, amelybe a kód a vezérlőket teszi. A panelek nevének előtagja a sorozatban <code>pnl</code>, a Gridé <code>grd</code>.</p></div>
+</div></section>
+
+<section class="sec" id="letrehozas" data-toc="2. Létrehozás"><div class="wrap">
+<h2>2. Egy vezérlő létrehozása</h2>
+<p class="point">A vezérlőt a new kulcsszóval hozzuk létre, beállítjuk a tulajdonságait, majd hozzáadjuk egy panel Children gyűjteményéhez. Amíg nincs egy panelben, létezik, de nem látszik.</p>
+<p>A tulajdonságok beállítására van egy rövidebb írásmód is, az <b>objektum-inicializáló</b>: a <code>new</code> után kapcsos zárójelben, vesszővel elválasztva sorolhatók fel. Ez pontosan ugyanazt csinálja, mint a külön sorokban végzett beállítás.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs – objektum-inicializálóval</div><pre><code class="language-csharp">Button gomb = new Button
+{
+    Content = "Mentés",
+    Width = 100,
+    Margin = new Thickness(0, 0, 8, 0),
+    Background = Brushes.LightGreen,
+    ToolTip = "Az adatok mentése"
+};
+pnlGombok.Children.Add(gomb);</code></pre></div>
+<p>Kódból a tulajdonságok pontos típusát kell megadni (2. rész, 11. fejezet): <code>new Thickness(…)</code> a margóhoz, <code>Brushes.…</code> a színhez, <code>FontWeights.Bold</code> a vastagsághoz.</p>
+<div class="note warn"><p>Egy vezérlő egyszerre csak <b>egy</b> panelben lehet. Ha ugyanazt a gombot két panelhez is hozzáadod, kivételt kapsz: <code>Specified element is already the logical child of another element</code>. Minden helyre új objektum kell (egy ciklusban minden körben <code>new</code>).</p></div>
+</div></section>
+
+<section class="sec" id="children" data-toc="3. A Children"><div class="wrap">
+<h2>3. A panel Children gyűjteménye</h2>
+<p class="point">Minden panel (StackPanel, WrapPanel, Grid, Canvas, DockPanel) Children gyűjteményében vannak a benne lévő vezérlők. Úgy kezelhető, mint a ListBox Items-e: Add, Insert, Remove, RemoveAt, Clear, Count.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">pnlGombok.Children.Add(gomb);           // a végére
+pnlGombok.Children.Insert(0, gomb);     // az elejére
+pnlGombok.Children.Remove(gomb);        // egy adott vezérlőt
+pnlGombok.Children.RemoveAt(0);         // az első vezérlőt
+pnlGombok.Children.Clear();             // mindet
+int db = pnlGombok.Children.Count;</code></pre></div>
+<div class="lab" id="chLab">
+<h4>Próbáld ki: gombok egy WrapPanelben, kódból</h4>
+<div class="btnrow" id="chBtns">
+<button type="button" class="wbtn" data-op="add">Children.Add(new Button…)</button>
+<button type="button" class="wbtn" data-op="ins">Children.Insert(0, new Button…)</button>
+<button type="button" class="wbtn" data-op="rat">Children.RemoveAt(0)</button>
+<button type="button" class="wbtn" data-op="clr">Children.Clear()</button>
+<label style="margin-left:8px;font-size:14px"><input type="checkbox" id="chDel"> kattintásra a gomb törölje magát</label>
+</div>
+<div class="lab-row">
+<div style="flex:0 1 360px"><div class="win"><div class="wt"><b>pnlGombok</b><i>—</i><i>☐</i><i>✕</i></div><div class="wb" style="padding:8px;min-height:120px;display:flex;flex-wrap:wrap;align-content:flex-start" id="chPnl"></div></div><p class="sample" id="chCnt"></p></div>
+<div class="evlog" id="chLog" style="min-height:150px"><div class="cm">// a végrehajtott utasítások</div></div>
+</div>
+</div>
+<p>Egy ciklussal így készül egyszerre sok vezérlő:</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">for (int i = 1; i &lt;= 20; i++)
+{
+    Button gomb = new Button
+    {
+        Content = i.ToString(),
+        Width = 50,
+        Height = 40,
+        Margin = new Thickness(4)
+    };
+    pnlGombok.Children.Add(gomb);
+}</code></pre></div>
+</div></section>
+
+<section class="sec" id="grid" data-toc="4. Grid kódból"><div class="wrap">
+<h2>4. Elhelyezés Gridben (és Canvasban)</h2>
+<p class="point">XAML-ben a Grid.Row="1" csatolt tulajdonság mondja meg a vezérlő celláját; kódból ugyanezt a Grid.SetRow(vezérlő, 1) és a Grid.SetColumn(vezérlő, 2) statikus metódus állítja be. A sorokat és oszlopokat is létrehozhatjuk kódból.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs – egy sorok × oszlopok méretű tábla</div><pre><code class="language-csharp">private void TablaKeszites(int sorok, int oszlopok)
+{
+    // előző tábla törlése
+    grdTabla.Children.Clear();
+    grdTabla.RowDefinitions.Clear();
+    grdTabla.ColumnDefinitions.Clear();
+
+    // sorok és oszlopok (alapból mind csillagos, egyforma)
+    for (int r = 0; r &lt; sorok; r++)
+    {
+        grdTabla.RowDefinitions.Add(new RowDefinition());
+    }
+    for (int c = 0; c &lt; oszlopok; c++)
+    {
+        grdTabla.ColumnDefinitions.Add(new ColumnDefinition());
+    }
+
+    // egy gomb minden cellába
+    for (int r = 0; r &lt; sorok; r++)
+    {
+        for (int c = 0; c &lt; oszlopok; c++)
+        {
+            Button gomb = new Button { Content = $"{r},{c}", Margin = new Thickness(2) };
+            Grid.SetRow(gomb, r);
+            Grid.SetColumn(gomb, c);
+            grdTabla.Children.Add(gomb);
+        }
+    }
+}</code></pre></div>
+<div class="lab" id="grLab">
+<h4>Próbáld ki: a fenti metódus</h4>
+<div class="ctl">
+<label>sorok <input type="range" id="grR" min="1" max="6" value="3"> <output id="grRo">3</output></label>
+<label>oszlopok <input type="range" id="grC" min="1" max="8" value="4"> <output id="grCo">4</output></label>
+</div>
+<div class="lab-row">
+<div style="flex:0 1 380px"><div class="win"><div class="wt"><b>grdTabla</b><i>—</i><i>☐</i><i>✕</i></div><div class="wb" style="padding:6px;height:220px;display:grid;gap:4px" id="grGrid"></div></div></div>
+<div><p class="out" id="grX" style="margin:0"></p><p class="sample">Kattints egy gombra: a kód így tudja meg, melyik cellában van (<code>Grid.GetRow</code>, <code>Grid.GetColumn</code>).</p></div>
+</div>
+</div>
+<div class="tbl"><table class="stack"><thead><tr><th>XAML</th><th>C#</th></tr></thead><tbody>
+<tr><td><code>Grid.Row="1"</code></td><td><code>Grid.SetRow(gomb, 1);</code></td></tr>
+<tr><td><code>Grid.ColumnSpan="2"</code></td><td><code>Grid.SetColumnSpan(gomb, 2);</code></td></tr>
+<tr><td><code>&lt;RowDefinition Height="*"/&gt;</code></td><td><code>new RowDefinition()</code> (alapból csillagos)</td></tr>
+<tr><td><code>&lt;RowDefinition Height="Auto"/&gt;</code></td><td><code>new RowDefinition { Height = GridLength.Auto }</code></td></tr>
+<tr><td><code>&lt;ColumnDefinition Width="2*"/&gt;</code></td><td><code>new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) }</code></td></tr>
+<tr><td><code>&lt;ColumnDefinition Width="100"/&gt;</code></td><td><code>new ColumnDefinition { Width = new GridLength(100) }</code></td></tr>
+<tr><td><code>Canvas.Left="30"</code></td><td><code>Canvas.SetLeft(elem, 30);</code></td></tr>
+<tr><td><code>DockPanel.Dock="Top"</code></td><td><code>DockPanel.SetDock(elem, Dock.Top);</code></td></tr>
+</tbody></table></div>
+<p>Egy vezérlő cellája kódból is lekérdezhető: <code>int sor = Grid.GetRow(gomb);</code>.</p>
+</div></section>
+
+<section class="sec" id="esemeny" data-toc="5. Események kódból"><div class="wrap">
+<h2>5. Eseménykezelő hozzárendelése kódból: += és -=</h2>
+<p class="point">XAML-ben a Click="…" attribútum köti a metódust a kattintáshoz. Kódból ugyanezt a += operátor végzi: btn.Click += Gomb_Click;. A metódust ugyanúgy kell megírni, mint eddig; a -= leveszi a hozzárendelést.</p>
+<div class="pair">
+<div class="cb"><div class="fn">XAML</div><pre><code class="language-markup">&lt;Button Content="1" Click="Gomb_Click"/&gt;</code></pre></div>
+<div class="cb"><div class="fn">kódból</div><pre><code class="language-csharp">Button gomb = new Button { Content = "1" };
+gomb.Click += Gomb_Click;      // zárójel nélkül: nem hívjuk, hanem hozzárendeljük
+pnlGombok.Children.Add(gomb);</code></pre></div>
+</div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs – a metódus ugyanolyan, mint eddig</div><pre><code class="language-csharp">private void Gomb_Click(object sender, RoutedEventArgs e)
+{
+    Button gomb = (Button)sender;
+    MessageBox.Show($"A(z) {gomb.Content} gombot nyomtad meg.");
+}</code></pre></div>
+<p>Egy eseményhez több metódus is hozzárendelhető, és ugyanaz a metódus többször is. Ezért ha a <code>+=</code> sor egy olyan helyen van, amely többször lefut (pl. egy gomb eseménykezelőjében), a metódus kattintásonként többször fog futni.</p>
+<div class="lab" id="evLab2">
+<h4>Próbáld ki: mi történik, ha kétszer iratkozunk fel?</h4>
+<div class="btnrow">
+<button type="button" class="wbtn" id="e2Add">btnProba.Click += Gomb_Click;</button>
+<button type="button" class="wbtn" id="e2Del">btnProba.Click -= Gomb_Click;</button>
+</div>
+<div class="lab-row">
+<div style="flex:0 1 240px"><div class="win"><div class="wt"><b>Próba</b><i>—</i><i>☐</i><i>✕</i></div><div class="wb" style="padding:14px"><div class="wbtn" style="display:flex" id="e2Btn" role="button" tabindex="0">btnProba</div><div style="margin-top:10px;text-align:center">Számláló: <b id="e2Cnt">0</b></div></div></div><p class="sample" id="e2N"></p></div>
+<div class="evlog" id="e2Log"><div class="cm">// kattints a btnProba gombra</div></div>
+</div>
+</div>
+<div class="note warn"><p>A <code>gomb.Click += Gomb_Click();</code> (zárójellel) hibás: az meghívná a metódust, nem hozzárendelné. A hozzárendelésnél a metódus <b>nevét</b> adjuk meg, zárójel nélkül.</p></div>
+</div></section>
+
+<section class="sec" id="tag" data-toc="6. sender és Tag"><div class="wrap">
+<h2>6. Melyik gomb volt? A sender és a Tag</h2>
+<p class="point">Ha sok gomb ugyanazt az eseménykezelőt használja, a sender paraméter mondja meg, melyiket nyomták meg. Hogy ehhez a gombhoz milyen adat tartozik, azt a gomb Tag tulajdonságában tárolhatjuk.</p>
+<p>A felirat (<code>Content</code>) nem mindig alkalmas az azonosításra: lehet üres (lefordított kártya), lehet egy kép, vagy lehet két egyforma feliratú gomb. A <code>Tag</code>-be bármit tehetünk: egy sorszámot, egy szöveget, később egy teljes objektumot (pl. egy terméket).</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">// létrehozáskor: a gomb „emlékszik” a saját adatára
+Button gomb = new Button { Content = "", Tag = "★" };
+gomb.Click += Kartya_Click;
+...
+private void Kartya_Click(object sender, RoutedEventArgs e)
+{
+    Button gomb = (Button)sender;
+    string jel = (string)gomb.Tag;        // a kártya rejtett jele
+    int sor = Grid.GetRow(gomb);          // a cellája
+    int oszlop = Grid.GetColumn(gomb);
+}</code></pre></div>
+</div></section>
+
+<section class="sec" id="bejaras" data-toc="7. A Children bejárása"><div class="wrap">
+<h2>7. A panel vezérlőinek bejárása</h2>
+<p class="point">Ha az összes létrehozott vezérlővel tenni kell valamit (kiüríteni, letiltani, megszámolni a megjelölteket), egy foreach ciklussal végigmehetünk a panel Children gyűjteményén. Az elemek típusa UIElement, ezért ellenőrizni kell, hogy gombról van-e szó.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs – minden gomb alaphelyzetbe</div><pre><code class="language-csharp">foreach (UIElement elem in grdTabla.Children)
+{
+    if (elem is Button gomb)       // ha gomb, akkor „gomb” néven használhatjuk
+    {
+        gomb.Content = "";
+        gomb.IsEnabled = true;
+    }
+}</code></pre></div>
+<p>Az <code>elem is Button gomb</code> két dolgot csinál egyszerre: megvizsgálja, hogy az elem gomb-e, és ha igen, egy <code>gomb</code> nevű, már <code>Button</code> típusú változóba teszi. Így nincs szükség külön típuskényszerítésre. Ugyanígy lehet a 3. rész rádiógombjait is bejárni: <code>if (elem is RadioButton rdo &amp;&amp; rdo.IsChecked == true)</code>.</p>
+<div class="note warn"><p>Bejárás közben ne töröld a gyűjtemény elemeit (<code>Collection was modified</code> kivétel, ahogy a 7. részben). Ha törölni kell, használj visszafelé haladó <code>for</code> ciklust a <code>Children.RemoveAt(i)</code>-vel.</p></div>
+<div class="note"><p>A 10. részben megismert LINQ-kal ez egy sorban is megírható: <code>foreach (Button gomb in grdTabla.Children.OfType&lt;Button&gt;())</code> – az <code>OfType</code> csak a gombokat adja vissza.</p></div>
+</div></section>
+
+<section class="sec" id="osszetett" data-toc="8. Összetett vezérlő"><div class="wrap">
+<h2>8. Összetett vezérlő egy metódusból</h2>
+<p class="point">Ha egy több részből álló elemet (pl. egy kártyát kerettel, címmel és gombbal) sokszor kell létrehozni, írj rá egy metódust, amely összerakja és visszaadja. Így a ciklusban csak ezt kell hívni.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private Border KartyaKeszites(string cim, string leiras)
+{
+    StackPanel tartalom = new StackPanel();
+    tartalom.Children.Add(new TextBlock { Text = cim, FontWeight = FontWeights.Bold, FontSize = 16 });
+    tartalom.Children.Add(new TextBlock { Text = leiras, Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap });
+
+    Button gomb = new Button { Content = "Részletek", Tag = cim, Margin = new Thickness(0, 6, 0, 0) };
+    gomb.Click += Reszletek_Click;
+    tartalom.Children.Add(gomb);
+
+    return new Border
+    {
+        Child = tartalom,                    // a Border egyetlen tartalma
+        Width = 180,
+        Padding = new Thickness(10),
+        Margin = new Thickness(0, 0, 8, 8),
+        CornerRadius = new CornerRadius(8),
+        BorderBrush = Brushes.LightGray,
+        BorderThickness = new Thickness(1)
+    };
+}
+...
+pnlKartyak.Children.Add(KartyaKeszites("Palacsinta", "30 perc · könnyű"));
+pnlKartyak.Children.Add(KartyaKeszites("Lencsefőzelék", "45 perc · közepes"));</code></pre></div>
+<p>A Border tartalmát a <code>Child</code> tulajdonság adja (nem <code>Children</code>, mert csak egy lehet). Ez a módszer a 12. részben kerül elő újra: ott egy fájlból beolvasott lista minden eleméhez készítünk így egy kártyát.</p>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="9. Teljes példa"><div class="wrap">
+<h2>9. Teljes példa: Memóriajáték</h2>
+<p class="point">A tábla mérete választható. Új játéknál a program elkészíti a párokat, összekeveri őket, és létrehozza a gombokat egy Gridben; minden gomb Tag-jében a rejtett jele van. Két nem egyező kártya egy rövid várakozás után visszafordul.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Memoria.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Memoria"
+        mc:Ignorable="d"
+        Title="Memóriajáték" Height="600" Width="540" MinHeight="400" MinWidth="380"
+        WindowStartupLocation="CenterScreen" FontSize="15" Loaded="Window_Loaded"&gt;
+    &lt;DockPanel Margin="10"&gt;
+        &lt;DockPanel DockPanel.Dock="Top" Margin="0,0,0,10"&gt;
+            &lt;TextBlock DockPanel.Dock="Right" Name="tbkAllapot" VerticalAlignment="Center"/&gt;
+            &lt;StackPanel Orientation="Horizontal"&gt;
+                &lt;TextBlock Text="Méret:" VerticalAlignment="Center" Margin="0,0,6,0"/&gt;
+                &lt;ComboBox Name="cboMeret" SelectedIndex="0" Width="80"
+                          SelectionChanged="cboMeret_SelectionChanged"&gt;
+                    &lt;ComboBoxItem Content="4 × 4"/&gt;
+                    &lt;ComboBoxItem Content="4 × 5"/&gt;
+                    &lt;ComboBoxItem Content="6 × 6"/&gt;
+                &lt;/ComboBox&gt;
+                &lt;Button Name="btnUj" Content="Új játék" Padding="12,2" Margin="8,0,0,0" Click="btnUj_Click"/&gt;
+            &lt;/StackPanel&gt;
+        &lt;/DockPanel&gt;
+        &lt;!-- A táblát a kód tölti fel. --&gt;
+        &lt;Grid Name="grdTabla"/&gt;
+    &lt;/DockPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace Memoria
+{
+    public partial class MainWindow : Window
+    {
+        private readonly string[] jelek = { "★", "♥", "♦", "♣", "♠", "☀", "☂", "♪", "✿",
+                                            "☘", "⚑", "✈", "☎", "⌛", "✂", "☕", "⚓", "♞" };
+        private readonly Random rnd = new Random();
+        private readonly Brush hatlap = Brushes.SteelBlue;
+
+        private Button? elsoKartya = null;   // az elsőként felfordított kártya (ha van)
+        private bool varakozas = false;      // két rossz kártya látszik, még nem fordultak vissza
+        private int lepesek, parok, osszesPar;
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            UjJatek();
+        }
+
+        private void cboMeret_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!IsLoaded) return;
+            UjJatek();
+        }
+
+        private void btnUj_Click(object sender, RoutedEventArgs e)
+        {
+            UjJatek();
+        }
+
+        private void UjJatek()
+        {
+            int sorok = 4, oszlopok = 4;
+            if (cboMeret.SelectedIndex == 1) { oszlopok = 5; }
+            if (cboMeret.SelectedIndex == 2) { sorok = 6; oszlopok = 6; }
+            osszesPar = sorok * oszlopok / 2;
+
+            // A párok elkészítése és összekeverése
+            List&lt;string&gt; kartyak = new List&lt;string&gt;();
+            for (int i = 0; i &lt; osszesPar; i++)
+            {
+                kartyak.Add(jelek[i]);
+                kartyak.Add(jelek[i]);
+            }
+            for (int i = kartyak.Count - 1; i &gt; 0; i--)
+            {
+                int j = rnd.Next(i + 1);           // véletlen hely 0..i között
+                string csere = kartyak[i];         // az i. és a j. elem cseréje
+                kartyak[i] = kartyak[j];
+                kartyak[j] = csere;
+            }
+
+            // A tábla felépítése
+            grdTabla.Children.Clear();
+            grdTabla.RowDefinitions.Clear();
+            grdTabla.ColumnDefinitions.Clear();
+            for (int r = 0; r &lt; sorok; r++)
+            {
+                grdTabla.RowDefinitions.Add(new RowDefinition());
+            }
+            for (int c = 0; c &lt; oszlopok; c++)
+            {
+                grdTabla.ColumnDefinitions.Add(new ColumnDefinition());
+            }
+
+            int k = 0;
+            for (int r = 0; r &lt; sorok; r++)
+            {
+                for (int c = 0; c &lt; oszlopok; c++)
+                {
+                    Button kartya = new Button
+                    {
+                        Content = "",
+                        Tag = kartyak[k],
+                        FontSize = 30,
+                        Margin = new Thickness(4),
+                        Background = hatlap
+                    };
+                    kartya.Click += Kartya_Click;
+                    Grid.SetRow(kartya, r);
+                    Grid.SetColumn(kartya, c);
+                    grdTabla.Children.Add(kartya);
+                    k++;
+                }
+            }
+
+            elsoKartya = null;
+            varakozas = false;
+            lepesek = 0;
+            parok = 0;
+            Allapot();
+        }
+
+        private async void Kartya_Click(object sender, RoutedEventArgs e)
+        {
+            Button kartya = (Button)sender;
+            if (varakozas || kartya == elsoKartya || (string)kartya.Content != "")
+            {
+                return;   // várunk, ugyanarra kattintott, vagy már fel van fordítva
+            }
+
+            Felfordit(kartya);
+            if (elsoKartya == null)
+            {
+                elsoKartya = kartya;
+                return;
+            }
+
+            Button elso = elsoKartya;
+            elsoKartya = null;
+            lepesek++;
+
+            if ((string)elso.Tag == (string)kartya.Tag)
+            {
+                elso.IsEnabled = false;     // a megtalált pár kiesik a játékból
+                kartya.IsEnabled = false;
+                parok++;
+                Allapot();
+                if (parok == osszesPar)
+                {
+                    MessageBox.Show($"Gratulálok! {lepesek} lépésből megvan mind a {osszesPar} pár.",
+                                    "Vége", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+            }
+            else
+            {
+                Allapot();
+                varakozas = true;
+                await Task.Delay(800);      // a játékos lássa a két kártyát
+                Lefordit(elso);
+                Lefordit(kartya);
+                varakozas = false;
+            }
+        }
+
+        private void Felfordit(Button kartya)
+        {
+            kartya.Content = kartya.Tag;
+            kartya.Background = Brushes.White;
+        }
+
+        private void Lefordit(Button kartya)
+        {
+            kartya.Content = "";
+            kartya.Background = hatlap;
+        }
+
+        private void Allapot()
+        {
+            tbkAllapot.Text = $"Lépések: {lepesek} · Párok: {parok}/{osszesPar}";
+        }
+    }
+}</code></pre></div>
+<h3>Két új elem a kódban</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Elem</th><th>Mit csinál?</th></tr></thead><tbody>
+<tr><td><code>Button? elsoKartya</code></td><td>a <code>?</code> azt jelzi, hogy a változó értéke <code>null</code> is lehet (még nincs felfordított kártya)</td></tr>
+<tr><td><code>async void</code> és <code>await Task.Delay(800)</code></td><td>800 ezredmásodperc várakozás úgy, hogy közben az ablak nem fagy le. A <code>Thread.Sleep(800)</code> megállítaná az egész programot, és a második kártya meg sem jelenne a várakozás előtt.</td></tr>
+</tbody></table></div>
+<div class="note"><p>A keverés a Fisher–Yates-módszer: hátulról haladva minden elemet kicserélünk egy véletlenszerűen választott, előtte (vagy ugyanott) álló elemmel. Így minden sorrend egyforma eséllyel jön ki.</p></div>
+<h3>Próbáld ki</h3>
+<ul>
+<li>Válts 6 × 6-ra: a tábla újraépül, 36 gombbal.</li>
+<li>Kattints gyorsan három kártyára: a harmadik nem fordul fel, amíg a két rossz vissza nem fordult (<code>varakozas</code>).</li>
+<li>Cseréld az <code>await Task.Delay(800)</code>-at <code>Thread.Sleep(800)</code>-ra (és vedd ki az <code>async</code>-ot): mit látsz a második kártyából?</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="10. Gyakori hibák"><div class="wrap">
+<h2>10. Gyakori hibák</h2>
+<p class="point">A kódból létrehozott vezérlőknél a leggyakoribb hiba, hogy a vezérlő elkészül, de nem kerül panelbe, vagy hogy az esemény többször, illetve egyáltalán nem fut le.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>a gomb nem jelenik meg</td><td>elmaradt a <code>Children.Add</code></td><td><code>pnl.Children.Add(gomb);</code></td></tr>
+<tr><td>minden gomb a bal felső cellában van, egymáson</td><td>elmaradt a <code>Grid.SetRow</code>/<code>SetColumn</code>, vagy nincsenek sor- és oszlopdefiníciók</td><td>sorok, oszlopok létrehozása és a cella beállítása</td></tr>
+<tr><td><code>Specified element is already the logical child of another element</code></td><td>ugyanazt a vezérlő-objektumot többször adod hozzá</td><td>minden vezérlőhöz új <code>new</code></td></tr>
+<tr><td>az eseménykezelő többször fut egy kattintásra</td><td>a <code>+=</code> többször lefutott ugyanarra a gombra</td><td>a hozzárendelés a létrehozás helyén, egyszer</td></tr>
+<tr><td><code>There is no argument given that corresponds to the required parameter 'sender'</code></td><td><code>gomb.Click += Gomb_Click();</code> zárójellel</td><td>zárójel nélkül: <code>+= Gomb_Click;</code></td></tr>
+<tr><td>új tábla után a régi gombok is ott maradnak</td><td>elmaradt a <code>Children.Clear()</code> (és a definíciók törlése)</td><td>újraépítés előtt <code>Clear()</code></td></tr>
+<tr><td><code>InvalidCastException</code> a bejárásnál</td><td><code>foreach (Button b in pnl.Children)</code>, de nem csak gombok vannak benne</td><td><code>foreach (UIElement elem …)</code> és <code>if (elem is Button gomb)</code></td></tr>
+<tr><td>a program „lefagy” a várakozás alatt</td><td><code>Thread.Sleep</code> az eseménykezelőben</td><td><code>async</code> kezelő és <code>await Task.Delay(…)</code></td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="11. Kérdések"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mikor érdemes vezérlőt kódból létrehozni?</summary><p>Ha a vezérlők száma vagy tartalma csak futás közben derül ki (pl. választható táblaméret, fájlból beolvasott adatok), vagy ha sok egyforma vezérlő kell.</p></details>
+<details><summary>Mi kell ahhoz, hogy egy new Button() megjelenjen az ablakon?</summary><p>Hozzá kell adni egy panel Children gyűjteményéhez (pl. pnlGombok.Children.Add(gomb)).</p></details>
+<details><summary>Mi az objektum-inicializáló?</summary><p>A new után kapcsos zárójelben megadott tulajdonság-beállítások: new Button { Content = "OK", Width = 80 }. Ugyanazt csinálja, mint a külön sorokban végzett beállítás, csak rövidebb.</p></details>
+<details><summary>Hogyan teszel kódból egy gombot a Grid 2. sorának 3. oszlopába?</summary><p>Grid.SetRow(gomb, 1); Grid.SetColumn(gomb, 2); – a számozás 0-tól indul.</p></details>
+<details><summary>Hogyan adsz hozzá kódból egy csillagos sort a Gridhez?</summary><p>grd.RowDefinitions.Add(new RowDefinition()); – a RowDefinition magassága alapból 1*.</p></details>
+<details><summary>Mit csinál a gomb.Click += Gomb_Click; sor?</summary><p>Hozzárendeli a Gomb_Click metódust a gomb Click eseményéhez: kattintáskor ez fut le. A -= leveszi.</p></details>
+<details><summary>Mi történik, ha ugyanazt a metódust kétszer rendeled hozzá ugyanahhoz az eseményhez?</summary><p>Kattintásonként kétszer fut le.</p></details>
+<details><summary>Mire való a Tag egy kódból létrehozott gombnál?</summary><p>A gombhoz tartozó adat tárolására (pl. a kártya rejtett jele, egy sorszám), amelyet az eseménykezelő a sender-en keresztül kiolvas.</p></details>
+<details><summary>Mit jelent az if (elem is Button gomb) feltétel?</summary><p>Megvizsgálja, hogy az elem Button-e, és ha igen, gomb néven Button típusú változóként elérhetővé teszi.</p></details>
+<details><summary>Miért await Task.Delay és nem Thread.Sleep a várakozás?</summary><p>Mert a Thread.Sleep megállítja a felületet kezelő szálat: az ablak nem rajzolódik újra és nem reagál. Az await Task.Delay alatt az ablak tovább működik.</p></details>
+<details><summary>Mi a különbség a Border Child és a panelek Children tulajdonsága között?</summary><p>A Bordernek egyetlen tartalma lehet (Child), a paneleknek több (Children gyűjtemény).</p></details>
+</div></section>
+
+<script>
+{
+  /* ---- Hős: játszható mini memória ---- */
+  const box = document.getElementById('heroMem');
+  const jelek = ['★', '♥', '♦', '♣', '♠', '☀', '☂', '♪'];
+  let lap = [...jelek, ...jelek];
+  for (let i = lap.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [lap[i], lap[j]] = [lap[j], lap[i]]; }
+  let elso = null, var_ = false, lep = 0, par = 0;
+  const all = () => { document.getElementById('heroAll').textContent = `Lépések: ${lep} · Párok: ${par}/8`; };
+  box.innerHTML = lap.map((t, i) => `<span class="wbtn" data-i="${i}" style="font-size:28px;background:steelblue;color:#fff"></span>`).join('');
+  const fel = b => { b.textContent = lap[b.dataset.i]; b.style.background = '#fff'; b.style.color = '#000'; };
+  const le = b => { b.textContent = ''; b.style.background = 'steelblue'; };
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('[data-i]'); if (!b || var_ || b === elso || b.textContent || b.hasAttribute('disabled')) return;
+    fel(b);
+    if (!elso) { elso = b; return; }
+    const a = elso; elso = null; lep++;
+    if (lap[a.dataset.i] === lap[b.dataset.i]) { a.setAttribute('disabled', ''); b.setAttribute('disabled', ''); a.style.background = b.style.background = '#e8f5ec'; par++; all(); }
+    else all();
+    if (lap[a.dataset.i] === lap[b.dataset.i]) return;
+    var_ = true; await new Promise(r => setTimeout(r, 800)); le(a); le(b); var_ = false;
+  });
+}
+{
+  /* ---- Children élőben ---- */
+  const pnl = document.getElementById('chPnl'), log = document.getElementById('chLog'), cnt = document.getElementById('chCnt'), del = document.getElementById('chDel');
+  let k = 0;
+  const say = s => { if (log.querySelector('.cm')) log.innerHTML = ''; const d = document.createElement('div'); d.textContent = s; log.prepend(d); while (log.children.length > 6) log.lastChild.remove(); };
+  const count = () => { cnt.textContent = `pnlGombok.Children.Count = ${pnl.children.length}`; document.querySelector('#chBtns [data-op=rat]').disabled = !pnl.children.length; };
+  const uj = () => { k++; const b = document.createElement('span'); b.className = 'wbtn'; b.textContent = `Gomb ${k}`; b.dataset.tag = k; b.style.margin = '4px'; return b; };
+  pnl.addEventListener('click', e => {
+    const b = e.target.closest('.wbtn'); if (!b) return;
+    if (del.checked) { b.remove(); say(`// Gomb_Click: sender = "${b.textContent}"\npnlGombok.Children.Remove((UIElement)sender);`); count(); }
+    else say(`// Gomb_Click: sender = "${b.textContent}", Tag = ${b.dataset.tag}`);
+  });
+  document.querySelectorAll('#chBtns button').forEach(btn => btn.addEventListener('click', () => {
+    switch (btn.dataset.op) {
+      case 'add': { const b = uj(); pnl.append(b); say(`Button gomb = new Button { Content = "Gomb ${k}", Tag = ${k} };\ngomb.Click += Gomb_Click;\npnlGombok.Children.Add(gomb);`); break; }
+      case 'ins': { const b = uj(); pnl.prepend(b); say(`pnlGombok.Children.Insert(0, new Button { Content = "Gomb ${k}", Tag = ${k} });`); break; }
+      case 'rat': if (pnl.firstChild) { say(`pnlGombok.Children.RemoveAt(0);   // "${pnl.firstChild.textContent}" törölve`); pnl.firstChild.remove(); } break;
+      case 'clr': pnl.innerHTML = ''; say('pnlGombok.Children.Clear();'); break;
+    }
+    count();
+  }));
+  for (let i = 0; i < 3; i++) pnl.append(uj());
+  count();
+}
+{
+  /* ---- Grid generátor ---- */
+  const R = document.getElementById('grR'), C = document.getElementById('grC'), g = document.getElementById('grGrid'), x = document.getElementById('grX');
+  let info = '';
+  const upd = () => {
+    const r = +R.value, c = +C.value;
+    document.getElementById('grRo').textContent = r; document.getElementById('grCo').textContent = c;
+    g.style.gridTemplateRows = `repeat(${r}, 1fr)`; g.style.gridTemplateColumns = `repeat(${c}, 1fr)`;
+    let h = '';
+    for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) h += `<span class="wbtn" data-r="${i}" data-c="${j}" style="font-size:12px;min-width:0">${i},${j}</span>`;
+    g.innerHTML = h;
+    x.textContent = `TablaKeszites(${r}, ${c});\n// RowDefinitions.Count    = ${r}\n// ColumnDefinitions.Count = ${c}\n// Children.Count          = ${r * c}` + (info ? '\n\n' + info : '');
+  };
+  g.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; info = `// kattintás: Grid.GetRow(gomb) = ${b.dataset.r}, Grid.GetColumn(gomb) = ${b.dataset.c}`; upd(); });
+  [R, C].forEach(el => el.addEventListener('input', () => { info = ''; upd(); }));
+  upd();
+}
+{
+  /* ---- += kétszer ---- */
+  let fel = 1, szam = 0, kat = 0;
+  const btn = document.getElementById('e2Btn'), log = document.getElementById('e2Log'), cnt = document.getElementById('e2Cnt'), n = document.getElementById('e2N');
+  const say = s => { if (log.querySelector('.cm')) log.innerHTML = ''; const d = document.createElement('div'); d.textContent = s; log.prepend(d); while (log.children.length > 7) log.lastChild.remove(); };
+  const info = () => { n.textContent = `Feliratkozások száma: ${fel}` + (fel > 1 ? ' – egy kattintás többször fut le!' : fel === 0 ? ' – a kattintás nem csinál semmit.' : ''); };
+  document.getElementById('e2Add').addEventListener('click', () => { fel++; say('btnProba.Click += Gomb_Click;'); info(); });
+  document.getElementById('e2Del').addEventListener('click', () => { if (fel > 0) { fel--; say('btnProba.Click -= Gomb_Click;'); } else say('// -= hatástalan: nincs mit levenni'); info(); });
+  const click = () => { kat++; if (!fel) { say(`// ${kat}. kattintás: nincs eseménykezelő`); return; } for (let i = 1; i <= fel; i++) { szam++; say(`// ${kat}. kattintás → Gomb_Click lefut (${i}.), számláló = ${szam}`); } cnt.textContent = szam; };
+  btn.addEventListener('click', click);
+  btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click(); } });
+  info();
+}
+</script>
+</main>
+<footer><div class="wrap"><p>Memóriajáték példa · .NET 10 · Visual Studio 2026. Előző rész: Listák kezelése kódból. Következő rész: Adatok fájlból és megjelenítésük.</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-wpf-ablak/jegyzet.html" style="color:var(--teal)">1. Az első WPF ablak</a> · <a href="../02-xaml-es-megjelenes/jegyzet.html" style="color:var(--teal)">2. A XAML nyelv és a megjelenés</a> · <a href="../03-elrendezes-grid/jegyzet.html" style="color:var(--teal)">3. Elrendezés I: a Grid</a> · <a href="../04-elrendezes-ii/jegyzet.html" style="color:var(--teal)">4. Elrendezés II</a> · <a href="../05-szovegbevitel-es-ellenorzes/jegyzet.html" style="color:var(--teal)">5. Szövegbevitel és ellenőrzés</a> · <a href="../06-valaszto-vezerlok/jegyzet.html" style="color:var(--teal)">6. Választó vezérlők</a> · <a href="../07-listak-kezelese-kodbol/jegyzet.html" style="color:var(--teal)">7. Listák kezelése kódból</a> · <b>8. Vezérlők létrehozása kódból</b></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

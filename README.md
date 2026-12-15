@@ -60,6 +60,9 @@ Ablakos alkalmazások C#-ban a nulláról: XAML, elrendezés, vezérlők, fájlb
 | 3 | [Elrendezés I: a Grid](anyagok/csharp-wpf/03-elrendezes-grid/jegyzet.html) | – |
 | 4 | [Elrendezés II: StackPanel, WrapPanel, DockPanel](anyagok/csharp-wpf/04-elrendezes-ii/jegyzet.html) | – |
 | 5 | [Szövegbevitel és ellenőrzés](anyagok/csharp-wpf/05-szovegbevitel-es-ellenorzes/jegyzet.html) | – |
+| 6 | [Választó vezérlők](anyagok/csharp-wpf/06-valaszto-vezerlok/jegyzet.html) | – |
+| 7 | [Listák kezelése kódból](anyagok/csharp-wpf/07-listak-kezelese-kodbol/jegyzet.html) | – |
+| 8 | [Vezérlők létrehozása kódból](anyagok/csharp-wpf/08-vezerlok-letrehozasa-kodbol/jegyzet.html) | – |
 
 ### C# és MySQL
 

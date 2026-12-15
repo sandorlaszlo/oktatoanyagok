@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# WPF 7. rész: Listák kezelése kódból – jegyzet</title>
+<meta name="claude:search" content="C# WPF jegyzet, 7. rész: ListBox és ComboBox elemeinek kezelése kódból: Items.Add, Insert, Remove, RemoveAt, Clear, Contains, IndexOf; SelectedIndex, SelectedItem, SelectedItems, SelectionMode; SelectionChanged, MouseDoubleClick; törlés ciklusban visszafelé, mozgatás, rendezés, keresés; az UpdateUI (felület frissítése) minta. Teendőlista példa, kipróbálható Items-, kijelölés- és ciklusszemléltetővel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.cols{display:flex;height:64px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cols div{display:flex;flex-direction:column;align-items:center;justify-content:center;font:13px "JetBrains Mono",monospace;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap;color:#06222e}
+.cols div:last-child{border-right:0}
+.cols .c-auto{background:#ffd28a}.cols .c-fix{background:#9fd3e6}.cols .c-star{background:#9fe0bb}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+.mp-out{background:#ffd28a55;display:inline-block;border:1px dashed #c98a1d}
+.mp-ctl{background:#dddddd;border:1px solid #707070;display:inline-block;font:14px "Segoe UI",sans-serif;color:#000}
+.mp-pad{background:#9fd3e6aa;display:inline-block}
+.mp-in{background:#fff;display:inline-block;padding:0 2px}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* Névjegyzék-előnézet (fix Margin vs Grid) */
+.nv-stage{background:repeating-linear-gradient(45deg,var(--ice) 0 10px,transparent 10px 20px);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:hidden}
+.nv-scaler{transform-origin:0 0}
+.nv-verdict{margin:10px 0 0;font-weight:600}
+.nv-win{background:#fff;color:#111;border:1px solid #8a8f96;box-shadow:0 8px 24px rgba(0,0,0,.18);font:16px/1.25 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.nv-tb{height:32px;flex:none;display:flex;align-items:center;gap:10px;padding:0 0 0 10px;font-size:13px;border-bottom:1px solid #eee}
+.nv-tb i{width:14px;height:14px;background:#1f4e9a;border-radius:2px}
+.nv-tb span{flex:1}.nv-tb b{font-weight:400;width:44px;text-align:center;color:#333}
+.nv-cl{position:relative;flex:1;overflow:hidden}
+.nv-lb{padding:5px}.nv-bold{font-weight:700}
+.nv-cbx{border:1px solid #adadad;background:linear-gradient(#f3f3f3,#e5e5e5);padding:3px 8px;display:flex;justify-content:space-between;align-items:center;height:28px}
+.nv-cbx::after{content:"⌄";font-size:13px}
+.nv-btn{border:1px solid #adadad;background:#e1e1e1;display:flex;align-items:center;justify-content:center;height:30px}
+.nv-tbx{border:1px solid #abadb3;background:#fff;height:26px;padding:2px 4px;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+.nv-tbx.nv-ml{align-items:flex-start;height:100%}
+.nv-lst{border:1px solid #abadb3;background:#fff;padding:3px 2px;overflow:hidden}
+.nv-lst div{padding:3px 6px}.nv-lst .nv-sel{background:#cce8ff}
+.nv-ab>*{position:absolute}
+.nv-gw{position:absolute;inset:0;padding:10px;display:grid;grid-template-columns:260px 20px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.nv-gl,.nv-gr{display:grid;min-height:0}
+.nv-gl{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.nv-gr{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(60px,1fr) auto}
+.nv-wp{display:flex;flex-wrap:wrap;margin:8px 0 4px}
+.nv-wp>span{margin:0 14px 6px 0}
+.nv-ck{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.nv-ck i{width:15px;height:15px;border:1px solid #333;background:#fff;font:700 12px/13px sans-serif;text-align:center;font-style:normal}
+.nv-hs{display:flex}
+.nv-gx{pointer-events:none;outline:1px dashed #ff4f00;outline-offset:-1px;display:none}
+.nv-lines .nv-gx{display:block}
+.nv-lines .nv-gw,.nv-lines .nv-gl,.nv-lines .nv-gr{outline:1.5px solid #ff4f0099;outline-offset:-1px}
+.nv-lines .nv-wp{outline:1.5px dotted #1f4e9a;outline-offset:-1px}
+.nv-lines .nv-sp{outline:1.5px dotted #1d7a3a;outline-offset:-1px}
+.nv-legend{display:none;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.nv-legend.on{display:flex}
+.nv-legend span::before{content:"";display:inline-block;width:18px;height:0;border-top:2px dashed #ff4f00;vertical-align:middle;margin-right:6px}
+.nv-legend .nv-lw::before{border-top:2px dotted #1f4e9a}.nv-legend .nv-ls::before{border-top:2px dotted #1d7a3a}
+/* igazítás egy cellában */
+.al-cell{display:grid;width:280px;max-width:100%;height:150px;border:1.5px dashed #ff4f00;background:#fff;font:14px "Segoe UI",sans-serif}
+.al-cell .wbtn{display:flex}
+/* GridSplitter */
+.spl{display:grid;height:160px;border:1px solid #8a8f96;background:#fff;color:#000;font:14px "Segoe UI",sans-serif;max-width:560px}
+.spl .wlist{border:0;overflow:hidden}
+.spb{background:#d0d0d0;cursor:col-resize;touch-action:none}
+.spb:hover,.spb:focus-visible{background:#9aa3ad;outline:none}
+/* StackPanel / WrapPanel kipróbáló */
+.pp-box{margin-top:12px;height:230px;max-width:100%;border:1px solid #8a8f96;background:#fff;color:#111;position:relative;overflow:hidden;font:15px "Segoe UI",system-ui,sans-serif;transition:width .15s}
+.pp-in{display:flex;padding:6px}
+.pp-in.v{flex-direction:column;align-items:stretch}
+.pp-in.h{flex-direction:row;align-items:flex-start}
+.pp-in.w{flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+.pp-it{border:1px solid #adadad;background:#e1e1e1;padding:4px 10px;margin:0 5px 5px 0;white-space:nowrap;flex:none}
+.pp-clip{position:absolute;right:8px;bottom:8px;background:#b3261e;color:#fff;font-size:13px;padding:3px 8px;border-radius:4px;display:none}
+.pp-clip.on{display:block}
+/* ScrollViewer összevetés */
+.sv-pair{display:flex;flex-wrap:wrap;gap:22px}
+.sv-pair figure{margin:0}
+.sv-box{width:230px;height:170px;border:1px solid #8a8f96;background:#fff;color:#111;font:14px "Segoe UI",sans-serif;position:relative}
+.sv-box>div{padding:4px 8px}
+.sv-box div div{padding:3px 0;border-bottom:1px solid #eee}
+/* TryParse kipróbáló */
+.tp{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg)}
+.tp td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tp td:first-child{font:13.5px "JetBrains Mono",monospace;width:46%}
+.tp .y{color:#14804a;font-weight:600}.tp .n{color:#b3261e;font-weight:600}
+/* futó kód a kipróbálókban */
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+/* indulás lépései */
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+/* képernyő az ablak-kipróbálóhoz */
+.scr{position:relative;width:100%;max-width:600px;aspect-ratio:16/9;background:linear-gradient(160deg,#4f86b5,#a9cde6);border-radius:8px;overflow:hidden;border:1px solid #2f5f86}
+.scr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7%;background:#1e2a36cc}
+.scr .win{position:absolute;transition:all .2s;box-shadow:0 6px 18px #0005;font-size:12px}
+.scr .win .wt{height:24px;font-size:11px}
+.scr .win .wt i{width:30px}
+.wt i.dis{color:#bbb}
+.chk-bg{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px}
+.swatch{width:180px;height:90px;border:1px solid #8a8f96;border-radius:6px}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.vbar{padding:9px;font:700 14px "Segoe UI",sans-serif;text-align:center}
+/* natív vezérlők a makettekben */
+.win input[type=checkbox],.win input[type=radio]{accent-color:#1f6fd1;width:15px;height:15px;margin:0 6px 0 0;vertical-align:-2px}
+.win select,.win input[type=date]{font:14px "Segoe UI",sans-serif;border:1px solid #adadad;background:#f0f0f0;padding:3px 4px;min-height:28px;color:#000}
+.win input[type=range]{accent-color:#1f6fd1;width:100%}
+.win label{display:inline-flex;align-items:center;margin:0 14px 4px 0;cursor:pointer}
+.frm{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+/* eseménynapló */
+.evlog{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:8px 12px;font:12.5px/1.6 "JetBrains Mono",monospace;min-height:150px}
+.evlog div{white-space:pre-wrap}
+.evlog div:first-child{color:#9fe0bb}
+.evlog .cm{color:#8fb3c0}
+/* lista makett */
+.lbx{background:#fff;border:1px solid #abadb3;min-height:150px;font:14px "Segoe UI",sans-serif;color:#000;user-select:none}
+.lbx div{padding:2px 6px;cursor:pointer;display:flex;gap:8px}
+.lbx div i{font-style:normal;color:#8a8f96;font:12px "JetBrains Mono",monospace;min-width:18px}
+.lbx div.sel{background:#cce8ff;outline:1px solid #99d1ff}
+.lbx div.del{background:#ffd6d6;text-decoration:line-through}
+.lbx div.skip{background:#fff3c4}
+.lbx div.cur{outline:2px solid #e0457b;outline-offset:-2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Listák kezelése kódból</h1>
+    <p class="lead">A legtöbb alkalmazás listákkal dolgozik: elemeket vesz fel, töröl, rendez, keres, áthelyez egyik listából a másikba. Ebben a részben a ListBox (és a ComboBox) elemeit kódból kezeljük, és megnézzük, hogyan maradnak a gombok mindig a helyzethez illő állapotban.</p>
+    <p class="meta">C# WPF · 7. rész · .NET 10 · példa: Teendőlista</p>
+
+<figure style="margin:0">
+<div class="win" style="width:600px">
+  <div class="wt"><b>Teendőlista</b><i>—</i><i>☐</i><i>✕</i></div>
+  <div class="wb" style="padding:12px">
+    <div style="display:flex;gap:8px;margin-bottom:10px"><div class="wtx" style="flex:1">Ajándék Marcinak</div><span class="wbtn" style="padding:3px 12px">Hozzáadás</span></div>
+    <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:10px">
+      <div><b>Teendők</b><div class="lbx" style="min-height:160px;margin-top:4px"><div>Bevásárlás</div><div class="sel">Matek házi</div><div class="sel">Edzés 17:00</div><div>Könyvtárba vinni a könyvet</div></div></div>
+      <div style="display:flex;flex-direction:column;justify-content:center;gap:6px;width:96px"><span class="wbtn">Kész ►</span><span class="wbtn" disabled>◄ Vissza</span><span class="wbtn" disabled>▲ Fel</span><span class="wbtn" disabled>▼ Le</span><span class="wbtn">Törlés</span><span class="wbtn">Rendezés</span></div>
+      <div><b>Kész</b><div class="lbx" style="min-height:160px;margin-top:4px;color:#777"><div>Fogorvos</div><div>Szobatakarítás</div></div></div>
+    </div>
+    <div style="margin-top:8px;font-size:13px;color:#555">4 teendő, 2 kész · kijelölve: 2</div>
+  </div>
+</div>
+</figure>
+<p class="sample">A rész példája: teendőlista két listával. Két teendő ki van jelölve, ezért a Fel és Le gomb tiltott (csak egy elemet lehet mozgatni), a Vissza is (a Kész listában nincs kijelölés).</p>
+
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. Items.Add, SelectedItems, RemoveAt)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#items">1. Az Items</a><a href="#kivalasztas">2. Kiválasztás</a><a href="#tobb">3. Több kijelölés</a><a href="#ciklus">4. Törlés ciklusban</a><a href="#muveletek">5. Mozgatás, rendezés</a><a href="#updateui">6. A felület frissítése</a><a href="#itemssource">7. Items vagy ItemsSource?</a><a href="#pelda">8. Teljes példa</a><a href="#hibak">9. Gyakori hibák</a><a href="#kerdesek">10. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="items" data-toc="1. Az Items"><div class="wrap">
+<h2>1. Az Items gyűjtemény</h2>
+<p class="point">A ListBox és a ComboBox elemei az Items gyűjteményben vannak. Ez úgy működik, mint egy List: lehet bele elemet tenni, törölni belőle, megszámolni és indexelni. Amit az Items-ben módosítasz, az azonnal megjelenik a felületen.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;ListBox Name="lbxTeendok"/&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">lbxTeendok.Items.Add("Bevásárlás");          // a lista végére
+lbxTeendok.Items.Insert(0, "Matek házi");    // a 0. helyre (a többi hátrébb csúszik)
+lbxTeendok.Items.Remove("Bevásárlás");       // az adott elem törlése
+lbxTeendok.Items.RemoveAt(0);                // a 0. elem törlése
+lbxTeendok.Items.Clear();                    // az összes elem törlése
+
+int db = lbxTeendok.Items.Count;             // elemek száma
+bool van = lbxTeendok.Items.Contains("Edzés");
+int hol = lbxTeendok.Items.IndexOf("Edzés"); // -1, ha nincs benne
+string elso = (string)lbxTeendok.Items[0];   // az elemek típusa object</code></pre></div>
+<div class="lab" id="itLab">
+<h4>Próbáld ki: az Items élőben</h4>
+<div class="lab-row">
+<div style="flex:0 1 240px"><div class="lbx" id="itList"></div><p class="sample">Kattints egy elemre a kijelöléshez. A szürke szám az index.</p></div>
+<div>
+<div class="btnrow" id="itBtns">
+<button type="button" class="wbtn" data-op="add">Items.Add(…)</button>
+<button type="button" class="wbtn" data-op="ins">Items.Insert(0, …)</button>
+<button type="button" class="wbtn" data-op="rat">Items.RemoveAt(SelectedIndex)</button>
+<button type="button" class="wbtn" data-op="clr">Items.Clear()</button>
+</div>
+<p class="out" id="itState" style="margin:0 0 8px"></p>
+<div class="evlog" id="itLog" style="min-height:110px"><div class="cm">// a végrehajtott utasítások</div></div>
+</div>
+</div>
+</div>
+<p>Az elemek típusa <code>object</code>, tehát nemcsak szöveg lehet: bármilyen objektumot betehetsz, a lista a <code>ToString()</code> eredményét jeleníti meg. Ezt a saját osztályok listázásánál (9. rész) használjuk ki. Ebben a részben szövegekkel dolgozunk, ezért kiolvasáskor <code>(string)</code> típuskényszerítés kell.</p>
+<div class="note"><p>A ComboBox <code>Items</code>-e pontosan ugyanígy működik: <code>cboKategoria.Items.Add("Sport");</code>. A kettő közös őse az <code>ItemsControl</code>, innen jön az <code>Items</code> gyűjtemény.</p></div>
+</div></section>
+
+<section class="sec" id="kivalasztas" data-toc="2. Kiválasztás"><div class="wrap">
+<h2>2. A kiválasztott elem</h2>
+<p class="point">A kiválasztott elem sorszáma a SelectedIndex, maga az elem a SelectedItem. Ha nincs kiválasztás, a SelectedIndex -1, a SelectedItem null: ezt minden használat előtt ellenőrizni kell.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">if (lbxTeendok.SelectedItem == null)
+{
+    MessageBox.Show("Előbb jelölj ki egy teendőt.");
+    return;
+}
+string kijelolt = (string)lbxTeendok.SelectedItem;
+int index = lbxTeendok.SelectedIndex;
+
+// Kijelölés kódból, és odagörgetés, ha nem látszik:
+lbxTeendok.SelectedIndex = 0;
+lbxTeendok.ScrollIntoView(lbxTeendok.SelectedItem);
+lbxTeendok.SelectedIndex = -1;   // kijelölés megszüntetése</code></pre></div>
+<h3>Események</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Esemény</th><th>Mikor fut le?</th><th>Tipikus használat</th></tr></thead><tbody>
+<tr><td><code>SelectionChanged</code></td><td>a kijelölés változásakor (kattintás, billentyű, kódból, törléskor is)</td><td>a kijelölt elem adatainak kiírása, gombok engedélyezése</td></tr>
+<tr><td><code>MouseDoubleClick</code></td><td>dupla kattintáskor a listán</td><td>az elem megnyitása, áthelyezése</td></tr>
+<tr><td><code>KeyDown</code></td><td>billentyű lenyomásakor, ha a lista az aktív</td><td>Delete-re törlés (<code>e.Key == Key.Delete</code>)</td></tr>
+</tbody></table></div>
+<div class="note warn"><p>A <code>MouseDoubleClick</code> akkor is lefut, ha a lista üres részére kattintottak duplán. Ezért itt is ellenőrizd, hogy van-e kiválasztott elem.</p></div>
+</div></section>
+
+<section class="sec" id="tobb" data-toc="3. Több kijelölés"><div class="wrap">
+<h2>3. Több elem kijelölése</h2>
+<p class="point">A SelectionMode tulajdonsággal engedheted meg, hogy egyszerre több elemet is ki lehessen jelölni. A kijelölt elemek ekkor a SelectedItems gyűjteményben vannak.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>SelectionMode</th><th>Viselkedés</th></tr></thead><tbody>
+<tr><td><code>Single</code> (alapértelmezett)</td><td>egyszerre egy elem</td></tr>
+<tr><td><code>Multiple</code></td><td>minden kattintás ki- vagy bekapcsolja az elemet (billentyű nélkül)</td></tr>
+<tr><td><code>Extended</code></td><td>mint a fájlkezelőben: kattintás = egy elem, <b>Ctrl</b>+kattintás = hozzáad/elvesz, <b>Shift</b>+kattintás = tartomány</td></tr>
+</tbody></table></div>
+<div class="lab" id="smLab">
+<h4>Próbáld ki: a három kijelölési mód</h4>
+<div class="ctl"><div class="seg sm" id="smMode"><button type="button" data-m="Single">Single</button><button type="button" data-m="Multiple">Multiple</button><button type="button" data-m="Extended">Extended</button></div></div>
+<div class="lab-row">
+<div style="flex:0 1 240px"><div class="lbx" id="smList"></div></div>
+<div><p class="out" id="smX" style="margin:0"></p><p class="sample" id="smN"></p></div>
+</div>
+</div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">tbkAllapot.Text = $"Kijelölve: {lbxTeendok.SelectedItems.Count} db";
+foreach (object elem in lbxTeendok.SelectedItems)
+{
+    // ... minden kijelölt elemmel
+}</code></pre></div>
+<p>Több kijelölésnél a <code>SelectedItem</code> és a <code>SelectedIndex</code> az <b>elsőként</b> kijelölt elemet adja; az összeset csak a <code>SelectedItems</code> tartalmazza.</p>
+</div></section>
+
+<section class="sec" id="ciklus" data-toc="4. Törlés ciklusban"><div class="wrap">
+<h2>4. Törlés ciklusban</h2>
+<p class="point">Ha egy ciklusban törölsz elemeket egy gyűjteményből, a törlés után a mögötte lévő elemek egy hellyel előrébb csúsznak. Előre haladó ciklusnál ezért a törölt elem utáni elem kimarad. A megoldás: visszafelé haladó ciklus.</p>
+<div class="lab" id="clLab">
+<h4>Próbáld ki: töröljük az összes „a” betűt tartalmazó elemet</h4>
+<div class="ctl"><div class="seg sm" id="clMode"><button type="button" data-m="f">Előre haladó ciklus</button><button type="button" data-m="b">Visszafelé haladó ciklus</button></div>
+<div class="seg sm"><button type="button" id="clStep">Következő lépés ▶</button><button type="button" id="clReset">Újra</button></div></div>
+<div class="lab-row">
+<div style="flex:0 1 220px"><div class="lbx" id="clList"></div></div>
+<div><pre class="lc" id="clCode"></pre><p class="sample" id="clMsg" style="font-weight:600"></p></div>
+</div>
+</div>
+<div class="cb"><div class="fn">feltétel szerinti törlés <span class="tag ok">jó</span></div><pre><code class="language-csharp">for (int i = lbxTeendok.Items.Count - 1; i &gt;= 0; i--)
+{
+    string elem = (string)lbxTeendok.Items[i];
+    if (elem.Contains("a"))
+    {
+        lbxTeendok.Items.RemoveAt(i);
+    }
+}</code></pre></div>
+<h3>A kijelölt elemek törlése</h3>
+<p>Ugyanez a csapda vár a <code>SelectedItems</code>-re: törléskor a kijelölés is változik, így egy <code>foreach</code> ciklus futás közben módosuló gyűjteményen menne végig, és kivételt dob (<code>Collection was modified</code>). Egyszerű megoldás: amíg van kijelölt elem, mindig az elsőt töröljük.</p>
+<div class="pair">
+<div class="cb"><div class="fn">foreach a kijelölteken <span class="tag bad">kivételt dob</span></div><pre><code class="language-csharp">foreach (object elem in lbxTeendok.SelectedItems)
+{
+    lbxTeendok.Items.Remove(elem);
+}</code></pre></div>
+<div class="cb"><div class="fn">while, mindig az első <span class="tag ok">jó</span></div><pre><code class="language-csharp">while (lbxTeendok.SelectedItems.Count &gt; 0)
+{
+    lbxTeendok.Items.Remove(lbxTeendok.SelectedItems[0]);
+}</code></pre></div>
+</div>
+</div></section>
+
+<section class="sec" id="muveletek" data-toc="5. Mozgatás, rendezés"><div class="wrap">
+<h2>5. Mozgatás, rendezés, keresés</h2>
+<p class="point">Az Items gyűjteménynek nincs külön „mozgasd feljebb” vagy „rendezd” metódusa, ezeket az alapműveletekből rakjuk össze.</p>
+<h3>Mozgatás felfelé</h3>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">int i = lbxTeendok.SelectedIndex;
+if (i &gt; 0)                                   // az első elemet már nem lehet feljebb vinni
+{
+    object elem = lbxTeendok.Items[i];
+    lbxTeendok.Items.RemoveAt(i);
+    lbxTeendok.Items.Insert(i - 1, elem);
+    lbxTeendok.SelectedIndex = i - 1;        // a kijelölés kövesse az elemet
+}</code></pre></div>
+<h3>Rendezés</h3>
+<p>Az elemeket átmásoljuk egy <code>List&lt;string&gt;</code>-be, azt rendezzük, majd visszatöltjük. A <code>Sort()</code> a Windows nyelvi beállítása szerint rendez, így magyar gépen az ékezetes betűk is a helyükre kerülnek (az „Á” az „A” után, nem a „Z” után).</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">List&lt;string&gt; elemek = new List&lt;string&gt;();
+foreach (object elem in lbxTeendok.Items)
+{
+    elemek.Add((string)elem);
+}
+elemek.Sort();
+
+lbxTeendok.Items.Clear();
+foreach (string elem in elemek)
+{
+    lbxTeendok.Items.Add(elem);
+}</code></pre></div>
+<h3>Keresés részszövegre</h3>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">string keresett = tbxKereses.Text.Trim().ToLower();
+for (int i = 0; i &lt; lbxTeendok.Items.Count; i++)
+{
+    string elem = (string)lbxTeendok.Items[i];
+    if (elem.ToLower().Contains(keresett))
+    {
+        lbxTeendok.SelectedIndex = i;
+        lbxTeendok.ScrollIntoView(elem);
+        break;                               // az első találatnál megállunk
+    }
+}</code></pre></div>
+<div class="note"><p>A 10. részben ugyanezeket LINQ-kal is megírjuk (<code>OrderBy</code>, <code>FirstOrDefault</code>, <code>Where</code>): sokkal rövidebb lesz, de érdemes előbb ciklussal megérteni, mit csinálnak.</p></div>
+</div></section>
+
+<section class="sec" id="updateui" data-toc="6. A felület frissítése"><div class="wrap">
+<h2>6. A gombok állapota: a felületfrissítő metódus</h2>
+<p class="point">Egy gomb csak akkor legyen kattintható, ha a művelete értelmes: törölni csak kijelöléssel, feljebb vinni csak nem az első elemet lehet. Ezt egy metódus végzi, amely minden változás után a lista aktuális állapotából állítja be az összes gomb IsEnabled-jét.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void FrissitFelulet()
+{
+    int kijelolt = lbxTeendok.SelectedItems.Count;
+    btnTorles.IsEnabled = kijelolt &gt; 0;
+    btnFel.IsEnabled = kijelolt == 1 &amp;&amp; lbxTeendok.SelectedIndex &gt; 0;
+    btnLe.IsEnabled = kijelolt == 1 &amp;&amp; lbxTeendok.SelectedIndex &lt; lbxTeendok.Items.Count - 1;
+    btnRendezes.IsEnabled = lbxTeendok.Items.Count &gt; 1;
+    tbkAllapot.Text = $"{lbxTeendok.Items.Count} teendő · kijelölve: {kijelolt}";
+}</code></pre></div>
+<p>Ez ugyanaz a gondolat, mint az előző rész összesítő metódusa: nem eseményenként „kapcsolgatjuk” a gombokat, hanem mindig a teljes állapotból számoljuk ki, melyik legyen elérhető. A metódust a <code>SelectionChanged</code> eseményből és minden lista-módosító művelet végéről hívjuk.</p>
+<div class="note"><p>A letiltott gomb a felhasználónak is jelzés: látja, hogy a művelet most nem elérhető, és nem kap hibaüzenetet egy értelmetlen kattintásra. A kódban az ellenőrzést ettől még érdemes meghagyni (pl. a billentyűparancsok miatt).</p></div>
+</div></section>
+
+<section class="sec" id="itemssource" data-toc="7. Items vagy ItemsSource?"><div class="wrap">
+<h2>7. Előre tekintve: Items vagy ItemsSource?</h2>
+<p class="point">A listát kétféleképpen lehet feltölteni: elemenként az Items-be (ebben a részben így), vagy egy egész gyűjteményt rendelve az ItemsSource tulajdonsághoz (a 9. résztől). A kettőt egyszerre nem lehet használni.</p>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>Items</th><th>ItemsSource</th></tr></thead><tbody>
+<tr><td><b>Feltöltés</b></td><td><code>lbx.Items.Add(…)</code> elemenként</td><td><code>lbx.ItemsSource = lista;</code> egyszerre</td></tr>
+<tr><td><b>Hol van az adat?</b></td><td>a ListBoxban</td><td>a saját <code>List&lt;T&gt;</code>-edben, a lista csak megjeleníti</td></tr>
+<tr><td><b>Mikor jó?</b></td><td>kis, egyszerű listák, amelyeket a felhasználó szerkeszt</td><td>fájlból, később adatbázisból betöltött adatok</td></tr>
+</tbody></table></div>
+<div class="note warn"><p>Ha a listának már van <code>ItemsSource</code>-a, az <code>Items.Add</code> kivételt dob: <code>Operation is not valid while ItemsSource is in use</code>. Ilyenkor a saját listádat kell módosítani, és a megjelenítést frissíteni.</p></div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="8. Teljes példa"><div class="wrap">
+<h2>8. Teljes példa: Teendőlista</h2>
+<p class="point">Két lista: teendők és kész feladatok. Felül egy szövegmező és egy Hozzáadás gomb (Enterre is). Középen a műveletek gombjai, amelyeket a FrissitFelulet() kapcsol be és ki. Dupla kattintásra egy teendő átkerül a Kész listába, a Delete billentyű töröl.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Teendolista.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Teendolista"
+        mc:Ignorable="d"
+        Title="Teendőlista" Height="460" Width="660" MinHeight="320" MinWidth="520"
+        WindowStartupLocation="CenterScreen" FontSize="15"&gt;
+    &lt;Grid Margin="12"&gt;
+        &lt;Grid.RowDefinitions&gt;
+            &lt;RowDefinition Height="Auto"/&gt;   &lt;!-- új teendő --&gt;
+            &lt;RowDefinition Height="*"/&gt;      &lt;!-- listák --&gt;
+            &lt;RowDefinition Height="Auto"/&gt;   &lt;!-- állapotsor --&gt;
+        &lt;/Grid.RowDefinitions&gt;
+        &lt;Grid.ColumnDefinitions&gt;
+            &lt;ColumnDefinition Width="*"/&gt;    &lt;!-- teendők --&gt;
+            &lt;ColumnDefinition Width="Auto"/&gt; &lt;!-- gombok --&gt;
+            &lt;ColumnDefinition Width="*"/&gt;    &lt;!-- kész --&gt;
+        &lt;/Grid.ColumnDefinitions&gt;
+
+        &lt;!-- Új teendő felvétele --&gt;
+        &lt;Grid Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,10"&gt;
+            &lt;Grid.ColumnDefinitions&gt;
+                &lt;ColumnDefinition Width="*"/&gt;
+                &lt;ColumnDefinition Width="Auto"/&gt;
+            &lt;/Grid.ColumnDefinitions&gt;
+            &lt;TextBox Name="tbxUj" Padding="2" MaxLength="60" TextChanged="tbxUj_TextChanged"/&gt;
+            &lt;Button Grid.Column="1" Name="btnHozzaad" Content="Hozzáadás" Padding="12,3"
+                    Margin="8,0,0,0" IsDefault="True" Click="btnHozzaad_Click"/&gt;
+        &lt;/Grid&gt;
+
+        &lt;!-- Teendők --&gt;
+        &lt;DockPanel Grid.Row="1" Grid.Column="0"&gt;
+            &lt;TextBlock DockPanel.Dock="Top" Text="Teendők" FontWeight="Bold" Margin="0,0,0,4"/&gt;
+            &lt;ListBox Name="lbxTeendok" SelectionMode="Extended"
+                     SelectionChanged="Lista_SelectionChanged"
+                     MouseDoubleClick="lbxTeendok_MouseDoubleClick"
+                     KeyDown="Lista_KeyDown"/&gt;
+        &lt;/DockPanel&gt;
+
+        &lt;!-- Műveletek --&gt;
+        &lt;StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="10,0"&gt;
+            &lt;Button Name="btnKesz" Content="Kész ►" MinWidth="100" Margin="0,0,0,6" Click="btnKesz_Click"/&gt;
+            &lt;Button Name="btnVissza" Content="◄ Vissza" Margin="0,0,0,16" Click="btnVissza_Click"/&gt;
+            &lt;Button Name="btnFel" Content="▲ Fel" Margin="0,0,0,6" Click="btnFel_Click"/&gt;
+            &lt;Button Name="btnLe" Content="▼ Le" Margin="0,0,0,16" Click="btnLe_Click"/&gt;
+            &lt;Button Name="btnTorles" Content="Törlés" Margin="0,0,0,6" Click="btnTorles_Click"/&gt;
+            &lt;Button Name="btnRendezes" Content="Rendezés" Click="btnRendezes_Click"/&gt;
+        &lt;/StackPanel&gt;
+
+        &lt;!-- Kész --&gt;
+        &lt;DockPanel Grid.Row="1" Grid.Column="2"&gt;
+            &lt;TextBlock DockPanel.Dock="Top" Text="Kész" FontWeight="Bold" Margin="0,0,0,4"/&gt;
+            &lt;ListBox Name="lbxKesz" SelectionMode="Extended" Foreground="Gray"
+                     SelectionChanged="Lista_SelectionChanged" KeyDown="Lista_KeyDown"/&gt;
+        &lt;/DockPanel&gt;
+
+        &lt;TextBlock Grid.Row="2" Grid.ColumnSpan="3" Name="tbkAllapot" Foreground="#555" Margin="0,8,0,0"/&gt;
+    &lt;/Grid&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+namespace Teendolista
+{
+    public partial class MainWindow : Window
+    {
+        public MainWindow()
+        {
+            InitializeComponent();
+            lbxTeendok.Items.Add("Bevásárlás");
+            lbxTeendok.Items.Add("Matek házi");
+            lbxTeendok.Items.Add("Edzés 17:00");
+            lbxKesz.Items.Add("Fogorvos");
+            FrissitFelulet();
+        }
+
+        // ---- Új teendő ----
+        private void btnHozzaad_Click(object sender, RoutedEventArgs e)
+        {
+            string szoveg = tbxUj.Text.Trim();
+            if (lbxTeendok.Items.Contains(szoveg) || lbxKesz.Items.Contains(szoveg))
+            {
+                MessageBox.Show("Ez a teendő már szerepel valamelyik listában.", "Ismétlődés",
+                                MessageBoxButton.OK, MessageBoxImage.Information);
+                tbxUj.SelectAll();
+                tbxUj.Focus();
+                return;
+            }
+            lbxTeendok.Items.Add(szoveg);
+            lbxTeendok.SelectedItem = szoveg;
+            lbxTeendok.ScrollIntoView(szoveg);
+            tbxUj.Clear();
+            tbxUj.Focus();
+            FrissitFelulet();
+        }
+
+        private void tbxUj_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            FrissitFelulet();
+        }
+
+        // ---- Áthelyezés a két lista között ----
+        private void Athelyez(ListBox honnan, ListBox hova)
+        {
+            // A törléskor a kijelölés is változik, ezért mindig az elsőt vesszük ki.
+            while (honnan.SelectedItems.Count &gt; 0)
+            {
+                object elem = honnan.SelectedItems[0];
+                honnan.Items.Remove(elem);
+                hova.Items.Add(elem);
+            }
+            FrissitFelulet();
+        }
+
+        private void btnKesz_Click(object sender, RoutedEventArgs e)
+        {
+            Athelyez(lbxTeendok, lbxKesz);
+        }
+
+        private void btnVissza_Click(object sender, RoutedEventArgs e)
+        {
+            Athelyez(lbxKesz, lbxTeendok);
+        }
+
+        private void lbxTeendok_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (lbxTeendok.SelectedItem != null)
+            {
+                Athelyez(lbxTeendok, lbxKesz);
+            }
+        }
+
+        // ---- Mozgatás ----
+        private void btnFel_Click(object sender, RoutedEventArgs e)
+        {
+            Mozgat(-1);
+        }
+
+        private void btnLe_Click(object sender, RoutedEventArgs e)
+        {
+            Mozgat(+1);
+        }
+
+        private void Mozgat(int irany)
+        {
+            int i = lbxTeendok.SelectedIndex;
+            int uj = i + irany;
+            if (i &lt; 0 || uj &lt; 0 || uj &gt;= lbxTeendok.Items.Count)
+            {
+                return;
+            }
+            object elem = lbxTeendok.Items[i];
+            lbxTeendok.Items.RemoveAt(i);
+            lbxTeendok.Items.Insert(uj, elem);
+            lbxTeendok.SelectedIndex = uj;
+        }
+
+        // ---- Törlés ----
+        private void btnTorles_Click(object sender, RoutedEventArgs e)
+        {
+            Torles();
+        }
+
+        private void Lista_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Delete)
+            {
+                Torles();
+            }
+        }
+
+        private void Torles()
+        {
+            int db = lbxTeendok.SelectedItems.Count + lbxKesz.SelectedItems.Count;
+            if (db == 0)
+            {
+                return;
+            }
+            MessageBoxResult valasz = MessageBox.Show($"Biztosan törlöd a kijelölt {db} elemet?", "Törlés",
+                                                      MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (valasz != MessageBoxResult.Yes)
+            {
+                return;
+            }
+            while (lbxTeendok.SelectedItems.Count &gt; 0)
+            {
+                lbxTeendok.Items.Remove(lbxTeendok.SelectedItems[0]);
+            }
+            while (lbxKesz.SelectedItems.Count &gt; 0)
+            {
+                lbxKesz.Items.Remove(lbxKesz.SelectedItems[0]);
+            }
+            FrissitFelulet();
+        }
+
+        // ---- Rendezés ----
+        private void btnRendezes_Click(object sender, RoutedEventArgs e)
+        {
+            List&lt;string&gt; elemek = new List&lt;string&gt;();
+            foreach (object elem in lbxTeendok.Items)
+            {
+                elemek.Add((string)elem);
+            }
+            elemek.Sort();
+            lbxTeendok.Items.Clear();
+            foreach (string elem in elemek)
+            {
+                lbxTeendok.Items.Add(elem);
+            }
+            FrissitFelulet();
+        }
+
+        // ---- A felület állapota ----
+        private void Lista_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            FrissitFelulet();
+        }
+
+        private void FrissitFelulet()
+        {
+            int teendoKijelolt = lbxTeendok.SelectedItems.Count;
+            int keszKijelolt = lbxKesz.SelectedItems.Count;
+
+            btnHozzaad.IsEnabled = tbxUj.Text.Trim() != "";
+            btnKesz.IsEnabled = teendoKijelolt &gt; 0;
+            btnVissza.IsEnabled = keszKijelolt &gt; 0;
+            btnFel.IsEnabled = teendoKijelolt == 1 &amp;&amp; lbxTeendok.SelectedIndex &gt; 0;
+            btnLe.IsEnabled = teendoKijelolt == 1 &amp;&amp; lbxTeendok.SelectedIndex &lt; lbxTeendok.Items.Count - 1;
+            btnTorles.IsEnabled = teendoKijelolt + keszKijelolt &gt; 0;
+            btnRendezes.IsEnabled = lbxTeendok.Items.Count &gt; 1;
+
+            tbkAllapot.Text = $"{lbxTeendok.Items.Count} teendő, {lbxKesz.Items.Count} kész" +
+                              $" · kijelölve: {teendoKijelolt + keszKijelolt}";
+        }
+    }
+}</code></pre></div>
+<div class="note"><p>A <code>btnHozzaad_Click</code>-ben nem kell ellenőrizni, hogy üres-e a szöveg: üres szövegnél a gomb tiltott, és a tiltott <code>IsDefault</code> gombot az Enter sem nyomja meg. A <code>FrissitFelulet()</code> így egyben ellenőrzés is.</p></div>
+<h3>Próbáld ki</h3>
+<ul>
+<li>Jelölj ki Ctrl-lal két teendőt: a Fel és a Le gomb letiltódik, a Kész ► mindkettőt átviszi.</li>
+<li>Vegyél fel egy „Ábécé” és egy „Zene” nevű teendőt, majd rendezz: hova kerül az „Ábécé”?</li>
+<li>Írd át a törlést <code>foreach</code>-re, és nézd meg, milyen kivételt kapsz.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="9. Gyakori hibák"><div class="wrap">
+<h2>9. Gyakori hibák</h2>
+<p class="point">A listakezelés hibái többnyire futás közben jönnek elő: nincs kijelölt elem, elcsúsznak az indexek, vagy módosul a gyűjtemény, amin éppen végigmegyünk.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td><code>NullReferenceException</code> a <code>SelectedItem</code> használatakor</td><td>nincs kijelölt elem</td><td><code>if (lbx.SelectedItem == null) return;</code> vagy tiltott gomb</td></tr>
+<tr><td><code>ArgumentOutOfRangeException</code> a <code>RemoveAt</code>-nál</td><td><code>SelectedIndex = -1</code>, vagy túl nagy index</td><td>az index ellenőrzése a művelet előtt</td></tr>
+<tr><td>a feltétel szerinti törlés után maradnak elemek</td><td>előre haladó ciklus: a törlés után a következő elem a helyére csúszik, és kimarad</td><td>visszafelé haladó ciklus</td></tr>
+<tr><td><code>InvalidOperationException: Collection was modified</code></td><td><code>foreach</code> a <code>SelectedItems</code>-en vagy az <code>Items</code>-en, miközben törlünk belőle</td><td><code>while (SelectedItems.Count &gt; 0)</code>, vagy visszafelé haladó <code>for</code></td></tr>
+<tr><td><code>Cannot implicitly convert type 'object' to 'string'</code></td><td>az <code>Items[i]</code> és a <code>SelectedItem</code> típusa <code>object</code></td><td><code>(string)lbx.SelectedItem</code></td></tr>
+<tr><td><code>Operation is not valid while ItemsSource is in use</code></td><td><code>Items.Add</code> egy olyan listán, amelynek <code>ItemsSource</code>-a van</td><td>a forrásgyűjtemény módosítása (9. rész)</td></tr>
+<tr><td>mozgatás után eltűnik a kijelölés</td><td>a <code>RemoveAt</code> a kijelölést is megszünteti</td><td>a mozgatás végén <code>SelectedIndex = uj</code></td></tr>
+<tr><td>egy gomb rossz állapotban marad (pl. törlés után is aktív)</td><td>a művelet végén elmaradt a <code>FrissitFelulet()</code></td><td>minden listamódosító művelet végén hívd</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="10. Kérdések"><div class="wrap">
+<h2>10. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a különbség az Items.Remove és az Items.RemoveAt között?</summary><p>A Remove a megadott elemet törli (értéke alapján), a RemoveAt a megadott indexű elemet.</p></details>
+<details><summary>Mit ad a SelectedIndex és a SelectedItem, ha nincs kijelölés?</summary><p>A SelectedIndex -1-et, a SelectedItem null-t.</p></details>
+<details><summary>Miért kell (string) típuskényszerítés a SelectedItem kiolvasásakor?</summary><p>Mert a lista elemei object típusúak (bármilyen objektum lehet bennük), a fordító nem tudja, hogy most szövegek vannak benne.</p></details>
+<details><summary>Mi a különbség a Multiple és az Extended SelectionMode között?</summary><p>Multiple: minden kattintás ki- vagy bekapcsolja az elemet. Extended: a fájlkezelőhöz hasonlóan a sima kattintás egy elemet jelöl ki, a Ctrl hozzáad, a Shift tartományt jelöl.</p></details>
+<details><summary>Miért marad ki elem, ha előre haladó for ciklusban törölsz?</summary><p>Mert a törölt elem helyére a következő elem csúszik, a ciklusváltozó viszont továbblép, így azt az elemet már nem vizsgálja meg.</p></details>
+<details><summary>Hogyan törlöd az összes kijelölt elemet?</summary><p>while (lbx.SelectedItems.Count &gt; 0) lbx.Items.Remove(lbx.SelectedItems[0]); – mindig az elsőt, amíg van kijelölés.</p></details>
+<details><summary>Hogyan viszel egy elemet eggyel feljebb?</summary><p>Elmented az elemet, RemoveAt(i), majd Insert(i - 1, elem), végül SelectedIndex = i - 1, hogy a kijelölés kövesse.</p></details>
+<details><summary>Hogyan rendezed a ListBox elemeit?</summary><p>Átmásolod őket egy List&lt;string&gt;-be, rendezed (Sort), kiüríted a listát (Items.Clear), és visszatöltöd az elemeket.</p></details>
+<details><summary>Mi a FrissitFelulet() metódus feladata, és mikor hívod?</summary><p>A lista aktuális állapotából beállítja, melyik gomb legyen elérhető, és kiírja az állapotot. Minden listát módosító művelet végén és a SelectionChanged eseményben.</p></details>
+<details><summary>Lehet-e egyszerre Items-et és ItemsSource-ot használni?</summary><p>Nem. Ha a listának ItemsSource-a van, az Items.Add kivételt dob; ilyenkor a forrásgyűjteményt kell módosítani.</p></details>
+</div></section>
+
+<script>
+{
+  /* ---- Items élőben ---- */
+  const nevek = ['Alma', 'Banán', 'Citrom', 'Dinnye', 'Eper', 'Füge', 'Gránátalma', 'Kivi', 'Mangó', 'Narancs', 'Szilva'];
+  let items = ['Alma', 'Banán', 'Citrom'], sel = -1, k = 3, n = 0;
+  const list = document.getElementById('itList'), st = document.getElementById('itState'), log = document.getElementById('itLog');
+  const draw = () => {
+    list.innerHTML = items.map((t, i) => `<div data-i="${i}" class="${i === sel ? 'sel' : ''}"><i>${i}</i>${t}</div>`).join('') || '<p class="sample" style="padding:8px">(üres lista)</p>';
+    st.textContent = `Items.Count   = ${items.length}\nSelectedIndex = ${sel}\nSelectedItem  = ${sel < 0 ? 'null' : '"' + items[sel] + '"'}`;
+    document.querySelector('#itBtns [data-op=rat]').disabled = sel < 0;
+  };
+  const say = s => { n++; if (log.querySelector('.cm')) log.innerHTML = ''; const d = document.createElement('div'); d.textContent = s; log.prepend(d); while (log.children.length > 5) log.lastChild.remove(); };
+  list.addEventListener('click', e => { const d = e.target.closest('[data-i]'); if (!d) return; sel = +d.dataset.i; say(`// kijelölve: SelectedIndex = ${sel}`); draw(); });
+  document.querySelectorAll('#itBtns button').forEach(b => b.addEventListener('click', () => {
+    const uj = nevek[k++ % nevek.length];
+    switch (b.dataset.op) {
+      case 'add': items.push(uj); say(`lbx.Items.Add("${uj}");`); break;
+      case 'ins': items.unshift(uj); if (sel >= 0) sel++; say(`lbx.Items.Insert(0, "${uj}");   // a többi index +1`); break;
+      case 'rat': if (sel < 0) return; say(`lbx.Items.RemoveAt(${sel});   // "${items[sel]}" törölve, utána minden index -1`); items.splice(sel, 1); sel = -1; break;
+      case 'clr': items = []; sel = -1; say('lbx.Items.Clear();'); break;
+    }
+    draw();
+  }));
+  draw();
+}
+{
+  /* ---- SelectionMode ---- */
+  const items = ['Matek', 'Fizika', 'Kémia', 'Biológia', 'Történelem', 'Földrajz'];
+  let mode = 'Single', sel = [], anchor = 0;
+  const list = document.getElementById('smList'), x = document.getElementById('smX'), nt = document.getElementById('smN');
+  const notes = {
+    Single: 'Single: mindig csak egy elem lehet kijelölve.',
+    Multiple: 'Multiple: minden kattintás be- vagy kikapcsolja az elemet.',
+    Extended: 'Extended: kattintás = csak ez az elem; Ctrl+kattintás = hozzáad/elvesz; Shift+kattintás = tartomány az előző kattintástól.'
+  };
+  const draw = () => {
+    list.innerHTML = items.map((t, i) => `<div data-i="${i}" class="${sel.includes(i) ? 'sel' : ''}"><i>${i}</i>${t}</div>`).join('');
+    const s = [...sel].sort((a, b) => a - b);
+    x.textContent = `SelectionMode       = ${mode}\nSelectedItems.Count = ${sel.length}\nSelectedItems       = { ${sel.map(i => '"' + items[i] + '"').join(', ')} }\nSelectedIndex       = ${sel.length ? sel[0] : -1}   // az elsőként kijelölt`;
+    nt.textContent = notes[mode];
+    document.querySelectorAll('#smMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  };
+  list.addEventListener('click', e => {
+    const d = e.target.closest('[data-i]'); if (!d) return; const i = +d.dataset.i;
+    if (mode === 'Single') sel = [i];
+    else if (mode === 'Multiple') sel = sel.includes(i) ? sel.filter(j => j !== i) : [...sel, i];
+    else {
+      if (e.shiftKey) { const a = Math.min(anchor, i), b = Math.max(anchor, i); sel = []; for (let j = a; j <= b; j++) sel.push(j); }
+      else if (e.ctrlKey || e.metaKey) { sel = sel.includes(i) ? sel.filter(j => j !== i) : [...sel, i]; anchor = i; }
+      else { sel = [i]; anchor = i; }
+    }
+    draw();
+  });
+  list.addEventListener('mousedown', e => { if (e.shiftKey) e.preventDefault(); });
+  document.querySelectorAll('#smMode button').forEach(b => b.addEventListener('click', () => { mode = b.dataset.m; sel = []; draw(); }));
+  draw();
+}
+{
+  /* ---- Törlés ciklusban ---- */
+  const start = ['alma', 'barack', 'dió', 'szilva', 'narancs', 'füge', 'mandula'];
+  const codes = {
+    f: ['for (int i = 0; i < lbx.Items.Count; i++)', '{', '    if (((string)lbx.Items[i]).Contains("a"))', '        lbx.Items.RemoveAt(i);', '}'],
+    b: ['for (int i = lbx.Items.Count - 1; i >= 0; i--)', '{', '    if (((string)lbx.Items[i]).Contains("a"))', '        lbx.Items.RemoveAt(i);', '}']
+  };
+  let mode = 'f', items, i, done, last;
+  const list = document.getElementById('clList'), code = document.getElementById('clCode'), msg = document.getElementById('clMsg');
+  const reset = () => { items = [...start]; i = mode === 'f' ? 0 : items.length - 1; done = false; last = null; msg.textContent = 'Nyomd meg a „Következő lépés” gombot.'; draw(); };
+  const draw = () => {
+    list.innerHTML = items.map((t, j) => `<div class="${!done && j === i ? 'cur' : ''}"><i>${j}</i>${t}</div>`).join('') || '<p class="sample" style="padding:8px">(üres lista)</p>';
+    code.innerHTML = codes[mode].map((l, k) => `<div class="${!done && ((last === 'del' && k === 3) || (last !== 'del' && k === 2)) ? 'on' : ''}">${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}${k === 0 && !done ? `<span class="cm">   // i = ${i}</span>` : ''}</div>`).join('');
+    document.querySelectorAll('#clMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+    document.getElementById('clStep').disabled = done;
+  };
+  const step = () => {
+    if (done) return;
+    const t = items[i];
+    if (t.includes('a')) {
+      items.splice(i, 1); last = 'del';
+      msg.textContent = mode === 'f' ? `i = ${i}: „${t}” törölve. A mögötte lévők eggyel előrébb csúsztak, de a ciklus most i = ${i + 1}-re lép!` : `i = ${i}: „${t}” törölve. A mögötte lévők már vizsgálva voltak, nem baj, hogy elcsúsztak.`;
+    } else { last = 'skip'; msg.textContent = `i = ${i}: „${t}” marad (nincs benne „a”).`; }
+    i += mode === 'f' ? 1 : -1;
+    if (mode === 'f' ? i >= items.length : i < 0) {
+      done = true;
+      const maradt = items.filter(x => x.includes('a'));
+      msg.textContent = maradt.length ? `Vége. Bennmaradt „a”-s elem: ${maradt.join(', ')} – ezeket a ciklus átugrotta.` : 'Vége. Minden „a”-t tartalmazó elem törlődött.';
+    }
+    draw();
+  };
+  document.querySelectorAll('#clMode button').forEach(b => b.addEventListener('click', () => { mode = b.dataset.m; reset(); }));
+  document.getElementById('clStep').addEventListener('click', step);
+  document.getElementById('clReset').addEventListener('click', reset);
+  reset();
+}
+</script>
+</main>
+<footer><div class="wrap"><p>Teendőlista példa · .NET 10 · Visual Studio 2026. Előző rész: Választó vezérlők. Következő rész: Vezérlők létrehozása kódból.</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-wpf-ablak/jegyzet.html" style="color:var(--teal)">1. Az első WPF ablak</a> · <a href="../02-xaml-es-megjelenes/jegyzet.html" style="color:var(--teal)">2. A XAML nyelv és a megjelenés</a> · <a href="../03-elrendezes-grid/jegyzet.html" style="color:var(--teal)">3. Elrendezés I: a Grid</a> · <a href="../04-elrendezes-ii/jegyzet.html" style="color:var(--teal)">4. Elrendezés II</a> · <a href="../05-szovegbevitel-es-ellenorzes/jegyzet.html" style="color:var(--teal)">5. Szövegbevitel és ellenőrzés</a> · <a href="../06-valaszto-vezerlok/jegyzet.html" style="color:var(--teal)">6. Választó vezérlők</a> · <b>7. Listák kezelése kódból</b> · <a href="../08-vezerlok-letrehozasa-kodbol/jegyzet.html" style="color:var(--teal)">8. Vezérlők létrehozása kódból</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>
