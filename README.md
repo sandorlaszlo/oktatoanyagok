@@ -55,14 +55,14 @@ Ablakos alkalmazások C#-ban a nulláról: XAML, elrendezés, vezérlők, fájlb
 
 | # | Rész | Mintaprojekt |
 |---|---|---|
-| 1 | [Az első WPF ablak](anyagok/csharp-wpf/01-az-elso-wpf-ablak/jegyzet.html) | – |
-| 2 | [A XAML nyelv és a megjelenés](anyagok/csharp-wpf/02-xaml-es-megjelenes/jegyzet.html) | – |
-| 3 | [Elrendezés I: a Grid](anyagok/csharp-wpf/03-elrendezes-grid/jegyzet.html) | – |
-| 4 | [Elrendezés II: StackPanel, WrapPanel, DockPanel](anyagok/csharp-wpf/04-elrendezes-ii/jegyzet.html) | – |
-| 5 | [Szövegbevitel és ellenőrzés](anyagok/csharp-wpf/05-szovegbevitel-es-ellenorzes/jegyzet.html) | – |
-| 6 | [Választó vezérlők](anyagok/csharp-wpf/06-valaszto-vezerlok/jegyzet.html) | – |
-| 7 | [Listák kezelése kódból](anyagok/csharp-wpf/07-listak-kezelese-kodbol/jegyzet.html) | – |
-| 8 | [Vezérlők létrehozása kódból](anyagok/csharp-wpf/08-vezerlok-letrehozasa-kodbol/jegyzet.html) | – |
+| 1 | [Az első WPF ablak](anyagok/csharp-wpf/01-az-elso-wpf-ablak/jegyzet.html) | [szamlalo](anyagok/csharp-wpf/mintaprojektek/szamlalo/) |
+| 2 | [A XAML nyelv és a megjelenés](anyagok/csharp-wpf/02-xaml-es-megjelenes/jegyzet.html) | [nevjegykartya](anyagok/csharp-wpf/mintaprojektek/nevjegykartya/) |
+| 3 | [Elrendezés I: a Grid](anyagok/csharp-wpf/03-elrendezes-grid/jegyzet.html) | [regisztracio-es-pin](anyagok/csharp-wpf/mintaprojektek/regisztracio-es-pin/) |
+| 4 | [Elrendezés II: StackPanel, WrapPanel, DockPanel](anyagok/csharp-wpf/04-elrendezes-ii/jegyzet.html) | [receptgyujtemeny](anyagok/csharp-wpf/mintaprojektek/receptgyujtemeny/) |
+| 5 | [Szövegbevitel és ellenőrzés](anyagok/csharp-wpf/05-szovegbevitel-es-ellenorzes/jegyzet.html) | [fogyasztas-kalkulator](anyagok/csharp-wpf/mintaprojektek/fogyasztas-kalkulator/) |
+| 6 | [Választó vezérlők](anyagok/csharp-wpf/06-valaszto-vezerlok/jegyzet.html) | [mozijegy](anyagok/csharp-wpf/mintaprojektek/mozijegy/) |
+| 7 | [Listák kezelése kódból](anyagok/csharp-wpf/07-listak-kezelese-kodbol/jegyzet.html) | [teendolista](anyagok/csharp-wpf/mintaprojektek/teendolista/) |
+| 8 | [Vezérlők létrehozása kódból](anyagok/csharp-wpf/08-vezerlok-letrehozasa-kodbol/jegyzet.html) | [memoriajatek](anyagok/csharp-wpf/mintaprojektek/memoriajatek/) |
 
 ### C# és MySQL
 
