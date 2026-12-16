@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# WPF 10. rész: JSON – beolvasás és mentés – jegyzet</title>
+<meta name="claude:search" content="C# WPF jegyzet, 10. rész: a JSON formátum (objektum, tömb, szöveg, szám, true/false, null), beolvasás System.Text.Json-nal (File.ReadAllText, JsonSerializer.Deserialize), osztályok a JSON szerkezetéhez, nevek egyeztetése (PropertyNameCaseInsensitive, PropertyNamingPolicy, JsonPropertyName), beágyazott adatok és gyökérobjektum, null és DateTime?, számított tulajdonság JsonIgnore-ral, hibakezelés (JsonException), mentés (JsonSerializer.Serialize, File.WriteAllText, WriteIndented, ékezetek: JavaScriptEncoder.UnsafeRelaxedJsonEscaping). Könyvtár példa kölcsönzésekkel, JSON-ellenőrzővel, névegyeztető, adatbejáró és mentés-szemléltetővel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.cols{display:flex;height:64px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cols div{display:flex;flex-direction:column;align-items:center;justify-content:center;font:13px "JetBrains Mono",monospace;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap;color:#06222e}
+.cols div:last-child{border-right:0}
+.cols .c-auto{background:#ffd28a}.cols .c-fix{background:#9fd3e6}.cols .c-star{background:#9fe0bb}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+.mp-out{background:#ffd28a55;display:inline-block;border:1px dashed #c98a1d}
+.mp-ctl{background:#dddddd;border:1px solid #707070;display:inline-block;font:14px "Segoe UI",sans-serif;color:#000}
+.mp-pad{background:#9fd3e6aa;display:inline-block}
+.mp-in{background:#fff;display:inline-block;padding:0 2px}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* Névjegyzék-előnézet (fix Margin vs Grid) */
+.nv-stage{background:repeating-linear-gradient(45deg,var(--ice) 0 10px,transparent 10px 20px);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:hidden}
+.nv-scaler{transform-origin:0 0}
+.nv-verdict{margin:10px 0 0;font-weight:600}
+.nv-win{background:#fff;color:#111;border:1px solid #8a8f96;box-shadow:0 8px 24px rgba(0,0,0,.18);font:16px/1.25 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.nv-tb{height:32px;flex:none;display:flex;align-items:center;gap:10px;padding:0 0 0 10px;font-size:13px;border-bottom:1px solid #eee}
+.nv-tb i{width:14px;height:14px;background:#1f4e9a;border-radius:2px}
+.nv-tb span{flex:1}.nv-tb b{font-weight:400;width:44px;text-align:center;color:#333}
+.nv-cl{position:relative;flex:1;overflow:hidden}
+.nv-lb{padding:5px}.nv-bold{font-weight:700}
+.nv-cbx{border:1px solid #adadad;background:linear-gradient(#f3f3f3,#e5e5e5);padding:3px 8px;display:flex;justify-content:space-between;align-items:center;height:28px}
+.nv-cbx::after{content:"⌄";font-size:13px}
+.nv-btn{border:1px solid #adadad;background:#e1e1e1;display:flex;align-items:center;justify-content:center;height:30px}
+.nv-tbx{border:1px solid #abadb3;background:#fff;height:26px;padding:2px 4px;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+.nv-tbx.nv-ml{align-items:flex-start;height:100%}
+.nv-lst{border:1px solid #abadb3;background:#fff;padding:3px 2px;overflow:hidden}
+.nv-lst div{padding:3px 6px}.nv-lst .nv-sel{background:#cce8ff}
+.nv-ab>*{position:absolute}
+.nv-gw{position:absolute;inset:0;padding:10px;display:grid;grid-template-columns:260px 20px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.nv-gl,.nv-gr{display:grid;min-height:0}
+.nv-gl{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.nv-gr{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(60px,1fr) auto}
+.nv-wp{display:flex;flex-wrap:wrap;margin:8px 0 4px}
+.nv-wp>span{margin:0 14px 6px 0}
+.nv-ck{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.nv-ck i{width:15px;height:15px;border:1px solid #333;background:#fff;font:700 12px/13px sans-serif;text-align:center;font-style:normal}
+.nv-hs{display:flex}
+.nv-gx{pointer-events:none;outline:1px dashed #ff4f00;outline-offset:-1px;display:none}
+.nv-lines .nv-gx{display:block}
+.nv-lines .nv-gw,.nv-lines .nv-gl,.nv-lines .nv-gr{outline:1.5px solid #ff4f0099;outline-offset:-1px}
+.nv-lines .nv-wp{outline:1.5px dotted #1f4e9a;outline-offset:-1px}
+.nv-lines .nv-sp{outline:1.5px dotted #1d7a3a;outline-offset:-1px}
+.nv-legend{display:none;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.nv-legend.on{display:flex}
+.nv-legend span::before{content:"";display:inline-block;width:18px;height:0;border-top:2px dashed #ff4f00;vertical-align:middle;margin-right:6px}
+.nv-legend .nv-lw::before{border-top:2px dotted #1f4e9a}.nv-legend .nv-ls::before{border-top:2px dotted #1d7a3a}
+/* igazítás egy cellában */
+.al-cell{display:grid;width:280px;max-width:100%;height:150px;border:1.5px dashed #ff4f00;background:#fff;font:14px "Segoe UI",sans-serif}
+.al-cell .wbtn{display:flex}
+/* GridSplitter */
+.spl{display:grid;height:160px;border:1px solid #8a8f96;background:#fff;color:#000;font:14px "Segoe UI",sans-serif;max-width:560px}
+.spl .wlist{border:0;overflow:hidden}
+.spb{background:#d0d0d0;cursor:col-resize;touch-action:none}
+.spb:hover,.spb:focus-visible{background:#9aa3ad;outline:none}
+/* StackPanel / WrapPanel kipróbáló */
+.pp-box{margin-top:12px;height:230px;max-width:100%;border:1px solid #8a8f96;background:#fff;color:#111;position:relative;overflow:hidden;font:15px "Segoe UI",system-ui,sans-serif;transition:width .15s}
+.pp-in{display:flex;padding:6px}
+.pp-in.v{flex-direction:column;align-items:stretch}
+.pp-in.h{flex-direction:row;align-items:flex-start}
+.pp-in.w{flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+.pp-it{border:1px solid #adadad;background:#e1e1e1;padding:4px 10px;margin:0 5px 5px 0;white-space:nowrap;flex:none}
+.pp-clip{position:absolute;right:8px;bottom:8px;background:#b3261e;color:#fff;font-size:13px;padding:3px 8px;border-radius:4px;display:none}
+.pp-clip.on{display:block}
+/* ScrollViewer összevetés */
+.sv-pair{display:flex;flex-wrap:wrap;gap:22px}
+.sv-pair figure{margin:0}
+.sv-box{width:230px;height:170px;border:1px solid #8a8f96;background:#fff;color:#111;font:14px "Segoe UI",sans-serif;position:relative}
+.sv-box>div{padding:4px 8px}
+.sv-box div div{padding:3px 0;border-bottom:1px solid #eee}
+/* TryParse kipróbáló */
+.tp{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg)}
+.tp td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tp td:first-child{font:13.5px "JetBrains Mono",monospace;width:46%}
+.tp .y{color:#14804a;font-weight:600}.tp .n{color:#b3261e;font-weight:600}
+/* futó kód a kipróbálókban */
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+/* indulás lépései */
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+/* képernyő az ablak-kipróbálóhoz */
+.scr{position:relative;width:100%;max-width:600px;aspect-ratio:16/9;background:linear-gradient(160deg,#4f86b5,#a9cde6);border-radius:8px;overflow:hidden;border:1px solid #2f5f86}
+.scr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7%;background:#1e2a36cc}
+.scr .win{position:absolute;transition:all .2s;box-shadow:0 6px 18px #0005;font-size:12px}
+.scr .win .wt{height:24px;font-size:11px}
+.scr .win .wt i{width:30px}
+.wt i.dis{color:#bbb}
+.chk-bg{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px}
+.swatch{width:180px;height:90px;border:1px solid #8a8f96;border-radius:6px}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.vbar{padding:9px;font:700 14px "Segoe UI",sans-serif;text-align:center}
+/* natív vezérlők a makettekben */
+.win input[type=checkbox],.win input[type=radio]{accent-color:#1f6fd1;width:15px;height:15px;margin:0 6px 0 0;vertical-align:-2px}
+.win select,.win input[type=date]{font:14px "Segoe UI",sans-serif;border:1px solid #adadad;background:#f0f0f0;padding:3px 4px;min-height:28px;color:#000}
+.win input[type=range]{accent-color:#1f6fd1;width:100%}
+.win label{display:inline-flex;align-items:center;margin:0 14px 4px 0;cursor:pointer}
+.frm{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+/* eseménynapló */
+.evlog{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:8px 12px;font:12.5px/1.6 "JetBrains Mono",monospace;min-height:150px}
+.evlog div{white-space:pre-wrap}
+.evlog div:first-child{color:#9fe0bb}
+.evlog .cm{color:#8fb3c0}
+/* lista makett */
+.lbx{background:#fff;border:1px solid #abadb3;min-height:150px;font:14px "Segoe UI",sans-serif;color:#000;user-select:none}
+.lbx div{padding:2px 6px;cursor:pointer;display:flex;gap:8px}
+.lbx div i{font-style:normal;color:#8a8f96;font:12px "JetBrains Mono",monospace;min-width:18px}
+.lbx div.sel{background:#cce8ff;outline:1px solid #99d1ff}
+.lbx div.del{background:#ffd6d6;text-decoration:line-through}
+.lbx div.skip{background:#fff3c4}
+.lbx div.cur{outline:2px solid #e0457b;outline-offset:-2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* DataGrid-makett (9. rész) */
+.dgr{background:#fff;border:1px solid #abadb3;font:13px "Segoe UI",Inter,sans-serif;color:#000;overflow:auto;max-height:280px}
+.dgr table{border-collapse:collapse;width:100%;margin:0}
+.dgr th{position:sticky;top:0;color:#000;background:#f3f3f3;border:0;border-right:1px solid #d5d5d5;border-bottom:1px solid #c8c8c8;padding:3px 8px;text-align:left;font-weight:400;cursor:pointer;white-space:nowrap;user-select:none}
+.dgr th:hover{background:#e5f1fb}
+.dgr th small{color:#555;margin-left:4px}
+.dgr td{border:0;border-right:1px solid #eee;border-bottom:1px solid #eee;padding:2px 8px;white-space:nowrap}
+.dgr td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dgr tr{cursor:default}
+.dgr tr.sel td{background:#0078d7;color:#fff}
+.dgr tr.uj td{color:#999;font-style:italic}
+.dgr td[contenteditable=true]{outline:0}
+.dgr td[contenteditable=true]:focus{background:#fffbe0;color:#000}
+.dgr input[type=checkbox]{accent-color:#1f6fd1;margin:0;vertical-align:-2px}
+.split{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.split span{font:13px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-radius:6px;padding:3px 7px}
+.split span b{color:var(--teal);font-weight:600;margin-right:6px}
+.split span.bad{border-color:var(--pink)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>JSON: beolvasás és mentés</h1>
+    <p class="lead">A szövegfájl soronként egy rekordot tud, és mindent nekünk kell feldarabolni. A JSON szerkezetet is hordoz: listát, objektumot az objektumban, listát a rekordon belül. A .NET egyetlen sorral olvassa be osztályokba, és egyetlen sorral írja vissza.</p>
+    <p class="meta">C# WPF · 10. rész · .NET 10 · System.Text.Json · példa: Könyvtár kölcsönzésekkel</p>
+
+<figure style="margin:0">
+<div class="lab-row" style="align-items:stretch;gap:14px">
+<pre class="tree" id="heroJson" style="flex:1 1 300px;margin:0;max-height:300px;white-space:pre"></pre>
+<div style="flex:0 0 auto;align-self:center;font:600 22px 'JetBrains Mono',monospace;color:var(--teal);text-align:center">Deserialize<br>⇄<br>Serialize</div>
+<div class="win" style="flex:1 1 320px;max-width:380px">
+  <div class="wt"><b>Könyvtár – kölcsönzések</b><i>—</i><i>☐</i><i>✕</i></div>
+  <div class="wb" style="padding:10px;font-size:13px">
+    <div class="lbx" id="heroLbx" style="height:110px;overflow:auto"></div>
+    <div id="heroDet" style="margin-top:8px"></div>
+    <div class="lbx" id="heroKol" style="height:76px;overflow:auto;margin-top:4px"></div>
+  </div>
+</div>
+</div>
+<figcaption class="sample">Bal oldalon a JSON, jobb oldalon ugyanaz objektumként. Kattints egy könyvre: a JSON-ban is kiemelődik.</figcaption>
+</figure>
+
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. Deserialize, JsonIgnore, null)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#nyelv">2. A JSON nyelv</a><a href="#lista">3. Egy lista beolvasása</a><a href="#nevek">4. Kulcsok és tulajdonságok</a><a href="#beagyazott">5. Beágyazott adatok</a><a href="#jsonignore">6. Számított adat: JsonIgnore</a><a href="#hibak-olvasas">7. Ha hibás a fájl</a><a href="#mentes">8. Mentés</a><a href="#pelda">9. Teljes példa</a><a href="#hibak">10. Gyakori hibák</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="attekintes" data-toc="1. Áttekintés"><div class="wrap">
+<h2>1. Miért JSON?</h2>
+<p class="point">A 9. rész szövegfájlja egyszerű, de korlátos: soronként egy rekord, minden adat szöveg, és ha egy könyvhöz több kölcsönzés tartozna, azt nem lehet egy sorba írni. A JSON szerkezetet ír le: objektumokat, listákat, és ezeket egymásba ágyazva.</p>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>Szövegfájl (9. rész)</th><th>JSON (ez a rész)</th></tr></thead><tbody>
+<tr><td>Egy rekord</td><td>egy sor, pontosvesszővel tagolva</td><td>egy objektum: <code>{ "cim": "…", … }</code></td></tr>
+<tr><td>Adattípusok</td><td>minden szöveg, nekünk kell átalakítani</td><td>szöveg, szám, logikai érték, <code>null</code></td></tr>
+<tr><td>Több adat egy rekordon belül</td><td>nem megy (vagy saját elválasztóval)</td><td>tömb a rekordban: <code>"kolcsonzesek": [ … ]</code></td></tr>
+<tr><td>Beolvasás C#-ban</td><td>ciklus, <code>Split</code>, <code>int.Parse</code>, konstruktor</td><td>egy hívás: <code>JsonSerializer.Deserialize</code></td></tr>
+<tr><td>Mentés</td><td>sorok összefűzése kézzel</td><td>egy hívás: <code>JsonSerializer.Serialize</code></td></tr>
+</tbody></table></div>
+<div class="flow">
+<div><b>konyvtar.json</b>a fájl</div><i>→</i>
+<div><b>string json</b><code>File.ReadAllText(…)</code></div><i>→</i>
+<div><b>KonyvtarAdatok adatok</b><code>JsonSerializer.Deserialize&lt;…&gt;(json)</code></div><i>→</i>
+<div><b>felület</b><code>ItemsSource</code>, mint a 9. részben</div>
+</div>
+<p>A mentés ugyanez visszafelé: <code>JsonSerializer.Serialize(adatok)</code> → <code>File.WriteAllText(…)</code>. A JSON a webes világ alapformátuma is: a Laravel és az Angular kurzusban az API-k is így beszélgetnek.</p>
+<div class="note"><p>A <code>System.Text.Json</code> a .NET része: nem kell NuGet-csomag, csak a <code>using System.Text.Json;</code> sor a fájl elejére.</p></div>
+</div></section>
+
+<section class="sec" id="nyelv" data-toc="2. A JSON nyelv"><div class="wrap">
+<h2>2. A JSON nyelv hat eleme</h2>
+<p class="point">A JSON-ban hatféle érték van: objektum, tömb, szöveg, szám, logikai érték és null. Mindegyiknek megvan a C#-os párja, ebből adódik, milyen osztályt kell írni hozzá.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>JSON</th><th>Példa</th><th>C#</th></tr></thead><tbody>
+<tr><td>objektum</td><td><code>{ "id": 1, "nev": "Kiss Anna" }</code></td><td>egy osztály példánya (a kulcsok a tulajdonságok)</td></tr>
+<tr><td>tömb</td><td><code>[ 1, 2, 3 ]</code>, <code>[ { … }, { … } ]</code></td><td><code>List&lt;int&gt;</code>, <code>List&lt;Olvaso&gt;</code> (vagy tömb)</td></tr>
+<tr><td>szöveg</td><td><code>"Egri csillagok"</code>, <code>"2026-09-15"</code></td><td><code>string</code>; dátum formájúból <code>DateTime</code> is lehet</td></tr>
+<tr><td>szám</td><td><code>1899</code>, <code>27.5</code></td><td><code>int</code>, <code>double</code> (tizedespont, nem vessző!)</td></tr>
+<tr><td>logikai</td><td><code>true</code>, <code>false</code></td><td><code>bool</code></td></tr>
+<tr><td>null</td><td><code>null</code></td><td>nincs érték: <code>DateTime?</code>, <code>int?</code>, <code>string?</code></td></tr>
+</tbody></table></div>
+<p>A szabályok szigorúbbak, mint a C#-ban: a kulcs és a szöveg <b>csak dupla idézőjelben</b> állhat, az utolsó elem után <b>nem lehet vessző</b>, és <b>megjegyzés sincs</b>.</p>
+<div class="lab" id="jsLab">
+<h4>Próbáld ki: érvényes ez a JSON?</h4>
+<div class="presets btnrow" id="jsPre"></div>
+<div class="lab-row" style="margin-top:10px">
+<textarea id="jsIn" spellcheck="false" style="flex:1 1 320px;min-height:190px;font:13px/1.5 'JetBrains Mono',monospace;border:1.5px solid var(--line);border-radius:8px;padding:8px" aria-label="JSON szöveg"></textarea>
+<div class="out" id="jsOut" style="flex:1 1 320px;margin:0;white-space:pre-wrap;overflow:auto;max-height:260px"></div>
+</div>
+</div>
+</div></section>
+
+<section class="sec" id="lista" data-toc="3. Egy lista beolvasása"><div class="wrap">
+<h2>3. Első lépés: egy lista beolvasása</h2>
+<p class="point">Ha a fájl egy tömb, amelynek minden eleme ugyanolyan objektum, akkor C#-ban egy List&lt;Osztaly&gt; lesz belőle. A beolvasás két sor: a fájl szövegként, majd a Deserialize.</p>
+<div class="pair">
+<div class="cb"><div class="fn">olvasok.json</div><pre><code class="language-none">[
+  { "Id": 1, "Nev": "Kiss Anna", "Osztaly": "10.A" },
+  { "Id": 2, "Nev": "Nagy Bence", "Osztaly": "10.A" },
+  { "Id": 3, "Nev": "Szabó Dóra", "Osztaly": "11.B" }
+]</code></pre></div>
+<div class="cb"><div class="fn">Olvaso.cs</div><pre><code class="language-csharp">public class Olvaso
+{
+    public int Id { get; set; }
+    public string Nev { get; set; } = "";
+    public string Osztaly { get; set; } = "";
+}</code></pre></div>
+</div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.IO;
+using System.Text.Json;
+
+string json = File.ReadAllText("olvasok.json");
+List&lt;Olvaso&gt;? olvasok = JsonSerializer.Deserialize&lt;List&lt;Olvaso&gt;&gt;(json);</code></pre></div>
+<p>A <code>&lt;List&lt;Olvaso&gt;&gt;</code> mondja meg, mit várunk a fájlban. A <code>Deserialize</code> minden JSON-objektumhoz létrehoz egy <code>Olvaso</code>-t, és a kulcsok alapján kitölti a tulajdonságait. Nincs ciklus, nincs <code>Split</code>, nincs <code>int.Parse</code>.</p>
+<h3>Mit vár el az osztálytól?</h3>
+<ul>
+<li><b>Nyilvános tulajdonságokat</b> (<code>{ get; set; }</code>). A mezőket (<code>public string Nev;</code>) csendben kihagyja, ugyanúgy, mint a DataGrid: üres marad minden.</li>
+<li><b>Paraméter nélküli konstruktort</b> (ha nem írunk konstruktort, ez az alapértelmezett). A 9. rész <code>Konyv(string sor)</code> konstruktorával nem működik: <code>InvalidOperationException: Each parameter in the deserialization constructor … must bind to an object property or field</code>.</li>
+<li>A szövegeknek kezdőértéket adunk (<code>= ""</code>), a listáknak üres listát (<code>= new List&lt;…&gt;()</code>). Így nincs <code>null</code> akkor sem, ha a fájlból hiányzik a kulcs, és a fordító sem figyelmeztet.</li>
+</ul>
+<div class="note"><p>A <code>Deserialize</code> eredménye <code>List&lt;Olvaso&gt;?</code>: lehet <code>null</code>, ha a fájl tartalma szó szerint <code>null</code>. Ezért ellenőrizzük, mielőtt használjuk (lásd a 7. fejezetet).</p></div>
+</div></section>
+
+<section class="sec" id="nevek" data-toc="4. Kulcsok és tulajdonságok"><div class="wrap">
+<h2>4. Kulcs és tulajdonság: a nevek egyeztetése</h2>
+<p class="point">A Deserialize alapból betűre pontosan, kis- és nagybetűt is megkülönböztetve párosítja a JSON-kulcsot a tulajdonság nevével. Ami nem egyezik, az csendben kimarad: nem jön hiba, a tulajdonság alapértéken marad (0, "", null).</p>
+<p>A JSON-fájlokban a kulcsok szokás szerint kisbetűvel kezdődnek (<code>"cim"</code>, <code>"kiadasEve"</code>: ez a <i>camelCase</i>), a C# tulajdonságok nagybetűvel (<code>Cim</code>, <code>KiadasEve</code>: <i>PascalCase</i>). Három eszköz van az egyeztetésre:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Eszköz</th><th>Hol?</th><th>Mit csinál?</th></tr></thead><tbody>
+<tr><td><code>PropertyNameCaseInsensitive = true</code></td><td>beállítás (<code>JsonSerializerOptions</code>)</td><td>olvasáskor nem számít a kis- és nagybetű: <code>"cim"</code> → <code>Cim</code></td></tr>
+<tr><td><code>PropertyNamingPolicy = JsonNamingPolicy.CamelCase</code></td><td>beállítás</td><td>a tulajdonságnevet camelCase-re alakítja olvasáskor <b>és mentéskor</b> is: <code>KiadasEve</code> ↔ <code>"kiadasEve"</code></td></tr>
+<tr><td><code>[JsonPropertyName("kiadas_eve")]</code></td><td>attribútum a tulajdonságon</td><td>egy tulajdonságnak tetszőleges JSON-nevet ad; minden beállításnál ez érvényes</td></tr>
+</tbody></table></div>
+<div class="cb"><div class="fn">a beállítások átadása</div><pre><code class="language-csharp">JsonSerializerOptions opciok = new JsonSerializerOptions
+{
+    PropertyNameCaseInsensitive = true
+};
+List&lt;Olvaso&gt;? olvasok = JsonSerializer.Deserialize&lt;List&lt;Olvaso&gt;&gt;(json, opciok);</code></pre></div>
+<div class="lab" id="nvLab">
+<h4>Próbáld ki: melyik tulajdonság kap értéket?</h4>
+<div class="lab-row">
+<pre class="tree" style="flex:1 1 300px;margin:0">{
+  "id": 7,
+  "cim": "Abigél",
+  "szerzo": "Szabó Magda",
+  "kiadas_eve": 1970,
+  "Oldalszam": 400
+}</pre>
+<div style="flex:1 1 360px">
+<div class="presets btnrow" id="nvSeg">
+<button type="button" class="wbtn" data-v="alap" aria-pressed="true">alapbeállítás</button>
+<button type="button" class="wbtn" data-v="ci" aria-pressed="false">PropertyNameCaseInsensitive</button>
+<button type="button" class="wbtn" data-v="cc" aria-pressed="false">CamelCase</button>
+<button type="button" class="wbtn" data-v="ccci" aria-pressed="false">CamelCase + CaseInsensitive</button>
+</div>
+<div class="ctl" style="margin-top:8px"><label><input type="checkbox" id="nvAttr"> <code>[JsonPropertyName("kiadas_eve")]</code> a KiadasEve-en</label></div>
+<div class="out" id="nvOut" style="white-space:pre-wrap"></div>
+</div>
+</div>
+<p class="sample">Az eredmények valódi .NET-futtatásból származnak (System.Text.Json).</p>
+</div>
+<div class="note warn"><p>A legalattomosabb JSON-hiba: a lista beolvasódik, a darabszám is jó (pl. 32 könyv), de minden cím üres és minden szám 0. Ilyenkor szinte biztos, hogy a nevek nem egyeznek.</p></div>
+</div></section>
+
+<section class="sec" id="beagyazott" data-toc="5. Beágyazott adatok"><div class="wrap">
+<h2>5. Beágyazott adatok: objektum az objektumban, lista a rekordban</h2>
+<p class="point">A JSON szerkezetét osztályokkal képezzük le: minden objektum-fajtához egy osztály, minden tömbhöz egy List. A gyökérobjektumhoz is kell egy osztály, ha a fájl nem tömbbel, hanem kapcsos zárójellel kezdődik.</p>
+<p>A könyvtár adatai mostantól egy fájlban vannak: az olvasók és a könyvek, és minden könyvön belül a kölcsönzései.</p>
+<div class="cb"><div class="fn">konyvtar.json (részlet)</div><pre><code class="language-none">{
+  "olvasok": [
+    { "id": 1, "nev": "Kiss Anna", "osztaly": "10.A" },
+    { "id": 2, "nev": "Nagy Bence", "osztaly": "10.A" },
+    …
+  ],
+  "konyvek": [
+    {
+      "id": 6,
+      "cim": "Tüskevár",
+      "szerzo": "Fekete István",
+      "mufaj": "ifjúsági",
+      "kiadasEve": 1957,
+      "oldalszam": 336,
+      "ar": 3290,
+      "kolcsonzesek": [
+        { "olvasoId": 7, "kiadva": "2026-09-17", "visszahozva": "2026-09-27" },
+        { "olvasoId": 5, "kiadva": "2026-09-29", "visszahozva": "2026-10-29" },
+        { "olvasoId": 1, "kiadva": "2026-11-26", "visszahozva": null }
+      ]
+    },
+    …
+  ]
+}</code></pre></div>
+<div class="tbl"><table class="stack"><thead><tr><th>A JSON-ban</th><th>C#-ban</th></tr></thead><tbody>
+<tr><td>a gyökér: <code>{ "olvasok": […], "konyvek": […] }</code></td><td><code>class KonyvtarAdatok</code>, két listával</td></tr>
+<tr><td><code>"olvasok": [ {…}, … ]</code></td><td><code>List&lt;Olvaso&gt; Olvasok</code></td></tr>
+<tr><td><code>"konyvek": [ {…}, … ]</code></td><td><code>List&lt;Konyv&gt; Konyvek</code></td></tr>
+<tr><td>a könyvön belül <code>"kolcsonzesek": [ {…}, … ]</code></td><td><code>List&lt;Kolcsonzes&gt; Kolcsonzesek</code> a <code>Konyv</code>-ben</td></tr>
+<tr><td><code>"kiadva": "2026-11-28"</code></td><td><code>DateTime Kiadva</code> (a dátum formájú szövegből)</td></tr>
+<tr><td><code>"visszahozva": null</code></td><td><code>DateTime? Visszahozva</code>: a <code>?</code> engedi meg a null-t</td></tr>
+</tbody></table></div>
+<div class="cb"><div class="fn">Modell.cs</div><pre><code class="language-csharp">using System.Text.Json.Serialization;
+
+namespace Konyvtar
+{
+    // A konyvtar.json gyökere: egy objektum, benne két lista.
+    // (Nem lehet Konyvtar a neve, mert az a névtér neve: a WPF generált kódjában ütközne.)
+    // A JSON-hoz kell egy paraméter nélküli konstruktor (itt az alapértelmezett),
+    // és nyilvános tulajdonságok { get; set; }.
+    public class KonyvtarAdatok
+    {
+        public List&lt;Olvaso&gt; Olvasok { get; set; } = new List&lt;Olvaso&gt;();
+        public List&lt;Konyv&gt; Konyvek { get; set; } = new List&lt;Konyv&gt;();
+    }
+
+    public class Olvaso
+    {
+        public int Id { get; set; }
+        public string Nev { get; set; } = "";
+        public string Osztaly { get; set; } = "";
+
+        public override string ToString()
+        {
+            return $"{Nev} ({Osztaly})";
+        }
+    }
+
+    public class Konyv
+    {
+        public int Id { get; set; }
+        public string Cim { get; set; } = "";
+        public string Szerzo { get; set; } = "";
+        public string Mufaj { get; set; } = "";
+        public int KiadasEve { get; set; }
+        public int Oldalszam { get; set; }
+        public int Ar { get; set; }
+
+        // Beágyazott adat: a könyv kölcsönzései (a JSON-ban egy tömb a könyvön belül).
+        public List&lt;Kolcsonzes&gt; Kolcsonzesek { get; set; } = new List&lt;Kolcsonzes&gt;();
+
+        // Számított tulajdonság: a kölcsönzésekből adódik, ezért nem mentjük a fájlba.
+        [JsonIgnore]
+        public bool Kolcsonozve
+        {
+            get
+            {
+                foreach (Kolcsonzes k in Kolcsonzesek)
+                {
+                    if (k.Visszahozva == null)
+                    {
+                        return true;   // van le nem zárt kölcsönzés
+                    }
+                }
+                return false;
+            }
+        }
+
+        public override string ToString()
+        {
+            return $"{Cim} ({Szerzo})";
+        }
+    }
+
+    public class Kolcsonzes
+    {
+        public int OlvasoId { get; set; }
+        public DateTime Kiadva { get; set; }
+        public DateTime? Visszahozva { get; set; }   // null: még nincs visszahozva
+    }
+}</code></pre></div>
+<p>A beolvasás most egyetlen objektumot ad, benne mindennel: <code>adatok.Konyvek[0].Kolcsonzesek[1].Visszahozva</code>.</p>
+<div class="note warn"><p>A gyökérosztály neve nem lehet <code>Konyvtar</code>, mert a projekt névtere is <code>Konyvtar</code>: a WPF által generált kód (<code>Konyvtar.App</code>) ezt az osztályt találná meg a névtér helyett, és nem fordulna le. Ezért <code>KonyvtarAdatok</code>.</p></div>
+<div class="lab" id="bjLab">
+<h4>Próbáld ki: járd be az adatokat</h4>
+<div class="ctl"><span class="lbl">Könyv:</span><select id="bjKonyv" aria-label="Könyv"></select>
+<span class="lbl">Kölcsönzés:</span><select id="bjKol" aria-label="Kölcsönzés"></select></div>
+<div class="lab-row">
+<pre class="tree" id="bjJson" style="flex:1 1 320px;margin:0;max-height:300px"></pre>
+<div class="out" id="bjOut" style="flex:1 1 320px;margin:0;white-space:pre-wrap"></div>
+</div>
+</div>
+<h3>Kapcsolat azonosítóval</h3>
+<p>A kölcsönzésben nincs benne az olvasó neve, csak az azonosítója (<code>olvasoId</code>): így egy olvasó adatai egyetlen helyen vannak, és ha megváltozik az osztálya, csak ott kell átírni. A nevet egy kereséssel kapjuk meg, ugyanúgy, mint majd az adatbázisban:</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private string OlvasoNeve(int id)
+{
+    foreach (Olvaso o in adatok.Olvasok)
+    {
+        if (o.Id == id)
+        {
+            return o.Nev;
+        }
+    }
+    return $"ismeretlen olvasó ({id})";
+}</code></pre></div>
+</div></section>
+
+<section class="sec" id="jsonignore" data-toc="6. Számított adat: JsonIgnore"><div class="wrap">
+<h2>6. Számított adat: ami nem kerül a fájlba</h2>
+<p class="point">A 9. részben a kölcsönzött állapot egy oszlop volt a fájlban. Most kiszámoljuk: egy könyv akkor van kint, ha van olyan kölcsönzése, amelynek nincs visszahozási dátuma. Ezt nem tároljuk, mert akkor két helyen lenne ugyanaz az információ, és elcsúszhatnának.</p>
+<div class="cb"><div class="fn">Modell.cs – a Konyv osztályban</div><pre><code class="language-csharp">[JsonIgnore]
+public bool Kolcsonozve
+{
+    get
+    {
+        foreach (Kolcsonzes k in Kolcsonzesek)
+        {
+            if (k.Visszahozva == null)
+            {
+                return true;   // van le nem zárt kölcsönzés
+            }
+        }
+        return false;
+    }
+}</code></pre></div>
+<p>A <code>[JsonIgnore]</code> nélkül a mentésbe is bekerülne egy <code>"kolcsonozve": true</code> sor (a csak olvasható tulajdonságot is kiírja), beolvasáskor pedig nem tudná visszaírni, mert nincs <code>set</code>-je. Az attribútumhoz a <code>using System.Text.Json.Serialization;</code> kell.</p>
+</div></section>
+
+<section class="sec" id="hibak-olvasas" data-toc="7. Ha hibás a fájl"><div class="wrap">
+<h2>7. Ha hibás a fájl</h2>
+<p class="point">A szövegfájlnál soronként kezeltük a hibát. A JSON-nál a fájl vagy egészében érvényes, vagy nem: egy hibás vessző miatt az egész beolvasás JsonException-nel leáll. A hibaüzenet viszont pontos: megmondja a helyet.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void Betoltes()
+{
+    try
+    {
+        string json = File.ReadAllText(Fajlnev);
+        KonyvtarAdatok? beolvasott = JsonSerializer.Deserialize&lt;KonyvtarAdatok&gt;(json, Opciok);
+        if (beolvasott != null)   // a "null" szöveg is érvényes JSON: abból null lesz
+        {
+            adatok = beolvasott;
+        }
+    }
+    catch (FileNotFoundException)
+    {
+        MessageBox.Show($"Nem található a(z) {Fajlnev} fájl.", "Hiba",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+    catch (JsonException ex)
+    {
+        MessageBox.Show($"A(z) {Fajlnev} nem érvényes JSON:\n{ex.Message}", "Hiba",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+    catch (IOException ex)
+    {
+        MessageBox.Show($"A(z) {Fajlnev} nem olvasható be:\n{ex.Message}", "Hiba",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}</code></pre></div>
+<p>Mi történik a különféle hibáknál? (A kivételszövegek valódi futtatásból valók.)</p>
+<div class="tbl"><table class="stack"><thead><tr><th>A fájlban</th><th>Eredmény</th></tr></thead><tbody>
+<tr><td>hiányzó vessző két kulcs között</td><td><code>JsonException: '"' is invalid after a value. Expected either ',', '}', or ']'. Path: $.olvasok[0] | LineNumber: … | BytePositionInLine: …</code></td></tr>
+<tr><td>vessző az utolsó elem után</td><td><code>JsonException: The JSON object contains a trailing comma at the end which is not supported…</code></td></tr>
+<tr><td>egyszeres idézőjel: <code>{ 'konyvek': [] }</code></td><td><code>JsonException: ''' is an invalid start of a property name. Expected a '"'.</code></td></tr>
+<tr><td>szöveg szám helyett: <code>"id": "egy"</code></td><td><code>JsonException: The JSON value could not be converted to System.Int32. Path: $.konyvek[0].id</code></td></tr>
+<tr><td>rossz dátum: <code>"kiadva": "2026.09.15."</code></td><td><code>JsonException: The JSON value could not be converted to System.DateTime.</code></td></tr>
+<tr><td>a fájl egy tömb, de objektumot várunk</td><td><code>JsonException: The JSON value could not be converted to Konyvtar.KonyvtarAdatok. Path: $</code></td></tr>
+<tr><td>üres fájl</td><td><code>JsonException: The input does not contain any JSON tokens…</code></td></tr>
+<tr><td>a fájl tartalma: <code>null</code></td><td>nincs kivétel, a <code>Deserialize</code> <code>null</code>-t ad vissza</td></tr>
+<tr><td>ismeretlen kulcs (pl. <code>"title"</code>)</td><td>nincs kivétel, csendben kimarad; a tulajdonság alapértéken marad</td></tr>
+<tr><td>hiányzó kulcs</td><td>nincs kivétel; a tulajdonság a kezdőértékét tartja (<code>""</code>, 0, üres lista)</td></tr>
+</tbody></table></div>
+<p>A <code>Path</code> a hiba helye a szerkezetben (<code>$</code> a gyökér, <code>$.konyvek[0].id</code> az első könyv azonosítója), a <code>LineNumber</code> és a <code>BytePositionInLine</code> a sor és az oszlop (0-tól számolva).</p>
+</div></section>
+
+<section class="sec" id="mentes" data-toc="8. Mentés"><div class="wrap">
+<h2>8. Mentés: Serialize</h2>
+<p class="point">A mentés a beolvasás tükörképe: a Serialize az objektumból JSON-szöveget készít, a File.WriteAllText kiírja. A beállításokkal döntjük el, hogy olvasható, tagolt, ékezethelyes legyen-e a fájl.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.Text.Encodings.Web;   // a JavaScriptEncoder miatt
+
+private static readonly JsonSerializerOptions Opciok = new JsonSerializerOptions
+{
+    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,   // Cim ↔ "cim" (olvasáskor és íráskor is)
+    WriteIndented = true,                                // mentéskor tagolt, olvasható fájl
+    Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping // ékezetek: á, nem \u00E1
+};
+
+private void Mentes()
+{
+    try
+    {
+        string json = JsonSerializer.Serialize(adatok, Opciok);
+        File.WriteAllText(Fajlnev, json);
+    }
+    catch (IOException ex)
+    {
+        MessageBox.Show($"A mentés nem sikerült:\n{ex.Message}", "Hiba",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}</code></pre></div>
+<ul>
+<li><b>Egy beállításobjektum</b> szolgál ki mindent: <code>static readonly</code> mező, egyszer jön létre. Így a beolvasás és a mentés biztosan ugyanazokat a neveket használja.</li>
+<li><b>Ékezetek:</b> alapból a <code>Serialize</code> minden nem angol betűt kódol: <code>"Szab\u00F3 D\u00F3ra"</code>. Ez érvényes JSON, beolvasva helyes, de emberként olvashatatlan. Az <code>UnsafeRelaxedJsonEscaping</code> megtartja az ékezeteket. (Az „Unsafe” arra utal, hogy a kimenetet ne illesszük be HTML-oldalba; fájlba írásnál nincs gond.)</li>
+<li><b>Dátumok:</b> a <code>DateTime</code> időponttal együtt kerül a fájlba: <code>"2026-09-15T00:00:00"</code>. Beolvasáskor a csak dátum (<code>"2026-09-15"</code>) is jó.</li>
+<li><b>Hová ment?</b> A fájlnév útvonal nélkül a program mappáját jelenti (<code>bin\Debug\net10.0-windows</code>), ahová a <i>Copy if newer</i> az induló adatokat másolta. A mentés oda megy; a projektbeli eredeti fájl nem változik.</li>
+<li><b>Mikor?</b> A legbiztonságosabb minden módosítás után: ha a program váratlanul leáll, nem vész el semmi. (A következő részben ugyanígy.)</li>
+</ul>
+<div class="lab" id="mtLab">
+<h4>Próbáld ki: mit ír a fájlba a Serialize?</h4>
+<div class="ctl">
+<label><input type="checkbox" id="mtIndent" checked> WriteIndented</label>
+<label><input type="checkbox" id="mtEnc" checked> Encoder = UnsafeRelaxedJsonEscaping</label>
+<label><input type="checkbox" id="mtCamel" checked> PropertyNamingPolicy = CamelCase</label>
+<label><input type="checkbox" id="mtIgnore" checked> [JsonIgnore] a Kolcsonozve-n</label>
+</div>
+<div class="out" id="mtOut" style="white-space:pre;max-height:340px;overflow:auto"></div>
+<p class="sample" id="mtInfo"></p>
+</div>
+<div class="note"><p>A fájl kiválasztása párbeszédablakkal (<code>OpenFileDialog</code>, <code>SaveFileDialog</code>) a 11. részben jön, a több ablakos megoldások pedig a 15. részben.</p></div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="9. Teljes példa"><div class="wrap">
+<h2>9. Teljes példa: Könyvtár kölcsönzésekkel</h2>
+<p class="point">Bal oldalon a könyvek, jobb oldalon a kiválasztott könyv adatai és kölcsönzései, alatta egy olvasóválasztó és két gomb: Kölcsönzés és Visszahozták. Minden változás után a program visszamenti a konyvtar.json-t.</p>
+<p>A projekt: <b>WPF Application</b>, neve <code>Konyvtar</code>. A <code>konyvtar.json</code> a projekt része (Copy if newer), a <code>Modell.cs</code> az 5. fejezetben látott négy osztály.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Konyvtar.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Konyvtar"
+        mc:Ignorable="d"
+        Title="Könyvtár" Height="600" Width="920" MinHeight="480" MinWidth="720"
+        WindowStartupLocation="CenterScreen" FontSize="14" Loaded="Window_Loaded"&gt;
+    &lt;DockPanel&gt;
+        &lt;!-- Fejléc --&gt;
+        &lt;Border DockPanel.Dock="Top" Background="#2A3E79" Padding="16,10"&gt;
+            &lt;TextBlock Text="Könyvtár – kölcsönzések" Foreground="White" FontSize="22" FontWeight="Bold"/&gt;
+        &lt;/Border&gt;
+
+        &lt;!-- Állapotsor --&gt;
+        &lt;Border DockPanel.Dock="Bottom" Background="#EEF1F4" BorderBrush="#CCD3DA"
+                BorderThickness="0,1,0,0" Padding="10,4"&gt;
+            &lt;TextBlock Name="tbkAllapot" Text="Betöltés…"/&gt;
+        &lt;/Border&gt;
+
+        &lt;Grid Margin="10"&gt;
+            &lt;Grid.ColumnDefinitions&gt;
+                &lt;ColumnDefinition Width="*"/&gt;
+                &lt;ColumnDefinition Width="400"/&gt;
+            &lt;/Grid.ColumnDefinitions&gt;
+
+            &lt;!-- A könyvek: a szöveget a Konyv.ToString() adja --&gt;
+            &lt;ListBox Grid.Column="0" Name="lbxKonyvek" Margin="0,0,10,0"
+                     SelectionChanged="lbxKonyvek_SelectionChanged"/&gt;
+
+            &lt;!-- A kiválasztott könyv --&gt;
+            &lt;Border Grid.Column="1" Background="#F5F7FA" BorderBrush="#CCD3DA" BorderThickness="1"
+                    CornerRadius="8" Padding="14"&gt;
+                &lt;DockPanel&gt;
+                    &lt;StackPanel DockPanel.Dock="Top"&gt;
+                        &lt;TextBlock Name="tbkCim" Text="Válassz egy könyvet!" FontSize="18"
+                                   FontWeight="Bold" TextWrapping="Wrap"/&gt;
+                        &lt;TextBlock Name="tbkSzerzo" Foreground="Gray" Margin="0,2,0,8" TextWrapping="Wrap"/&gt;
+                        &lt;TextBlock Name="tbkAdatok" TextWrapping="Wrap"/&gt;
+                        &lt;TextBlock Name="tbkHelyzet" FontWeight="Bold" Margin="0,8,0,0"/&gt;
+                        &lt;TextBlock Text="Kölcsönzések" FontWeight="Bold" Margin="0,12,0,4"/&gt;
+                    &lt;/StackPanel&gt;
+
+                    &lt;!-- Kölcsönzés és visszavétel --&gt;
+                    &lt;StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0"&gt;
+                        &lt;ComboBox Name="cboOlvaso" Margin="0,0,0,6"/&gt;
+                        &lt;StackPanel Orientation="Horizontal"&gt;
+                            &lt;Button Name="btnKolcsonzes" Content="Kölcsönzés" Padding="12,3" Margin="0,0,8,0"
+                                    Click="btnKolcsonzes_Click" IsEnabled="False"/&gt;
+                            &lt;Button Name="btnVisszahozas" Content="Visszahozták" Padding="12,3"
+                                    Click="btnVisszahozas_Click" IsEnabled="False"/&gt;
+                        &lt;/StackPanel&gt;
+                    &lt;/StackPanel&gt;
+
+                    &lt;!-- A kölcsönzések listája (kitölti a maradék helyet) --&gt;
+                    &lt;ListBox Name="lbxKolcsonzesek"/&gt;
+                &lt;/DockPanel&gt;
+            &lt;/Border&gt;
+        &lt;/Grid&gt;
+    &lt;/DockPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.IO;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Konyvtar
+{
+    public partial class MainWindow : Window
+    {
+        private const string Fajlnev = "konyvtar.json";
+
+        // A beolvasás és a mentés beállításai: egyszer hozzuk létre, mindkettő ezt használja.
+        private static readonly JsonSerializerOptions Opciok = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,   // Cim ↔ "cim" (olvasáskor és íráskor is)
+            WriteIndented = true,                                // mentéskor tagolt, olvasható fájl
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping // ékezetek: á, nem \u00E1
+        };
+
+        private KonyvtarAdatok adatok = new KonyvtarAdatok();
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            Betoltes();
+            lbxKonyvek.ItemsSource = adatok.Konyvek;
+            cboOlvaso.ItemsSource = adatok.Olvasok;
+
+            int kint = 0;
+            foreach (Konyv k in adatok.Konyvek)
+            {
+                if (k.Kolcsonozve)
+                {
+                    kint++;
+                }
+            }
+            tbkAllapot.Text = $"{adatok.Konyvek.Count} könyv, {adatok.Olvasok.Count} olvasó betöltve · " +
+                              $"most kölcsönözve: {kint}";
+        }
+
+        // ----- Beolvasás és mentés -----
+
+        private void Betoltes()
+        {
+            try
+            {
+                string json = File.ReadAllText(Fajlnev);
+                KonyvtarAdatok? beolvasott = JsonSerializer.Deserialize&lt;KonyvtarAdatok&gt;(json, Opciok);
+                if (beolvasott != null)   // a "null" szöveg is érvényes JSON: abból null lesz
+                {
+                    adatok = beolvasott;
+                }
+            }
+            catch (FileNotFoundException)
+            {
+                MessageBox.Show($"Nem található a(z) {Fajlnev} fájl.", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            catch (JsonException ex)
+            {
+                // hibás JSON: pl. hiányzó vessző vagy idézőjel, vagy szöveg ott, ahol számnak kell lennie
+                MessageBox.Show($"A(z) {Fajlnev} nem érvényes JSON:\n{ex.Message}", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show($"A(z) {Fajlnev} nem olvasható be:\n{ex.Message}", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        // Minden változás után a teljes adatállományt visszaírjuk a fájlba.
+        private void Mentes()
+        {
+            try
+            {
+                string json = JsonSerializer.Serialize(adatok, Opciok);
+                File.WriteAllText(Fajlnev, json);
+                tbkAllapot.Text = $"Mentve: {Fajlnev} ({DateTime.Now:HH:mm:ss})";
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show($"A mentés nem sikerült:\n{ex.Message}", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        // ----- A kiválasztott könyv -----
+
+        private void lbxKonyvek_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            Reszletek();
+        }
+
+        private void Reszletek()
+        {
+            if (lbxKonyvek.SelectedItem is not Konyv k)
+            {
+                return;
+            }
+
+            tbkCim.Text = k.Cim;
+            tbkSzerzo.Text = k.Szerzo;
+            tbkAdatok.Text = $"{k.Mufaj} · {k.KiadasEve} · {k.Oldalszam} oldal · {k.Ar:N0} Ft";
+            tbkHelyzet.Text = k.Kolcsonozve ? "Kölcsönözve" : "A polcon van";
+
+            // A kölcsönzések szövegesen: az olvasó nevét az azonosítója alapján keressük meg.
+            List&lt;string&gt; sorok = new List&lt;string&gt;();
+            foreach (Kolcsonzes kol in k.Kolcsonzesek)
+            {
+                string vissza = kol.Visszahozva == null ? "még nincs vissza" : $"{kol.Visszahozva:yyyy.MM.dd.}";
+                sorok.Add($"{OlvasoNeve(kol.OlvasoId)}: {kol.Kiadva:yyyy.MM.dd.} – {vissza}");
+            }
+            if (sorok.Count == 0)
+            {
+                sorok.Add("(még senki nem kölcsönözte)");
+            }
+            lbxKolcsonzesek.ItemsSource = sorok;   // minden alkalommal új lista: így frissül
+
+            btnKolcsonzes.IsEnabled = !k.Kolcsonozve;
+            cboOlvaso.IsEnabled = !k.Kolcsonozve;
+            btnVisszahozas.IsEnabled = k.Kolcsonozve;
+        }
+
+        private string OlvasoNeve(int id)
+        {
+            foreach (Olvaso o in adatok.Olvasok)
+            {
+                if (o.Id == id)
+                {
+                    return o.Nev;
+                }
+            }
+            return $"ismeretlen olvasó ({id})";
+        }
+
+        // ----- Kölcsönzés és visszahozás: módosítás, majd mentés -----
+
+        private void btnKolcsonzes_Click(object sender, RoutedEventArgs e)
+        {
+            if (lbxKonyvek.SelectedItem is not Konyv k)
+            {
+                return;
+            }
+            if (cboOlvaso.SelectedItem is not Olvaso o)
+            {
+                MessageBox.Show("Válaszd ki, ki viszi el a könyvet!", "Kölcsönzés",
+                                MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            k.Kolcsonzesek.Add(new Kolcsonzes { OlvasoId = o.Id, Kiadva = DateTime.Today });
+            Mentes();
+            Reszletek();
+        }
+
+        private void btnVisszahozas_Click(object sender, RoutedEventArgs e)
+        {
+            if (lbxKonyvek.SelectedItem is not Konyv k)
+            {
+                return;
+            }
+
+            foreach (Kolcsonzes kol in k.Kolcsonzesek)
+            {
+                if (kol.Visszahozva == null)
+                {
+                    kol.Visszahozva = DateTime.Today;
+                }
+            }
+            Mentes();
+            Reszletek();
+        }
+    }
+}</code></pre></div>
+<p>Két új nyelvi elem van benne. Az <code>if (lbxKonyvek.SelectedItem is not Konyv k) return;</code> a 9. részbeli <code>is Konyv k</code> fordítottja: ha nincs kiválasztott könyv, kilépünk, utána pedig a <code>k</code> már használható. A <code>feltétel ? a : b</code> (feltételes operátor) egy rövid <code>if</code>–<code>else</code>: ha igaz, <code>a</code>, különben <code>b</code>.</p>
+<h3>Próbáld ki</h3>
+<ul>
+<li>Vigyél ki egy könyvet egy olvasónak, majd zárd be a programot, és indítsd újra: a kölcsönzés megmaradt. Nyisd meg a <code>bin\Debug\net10.0-windows\konyvtar.json</code>-t: ott van a végén.</li>
+<li>Vedd ki az <code>Encoder</code> sort, kölcsönözz ki valamit, és nézd meg a mentett fájlt.</li>
+<li>Vedd ki a <code>PropertyNamingPolicy</code> sort, és indítsd újra: mit látsz a listában? (Utána tedd vissza.)</li>
+<li>Rontsd el a fájlt a kimeneti mappában (törölj ki egy vesszőt), és indítsd el az .exe-t: mit ír a hibaüzenet?</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="10. Gyakori hibák"><div class="wrap">
+<h2>10. Gyakori hibák</h2>
+<p class="point">A JSON-hibák többsége a nevek és a szerkezet egyezéséből jön, és sok közülük nem dob kivételt: csak üres adatot látunk.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>a darabszám jó, de minden szöveg üres és minden szám 0</td><td>a JSON-kulcsok és a tulajdonságnevek nem egyeznek (pl. <code>"cim"</code> és <code>Cim</code>)</td><td><code>PropertyNamingPolicy = CamelCase</code> vagy <code>PropertyNameCaseInsensitive = true</code></td></tr>
+<tr><td>egyetlen tulajdonság marad üres</td><td>elírt vagy eltérő kulcs (<code>"kiadas_eve"</code>)</td><td><code>[JsonPropertyName("kiadas_eve")]</code></td></tr>
+<tr><td>minden üres, pedig a nevek jók</td><td>mezők vannak tulajdonságok helyett</td><td><code>{ get; set; }</code></td></tr>
+<tr><td><code>InvalidOperationException: Each parameter in the deserialization constructor…</code></td><td>csak paraméteres konstruktor van (pl. <code>Konyv(string sor)</code>)</td><td>paraméter nélküli konstruktor (vagy egyáltalán ne legyen konstruktor)</td></tr>
+<tr><td><code>The JSON value could not be converted to …KonyvtarAdatok. Path: $</code></td><td>a fájl tömb (<code>[</code>), de objektumot várunk, vagy fordítva</td><td>a típus kövesse a fájlt: <code>List&lt;Konyv&gt;</code> vagy gyökérosztály</td></tr>
+<tr><td>a mentett fájlban <code>\u00E1</code> és társai</td><td>alapból minden nem ASCII-karaktert kódol</td><td><code>Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping</code></td></tr>
+<tr><td>az egész fájl egy hosszú sor</td><td>alapból nem tagol</td><td><code>WriteIndented = true</code></td></tr>
+<tr><td>a mentett fájlban a kulcsok nagybetűsek (<code>"Cim"</code>), és a következő indításkor minden üres</td><td>a mentés más beállítással ment, mint amivel a beolvasás olvas</td><td>egyetlen közös <code>Opciok</code> objektum mindkettőhöz</td></tr>
+<tr><td>a mentett változások a következő fordítás után eltűnnek</td><td>a projektbeli fájlt szerkesztetted, és a fordítás felülírta a kimeneti mappában lévőt</td><td>a projektbeli fájl az induló adat; a program a kimeneti mappába ment</td></tr>
+<tr><td>a fájlba bekerül a <code>"kolcsonozve"</code></td><td>számított tulajdonság <code>[JsonIgnore]</code> nélkül</td><td><code>[JsonIgnore]</code> (<code>using System.Text.Json.Serialization;</code>)</td></tr>
+<tr><td>a <code>Konyvtar.App</code> nem fordul le</td><td>egy osztály neve megegyezik a névtérrel</td><td>más név: <code>KonyvtarAdatok</code></td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="11. Kérdések"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Melyik hat értékfajta van a JSON-ban?</summary><p>Objektum, tömb, szöveg, szám, logikai érték (true/false) és null.</p></details>
+<details><summary>Milyen három szabály szigorúbb a JSON-ban, mint a C#-ban?</summary><p>Csak dupla idézőjel használható, az utolsó elem után nem lehet vessző, és nincs megjegyzés.</p></details>
+<details><summary>Milyen C# típus lesz egy JSON-tömbből, amelynek elemei egyforma objektumok?</summary><p>List&lt;Osztaly&gt;, ahol az osztály tulajdonságai az objektumok kulcsai.</p></details>
+<details><summary>Mi kell az osztályba, hogy a Deserialize ki tudja tölteni?</summary><p>Nyilvános tulajdonságok ({ get; set; }) és paraméter nélküli konstruktor.</p></details>
+<details><summary>A JSON-ban "cim" áll, az osztályban Cim. Mi történik alapbeállítással, és hogyan javítod?</summary><p>A Cim üres marad, kivétel nélkül. Javítás: PropertyNameCaseInsensitive = true, vagy PropertyNamingPolicy = JsonNamingPolicy.CamelCase.</p></details>
+<details><summary>Mikor kell gyökérosztály (pl. KonyvtarAdatok)?</summary><p>Ha a fájl nem tömbbel, hanem objektummal kezdődik ({ "olvasok": […], "konyvek": […] }): a gyökérobjektum kulcsai a gyökérosztály tulajdonságai.</p></details>
+<details><summary>Hogyan jelzi a JSON, hogy egy könyv még nincs visszahozva, és milyen C# típus fogadja?</summary><p>"visszahozva": null; a DateTime? (nullázható DateTime).</p></details>
+<details><summary>Mire való a [JsonIgnore]?</summary><p>Az adott tulajdonság nem kerül a mentett fájlba (és beolvasáskor sem kap értéket). Számított tulajdonságokra használjuk.</p></details>
+<details><summary>Miért dob a JSON-beolvasás kivételt egyetlen hibás vessző miatt is, amikor a szövegfájlnál csak a hibás sort hagytuk ki?</summary><p>Mert a JSON egyetlen szerkezet: ha egy ponton elromlik, a feldolgozó nem tudja, hol folytassa. A JsonException Path, LineNumber és BytePositionInLine adata megmutatja a hiba helyét.</p></details>
+<details><summary>Melyik beállítás teszi olvashatóvá a mentett fájlt, és melyik tartja meg az ékezeteket?</summary><p>WriteIndented = true (tagolás), illetve Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping (ékezetek \u00E1 helyett).</p></details>
+<details><summary>Miért jó egyetlen közös JsonSerializerOptions objektum?</summary><p>Mert így a beolvasás és a mentés biztosan ugyanazokat a neveket és szabályokat használja; ha eltérnének, a mentett fájlt a következő indításkor nem tudnánk jól visszaolvasni.</p></details>
+</div></section>
+
+<script>
+const ADAT = {"olvasok": [{"id": 1, "nev": "Kiss Anna", "osztaly": "10.A"}, {"id": 2, "nev": "Nagy Bence", "osztaly": "10.A"}, {"id": 3, "nev": "Szabó Dóra", "osztaly": "11.B"}, {"id": 4, "nev": "Varga Máté", "osztaly": "11.B"}, {"id": 5, "nev": "Tóth Lili", "osztaly": "9.C"}, {"id": 6, "nev": "Horváth Áron", "osztaly": "12.A"}, {"id": 7, "nev": "Kovács Zsófia", "osztaly": "9.C"}, {"id": 8, "nev": "Molnár Ádám", "osztaly": "12.A"}, {"id": 9, "nev": "Balogh Réka", "osztaly": "10.B"}, {"id": 10, "nev": "Farkas Levente", "osztaly": "11.A"}], "konyvek": [{"id": 1, "cim": "Egri csillagok", "szerzo": "Gárdonyi Géza", "mufaj": "történelmi", "kiadasEve": 1899, "oldalszam": 624, "ar": 3990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-11-28", "visszahozva": null}]}, {"id": 2, "cim": "A Pál utcai fiúk", "szerzo": "Molnár Ferenc", "mufaj": "ifjúsági", "kiadasEve": 1907, "oldalszam": 224, "ar": 2490, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-04", "visszahozva": "2026-09-18"}, {"olvasoId": 3, "kiadva": "2026-09-28", "visszahozva": "2026-10-28"}]}, {"id": 3, "cim": "Az ember tragédiája", "szerzo": "Madách Imre", "mufaj": "dráma", "kiadasEve": 1861, "oldalszam": 232, "ar": 2990, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-16", "visszahozva": "2026-10-21"}]}, {"id": 4, "cim": "Légy jó mindhalálig", "szerzo": "Móricz Zsigmond", "mufaj": "regény", "kiadasEve": 1920, "oldalszam": 312, "ar": 2990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-11-21", "visszahozva": null}]}, {"id": 5, "cim": "A kőszívű ember fiai", "szerzo": "Jókai Mór", "mufaj": "történelmi", "kiadasEve": 1869, "oldalszam": 640, "ar": 4490, "kolcsonzesek": [{"olvasoId": 7, "kiadva": "2026-09-01", "visszahozva": "2026-09-26"}, {"olvasoId": 2, "kiadva": "2026-09-30", "visszahozva": "2026-10-21"}]}, {"id": 6, "cim": "Tüskevár", "szerzo": "Fekete István", "mufaj": "ifjúsági", "kiadasEve": 1957, "oldalszam": 336, "ar": 3290, "kolcsonzesek": [{"olvasoId": 7, "kiadva": "2026-09-17", "visszahozva": "2026-09-27"}, {"olvasoId": 5, "kiadva": "2026-09-29", "visszahozva": "2026-10-29"}, {"olvasoId": 1, "kiadva": "2026-11-26", "visszahozva": null}]}, {"id": 7, "cim": "Abigél", "szerzo": "Szabó Magda", "mufaj": "ifjúsági", "kiadasEve": 1970, "oldalszam": 400, "ar": 3790, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-19", "visszahozva": "2026-10-03"}, {"olvasoId": 3, "kiadva": "2026-10-15", "visszahozva": "2026-11-02"}, {"olvasoId": 9, "kiadva": "2026-11-24", "visszahozva": null}]}, {"id": 8, "cim": "Az arany ember", "szerzo": "Jókai Mór", "mufaj": "regény", "kiadasEve": 1872, "oldalszam": 544, "ar": 4290, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-16", "visszahozva": "2026-09-26"}, {"olvasoId": 3, "kiadva": "2026-10-06", "visszahozva": "2026-10-31"}]}, {"id": 9, "cim": "Édes Anna", "szerzo": "Kosztolányi Dezső", "mufaj": "regény", "kiadasEve": 1926, "oldalszam": 256, "ar": 2990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-14", "visszahozva": "2026-10-19"}]}, {"id": 10, "cim": "Sorstalanság", "szerzo": "Kertész Imre", "mufaj": "regény", "kiadasEve": 1975, "oldalszam": 296, "ar": 3490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-17", "visszahozva": "2026-09-24"}, {"olvasoId": 9, "kiadva": "2026-09-27", "visszahozva": "2026-10-04"}, {"olvasoId": 1, "kiadva": "2026-12-03", "visszahozva": null}]}, {"id": 11, "cim": "A Gyűrűk Ura", "szerzo": "J. R. R. Tolkien", "mufaj": "fantasy", "kiadasEve": 1954, "oldalszam": 1216, "ar": 8990, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-14", "visszahozva": "2026-10-09"}, {"olvasoId": 5, "kiadva": "2026-10-13", "visszahozva": "2026-10-23"}, {"olvasoId": 4, "kiadva": "2026-12-03", "visszahozva": null}]}, {"id": 12, "cim": "A hobbit", "szerzo": "J. R. R. Tolkien", "mufaj": "fantasy", "kiadasEve": 1937, "oldalszam": 336, "ar": 3990, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-09", "visszahozva": "2026-10-09"}]}, {"id": 13, "cim": "Harry Potter és a bölcsek köve", "szerzo": "J. K. Rowling", "mufaj": "fantasy", "kiadasEve": 1997, "oldalszam": 336, "ar": 4490, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-17", "visszahozva": "2026-10-12"}, {"olvasoId": 2, "kiadva": "2026-10-19", "visszahozva": "2026-11-09"}, {"olvasoId": 1, "kiadva": "2026-11-15", "visszahozva": null}]}, {"id": 14, "cim": "Alapítvány", "szerzo": "Isaac Asimov", "mufaj": "sci-fi", "kiadasEve": 1951, "oldalszam": 272, "ar": 3990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-15", "visszahozva": "2026-10-15"}, {"olvasoId": 2, "kiadva": "2026-10-21", "visszahozva": "2026-11-04"}]}, {"id": 15, "cim": "Dűne", "szerzo": "Frank Herbert", "mufaj": "sci-fi", "kiadasEve": 1965, "oldalszam": 704, "ar": 5990, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-17", "visszahozva": "2026-10-12"}, {"olvasoId": 9, "kiadva": "2026-10-21", "visszahozva": "2026-10-28"}, {"olvasoId": 9, "kiadva": "2026-11-26", "visszahozva": null}]}, {"id": 16, "cim": "1984", "szerzo": "George Orwell", "mufaj": "sci-fi", "kiadasEve": 1949, "oldalszam": 352, "ar": 3790, "kolcsonzesek": []}, {"id": 17, "cim": "Állatfarm", "szerzo": "George Orwell", "mufaj": "regény", "kiadasEve": 1945, "oldalszam": 128, "ar": 2490, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-09-17", "visszahozva": "2026-10-01"}, {"olvasoId": 9, "kiadva": "2026-10-04", "visszahozva": "2026-10-25"}]}, {"id": 18, "cim": "Gyilkosság az Orient expresszen", "szerzo": "Agatha Christie", "mufaj": "krimi", "kiadasEve": 1934, "oldalszam": 256, "ar": 3490, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-09", "visszahozva": "2026-10-04"}, {"olvasoId": 1, "kiadva": "2026-10-08", "visszahozva": "2026-10-29"}, {"olvasoId": 1, "kiadva": "2026-10-30", "visszahozva": "2026-11-09"}, {"olvasoId": 9, "kiadva": "2026-12-06", "visszahozva": null}]}, {"id": 19, "cim": "A sátán kutyája", "szerzo": "Arthur Conan Doyle", "mufaj": "krimi", "kiadasEve": 1902, "oldalszam": 224, "ar": 2990, "kolcsonzesek": []}, {"id": 20, "cim": "A kis herceg", "szerzo": "Antoine de Saint-Exupéry", "mufaj": "ifjúsági", "kiadasEve": 1943, "oldalszam": 96, "ar": 2490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-08", "visszahozva": "2026-09-18"}]}, {"id": 21, "cim": "Robinson Crusoe", "szerzo": "Daniel Defoe", "mufaj": "kalandregény", "kiadasEve": 1719, "oldalszam": 384, "ar": 3290, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-21", "visszahozva": "2026-10-09"}]}, {"id": 22, "cim": "A Pendragon-legenda", "szerzo": "Szerb Antal", "mufaj": "krimi", "kiadasEve": 1934, "oldalszam": 288, "ar": 3490, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-19", "visszahozva": "2026-10-24"}]}, {"id": 23, "cim": "Utas és holdvilág", "szerzo": "Szerb Antal", "mufaj": "regény", "kiadasEve": 1937, "oldalszam": 256, "ar": 3290, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-08", "visszahozva": "2026-10-03"}, {"olvasoId": 1, "kiadva": "2026-11-21", "visszahozva": null}]}, {"id": 24, "cim": "Rozsdatemető", "szerzo": "Fejes Endre", "mufaj": "regény", "kiadasEve": 1962, "oldalszam": 224, "ar": 2990, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-06", "visszahozva": "2026-09-18"}, {"olvasoId": 4, "kiadva": "2026-09-28", "visszahozva": "2026-10-12"}, {"olvasoId": 5, "kiadva": "2026-10-19", "visszahozva": "2026-10-31"}]}, {"id": 25, "cim": "A marsi", "szerzo": "Andy Weir", "mufaj": "sci-fi", "kiadasEve": 2011, "oldalszam": 416, "ar": 4490, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-01", "visszahozva": "2026-09-11"}, {"olvasoId": 9, "kiadva": "2026-09-13", "visszahozva": "2026-09-20"}, {"olvasoId": 9, "kiadva": "2026-11-23", "visszahozva": null}]}, {"id": 26, "cim": "Az éhezők viadala", "szerzo": "Suzanne Collins", "mufaj": "ifjúsági", "kiadasEve": 2008, "oldalszam": 384, "ar": 3990, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-11-28", "visszahozva": null}]}, {"id": 27, "cim": "A Da Vinci-kód", "szerzo": "Dan Brown", "mufaj": "krimi", "kiadasEve": 2003, "oldalszam": 560, "ar": 4290, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-10", "visszahozva": "2026-10-05"}, {"olvasoId": 9, "kiadva": "2026-10-07", "visszahozva": "2026-11-01"}]}, {"id": 28, "cim": "Az idő rövid története", "szerzo": "Stephen Hawking", "mufaj": "ismeretterjesztő", "kiadasEve": 1988, "oldalszam": 256, "ar": 3990, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-05", "visszahozva": "2026-10-10"}]}, {"id": 29, "cim": "Sapiens", "szerzo": "Yuval Noah Harari", "mufaj": "ismeretterjesztő", "kiadasEve": 2011, "oldalszam": 512, "ar": 5490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-11", "visszahozva": "2026-10-06"}, {"olvasoId": 5, "kiadva": "2026-10-17", "visszahozva": "2026-10-27"}, {"olvasoId": 6, "kiadva": "2026-11-18", "visszahozva": null}]}, {"id": 30, "cim": "Toldi", "szerzo": "Arany János", "mufaj": "verses epika", "kiadasEve": 1847, "oldalszam": 128, "ar": 1990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-02", "visszahozva": "2026-10-02"}]}, {"id": 31, "cim": "János vitéz", "szerzo": "Petőfi Sándor", "mufaj": "verses epika", "kiadasEve": 1845, "oldalszam": 112, "ar": 1990, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-09-21", "visszahozva": "2026-10-05"}, {"olvasoId": 1, "kiadva": "2026-10-16", "visszahozva": "2026-10-23"}, {"olvasoId": 8, "kiadva": "2026-11-18", "visszahozva": null}]}, {"id": 32, "cim": "A láthatatlan ember", "szerzo": "Gárdonyi Géza", "mufaj": "történelmi", "kiadasEve": 1902, "oldalszam": 432, "ar": 3490, "kolcsonzesek": [{"olvasoId": 6, "kiadva": "2026-09-05", "visszahozva": "2026-09-17"}, {"olvasoId": 2, "kiadva": "2026-09-20", "visszahozva": "2026-10-11"}]}]};
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const ON = id => ADAT.olvasok.find(o => o.id === id);
+const pont = d => d ? d.split('T')[0].replace(/-/g, '.') + '.' : '';
+{
+  /* ---- Hős ---- */
+  const lbx = document.getElementById('heroLbx'), det = document.getElementById('heroDet'), kol = document.getElementById('heroKol'), js = document.getElementById('heroJson');
+  const lista = ADAT.konyvek.slice(0, 12);
+  lbx.innerHTML = lista.map((k, i) => `<div data-i="${i}">${esc(k.cim)} (${esc(k.szerzo)})</div>`).join('');
+  const mutat = i => {
+    const k = lista[i];
+    lbx.querySelectorAll('div').forEach(d => d.classList.toggle('sel', +d.dataset.i === i));
+    const kint = k.kolcsonzesek.some(x => x.visszahozva === null);
+    det.innerHTML = `<b>${esc(k.cim)}</b> · <span style="color:gray">${esc(k.szerzo)}</span><br><b>${kint ? 'Kölcsönözve' : 'A polcon van'}</b>`;
+    kol.innerHTML = (k.kolcsonzesek.length ? k.kolcsonzesek.map(x => `<div>${esc(ON(x.olvasoId).nev)}: ${pont(x.kiadva)} – ${x.visszahozva ? pont(x.visszahozva) : 'még nincs vissza'}</div>`) : ['<div>(még senki nem kölcsönözte)</div>']).join('');
+    const szoveg = JSON.stringify(k, null, 2).split('\n').map(s => '    ' + s).join('\n');
+    js.innerHTML = '{\n  "olvasok": [ <i style="color:var(--mute)">… 10 olvasó …</i> ],\n  "konyvek": [\n    <i style="color:var(--mute)">…</i>\n<span class="hl">' + esc(szoveg) + '</span>\n    <i style="color:var(--mute)">…</i>\n  ]\n}';
+    const h = js.querySelector(".hl"); if (h) js.scrollTop = h.offsetTop - js.offsetTop - 60;
+  };
+  lbx.addEventListener('click', e => { const d = e.target.closest('[data-i]'); if (d) mutat(+d.dataset.i); });
+  mutat(6);
+}
+{
+  /* ---- JSON-ellenőrző ---- */
+  const pre = {
+    'jó': '{\n  "id": 1,\n  "nev": "Kiss Anna",\n  "osztaly": "10.A",\n  "aktiv": true,\n  "kedvencek": [3, 12, 29],\n  "megjegyzes": null\n}',
+    'hiányzó vessző': '{\n  "id": 1,\n  "nev": "Kiss Anna"\n  "osztaly": "10.A"\n}',
+    'egyszeres idézőjel': "{\n  'id': 1,\n  'nev': 'Kiss Anna'\n}",
+    'vessző a végén': '{\n  "id": 1,\n  "nev": "Kiss Anna",\n}',
+    'megjegyzés': '{\n  // az olvasó\n  "id": 1\n}',
+    'kulcs idézőjel nélkül': '{\n  id: 1\n}',
+    'tizedesvessző': '{\n  "suly": 27,5\n}',
+    'egy tömb': '[\n  { "id": 1, "nev": "Kiss Anna" },\n  { "id": 2, "nev": "Nagy Bence" }\n]'
+  };
+  const inp = document.getElementById('jsIn'), out = document.getElementById('jsOut'), p = document.getElementById('jsPre');
+  p.innerHTML = Object.keys(pre).map(k => `<button type="button" class="wbtn" data-k="${k}">${k}</button>`).join('');
+  const tipus = (v, kulcs) => {
+    if (v === null) return 'null → nullázható típus (pl. string?, DateTime?)';
+    if (Array.isArray(v)) return `tömb (${v.length} elem) → List<…>`;
+    if (typeof v === 'object') return `objektum → egy osztály (${Object.keys(v).length} tulajdonság)`;
+    if (typeof v === 'string') return 'szöveg → string';
+    if (typeof v === 'number') return Number.isInteger(v) ? 'egész szám → int' : 'tört szám → double';
+    if (typeof v === 'boolean') return 'logikai → bool';
+  };
+  const fa = (v, nev, beh) => {
+    let s = `${beh}${nev}: ${tipus(v)}\n`;
+    if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) s += fa(x, Array.isArray(v) ? `[${k}]` : `"${k}"`, beh + '   ');
+    return s;
+  };
+  const fut = () => {
+    try {
+      const v = JSON.parse(inp.value);
+      out.textContent = '✔ Érvényes JSON\n\n' + fa(v, 'gyökér', '');
+      out.style.borderLeft = '4px solid var(--green)';
+    } catch (e) {
+      out.textContent = '✘ Hibás JSON\n\n' + e.message + '\n\n(A C# hasonló JsonException-t dob,\nPath / LineNumber / BytePositionInLine adattal.)';
+      out.style.borderLeft = '4px solid var(--pink)';
+    }
+  };
+  p.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; inp.value = pre[b.dataset.k]; fut(); });
+  inp.addEventListener('input', fut);
+  inp.value = pre['jó']; fut();
+}
+{
+  /* ---- Névegyeztetés (valódi .NET-eredmények) ---- */
+  const ered = {
+    alap: { Id: '0', Cim: '""', Szerzo: '""', KiadasEve: '0', Oldalszam: '400' },
+    ci: { Id: '7', Cim: '"Abigél"', Szerzo: '"Szabó Magda"', KiadasEve: '0', Oldalszam: '400' },
+    cc: { Id: '7', Cim: '"Abigél"', Szerzo: '"Szabó Magda"', KiadasEve: '0', Oldalszam: '0' },
+    ccci: { Id: '7', Cim: '"Abigél"', Szerzo: '"Szabó Magda"', KiadasEve: '0', Oldalszam: '400' }
+  };
+  const magy = {
+    alap: 'betűre pontos egyezés: csak az "Oldalszam" kulcs egyezik',
+    ci: 'kis- és nagybetű nem számít; a "kiadas_eve" így sem KiadasEve',
+    cc: 'a várt kulcsok: id, cim, szerzo, kiadasEve, oldalszam – az "Oldalszam" nagy O-val már nem jó',
+    ccci: 'camelCase nevek, és a kis-nagybetű sem számít'
+  };
+  let mod = 'alap';
+  const out = document.getElementById('nvOut'), attr = document.getElementById('nvAttr');
+  const fut = () => {
+    const r = { ...ered[mod] }; if (attr.checked) r.KiadasEve = '1970';
+    const jo = k => r[k] !== '0' && r[k] !== '""';
+    out.textContent = `// ${magy[mod]}${attr.checked ? '\n// [JsonPropertyName("kiadas_eve")]: ez a név minden beállításnál érvényes' : ''}\n\n` +
+      Object.keys(r).map(k => `${jo(k) ? '✔' : '✘'} ${k.padEnd(10)} = ${r[k]}`).join('\n');
+  };
+  document.querySelectorAll('#nvSeg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#nvSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); mod = b.dataset.v; fut();
+  }));
+  attr.addEventListener('change', fut); fut();
+}
+{
+  /* ---- Adatbejáró ---- */
+  const sk = document.getElementById('bjKonyv'), sl = document.getElementById('bjKol'), js = document.getElementById('bjJson'), out = document.getElementById('bjOut');
+  sk.innerHTML = ADAT.konyvek.map((k, i) => `<option value="${i}">[${i}] ${esc(k.cim)}</option>`).join('');
+  const kolLista = () => {
+    const k = ADAT.konyvek[+sk.value];
+    sl.innerHTML = k.kolcsonzesek.length ? k.kolcsonzesek.map((x, j) => `<option value="${j}">[${j}] ${pont(x.kiadva)}</option>`).join('') : '<option value="-1">(nincs kölcsönzése)</option>';
+  };
+  const fut = () => {
+    const i = +sk.value, j = +sl.value, k = ADAT.konyvek[i];
+    const sorok = JSON.stringify(k, null, 2).split('\n');
+    let html = esc(JSON.stringify(k, null, 2));
+    if (j >= 0) {
+      const darab = JSON.stringify(k.kolcsonzesek[j], null, 2).split('\n').map(s => '    ' + s).join('\n');
+      html = html.replace(esc(darab), `<span class="hl">${esc(darab)}</span>`);
+    }
+    js.innerHTML = html;
+    if (j < 0) {
+      out.textContent = `adatok.Konyvek[${i}].Kolcsonzesek.Count = 0\n\n// üres lista, nem null: a JSON-ban "kolcsonzesek": []`;
+      return;
+    }
+    const x = k.kolcsonzesek[j], o = ON(x.olvasoId);
+    out.textContent =
+`adatok.Konyvek[${i}].Cim
+  = "${k.cim}"
+adatok.Konyvek[${i}].Kolcsonzesek.Count
+  = ${k.kolcsonzesek.length}
+adatok.Konyvek[${i}].Kolcsonzesek[${j}].OlvasoId
+  = ${x.olvasoId}   → OlvasoNeve(${x.olvasoId}) = "${o.nev}"
+adatok.Konyvek[${i}].Kolcsonzesek[${j}].Kiadva
+  = ${pont(x.kiadva)} 0:00:00   (DateTime)
+adatok.Konyvek[${i}].Kolcsonzesek[${j}].Visszahozva
+  = ${x.visszahozva ? pont(x.visszahozva) + ' 0:00:00   (DateTime?)' : 'null   → a könyv még kint van'}
+adatok.Konyvek[${i}].Kolcsonozve
+  = ${k.kolcsonzesek.some(y => y.visszahozva === null)}   ([JsonIgnore], számított)`;
+  };
+  sk.addEventListener('change', () => { kolLista(); fut(); }); sl.addEventListener('change', fut);
+  sk.value = '6'; kolLista(); fut();
+}
+{
+  /* ---- Mentés-szemléltető: a System.Text.Json kimenetét utánozza ---- */
+  const k = ADAT.konyvek[6];
+  const out = document.getElementById('mtOut'), info = document.getElementById('mtInfo');
+  const cb = id => document.getElementById(id).checked;
+  const kodol = s => s.replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
+  const nev = n => cb('mtCamel') ? n[0].toLowerCase() + n.slice(1) : n;
+  const ertek = (v, beh) => {
+    const ind = cb('mtIndent');
+    if (v === null) return 'null';
+    if (typeof v === 'string') return '"' + (cb('mtEnc') ? v : kodol(v)) + '"';
+    if (typeof v !== 'object') return String(v);
+    const b2 = beh + '  ', sep = ind ? ',\n' : ',', nl = ind ? '\n' : '';
+    if (Array.isArray(v)) return v.length ? '[' + nl + v.map(x => (ind ? b2 : '') + ertek(x, b2)).join(sep) + nl + (ind ? beh : '') + ']' : '[]';
+    return '{' + nl + Object.entries(v).map(([a, x]) => (ind ? b2 : '') + '"' + nev(a) + '":' + (ind ? ' ' : '') + ertek(x, b2)).join(sep) + nl + (ind ? beh : '') + '}';
+  };
+  const fut = () => {
+    const obj = { Id: k.id, Cim: k.cim, Szerzo: k.szerzo, Mufaj: k.mufaj, KiadasEve: k.kiadasEve, Oldalszam: k.oldalszam, Ar: k.ar,
+      Kolcsonzesek: k.kolcsonzesek.map(x => ({ OlvasoId: x.olvasoId, Kiadva: x.kiadva + 'T00:00:00', Visszahozva: x.visszahozva ? x.visszahozva + 'T00:00:00' : null })) };
+    if (!cb('mtIgnore')) obj.Kolcsonozve = k.kolcsonzesek.some(x => x.visszahozva === null);
+    const s = ertek(obj, '');
+    out.textContent = s;
+    info.textContent = `${s.length} karakter, ${s.split('\n').length} sor.` + (cb('mtCamel') ? '' : ' Figyelem: a kulcsok nagybetűsek – ha a beolvasás camelCase-t vár, a következő indításkor minden üres lesz!');
+  };
+  ['mtIndent', 'mtEnc', 'mtCamel', 'mtIgnore'].forEach(id => document.getElementById(id).addEventListener('change', fut));
+  fut();
+}
+</script>
+</main>
+<footer><div class="wrap"><p>Könyvtár példa · .NET 10 · Visual Studio 2026. Előző rész: Adatok fájlból és megjelenítésük. Következő rész: Adatok módosítása.</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-wpf-ablak/jegyzet.html" style="color:var(--teal)">1. Az első WPF ablak</a> · <a href="../02-xaml-es-megjelenes/jegyzet.html" style="color:var(--teal)">2. A XAML nyelv és a megjelenés</a> · <a href="../03-elrendezes-grid/jegyzet.html" style="color:var(--teal)">3. Elrendezés I: a Grid</a> · <a href="../04-elrendezes-ii/jegyzet.html" style="color:var(--teal)">4. Elrendezés II</a> · <a href="../05-szovegbevitel-es-ellenorzes/jegyzet.html" style="color:var(--teal)">5. Szövegbevitel és ellenőrzés</a> · <a href="../06-valaszto-vezerlok/jegyzet.html" style="color:var(--teal)">6. Választó vezérlők</a> · <a href="../07-listak-kezelese-kodbol/jegyzet.html" style="color:var(--teal)">7. Listák kezelése kódból</a> · <a href="../08-vezerlok-letrehozasa-kodbol/jegyzet.html" style="color:var(--teal)">8. Vezérlők létrehozása kódból</a> · <a href="../09-adatok-fajlbol/jegyzet.html" style="color:var(--teal)">9. Adatok fájlból és megjelenítésük</a> · <b>10. JSON: beolvasás és mentés</b></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>
