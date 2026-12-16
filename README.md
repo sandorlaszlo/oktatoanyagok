@@ -65,6 +65,7 @@ Ablakos alkalmazások C#-ban a nulláról: XAML, elrendezés, vezérlők, fájlb
 | 8 | [Vezérlők létrehozása kódból](anyagok/csharp-wpf/08-vezerlok-letrehozasa-kodbol/jegyzet.html) | [memoriajatek](anyagok/csharp-wpf/mintaprojektek/memoriajatek/) |
 | 9 | [Adatok fájlból és megjelenítésük](anyagok/csharp-wpf/09-adatok-fajlbol/jegyzet.html) | [konyvtar-fajlbol](anyagok/csharp-wpf/mintaprojektek/konyvtar-fajlbol/) |
 | 10 | [JSON: beolvasás és mentés](anyagok/csharp-wpf/10-json-beolvasas-es-mentes/jegyzet.html) | [konyvtar-json](anyagok/csharp-wpf/mintaprojektek/konyvtar-json/) |
+| 11 | [Adatok módosítása](anyagok/csharp-wpf/11-adatok-modositasa/jegyzet.html) | [konyvtar-szerkesztes](anyagok/csharp-wpf/mintaprojektek/konyvtar-szerkesztes/) |
 
 ### C# és MySQL
 
