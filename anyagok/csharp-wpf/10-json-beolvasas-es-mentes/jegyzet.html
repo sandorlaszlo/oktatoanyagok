@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>C# WPF 10. rész: JSON – beolvasás és mentés – jegyzet</title>
-<meta name="claude:search" content="C# WPF jegyzet, 10. rész: a JSON formátum (objektum, tömb, szöveg, szám, true/false, null), beolvasás System.Text.Json-nal (File.ReadAllText, JsonSerializer.Deserialize), osztályok a JSON szerkezetéhez, nevek egyeztetése (PropertyNameCaseInsensitive, PropertyNamingPolicy, JsonPropertyName), beágyazott adatok és gyökérobjektum, null és DateTime?, számított tulajdonság JsonIgnore-ral, hibakezelés (JsonException), mentés (JsonSerializer.Serialize, File.WriteAllText, WriteIndented, ékezetek: JavaScriptEncoder.UnsafeRelaxedJsonEscaping). Könyvtár példa kölcsönzésekkel, JSON-ellenőrzővel, névegyeztető, adatbejáró és mentés-szemléltetővel.">
+<meta name="claude:search" content="C# WPF jegyzet, 10. rész: a JSON formátum (objektum, tömb, szöveg, szám, true/false, null), beolvasás System.Text.Json-nal (File.ReadAllText, JsonSerializer.Deserialize), osztályok a JSON szerkezetéhez, osztályok generálása Visual Studióban (Edit → Paste Special → Paste JSON As Classes, Rootobject), nevek egyeztetése (PropertyNameCaseInsensitive, PropertyNamingPolicy, JsonPropertyName), beágyazott adatok és gyökérobjektum, null és DateTime?, számított tulajdonság JsonIgnore-ral, hibakezelés (JsonException), mentés (JsonSerializer.Serialize, File.WriteAllText, WriteIndented, ékezetek: JavaScriptEncoder.UnsafeRelaxedJsonEscaping). Könyvtár példa kölcsönzésekkel, JSON-ellenőrzővel, névegyeztető, adatbejáró és mentés-szemléltetővel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
@@ -305,7 +305,7 @@ footer p{margin:4px 0;max-width:none}
 <nav class="toolbar" aria-label="Fejezetek és keresés">
   <div class="tb">
     <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. Deserialize, JsonIgnore, null)" autocomplete="off"><span id="hits"></span></label>
-    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#nyelv">2. A JSON nyelv</a><a href="#lista">3. Egy lista beolvasása</a><a href="#nevek">4. Kulcsok és tulajdonságok</a><a href="#beagyazott">5. Beágyazott adatok</a><a href="#jsonignore">6. Számított adat: JsonIgnore</a><a href="#hibak-olvasas">7. Ha hibás a fájl</a><a href="#mentes">8. Mentés</a><a href="#pelda">9. Teljes példa</a><a href="#hibak">10. Gyakori hibák</a><a href="#kerdesek">11. Kérdések</a></div>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#nyelv">2. A JSON nyelv</a><a href="#lista">3. Egy lista beolvasása</a><a href="#nevek">4. Kulcsok és tulajdonságok</a><a href="#beagyazott">5. Beágyazott adatok</a><a href="#generalas">6. Paste JSON As Classes</a><a href="#jsonignore">7. Számított adat: JsonIgnore</a><a href="#hibak-olvasas">8. Ha hibás a fájl</a><a href="#mentes">9. Mentés</a><a href="#pelda">10. Teljes példa</a><a href="#hibak">11. Gyakori hibák</a><a href="#kerdesek">12. Kérdések</a></div>
   </div>
 </nav>
 <main>
@@ -379,7 +379,7 @@ List&lt;Olvaso&gt;? olvasok = JsonSerializer.Deserialize&lt;List&lt;Olvaso&gt;&g
 <li><b>Paraméter nélküli konstruktort</b> (ha nem írunk konstruktort, ez az alapértelmezett). A 9. rész <code>Konyv(string sor)</code> konstruktorával nem működik: <code>InvalidOperationException: Each parameter in the deserialization constructor … must bind to an object property or field</code>.</li>
 <li>A szövegeknek kezdőértéket adunk (<code>= ""</code>), a listáknak üres listát (<code>= new List&lt;…&gt;()</code>). Így nincs <code>null</code> akkor sem, ha a fájlból hiányzik a kulcs, és a fordító sem figyelmeztet.</li>
 </ul>
-<div class="note"><p>A <code>Deserialize</code> eredménye <code>List&lt;Olvaso&gt;?</code>: lehet <code>null</code>, ha a fájl tartalma szó szerint <code>null</code>. Ezért ellenőrizzük, mielőtt használjuk (lásd a 7. fejezetet).</p></div>
+<div class="note"><p>A <code>Deserialize</code> eredménye <code>List&lt;Olvaso&gt;?</code>: lehet <code>null</code>, ha a fájl tartalma szó szerint <code>null</code>. Ezért ellenőrizzük, mielőtt használjuk (lásd a 8. fejezetet).</p></div>
 </div></section>
 
 <section class="sec" id="nevek" data-toc="4. Kulcsok és tulajdonságok"><div class="wrap">
@@ -553,8 +553,136 @@ namespace Konyvtar
 }</code></pre></div>
 </div></section>
 
-<section class="sec" id="jsonignore" data-toc="6. Számított adat: JsonIgnore"><div class="wrap">
-<h2>6. Számított adat: ami nem kerül a fájlba</h2>
+<section class="sec" id="generalas" data-toc="6. Paste JSON As Classes"><div class="wrap">
+<h2>6. Osztályok generálása: Paste JSON As Classes</h2>
+<p class="point">Az osztályokat nem kell kézzel kitalálni: a Visual Studio a vágólapon lévő JSON-ből megírja őket. Az eredmény jó kiindulópont, de nem kész modell: néhány dolgot mindig át kell rajta írni.</p>
+<h3>Lépések</h3>
+<ol>
+<li>A projektben új osztályfájl: <i>Project → Add Class…</i>, pl. <code>Modell.cs</code>.</li>
+<li>A fájlból töröld ki a sablon osztályát (<code>internal class Modell { }</code>), csak a <code>namespace … { }</code> maradjon.</li>
+<li>Nyisd meg a JSON-fájlt, jelöld ki az egészet, és másold a vágólapra (Ctrl+A, Ctrl+C).</li>
+<li>Kattints a <code>namespace</code> kapcsos zárójelei közé, majd: <b>Edit → Paste Special → Paste JSON As Classes</b>.</li>
+</ol>
+<div class="flow">
+<div><b>JSON a vágólapon</b>egy minta az adatokból</div><i>→</i>
+<div><b>Paste JSON As Classes</b>Edit → Paste Special</div><i>→</i>
+<div><b>generált osztályok</b><code>Rootobject</code>, tömbök, kisbetűs nevek</div><i>→</i>
+<div><b>igazítás</b>nevek, <code>List</code>, típusok</div>
+</div>
+<p>Ha a menüpont szürke, a kurzor nem egy <code>.cs</code> fájlban áll, vagy a vágólap tartalma nem érvényes JSON.</p>
+<h3>Mit generál?</h3>
+<p>A próbához a könyvtár egy rövidített részletét használtuk (két könyv, a könyveknek csak néhány mezőjével), és tettünk mellé egy <code>"frissitve"</code> kulcsot is, időponttal:</p>
+<div class="pair">
+<div class="cb"><div class="fn">a vágólapra másolt JSON</div><pre><code class="language-none">{
+  "olvasok": [
+    { "id": 1, "nev": "Kiss Anna", "osztaly": "10.A" }
+  ],
+  "konyvek": [
+    {
+      "id": 6,
+      "cim": "Tüskevár",
+      "ar": 3290,
+      "kolcsonzesek": [
+        { "olvasoId": 7, "kiadva": "2026-09-17", "visszahozva": "2026-09-27" },
+        { "olvasoId": 1, "kiadva": "2026-11-26", "visszahozva": null }
+      ]
+    },
+    {
+      "id": 16,
+      "cim": "1984",
+      "ar": 3790,
+      "kolcsonzesek": []
+    }
+  ],
+  "frissitve": "2026-12-16T09:30:00"
+}</code></pre></div>
+<div class="cb"><div class="fn">a Visual Studio 2026 kimenete</div><pre><code class="language-csharp">public class Rootobject
+{
+    public Olvasok[] olvasok { get; set; }
+    public Konyvek[] konyvek { get; set; }
+    public DateTime frissitve { get; set; }
+}
+
+public class Olvasok
+{
+    public int id { get; set; }
+    public string nev { get; set; }
+    public string osztaly { get; set; }
+}
+
+public class Konyvek
+{
+    public int id { get; set; }
+    public string cim { get; set; }
+    public int ar { get; set; }
+    public Kolcsonzesek[] kolcsonzesek { get; set; }
+}
+
+public class Kolcsonzesek
+{
+    public int olvasoId { get; set; }
+    public string kiadva { get; set; }
+    public string visszahozva { get; set; }
+}</code></pre></div>
+</div>
+<p>A szerkezetet pontosan eltalálta: négy osztály, a beágyazott tömb a <code>Konyvek</code>-ben, a számok <code>int</code>-ek. Ezek az osztályok <b>beállítások nélkül is működnek</b>: a tulajdonságnevek betűre megegyeznek a kulcsokkal, ezért a teljes <code>konyvtar.json</code>-ból mind a 10 olvasó, 32 könyv és 61 kölcsönzés beolvasódik. Néhány dolog viszont nem jó:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>A generált kódban</th><th>Miért baj?</th><th>Javítás</th></tr></thead><tbody>
+<tr><td><code>Rootobject</code>, <code>Olvasok</code>, <code>Konyvek</code></td><td>a gyökér neve semmitmondó; a többi osztály a kulcsról kapja a nevét, többes számban (egy <code>Konyvek</code> példány egyetlen könyv)</td><td>átnevezés: <code>KonyvtarAdatok</code>, <code>Olvaso</code>, <code>Konyv</code>, <code>Kolcsonzes</code> (a névtérrel azonos név nem lehet)</td></tr>
+<tr><td><code>Olvasok[]</code> tömbök</td><td>a tömb mérete rögzített: új kölcsönzést nem lehet hozzáadni (<code>Add</code>), a 11. rész módosításaihoz lista kell</td><td><code>List&lt;Olvaso&gt; Olvasok { get; set; } = new List&lt;Olvaso&gt;();</code></td></tr>
+<tr><td>kisbetűs tulajdonságnevek (<code>cim</code>)</td><td>működik, de C#-ban a tulajdonság nagybetűvel kezdődik; a kódban keveredne a kettő</td><td>PascalCase nevek + <code>PropertyNamingPolicy = JsonNamingPolicy.CamelCase</code> (4. fejezet)</td></tr>
+<tr><td><code>string kiadva</code></td><td>a csak dátumot (<code>"2026-09-17"</code>) nem ismeri fel dátumként; szövegként nem lehet vele számolni (pl. hány napja van kint)</td><td><code>DateTime Kiadva</code> – a <code>Deserialize</code> ezt a formát is beolvassa</td></tr>
+<tr><td><code>string visszahozva</code></td><td>szöveg és <code>null</code> keveredik: <code>string</code> lesz, és a típus nem jelzi, hogy hiányozhat</td><td><code>DateTime? Visszahozva</code></td></tr>
+<tr><td><code>DateTime frissitve</code></td><td>az időpontot (<code>"…T09:30:00"</code>) felismerte; a valódi <code>konyvtar.json</code>-ban viszont nincs ilyen kulcs, ezért az érték <code>0001.01.01. 0:00:00</code> marad</td><td>ami nincs a fájlban, azt töröld</td></tr>
+<tr><td>hiányzik a <code>szerzo</code>, <code>mufaj</code>, <code>kiadasEve</code>, <code>oldalszam</code></td><td>csak abból dolgozik, ami a mintában volt; a fájl többi kulcsa beolvasáskor csendben kimarad, mentéskor pedig elveszik</td><td>a teljes fájlt (vagy egy minden kulcsot tartalmazó részletét) másold be</td></tr>
+<tr><td><code>string nev { get; set; }</code> kezdőérték nélkül</td><td>8 fordítói figyelmeztetés: <code>CS8618: Non-nullable property 'nev' must contain a non-null value when exiting constructor</code></td><td><code>= "";</code> a szövegeknek, <code>= new List&lt;…&gt;();</code> a listáknak</td></tr>
+</tbody></table></div>
+<p>A számított tulajdonságot (<code>[JsonIgnore] Kolcsonozve</code>) és a <code>ToString()</code>-et a generátor természetesen nem tudja kitalálni: ezeket az igazítás után kézzel írjuk hozzá. Így lesz a generált kódból az 5. fejezet <code>Modell.cs</code>-e.</p>
+<div class="lab" id="gnLab">
+<h4>Próbáld ki: a generált kódtól a Modell.cs-ig</h4>
+<div class="ctl" id="gnCtl">
+<label><input type="checkbox" data-f="nev"> osztályok átnevezése</label>
+<label><input type="checkbox" data-f="lista"> tömb → List</label>
+<label><input type="checkbox" data-f="pascal"> PascalCase nevek</label>
+<label><input type="checkbox" data-f="datum"> dátumtípusok</label>
+<label><input type="checkbox" data-f="kezdo"> kezdőértékek</label>
+<label><input type="checkbox" data-f="mezok"> mezők a teljes fájl szerint</label>
+</div>
+<div class="lab-row">
+<pre class="tree" id="gnKod" style="flex:1 1 380px;margin:0;max-height:460px;overflow:auto"></pre>
+<div class="out" id="gnOut" style="flex:1 1 300px;margin:0;white-space:pre-wrap"></div>
+</div>
+<p class="sample">A jobb oldali eredmények a valódi konyvtar.json-ra vonatkoznak (System.Text.Json).</p>
+</div>
+<h3>Ha a fájl gyökere egy tömb</h3>
+<p>A 3. fejezet <code>olvasok.json</code>-jához hasonló, tömbbel kezdődő fájlnál a generátor akkor is <code>Rootobject</code>-et készít, és a tömböt egy kitalált nevű tulajdonságba teszi. Egy mérési adatsorból ez lett:</p>
+<div class="pair">
+<div class="cb"><div class="fn">a vágólapra másolt JSON</div><pre><code class="language-none">[
+  { "datum": "2026-11-07", "min_homerseklet": -1.7, "csapadek_mm": null, "szel_max_kmh": 48 }
+]</code></pre></div>
+<div class="cb"><div class="fn">a Visual Studio 2026 kimenete</div><pre><code class="language-csharp">public class Rootobject
+{
+    public Class1[] Property1 { get; set; }
+}
+
+public class Class1
+{
+    public string datum { get; set; }
+    public float min_homerseklet { get; set; }
+    public object csapadek_mm { get; set; }
+    public int szel_max_kmh { get; set; }
+}</code></pre></div>
+</div>
+<ul>
+<li><b>A <code>Rootobject</code> itt nem használható:</b> a fájl nem objektum, hanem tömb, ezért a <code>Deserialize&lt;Rootobject&gt;</code> kivételt dob: <code>JsonException: The JSON value could not be converted to …Rootobject. Path: $</code>. A <code>Rootobject</code>-et töröld, és listát olvass be: <code>Deserialize&lt;List&lt;Meres&gt;&gt;(json)</code>. A <code>Class1</code> neve legyen <code>Meres</code>.</li>
+<li><b><code>float</code> helyett <code>double</code>:</b> a tört számokból <code>float</code> lesz, mi viszont mindenhol <code>double</code>-t használunk.</li>
+<li><b><code>object</code>:</b> ha a mintában csak <code>null</code> szerepel egy kulcsnál, a generátor nem tudja, milyen típus lenne, és <code>object</code>-et ír. Ezzel számolni sem lehet (<code>ossz += m.csapadek_mm</code> → <code>CS0019: Operator '+=' cannot be applied to operands of type 'double' and 'object'</code>). Helyesen: <code>double? Csapadek</code>. Ezért érdemes olyan mintát bemásolni, amelyben minden kulcsnak van valódi értéke is.</li>
+<li><b>Aláhúzásos kulcsok:</b> a <code>min_homerseklet</code> érvényes C#-név, de nem C#-os. Szebb: <code>[JsonPropertyName("min_homerseklet")] public double Min { get; set; }</code> (4. fejezet).</li>
+</ul>
+<div class="note"><p>A generátor a szerkezetet adja meg: melyik objektumból lesz osztály, hol van lista, és milyen kulcsok vannak. A típusokat és a neveket mindig nézd át: a generált kód a mintát írja le, nem a programodat.</p></div>
+</div></section>
+
+<section class="sec" id="jsonignore" data-toc="7. Számított adat: JsonIgnore"><div class="wrap">
+<h2>7. Számított adat: ami nem kerül a fájlba</h2>
 <p class="point">A 9. részben a kölcsönzött állapot egy oszlop volt a fájlban. Most kiszámoljuk: egy könyv akkor van kint, ha van olyan kölcsönzése, amelynek nincs visszahozási dátuma. Ezt nem tároljuk, mert akkor két helyen lenne ugyanaz az információ, és elcsúszhatnának.</p>
 <div class="cb"><div class="fn">Modell.cs – a Konyv osztályban</div><pre><code class="language-csharp">[JsonIgnore]
 public bool Kolcsonozve
@@ -574,8 +702,8 @@ public bool Kolcsonozve
 <p>A <code>[JsonIgnore]</code> nélkül a mentésbe is bekerülne egy <code>"kolcsonozve": true</code> sor (a csak olvasható tulajdonságot is kiírja), beolvasáskor pedig nem tudná visszaírni, mert nincs <code>set</code>-je. Az attribútumhoz a <code>using System.Text.Json.Serialization;</code> kell.</p>
 </div></section>
 
-<section class="sec" id="hibak-olvasas" data-toc="7. Ha hibás a fájl"><div class="wrap">
-<h2>7. Ha hibás a fájl</h2>
+<section class="sec" id="hibak-olvasas" data-toc="8. Ha hibás a fájl"><div class="wrap">
+<h2>8. Ha hibás a fájl</h2>
 <p class="point">A szövegfájlnál soronként kezeltük a hibát. A JSON-nál a fájl vagy egészében érvényes, vagy nem: egy hibás vessző miatt az egész beolvasás JsonException-nel leáll. A hibaüzenet viszont pontos: megmondja a helyet.</p>
 <div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void Betoltes()
 {
@@ -620,8 +748,8 @@ public bool Kolcsonozve
 <p>A <code>Path</code> a hiba helye a szerkezetben (<code>$</code> a gyökér, <code>$.konyvek[0].id</code> az első könyv azonosítója), a <code>LineNumber</code> és a <code>BytePositionInLine</code> a sor és az oszlop (0-tól számolva).</p>
 </div></section>
 
-<section class="sec" id="mentes" data-toc="8. Mentés"><div class="wrap">
-<h2>8. Mentés: Serialize</h2>
+<section class="sec" id="mentes" data-toc="9. Mentés"><div class="wrap">
+<h2>9. Mentés: Serialize</h2>
 <p class="point">A mentés a beolvasás tükörképe: a Serialize az objektumból JSON-szöveget készít, a File.WriteAllText kiírja. A beállításokkal döntjük el, hogy olvasható, tagolt, ékezethelyes legyen-e a fájl.</p>
 <div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.Text.Encodings.Web;   // a JavaScriptEncoder miatt
 
@@ -666,8 +794,8 @@ private void Mentes()
 <div class="note"><p>A fájl kiválasztása párbeszédablakkal (<code>OpenFileDialog</code>, <code>SaveFileDialog</code>) a 11. részben jön, a több ablakos megoldások pedig a 15. részben.</p></div>
 </div></section>
 
-<section class="sec" id="pelda" data-toc="9. Teljes példa"><div class="wrap">
-<h2>9. Teljes példa: Könyvtár kölcsönzésekkel</h2>
+<section class="sec" id="pelda" data-toc="10. Teljes példa"><div class="wrap">
+<h2>10. Teljes példa: Könyvtár kölcsönzésekkel</h2>
 <p class="point">Bal oldalon a könyvek, jobb oldalon a kiválasztott könyv adatai és kölcsönzései, alatta egy olvasóválasztó és két gomb: Kölcsönzés és Visszahozták. Minden változás után a program visszamenti a konyvtar.json-t.</p>
 <p>A projekt: <b>WPF Application</b>, neve <code>Konyvtar</code>. A <code>konyvtar.json</code> a projekt része (Copy if newer), a <code>Modell.cs</code> az 5. fejezetben látott négy osztály.</p>
 <div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Konyvtar.MainWindow"
@@ -922,8 +1050,8 @@ namespace Konyvtar
 </ul>
 </div></section>
 
-<section class="sec" id="hibak" data-toc="10. Gyakori hibák"><div class="wrap">
-<h2>10. Gyakori hibák</h2>
+<section class="sec" id="hibak" data-toc="11. Gyakori hibák"><div class="wrap">
+<h2>11. Gyakori hibák</h2>
 <p class="point">A JSON-hibák többsége a nevek és a szerkezet egyezéséből jön, és sok közülük nem dob kivételt: csak üres adatot látunk.</p>
 <div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
 <tr><td>a darabszám jó, de minden szöveg üres és minden szám 0</td><td>a JSON-kulcsok és a tulajdonságnevek nem egyeznek (pl. <code>"cim"</code> és <code>Cim</code>)</td><td><code>PropertyNamingPolicy = CamelCase</code> vagy <code>PropertyNameCaseInsensitive = true</code></td></tr>
@@ -936,12 +1064,13 @@ namespace Konyvtar
 <tr><td>a mentett fájlban a kulcsok nagybetűsek (<code>"Cim"</code>), és a következő indításkor minden üres</td><td>a mentés más beállítással ment, mint amivel a beolvasás olvas</td><td>egyetlen közös <code>Opciok</code> objektum mindkettőhöz</td></tr>
 <tr><td>a mentett változások a következő fordítás után eltűnnek</td><td>a projektbeli fájlt szerkesztetted, és a fordítás felülírta a kimeneti mappában lévőt</td><td>a projektbeli fájl az induló adat; a program a kimeneti mappába ment</td></tr>
 <tr><td>a fájlba bekerül a <code>"kolcsonozve"</code></td><td>számított tulajdonság <code>[JsonIgnore]</code> nélkül</td><td><code>[JsonIgnore]</code> (<code>using System.Text.Json.Serialization;</code>)</td></tr>
+<tr><td><code>JsonException: … could not be converted to …Rootobject. Path: $</code></td><td>a generált <code>Rootobject</code>-be olvasunk, pedig a fájl gyökere tömb</td><td><code>Deserialize&lt;List&lt;Meres&gt;&gt;</code>, a <code>Rootobject</code> törölhető</td></tr>
 <tr><td>a <code>Konyvtar.App</code> nem fordul le</td><td>egy osztály neve megegyezik a névtérrel</td><td>más név: <code>KonyvtarAdatok</code></td></tr>
 </tbody></table></div>
 </div></section>
 
-<section class="sec" id="kerdesek" data-toc="11. Kérdések"><div class="wrap">
-<h2>11. Ellenőrző kérdések</h2>
+<section class="sec" id="kerdesek" data-toc="12. Kérdések"><div class="wrap">
+<h2>12. Ellenőrző kérdések</h2>
 <p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
 <details><summary>Melyik hat értékfajta van a JSON-ban?</summary><p>Objektum, tömb, szöveg, szám, logikai érték (true/false) és null.</p></details>
 <details><summary>Milyen három szabály szigorúbb a JSON-ban, mint a C#-ban?</summary><p>Csak dupla idézőjel használható, az utolsó elem után nem lehet vessző, és nincs megjegyzés.</p></details>
@@ -950,6 +1079,7 @@ namespace Konyvtar
 <details><summary>A JSON-ban "cim" áll, az osztályban Cim. Mi történik alapbeállítással, és hogyan javítod?</summary><p>A Cim üres marad, kivétel nélkül. Javítás: PropertyNameCaseInsensitive = true, vagy PropertyNamingPolicy = JsonNamingPolicy.CamelCase.</p></details>
 <details><summary>Mikor kell gyökérosztály (pl. KonyvtarAdatok)?</summary><p>Ha a fájl nem tömbbel, hanem objektummal kezdődik ({ "olvasok": […], "konyvek": […] }): a gyökérobjektum kulcsai a gyökérosztály tulajdonságai.</p></details>
 <details><summary>Hogyan jelzi a JSON, hogy egy könyv még nincs visszahozva, és milyen C# típus fogadja?</summary><p>"visszahozva": null; a DateTime? (nullázható DateTime).</p></details>
+<details><summary>Mit kell átírni a Paste JSON As Classes által generált kódon?</summary><p>A Rootobject és a többes számú osztálynevek átnevezését, a tömböket List-re, a kisbetűs neveket PascalCase-re (CamelCase beállítással), a szövegként felismert dátumokat DateTime / DateTime? típusra, a float-ot double-re, a csak null értékből lett object-et a valódi típusra; kezdőértéket kell adni; és ha a fájl gyökere tömb, a Rootobject helyett List&lt;…&gt;-et kell beolvasni.</p></details>
 <details><summary>Mire való a [JsonIgnore]?</summary><p>Az adott tulajdonság nem kerül a mentett fájlba (és beolvasáskor sem kap értéket). Számított tulajdonságokra használjuk.</p></details>
 <details><summary>Miért dob a JSON-beolvasás kivételt egyetlen hibás vessző miatt is, amikor a szövegfájlnál csak a hibás sort hagytuk ki?</summary><p>Mert a JSON egyetlen szerkezet: ha egy ponton elromlik, a feldolgozó nem tudja, hol folytassa. A JsonException Path, LineNumber és BytePositionInLine adata megmutatja a hiba helyét.</p></details>
 <details><summary>Melyik beállítás teszi olvashatóvá a mentett fájlt, és melyik tartja meg az ékezeteket?</summary><p>WriteIndented = true (tagolás), illetve Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping (ékezetek \u00E1 helyett).</p></details>
@@ -1085,6 +1215,46 @@ adatok.Konyvek[${i}].Kolcsonozve
   };
   sk.addEventListener('change', () => { kolLista(); fut(); }); sl.addEventListener('change', fut);
   sk.value = '6'; kolLista(); fut();
+}
+{
+  /* ---- Paste JSON As Classes: a generált kód igazítása ---- */
+  const kod = document.getElementById('gnKod'), out = document.getElementById('gnOut');
+  const f = {};
+  const nagy = n => n[0].toUpperCase() + n.slice(1);
+  const osztaly = (gen, sajat) => f.nev ? sajat : gen;
+  const prop = (tipus, nev, fajta) => {
+    const n = f.pascal ? nagy(nev) : nev;
+    if (fajta === 'tomb') return f.lista ? `    public List<${tipus}> ${n} { get; set; } = new List<${tipus}>();` : `    public ${tipus}[] ${n} { get; set; }`;
+    if (tipus === 'string' && f.kezdo) return `    public string ${n} { get; set; } = "";`;
+    return `    public ${tipus} ${n} { get; set; }`;
+  };
+  const fut = () => {
+    document.querySelectorAll('#gnCtl input').forEach(c => f[c.dataset.f] = c.checked);
+    const O = osztaly('Olvasok', 'Olvaso'), K = osztaly('Konyvek', 'Konyv'), KL = osztaly('Kolcsonzesek', 'Kolcsonzes'), R = osztaly('Rootobject', 'KonyvtarAdatok');
+    const root = [prop(O, 'olvasok', 'tomb'), prop(K, 'konyvek', 'tomb')];
+    if (!f.mezok) root.push(prop('DateTime', 'frissitve'));
+    const konyv = [prop('int', 'id'), prop('string', 'cim')];
+    if (f.mezok) konyv.push(prop('string', 'szerzo'), prop('string', 'mufaj'), prop('int', 'kiadasEve'), prop('int', 'oldalszam'));
+    konyv.push(prop('int', 'ar'), prop(KL, 'kolcsonzesek', 'tomb'));
+    const blokk = (nev, sorok) => `public class ${nev}\n{\n${sorok.join('\n')}\n}`;
+    kod.textContent = [blokk(R, root), blokk(O, [prop('int', 'id'), prop('string', 'nev'), prop('string', 'osztaly')]), blokk(K, konyv),
+      blokk(KL, [prop('int', 'olvasoId'), prop(f.datum ? 'DateTime' : 'string', 'kiadva'), prop(f.datum ? 'DateTime?' : 'string', 'visszahozva')])].join('\n\n');
+    const szovegek = 3 + (f.mezok ? 2 : 0) + (f.datum ? 0 : 2);
+    const figy = (f.kezdo ? 0 : szovegek) + (f.lista ? 0 : 3);
+    const s = [];
+    s.push(figy ? `✘ fordítás: ${figy} figyelmeztetés (CS8618)` : '✔ fordítás: nincs figyelmeztetés');
+    if (!f.pascal) s.push('✔ Deserialize beállítás nélkül: 10 olvasó, 32 könyv, 61 kölcsönzés');
+    else if (f.lista) s.push('✘ Deserialize beállítás nélkül: 0 olvasó, 0 könyv – a nevek nem egyeznek\n✔ Deserialize az Opciok-kal (CamelCase): 10 olvasó, 32 könyv, 61 kölcsönzés');
+    else s.push('✘ Deserialize beállítás nélkül: a tömbök null-ok maradnak (NullReferenceException)\n✔ Deserialize az Opciok-kal (CamelCase): 10 olvasó, 32 könyv, 61 kölcsönzés');
+    s.push(f.nev ? '✔ beszédes osztálynevek' : `✘ ${R} és ${K}: egy ${K} példány egyetlen könyv`);
+    s.push(f.lista ? '✔ új kölcsönzés: k.Kolcsonzesek.Add(…)' : '✘ új kölcsönzés: tömbbe nem lehet Add-dal elemet tenni');
+    s.push(f.datum ? '✔ dátum: (DateTime.Today - k.Kiadva).Days napja van kint\n✔ nincs visszahozva: Visszahozva == null (DateTime?)' : '✘ dátum: a kiadva szöveg ("2026-11-28"), nem lehet vele számolni');
+    s.push(f.mezok ? '✔ minden kulcs megvan, a mentés semmit nem hagy el' : '✘ szerzo, mufaj, kiadasEve, oldalszam: beolvasáskor kimarad, mentéskor elveszik\n✘ frissitve = 0001.01.01. 0:00:00 (nincs ilyen kulcs a fájlban)');
+    if (Object.values(f).every(x => x)) s.push('\nEz már az 5. fejezet Modell.cs-e: csak a [JsonIgnore] Kolcsonozve és a ToString() jön hozzá kézzel.');
+    out.textContent = s.join('\n');
+  };
+  document.querySelectorAll('#gnCtl input').forEach(c => c.addEventListener('change', fut));
+  fut();
 }
 {
   /* ---- Mentés-szemléltető: a System.Text.Json kimenetét utánozza ---- */
