@@ -66,6 +66,7 @@ Ablakos alkalmazások C#-ban a nulláról: XAML, elrendezés, vezérlők, fájlb
 | 9 | [Adatok fájlból és megjelenítésük](anyagok/csharp-wpf/09-adatok-fajlbol/jegyzet.html) | [konyvtar-fajlbol](anyagok/csharp-wpf/mintaprojektek/konyvtar-fajlbol/) |
 | 10 | [JSON: beolvasás és mentés](anyagok/csharp-wpf/10-json-beolvasas-es-mentes/jegyzet.html) | [konyvtar-json](anyagok/csharp-wpf/mintaprojektek/konyvtar-json/) |
 | 11 | [Adatok módosítása](anyagok/csharp-wpf/11-adatok-modositasa/jegyzet.html) | [konyvtar-szerkesztes](anyagok/csharp-wpf/mintaprojektek/konyvtar-szerkesztes/) |
+| 12 | [Több ablak](anyagok/csharp-wpf/12-tobb-ablak/jegyzet.html) | [konyvtar-ablakok](anyagok/csharp-wpf/mintaprojektek/konyvtar-ablakok/) |
 
 ### C# és MySQL
 

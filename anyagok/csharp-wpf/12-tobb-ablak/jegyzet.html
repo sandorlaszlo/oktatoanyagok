@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# WPF 12. rész: Több ablak – jegyzet</title>
+<meta name="claude:search" content="C# WPF jegyzet, 12. rész: új ablak a projektben (Add → Window), példányosítás, Show és ShowDialog (modális és nem modális ablak), Owner, WindowStartupLocation CenterOwner, SizeToContent, ResizeMode, ShowInTaskbar, adatátadás a konstruktorban, DialogResult, IsDefault és IsCancel, szerkesztés Mégse gombbal (az eredeti csak mentéskor változik), saját kérdőablak egyedi gombfeliratokkal statikus metódussal, nem modális ablak egy példányban (Closed esemény, Activate), frissítés a főablakból. Könyvtár példa ablakszimulátorral.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.cols{display:flex;height:64px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cols div{display:flex;flex-direction:column;align-items:center;justify-content:center;font:13px "JetBrains Mono",monospace;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap;color:#06222e}
+.cols div:last-child{border-right:0}
+.cols .c-auto{background:#ffd28a}.cols .c-fix{background:#9fd3e6}.cols .c-star{background:#9fe0bb}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+.mp-out{background:#ffd28a55;display:inline-block;border:1px dashed #c98a1d}
+.mp-ctl{background:#dddddd;border:1px solid #707070;display:inline-block;font:14px "Segoe UI",sans-serif;color:#000}
+.mp-pad{background:#9fd3e6aa;display:inline-block}
+.mp-in{background:#fff;display:inline-block;padding:0 2px}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* Névjegyzék-előnézet (fix Margin vs Grid) */
+.nv-stage{background:repeating-linear-gradient(45deg,var(--ice) 0 10px,transparent 10px 20px);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:hidden}
+.nv-scaler{transform-origin:0 0}
+.nv-verdict{margin:10px 0 0;font-weight:600}
+.nv-win{background:#fff;color:#111;border:1px solid #8a8f96;box-shadow:0 8px 24px rgba(0,0,0,.18);font:16px/1.25 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.nv-tb{height:32px;flex:none;display:flex;align-items:center;gap:10px;padding:0 0 0 10px;font-size:13px;border-bottom:1px solid #eee}
+.nv-tb i{width:14px;height:14px;background:#1f4e9a;border-radius:2px}
+.nv-tb span{flex:1}.nv-tb b{font-weight:400;width:44px;text-align:center;color:#333}
+.nv-cl{position:relative;flex:1;overflow:hidden}
+.nv-lb{padding:5px}.nv-bold{font-weight:700}
+.nv-cbx{border:1px solid #adadad;background:linear-gradient(#f3f3f3,#e5e5e5);padding:3px 8px;display:flex;justify-content:space-between;align-items:center;height:28px}
+.nv-cbx::after{content:"⌄";font-size:13px}
+.nv-btn{border:1px solid #adadad;background:#e1e1e1;display:flex;align-items:center;justify-content:center;height:30px}
+.nv-tbx{border:1px solid #abadb3;background:#fff;height:26px;padding:2px 4px;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+.nv-tbx.nv-ml{align-items:flex-start;height:100%}
+.nv-lst{border:1px solid #abadb3;background:#fff;padding:3px 2px;overflow:hidden}
+.nv-lst div{padding:3px 6px}.nv-lst .nv-sel{background:#cce8ff}
+.nv-ab>*{position:absolute}
+.nv-gw{position:absolute;inset:0;padding:10px;display:grid;grid-template-columns:260px 20px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.nv-gl,.nv-gr{display:grid;min-height:0}
+.nv-gl{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.nv-gr{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(60px,1fr) auto}
+.nv-wp{display:flex;flex-wrap:wrap;margin:8px 0 4px}
+.nv-wp>span{margin:0 14px 6px 0}
+.nv-ck{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.nv-ck i{width:15px;height:15px;border:1px solid #333;background:#fff;font:700 12px/13px sans-serif;text-align:center;font-style:normal}
+.nv-hs{display:flex}
+.nv-gx{pointer-events:none;outline:1px dashed #ff4f00;outline-offset:-1px;display:none}
+.nv-lines .nv-gx{display:block}
+.nv-lines .nv-gw,.nv-lines .nv-gl,.nv-lines .nv-gr{outline:1.5px solid #ff4f0099;outline-offset:-1px}
+.nv-lines .nv-wp{outline:1.5px dotted #1f4e9a;outline-offset:-1px}
+.nv-lines .nv-sp{outline:1.5px dotted #1d7a3a;outline-offset:-1px}
+.nv-legend{display:none;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.nv-legend.on{display:flex}
+.nv-legend span::before{content:"";display:inline-block;width:18px;height:0;border-top:2px dashed #ff4f00;vertical-align:middle;margin-right:6px}
+.nv-legend .nv-lw::before{border-top:2px dotted #1f4e9a}.nv-legend .nv-ls::before{border-top:2px dotted #1d7a3a}
+/* igazítás egy cellában */
+.al-cell{display:grid;width:280px;max-width:100%;height:150px;border:1.5px dashed #ff4f00;background:#fff;font:14px "Segoe UI",sans-serif}
+.al-cell .wbtn{display:flex}
+/* GridSplitter */
+.spl{display:grid;height:160px;border:1px solid #8a8f96;background:#fff;color:#000;font:14px "Segoe UI",sans-serif;max-width:560px}
+.spl .wlist{border:0;overflow:hidden}
+.spb{background:#d0d0d0;cursor:col-resize;touch-action:none}
+.spb:hover,.spb:focus-visible{background:#9aa3ad;outline:none}
+/* StackPanel / WrapPanel kipróbáló */
+.pp-box{margin-top:12px;height:230px;max-width:100%;border:1px solid #8a8f96;background:#fff;color:#111;position:relative;overflow:hidden;font:15px "Segoe UI",system-ui,sans-serif;transition:width .15s}
+.pp-in{display:flex;padding:6px}
+.pp-in.v{flex-direction:column;align-items:stretch}
+.pp-in.h{flex-direction:row;align-items:flex-start}
+.pp-in.w{flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+.pp-it{border:1px solid #adadad;background:#e1e1e1;padding:4px 10px;margin:0 5px 5px 0;white-space:nowrap;flex:none}
+.pp-clip{position:absolute;right:8px;bottom:8px;background:#b3261e;color:#fff;font-size:13px;padding:3px 8px;border-radius:4px;display:none}
+.pp-clip.on{display:block}
+/* ScrollViewer összevetés */
+.sv-pair{display:flex;flex-wrap:wrap;gap:22px}
+.sv-pair figure{margin:0}
+.sv-box{width:230px;height:170px;border:1px solid #8a8f96;background:#fff;color:#111;font:14px "Segoe UI",sans-serif;position:relative}
+.sv-box>div{padding:4px 8px}
+.sv-box div div{padding:3px 0;border-bottom:1px solid #eee}
+/* TryParse kipróbáló */
+.tp{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg)}
+.tp td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tp td:first-child{font:13.5px "JetBrains Mono",monospace;width:46%}
+.tp .y{color:#14804a;font-weight:600}.tp .n{color:#b3261e;font-weight:600}
+/* futó kód a kipróbálókban */
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+/* indulás lépései */
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+/* képernyő az ablak-kipróbálóhoz */
+.scr{position:relative;width:100%;max-width:600px;aspect-ratio:16/9;background:linear-gradient(160deg,#4f86b5,#a9cde6);border-radius:8px;overflow:hidden;border:1px solid #2f5f86}
+.scr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7%;background:#1e2a36cc}
+.scr .win{position:absolute;transition:all .2s;box-shadow:0 6px 18px #0005;font-size:12px}
+.scr .win .wt{height:24px;font-size:11px}
+.scr .win .wt i{width:30px}
+.wt i.dis{color:#bbb}
+.chk-bg{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px}
+.swatch{width:180px;height:90px;border:1px solid #8a8f96;border-radius:6px}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.vbar{padding:9px;font:700 14px "Segoe UI",sans-serif;text-align:center}
+/* natív vezérlők a makettekben */
+.win input[type=checkbox],.win input[type=radio]{accent-color:#1f6fd1;width:15px;height:15px;margin:0 6px 0 0;vertical-align:-2px}
+.win select,.win input[type=date]{font:14px "Segoe UI",sans-serif;border:1px solid #adadad;background:#f0f0f0;padding:3px 4px;min-height:28px;color:#000}
+.win input[type=range]{accent-color:#1f6fd1;width:100%}
+.win label{display:inline-flex;align-items:center;margin:0 14px 4px 0;cursor:pointer}
+.frm{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+/* eseménynapló */
+.evlog{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:8px 12px;font:12.5px/1.6 "JetBrains Mono",monospace;min-height:150px}
+.evlog div{white-space:pre-wrap}
+.evlog div:first-child{color:#9fe0bb}
+.evlog .cm{color:#8fb3c0}
+/* lista makett */
+.lbx{background:#fff;border:1px solid #abadb3;min-height:150px;font:14px "Segoe UI",sans-serif;color:#000;user-select:none}
+.lbx div{padding:2px 6px;cursor:pointer;display:flex;gap:8px}
+.lbx div i{font-style:normal;color:#8a8f96;font:12px "JetBrains Mono",monospace;min-width:18px}
+.lbx div.sel{background:#cce8ff;outline:1px solid #99d1ff}
+.lbx div.del{background:#ffd6d6;text-decoration:line-through}
+.lbx div.skip{background:#fff3c4}
+.lbx div.cur{outline:2px solid #e0457b;outline-offset:-2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* DataGrid-makett (9. rész) */
+.dgr{background:#fff;border:1px solid #abadb3;font:13px "Segoe UI",Inter,sans-serif;color:#000;overflow:auto;max-height:280px}
+.dgr table{border-collapse:collapse;width:100%;margin:0}
+.dgr th{position:sticky;top:0;color:#000;background:#f3f3f3;border:0;border-right:1px solid #d5d5d5;border-bottom:1px solid #c8c8c8;padding:3px 8px;text-align:left;font-weight:400;cursor:pointer;white-space:nowrap;user-select:none}
+.dgr th:hover{background:#e5f1fb}
+.dgr th small{color:#555;margin-left:4px}
+.dgr td{border:0;border-right:1px solid #eee;border-bottom:1px solid #eee;padding:2px 8px;white-space:nowrap}
+.dgr td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dgr tr{cursor:default}
+.dgr tr.sel td{background:#0078d7;color:#fff}
+.dgr tr.uj td{color:#999;font-style:italic}
+.dgr td[contenteditable=true]{outline:0}
+.dgr td[contenteditable=true]:focus{background:#fffbe0;color:#000}
+.dgr input[type=checkbox]{accent-color:#1f6fd1;margin:0;vertical-align:-2px}
+.split{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.split span{font:13px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-radius:6px;padding:3px 7px}
+.split span b{color:var(--teal);font-weight:600;margin-right:6px}
+.split span.bad{border-color:var(--pink)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Több ablak</h1>
+    <p class="lead">Az űrlap eddig a főablakban volt. Most külön ablakba kerül, amely megnyílik, amikor kell, és eltűnik, amikor kész. Megnézzük, hogyan nyit a program új ablakot, hogyan ad át neki adatot, hogyan tudja meg, hogy a felhasználó a Mentés vagy a Mégse gombot választotta, és mi a különbség a „megvárós” és a „mellette nyitva maradó” ablak között.</p>
+    <p class="meta">C# WPF · 12. rész · .NET 10 · Window, ShowDialog, DialogResult · példa: Könyvtár több ablakkal</p>
+
+<figure style="margin:0">
+<div id="hsAsztal" style="position:relative;min-height:400px;max-width:900px;background:linear-gradient(135deg,#d9e6f2,#c4d6e8);border-radius:10px;padding:16px;overflow:hidden">
+  <div class="win" id="hsFo" style="width:440px;position:relative;z-index:1">
+    <div class="wt"><b>Könyvtár</b><i>—</i><i>☐</i><i>✕</i></div>
+    <div class="wb" style="padding:10px;font-size:13px">
+      <div class="lbx" id="hsLbx" style="height:220px;overflow:auto"></div>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+        <button class="wbtn" type="button" id="hsUj">Új könyv…</button>
+        <button class="wbtn" type="button" id="hsSzerk" disabled>Szerkesztés…</button>
+        <button class="wbtn" type="button" id="hsTorol" disabled>Törlés</button>
+        <button class="wbtn" type="button" id="hsKint" style="margin-left:auto">Kölcsönzött könyvek</button>
+      </div>
+      <div id="hsAllapot" style="margin-top:6px;color:#555"></div>
+    </div>
+    <div id="hsTakaro" style="display:none;position:absolute;inset:0;cursor:not-allowed"></div>
+  </div>
+  <div class="win" id="hsKintAbl" style="display:none;position:absolute;right:16px;top:40px;width:380px;z-index:2">
+    <div class="wt"><b>Kölcsönzött könyvek</b><i>—</i><i>☐</i><i id="hsKintX" style="cursor:pointer">✕</i></div>
+    <div class="wb" style="padding:10px;font-size:12.5px"><b id="hsKintOssz"></b><div class="lbx" id="hsKintLbx" style="height:200px;overflow:auto;margin-top:6px"></div></div>
+  </div>
+  <div class="win" id="hsDlg" style="display:none;position:absolute;left:60px;top:50px;width:360px;z-index:3">
+    <div class="wt" id="hsDlgFej"><b id="hsDlgCim">Könyv</b><i id="hsDlgX" style="cursor:pointer">✕</i></div>
+    <div class="wb" style="padding:10px;font-size:13px" id="hsDlgTest"></div>
+  </div>
+</div>
+<figcaption class="sample">Kipróbálható: a Szerkesztés… és az Új könyv… modális ablakot nyit (a főablakra kattintva a párbeszédablak felvillan), a Kölcsönzött könyvek nem modálisat (a főablak közben is használható, és a lista követi a változásokat).</figcaption>
+</figure>
+
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. ShowDialog, DialogResult, Owner)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#uj-ablak">2. Új ablak a projektben</a><a href="#modalis">3. ShowDialog és Show</a><a href="#beallitasok">4. Az ablak beállításai</a><a href="#adatatadas">5. Adatátadás</a><a href="#dialogresult">6. DialogResult, IsDefault, IsCancel</a><a href="#megse">7. Mégse: az eredeti marad</a><a href="#kerdes">8. Saját kérdőablak</a><a href="#nemmodalis">9. Nem modális ablak</a><a href="#pelda">10. Teljes példa</a><a href="#hibak">11. Gyakori hibák</a><a href="#kerdesek">12. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="attekintes" data-toc="1. Áttekintés"><div class="wrap">
+<h2>1. Egy ablak helyett több</h2>
+<p class="point">Egy ablaknak egy feladata legyen. A főablak a könyvek listáját mutatja; a szerkesztés egy külön ablakban történik, amely csak addig van nyitva, amíg kell; a kérdések egy kis kérdőablakban jelennek meg; a kölcsönzött könyvek listája pedig egy mellékablakban, amely a főablak mellett nyitva maradhat.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Ablak</th><th>Megnyitás</th><th>Mire való?</th></tr></thead><tbody>
+<tr><td><code>MainWindow</code></td><td>a program indulásakor (<code>App.xaml</code>: <code>StartupUri</code>)</td><td>a könyvek listája, a gombok</td></tr>
+<tr><td><code>KonyvWindow</code></td><td><code>ShowDialog()</code> – modális</td><td>egy könyv adatainak szerkesztése, Mentés / Mégse</td></tr>
+<tr><td><code>KerdesWindow</code></td><td><code>ShowDialog()</code> – modális</td><td>kérdés saját gombfeliratokkal (Törlés / Megtartás)</td></tr>
+<tr><td><code>KolcsonzesekWindow</code></td><td><code>Show()</code> – nem modális</td><td>a kint lévő könyvek, a főablak mellett</td></tr>
+</tbody></table></div>
+<p>A <b>modális</b> ablak (párbeszédablak, dialógus) amíg nyitva van, a főablak nem használható: előbb válaszolni kell. Ilyen a <code>MessageBox</code> is. A <b>nem modális</b> ablak mellett a főablak is működik, a felhasználó szabadon váltogat közöttük.</p>
+<div class="note"><p>Szokás: a gomb vagy menüpont felirata után álló három pont (<i>Szerkesztés…</i>, <i>Mentés másként…</i>) azt jelzi, hogy a gomb egy újabb ablakot nyit, ahol még dönthetünk; a három pont nélküli gomb (<i>Törlés</i>) azonnal cselekszik, legfeljebb rákérdez.</p></div>
+</div></section>
+
+<section class="sec" id="uj-ablak" data-toc="2. Új ablak a projektben"><div class="wrap">
+<h2>2. Új ablak a projektben</h2>
+<p class="point">Egy új ablak ugyanúgy két fájl, mint a MainWindow: egy XAML a felületnek és egy .xaml.cs a kódnak. A XAML-ben leírt ablak egy osztály; megnyitni úgy lehet, hogy létrehozunk belőle egy példányt, és megjelenítjük.</p>
+<ol>
+<li><i>Project → Add Window… (WPF)</i> (vagy a projektre jobb gombbal <i>Add → Window (WPF)…</i>), név: <code>KonyvWindow.xaml</code>.</li>
+<li>Létrejön a <code>KonyvWindow.xaml</code> és a <code>KonyvWindow.xaml.cs</code>; a XAML első sora: <code>&lt;Window x:Class="Konyvtar.KonyvWindow" …&gt;</code>, a kódban <code>public partial class KonyvWindow : Window</code>.</li>
+<li>A főablakból: <code>KonyvWindow ablak = new KonyvWindow();</code>, majd <code>ablak.ShowDialog();</code> vagy <code>ablak.Show();</code>.</li>
+</ol>
+<div class="pair">
+<div class="cb"><div class="fn">KonyvWindow.xaml (a váz)</div><pre><code class="language-markup">&lt;Window x:Class="Konyvtar.KonyvWindow"
+        ...
+        Title="Könyv" Width="440" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"&gt;
+    &lt;StackPanel Margin="14"&gt;
+        &lt;!-- az űrlap, mint a 11. részben --&gt;
+    &lt;/StackPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">KonyvWindow ablak = new KonyvWindow();
+ablak.Owner = this;        // a főablak a „tulajdonosa”
+ablak.ShowDialog();        // megjelenik, és itt vár</code></pre></div>
+</div>
+<p>Minden <code>new KonyvWindow()</code> egy új, önálló ablak: saját vezérlőkkel, saját mezőkkel. Egy bezárt ablakot nem lehet újra megjeleníteni (<code>InvalidOperationException: Cannot set Visibility or call Show, ShowDialog, or WindowInteropHelper.EnsureHandle after a Window has closed.</code>); legközelebb új példány kell.</p>
+<div class="note"><p>A <code>MainWindow</code>-t nem mi hozzuk létre: az <code>App.xaml</code> <code>StartupUri="MainWindow.xaml"</code> sora indítja. Ha a főablakot bezárjuk, a program véget ér, és vele a nyitva maradt mellékablakok is bezárulnak.</p></div>
+</div></section>
+
+<section class="sec" id="modalis" data-toc="3. ShowDialog és Show"><div class="wrap">
+<h2>3. ShowDialog és Show: vár vagy nem vár?</h2>
+<p class="point">A ShowDialog() addig nem tér vissza, amíg az ablakot be nem zárják: a hívó metódus következő sora csak utána fut le, és ekkor a válasz is megvan. A Show() azonnal visszatér: az ablak megjelenik, a kód pedig fut tovább, mintha mi sem történt volna.</p>
+<div class="lab" id="fkLab">
+<h4>Próbáld ki: mikor fut le a következő sor?</h4>
+<div class="presets btnrow" id="fkMod">
+<button type="button" class="wbtn" data-v="dialog" aria-pressed="true">ablak.ShowDialog()</button>
+<button type="button" class="wbtn" data-v="show" aria-pressed="false">ablak.Show()</button>
+</div>
+<div class="ctl" style="margin-top:8px"><button type="button" class="wbtn" id="fkInd">Kattintás a „Szerkesztés…” gombra</button><button type="button" class="wbtn" id="fkReset">Újra</button></div>
+<div class="lab-row">
+<pre class="tree" id="fkKod" style="flex:1 1 380px;margin:0"></pre>
+<div style="flex:1 1 260px">
+<div class="win" id="fkAbl" style="display:none;max-width:260px"><div class="wt"><b>Könyv szerkesztése</b><i>✕</i></div><div class="wb" style="padding:10px;font-size:13px">Cím: <span class="wtx" style="display:inline-block;width:150px">Abigél</span><div style="margin-top:10px;display:flex;gap:6px;justify-content:flex-end"><button class="wbtn" type="button" id="fkMent">Mentés</button><button class="wbtn" type="button" id="fkMegse">Mégse</button></div></div></div>
+<div class="out" id="fkNaplo" style="white-space:pre-wrap;margin-top:8px"></div>
+</div>
+</div>
+</div>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th><code>ShowDialog()</code></th><th><code>Show()</code></th></tr></thead><tbody>
+<tr><td>A főablak közben</td><td>nem használható (kattintásra a párbeszédablak felvillan)</td><td>használható</td></tr>
+<tr><td>A hívó kód</td><td>vár, amíg az ablak bezárul</td><td>azonnal fut tovább</td></tr>
+<tr><td>Visszatérési érték</td><td><code>bool?</code>: a <code>DialogResult</code></td><td>nincs (<code>void</code>)</td></tr>
+<tr><td>Mire való?</td><td>kérdés, adatbevitel, beállítás: kell a válasz</td><td>mellékablak, eszköztár, súgó: nem kell válasz</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="beallitasok" data-toc="4. Az ablak beállításai"><div class="wrap">
+<h2>4. Az ablak beállításai</h2>
+<p class="point">Egy párbeszédablak másképp viselkedik, mint a főablak: a főablak közepén jelenik meg, nem lehet átméretezni, nem kap saját gombot a tálcán, és akkora, amekkora a tartalma. Ezt néhány tulajdonság adja.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tulajdonság</th><th>Érték</th><th>Hatás</th></tr></thead><tbody>
+<tr><td><code>Owner</code> (kódból)</td><td><code>this</code> (a főablak)</td><td>a tulajdonos fölött marad, vele együtt kerül tálcára és záródik be; enélkül a <code>CenterOwner</code> sem működik</td></tr>
+<tr><td><code>WindowStartupLocation</code></td><td><code>CenterOwner</code></td><td>a tulajdonos ablak közepén nyílik (a főablaknál: <code>CenterScreen</code>)</td></tr>
+<tr><td><code>SizeToContent</code></td><td><code>Height</code> / <code>WidthAndHeight</code></td><td>a magasság (és szélesség) a tartalomhoz igazodik; a <code>Height</code>-et ilyenkor nem adjuk meg</td></tr>
+<tr><td><code>ResizeMode</code></td><td><code>NoResize</code></td><td>nem méretezhető át, nincs kis méret / teljes méret gomb</td></tr>
+<tr><td><code>ShowInTaskbar</code></td><td><code>False</code></td><td>nem jelenik meg külön a tálcán</td></tr>
+<tr><td><code>Title</code></td><td>pl. <code>"Új könyv"</code> (kódból is)</td><td>a címsor szövege: mondja meg, mit csinál az ablak</td></tr>
+</tbody></table></div>
+<p>Az <code>Owner</code> az egyetlen, amelyet a XAML-ben nem lehet beállítani, hiszen ott még nem tudjuk, ki nyitja meg az ablakot. Ha kimarad, a párbeszédablak a képernyő bal felső részén nyílik meg, és a főablak mögé is kerülhet, ahol a felhasználó nem találja, a főablak pedig nem reagál: úgy tűnik, mintha a program lefagyott volna.</p>
+</div></section>
+
+<section class="sec" id="adatatadas" data-toc="5. Adatátadás"><div class="wrap">
+<h2>5. Adatátadás: oda a konstruktorban, vissza a DialogResulttal</h2>
+<p class="point">A szerkesztőablaknak tudnia kell, melyik könyvet szerkessze, és milyen műfajok közül választhat. Ezt a konstruktor paraméterei hozzák. Vissza két dolog jön: a DialogResult (Mentés vagy Mégse), és maga a könyv, amelyet az ablak Mentéskor átírt.</p>
+<div class="flow">
+<div><b>MainWindow</b><code>new KonyvWindow(k, Mufajok())</code></div><i>→</i>
+<div><b>KonyvWindow</b>konstruktor: <code>this.konyv = konyv;</code>, mezők kitöltése</div><i>→</i>
+<div><b>Mentés</b>ellenőrzés, a könyv átírása, <code>DialogResult = true</code></div><i>→</i>
+<div><b>MainWindow</b><code>ShowDialog() == true</code> → mentés, frissítés</div>
+</div>
+<div class="cb"><div class="fn">KonyvWindow.xaml.cs</div><pre><code class="language-csharp">public partial class KonyvWindow : Window
+{
+    private readonly Konyv konyv;   // a szerkesztett könyv (ugyanaz az objektum, mint a listában)
+
+    public KonyvWindow(Konyv konyv, List&lt;string&gt; mufajok)
+    {
+        InitializeComponent();       // ez hozza létre a vezérlőket: előtte nem használhatók
+        this.konyv = konyv;          // this.konyv: a mező; konyv: a paraméter
+
+        cboMufaj.ItemsSource = mufajok;
+        if (konyv.Id == 0)           // még nincs azonosítója: új könyv
+        {
+            Title = "Új könyv";
+        }
+        else
+        {
+            Title = $"Könyv szerkesztése (azonosító: {konyv.Id})";
+            txtCim.Text = konyv.Cim;
+            // ... a többi mező
+        }
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs – felvétel és szerkesztés</div><pre><code class="language-csharp">private void btnUj_Click(object sender, RoutedEventArgs e)
+{
+    Konyv uj = new Konyv();                          // üres könyv, Id = 0
+    KonyvWindow ablak = new KonyvWindow(uj, Mufajok());
+    ablak.Owner = this;
+    if (ablak.ShowDialog() == true)                  // Mentés: az ablak kitöltötte az uj-at
+    {
+        uj.Id = KovetkezoId();
+        adatok.Konyvek.Add(uj);
+        Valtozott(uj);                               // mentés, Items.Refresh, kijelölés
+    }
+}
+
+private void Szerkesztes()
+{
+    if (lbxKonyvek.SelectedItem is not Konyv k)
+    {
+        return;
+    }
+    KonyvWindow ablak = new KonyvWindow(k, Mufajok());
+    ablak.Owner = this;
+    if (ablak.ShowDialog() == true)                  // Mégse esetén a könyv változatlan
+    {
+        Valtozott(k);
+    }
+}</code></pre></div>
+<ul>
+<li>A <code>readonly</code> mező csak a konstruktorban kaphat értéket: így biztos, hogy az ablak végig ugyanazt a könyvet szerkeszti.</li>
+<li>A felvétel és a szerkesztés ugyanazt az ablakot használja: az új könyv egy üres <code>Konyv</code>, 0-s azonosítóval. Az azonosítót csak Mentés után kapja meg, így Mégse esetén nem „fogy el” egy szám.</li>
+<li>Más megoldás is lehet: az ablak <b>nyilvános tulajdonságban</b> adja vissza az eredményt (<code>public Osztalyzat? Eredmeny { get; private set; }</code>), amelyet a hívó a <code>ShowDialog()</code> után olvas ki. Ez akkor jó, ha az ablak egy teljesen új objektumot állít elő (lásd a gyakorló feladatot).</li>
+</ul>
+</div></section>
+
+<section class="sec" id="dialogresult" data-toc="6. DialogResult, IsDefault, IsCancel"><div class="wrap">
+<h2>6. DialogResult, IsDefault, IsCancel</h2>
+<p class="point">A DialogResult egy bool? tulajdonság. Ha egy modális ablakban értéket adunk neki, az ablak bezárul, és a ShowDialog() ezzel az értékkel tér vissza. Két gombtulajdonság teszi kényelmessé: az IsDefault gombot Enterrel is meg lehet nyomni, az IsCancel gomb (és az Esc) pedig magától bezárja az ablakot false eredménnyel.</p>
+<div class="pair">
+<div class="cb"><div class="fn">KonyvWindow.xaml</div><pre><code class="language-markup">&lt;Button Name="btnMentes" Content="Mentés" IsDefault="True"
+        Click="btnMentes_Click"/&gt;
+&lt;Button Content="Mégse" IsCancel="True"/&gt;</code></pre></div>
+<div class="cb"><div class="fn">KonyvWindow.xaml.cs</div><pre><code class="language-csharp">private void btnMentes_Click(object sender, RoutedEventArgs e)
+{
+    List&lt;string&gt; hibak = Ellenorzes(…);
+    if (hibak.Count &gt; 0)
+    {
+        tbkHibak.Text = string.Join("\n", hibak);
+        return;              // az ablak nyitva marad
+    }
+    konyv.Cim = txtCim.Text.Trim();
+    // ... a többi mező
+    DialogResult = true;     // bezárja az ablakot
+}</code></pre></div>
+</div>
+<div class="lab" id="drLab">
+<h4>Próbáld ki: mivel tér vissza a ShowDialog()?</h4>
+<div class="ctl">
+<label><input type="checkbox" id="drDef" checked> IsDefault a Mentés gombon</label>
+<label><input type="checkbox" id="drCan" checked> IsCancel a Mégse gombon</label>
+<label><input type="checkbox" id="drSet" checked> a Mentés kezelője: DialogResult = true</label>
+<label><input type="checkbox" id="drJo" checked> az űrlap adatai helyesek</label>
+</div>
+<div class="lab-row">
+<div style="flex:0 1 300px">
+<div class="win" id="drAbl"><div class="wt"><b>Könyv szerkesztése</b><i><button type="button" id="drX" style="all:unset;cursor:pointer">✕</button></i></div><div class="wb" style="padding:10px;font-size:13px">
+Cím: <span class="wtx" style="display:inline-block;width:170px">Abigél</span>
+<div id="drHiba" style="color:#C62828;min-height:18px;margin-top:4px"></div>
+<div style="margin-top:8px;display:flex;gap:6px;justify-content:flex-end"><button class="wbtn" type="button" id="drMent">Mentés</button><button class="wbtn" type="button" id="drMegse">Mégse</button></div>
+</div></div>
+<div class="ctl" style="margin-top:8px"><span class="lbl">Billentyű:</span><button type="button" class="wbtn" id="drEnter">Enter</button><button type="button" class="wbtn" id="drEsc">Esc</button><button type="button" class="wbtn" id="drUjra">Új ablak</button></div>
+</div>
+<div class="out" id="drOut" style="flex:1 1 300px;margin:0;white-space:pre-wrap"></div>
+</div>
+</div>
+<ul>
+<li>Az X-szel bezárt ablaknál senki nem állította a <code>DialogResult</code>-ot; az alapértéke <code>false</code>, így a <code>ShowDialog()</code> ilyenkor <code>false</code>-t ad, ugyanúgy, mint a Mégse.</li>
+<li>A <code>DialogResult</code> csak <code>ShowDialog()</code>-gal megnyitott ablakban állítható. <code>Show()</code> után: <code>InvalidOperationException: DialogResult can be set only after Window is created and shown as dialog.</code></li>
+<li>Bezárni a <code>Close()</code> is tud, de az nem ad eredményt (<code>false</code> lesz). Ha az ablaknak válasza van, a <code>DialogResult</code>-ot állítsuk.</li>
+<li>Ezért vizsgáljuk <code>== true</code>-val: a <code>bool?</code> nem használható közvetlenül <code>if</code>-ben, és így a <code>false</code> és a <code>null</code> is „nem” lesz.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="megse" data-toc="7. Mégse: az eredeti marad"><div class="wrap">
+<h2>7. Mégse: az eredeti könyv változatlan marad</h2>
+<p class="point">A szerkesztőablak a listában lévő könyvet kapja meg (referenciaként), tehát bármikor átírhatná. Ezért fontos, mikor teszi: csak a Mentés gombra, az ellenőrzés után. Ha gépelés közben írná át, a Mégse már nem tudná visszacsinálni.</p>
+<div class="lab" id="msLab">
+<h4>Próbáld ki: mikor írja át az ablak a könyvet?</h4>
+<div class="presets btnrow" id="msMod">
+<button type="button" class="wbtn" data-v="mentes" aria-pressed="true">csak a Mentés gombra (btnMentes_Click)</button>
+<button type="button" class="wbtn" data-v="azonnal" aria-pressed="false">gépelés közben (TextChanged)</button>
+</div>
+<div class="lab-row" style="margin-top:8px">
+<div style="flex:1 1 240px"><div class="sample" style="margin:0 0 4px">A főablak listája</div><div class="lbx" id="msLbx" style="height:120px"></div></div>
+<div style="flex:1 1 300px"><div class="win"><div class="wt"><b>Könyv szerkesztése</b><i>✕</i></div><div class="wb" style="padding:10px;font-size:13px">
+Cím: <input class="wtx" id="msCim" style="width:200px" aria-label="Cím">
+<div style="margin-top:10px;display:flex;gap:6px;justify-content:flex-end"><button class="wbtn" type="button" id="msMent">Mentés</button><button class="wbtn" type="button" id="msMegse">Mégse</button></div>
+</div></div></div>
+</div>
+<div class="out" id="msOut" style="white-space:pre-wrap"></div>
+</div>
+<p>Ha egy ablaknak gépelés közben is mutatnia kell a változást (élő előnézet), akkor a könyv egy <b>másolatán</b> dolgozzon, és Mentéskor másolja vissza az adatokat az eredetibe.</p>
+</div></section>
+
+<section class="sec" id="kerdes" data-toc="8. Saját kérdőablak"><div class="wrap">
+<h2>8. Saját kérdőablak, saját gombfeliratokkal</h2>
+<p class="point">A MessageBox gombjainak felirata kötött (Igen, Nem, OK, Mégse), és a Windows nyelvétől függ. Egy saját ablakban viszont a gombok azt mondják, amit tesznek: Törlés, Megtartás. Hogy egy sorral lehessen használni, az ablak kap egy statikus metódust.</p>
+<div class="pair">
+<div class="cb"><div class="fn">KerdesWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Konyvtar.KerdesWindow"
+        ...
+        Title="Kérdés" Width="380" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"&gt;
+    &lt;StackPanel Margin="16"&gt;
+        &lt;TextBlock Name="tbkSzoveg" TextWrapping="Wrap"/&gt;
+        &lt;StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0"&gt;
+            &lt;Button Name="btnIgen" MinWidth="90" Click="btnIgen_Click"/&gt;
+            &lt;Button Name="btnNem" MinWidth="90" Margin="8,0,0,0"
+                    IsDefault="True" IsCancel="True"/&gt;
+        &lt;/StackPanel&gt;
+    &lt;/StackPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">KerdesWindow.xaml.cs</div><pre><code class="language-csharp">public KerdesWindow(string cim, string szoveg, string igenFelirat, string nemFelirat)
+{
+    InitializeComponent();
+    Title = cim;
+    tbkSzoveg.Text = szoveg;
+    btnIgen.Content = igenFelirat;
+    btnNem.Content = nemFelirat;
+}
+
+private void btnIgen_Click(object sender, RoutedEventArgs e)
+{
+    DialogResult = true;
+}
+
+public static bool Kerdez(Window tulajdonos, string cim, string szoveg,
+                          string igenFelirat, string nemFelirat)
+{
+    KerdesWindow ablak = new KerdesWindow(cim, szoveg, igenFelirat, nemFelirat);
+    ablak.Owner = tulajdonos;
+    return ablak.ShowDialog() == true;
+}</code></pre></div>
+</div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs – a használata</div><pre><code class="language-csharp">if (KerdesWindow.Kerdez(this, "Törlés", $"Biztosan törlöd a könyvtárból?\n\n{k}", "Törlés", "Megtartás"))
+{
+    adatok.Konyvek.Remove(k);
+    Valtozott(null);
+}</code></pre></div>
+<ul>
+<li>A <b>biztonságos válasz</b> (Megtartás) az alapértelmezett: <code>IsDefault</code> és <code>IsCancel</code> is ezen van, így egy véletlen Enter vagy Esc nem töröl.</li>
+<li>A <code>static</code> metódust az osztály nevével hívjuk (<code>KerdesWindow.Kerdez(…)</code>), példány nélkül; a metódus maga hozza létre az ablakot. Így működik a <code>MessageBox.Show</code> is.</li>
+<li>A <code>Kerdez</code> metódus ugyanúgy újrahasznosítható más projektekben: a fájlpárt át kell másolni, és a névteret átírni.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="nemmodalis" data-toc="9. Nem modális ablak"><div class="wrap">
+<h2>9. Nem modális ablak: egy példányban, frissítve</h2>
+<p class="point">A Show()-val nyitott ablak mellett a főablak is használható, ezért két új kérdés merül fel: ne lehessen ugyanabból tízet megnyitni, és ha a főablakban változik valami, a mellékablak is kövesse.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private KolcsonzesekWindow? kolcsonzesekAblak;   // null, ha nincs nyitva
+
+private void btnKolcsonzesek_Click(object sender, RoutedEventArgs e)
+{
+    if (kolcsonzesekAblak == null)
+    {
+        kolcsonzesekAblak = new KolcsonzesekWindow(adatok);
+        kolcsonzesekAblak.Owner = this;
+        kolcsonzesekAblak.Closed += KolcsonzesekAblak_Closed;
+        kolcsonzesekAblak.Show();          // nem vár
+    }
+    else
+    {
+        kolcsonzesekAblak.Activate();      // már nyitva van: előre hozzuk
+    }
+}
+
+private void KolcsonzesekAblak_Closed(object? sender, EventArgs e)
+{
+    kolcsonzesekAblak = null;              // bezárták: legközelebb újat kell nyitni
+}</code></pre></div>
+<ul>
+<li>A mezőben tartott hivatkozásból tudjuk, nyitva van-e az ablak. A <code>Closed</code> esemény akkor fut le, amikor bezárták; ekkor töröljük a hivatkozást. Az eseményre a 8. részből ismert <code>+=</code>-vel iratkozunk fel, de most kódból létrehozott ablak eseményére.</li>
+<li>A <code>KolcsonzesekWindow</code> konstruktora ugyanazt az <code>adatok</code> objektumot kapja, mint ami a főablakban van (referencia): nem másolat, tehát mindig a friss adatokat látja. Amit viszont egyszer kirajzolt, azt nem frissíti magától.</li>
+<li>Ezért az ablaknak van egy nyilvános <code>Frissites()</code> metódusa, és a főablak minden változás után meghívja, ha az ablak nyitva van:</li>
+</ul>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void Valtozott(Konyv? kijelolendo)
+{
+    Mentes();
+    lbxKonyvek.Items.Refresh();
+    lbxKonyvek.SelectedItem = kijelolendo;
+    if (kolcsonzesekAblak != null)
+    {
+        kolcsonzesekAblak.Frissites();
+    }
+}</code></pre></div>
+<p>Ugyanez rövidebben: <code>kolcsonzesekAblak?.Frissites();</code> – a <code>?.</code> csak akkor hívja meg a metódust, ha a bal oldala nem <code>null</code>.</p>
+<p>A fejléc szemléltetőjében kipróbálhatod: nyisd meg a Kölcsönzött könyvek ablakot, majd szerkeszd az Egri csillagok címét, és figyeld a mellékablakot.</p>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="10. Teljes példa"><div class="wrap">
+<h2>10. Teljes példa: Könyvtár több ablakkal</h2>
+<p class="point">A 11. rész könyvszerkesztője, négy ablakra bontva. A Modell.cs és a konyvtar.json változatlan; a betöltés és a mentés ugyanaz, mint eddig.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Konyvtar.MainWindow"
+        ...
+        Title="Könyvtár" Height="560" Width="720" MinHeight="400" MinWidth="560"
+        WindowStartupLocation="CenterScreen" FontSize="14" Loaded="Window_Loaded"&gt;
+    &lt;DockPanel&gt;
+        &lt;Border DockPanel.Dock="Top" Background="#2A3E79" Padding="12,8"&gt;
+            &lt;DockPanel&gt;
+                &lt;Button Name="btnKolcsonzesek" DockPanel.Dock="Right" Content="Kölcsönzött könyvek"
+                        Padding="12,3" Click="btnKolcsonzesek_Click"/&gt;
+                &lt;TextBlock Text="Könyvtár" Foreground="White" FontSize="18" FontWeight="Bold"
+                           VerticalAlignment="Center"/&gt;
+            &lt;/DockPanel&gt;
+        &lt;/Border&gt;
+
+        &lt;Border DockPanel.Dock="Bottom" Background="#EEF1F6" Padding="12,4"&gt;
+            &lt;TextBlock Name="tbkAllapot"/&gt;
+        &lt;/Border&gt;
+
+        &lt;!-- A "…" a feliratban: a gomb egy újabb ablakot nyit --&gt;
+        &lt;StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="12,0,12,12"&gt;
+            &lt;Button Name="btnUj" Content="Új könyv…" Padding="12,4" Click="btnUj_Click"/&gt;
+            &lt;Button Name="btnSzerkesztes" Content="Szerkesztés…" Padding="12,4" Margin="8,0,0,0"
+                    IsEnabled="False" Click="btnSzerkesztes_Click"/&gt;
+            &lt;Button Name="btnTorles" Content="Törlés" Padding="12,4" Margin="8,0,0,0"
+                    IsEnabled="False" Click="btnTorles_Click"/&gt;
+        &lt;/StackPanel&gt;
+
+        &lt;ListBox Name="lbxKonyvek" Margin="12"
+                 SelectionChanged="lbxKonyvek_SelectionChanged"
+                 MouseDoubleClick="lbxKonyvek_MouseDoubleClick"/&gt;
+    &lt;/DockPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.IO;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+namespace Konyvtar
+{
+    public partial class MainWindow : Window
+    {
+        private const string Fajlnev = "konyvtar.json";
+
+        private static readonly JsonSerializerOptions Opciok = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            WriteIndented = true,
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping // ékezetek: á, nem \u00E1
+        };
+
+        private KonyvtarAdatok adatok = new KonyvtarAdatok();
+
+        // A nem modális ablak: egyszerre csak egy lehet nyitva. null, ha nincs nyitva.
+        private KolcsonzesekWindow? kolcsonzesekAblak;
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            Betoltes();
+            lbxKonyvek.ItemsSource = adatok.Konyvek;
+            tbkAllapot.Text = $"{adatok.Konyvek.Count} könyv betöltve";
+        }
+
+        // ---------- Fájl (mint a 10–11. részben) ----------
+
+        private void Betoltes()
+        {
+            try
+            {
+                KonyvtarAdatok? beolvasott = JsonSerializer.Deserialize&lt;KonyvtarAdatok&gt;(File.ReadAllText(Fajlnev), Opciok);
+                if (beolvasott != null)
+                {
+                    adatok = beolvasott;
+                }
+            }
+            catch (FileNotFoundException)
+            {
+                MessageBox.Show($"Nem található a(z) {Fajlnev} fájl.", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            catch (JsonException ex)
+            {
+                MessageBox.Show($"A(z) {Fajlnev} nem érvényes JSON:\n{ex.Message}", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show($"A(z) {Fajlnev} nem olvasható be:\n{ex.Message}", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void Mentes()
+        {
+            try
+            {
+                File.WriteAllText(Fajlnev, JsonSerializer.Serialize(adatok, Opciok));
+                tbkAllapot.Text = $"{adatok.Konyvek.Count} könyv · mentve: {DateTime.Now:HH:mm:ss}";
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show($"A mentés nem sikerült:\n{ex.Message}", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        // Változás után: mentés, a lista és a nyitott kölcsönzés-ablak frissítése.
+        private void Valtozott(Konyv? kijelolendo)
+        {
+            Mentes();
+            lbxKonyvek.Items.Refresh();
+            lbxKonyvek.SelectedItem = kijelolendo;
+            if (kijelolendo != null)
+            {
+                lbxKonyvek.ScrollIntoView(kijelolendo);
+            }
+            if (kolcsonzesekAblak != null)
+            {
+                kolcsonzesekAblak.Frissites();
+            }
+        }
+
+        private List&lt;string&gt; Mufajok()
+        {
+            List&lt;string&gt; mufajok = new List&lt;string&gt;();
+            foreach (Konyv k in adatok.Konyvek)
+            {
+                if (!mufajok.Contains(k.Mufaj))
+                {
+                    mufajok.Add(k.Mufaj);
+                }
+            }
+            mufajok.Sort();
+            return mufajok;
+        }
+
+        private int KovetkezoId()
+        {
+            int max = 0;
+            foreach (Konyv k in adatok.Konyvek)
+            {
+                if (k.Id &gt; max)
+                {
+                    max = k.Id;
+                }
+            }
+            return max + 1;
+        }
+
+        // ---------- A lista ----------
+
+        private void lbxKonyvek_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            bool van = lbxKonyvek.SelectedItem != null;
+            btnSzerkesztes.IsEnabled = van;
+            btnTorles.IsEnabled = van;
+        }
+
+        private void lbxKonyvek_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            Szerkesztes();
+        }
+
+        // ---------- Modális ablakok: ShowDialog ----------
+
+        private void btnUj_Click(object sender, RoutedEventArgs e)
+        {
+            Konyv uj = new Konyv();
+            KonyvWindow ablak = new KonyvWindow(uj, Mufajok());
+            ablak.Owner = this;
+            if (ablak.ShowDialog() == true)   // itt vár, amíg az ablak be nem zárul
+            {
+                uj.Id = KovetkezoId();
+                adatok.Konyvek.Add(uj);
+                Valtozott(uj);
+            }
+        }
+
+        private void btnSzerkesztes_Click(object sender, RoutedEventArgs e)
+        {
+            Szerkesztes();
+        }
+
+        private void Szerkesztes()
+        {
+            if (lbxKonyvek.SelectedItem is not Konyv k)
+            {
+                return;
+            }
+            KonyvWindow ablak = new KonyvWindow(k, Mufajok());
+            ablak.Owner = this;
+            if (ablak.ShowDialog() == true)   // Mégse esetén a könyv változatlan
+            {
+                Valtozott(k);
+            }
+        }
+
+        private void btnTorles_Click(object sender, RoutedEventArgs e)
+        {
+            if (lbxKonyvek.SelectedItem is not Konyv k)
+            {
+                return;
+            }
+            if (k.Kolcsonozve)
+            {
+                MessageBox.Show($"A(z) „{k.Cim}” ki van kölcsönözve, ezért nem törölhető.", "Törlés",
+                                MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            // Saját kérdőablak, saját gombfeliratokkal (a MessageBox csak Igen/Nem-et tud).
+            if (KerdesWindow.Kerdez(this, "Törlés", $"Biztosan törlöd a könyvtárból?\n\n{k}", "Törlés", "Megtartás"))
+            {
+                adatok.Konyvek.Remove(k);
+                Valtozott(null);
+            }
+        }
+
+        // ---------- Nem modális ablak: Show ----------
+
+        private void btnKolcsonzesek_Click(object sender, RoutedEventArgs e)
+        {
+            if (kolcsonzesekAblak == null)
+            {
+                kolcsonzesekAblak = new KolcsonzesekWindow(adatok);
+                kolcsonzesekAblak.Owner = this;
+                kolcsonzesekAblak.Closed += KolcsonzesekAblak_Closed;
+                kolcsonzesekAblak.Show();   // nem vár: a főablak tovább használható
+            }
+            else
+            {
+                kolcsonzesekAblak.Activate();   // már nyitva van: előre hozzuk
+            }
+        }
+
+        private void KolcsonzesekAblak_Closed(object? sender, EventArgs e)
+        {
+            kolcsonzesekAblak = null;   // bezárták: legközelebb újat kell nyitni
+        }
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn">KonyvWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Konyvtar.KonyvWindow"
+        ...
+        Title="Könyv" Width="440" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="14"&gt;
+    &lt;StackPanel Margin="14"&gt;
+        &lt;Grid&gt;
+            &lt;Grid.ColumnDefinitions&gt;
+                &lt;ColumnDefinition Width="110"/&gt;
+                &lt;ColumnDefinition Width="*"/&gt;
+            &lt;/Grid.ColumnDefinitions&gt;
+            &lt;Grid.RowDefinitions&gt;
+                &lt;RowDefinition Height="Auto"/&gt;
+                &lt;RowDefinition Height="Auto"/&gt;
+                &lt;RowDefinition Height="Auto"/&gt;
+                &lt;RowDefinition Height="Auto"/&gt;
+                &lt;RowDefinition Height="Auto"/&gt;
+                &lt;RowDefinition Height="Auto"/&gt;
+            &lt;/Grid.RowDefinitions&gt;
+
+            &lt;Label Content="Cím:"/&gt;
+            &lt;TextBox Name="txtCim" Grid.Column="1" Margin="0,3"/&gt;
+            &lt;Label Content="Szerző:" Grid.Row="1"/&gt;
+            &lt;TextBox Name="txtSzerzo" Grid.Row="1" Grid.Column="1" Margin="0,3"/&gt;
+            &lt;Label Content="Műfaj:" Grid.Row="2"/&gt;
+            &lt;ComboBox Name="cboMufaj" Grid.Row="2" Grid.Column="1" Margin="0,3" IsEditable="True"/&gt;
+            &lt;Label Content="Kiadás éve:" Grid.Row="3"/&gt;
+            &lt;TextBox Name="txtEv" Grid.Row="3" Grid.Column="1" Margin="0,3" Width="80"
+                     HorizontalAlignment="Left"/&gt;
+            &lt;Label Content="Oldalszám:" Grid.Row="4"/&gt;
+            &lt;TextBox Name="txtOldalszam" Grid.Row="4" Grid.Column="1" Margin="0,3" Width="80"
+                     HorizontalAlignment="Left"/&gt;
+            &lt;Label Content="Ár (Ft):" Grid.Row="5"/&gt;
+            &lt;TextBox Name="txtAr" Grid.Row="5" Grid.Column="1" Margin="0,3" Width="80"
+                     HorizontalAlignment="Left"/&gt;
+        &lt;/Grid&gt;
+
+        &lt;TextBlock Name="tbkHibak" Foreground="#C62828" TextWrapping="Wrap" Margin="0,8,0,0"/&gt;
+
+        &lt;!-- IsDefault: Enterre ez a gomb; IsCancel: Escre és erre a gombra bezárul, DialogResult = false --&gt;
+        &lt;StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0"&gt;
+            &lt;Button Name="btnMentes" Content="Mentés" Width="90" IsDefault="True" Click="btnMentes_Click"/&gt;
+            &lt;Button Content="Mégse" Width="90" Margin="8,0,0,0" IsCancel="True"/&gt;
+        &lt;/StackPanel&gt;
+    &lt;/StackPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">KonyvWindow.xaml.cs</div><pre><code class="language-csharp">using System.Windows;
+
+namespace Konyvtar
+{
+    // Egy könyv adatainak szerkesztése. A kapott könyvet csak a Mentés gombra írja át;
+    // Mégse (vagy Esc, vagy X) esetén a könyv változatlan marad.
+    public partial class KonyvWindow : Window
+    {
+        private readonly Konyv konyv;
+
+        public KonyvWindow(Konyv konyv, List&lt;string&gt; mufajok)
+        {
+            InitializeComponent();
+            this.konyv = konyv;
+
+            cboMufaj.ItemsSource = mufajok;
+            if (konyv.Id == 0)   // még nincs azonosítója: új könyv
+            {
+                Title = "Új könyv";
+            }
+            else
+            {
+                Title = $"Könyv szerkesztése (azonosító: {konyv.Id})";
+                txtCim.Text = konyv.Cim;
+                txtSzerzo.Text = konyv.Szerzo;
+                cboMufaj.Text = konyv.Mufaj;
+                txtEv.Text = konyv.KiadasEve.ToString();
+                txtOldalszam.Text = konyv.Oldalszam.ToString();
+                txtAr.Text = konyv.Ar.ToString();
+            }
+            txtCim.Focus();
+        }
+
+        private void btnMentes_Click(object sender, RoutedEventArgs e)
+        {
+            List&lt;string&gt; hibak = Ellenorzes(txtCim.Text, txtSzerzo.Text, cboMufaj.Text,
+                                            txtEv.Text, txtOldalszam.Text, txtAr.Text);
+            if (hibak.Count &gt; 0)
+            {
+                tbkHibak.Text = string.Join("\n", hibak);
+                return;   // az ablak nyitva marad
+            }
+
+            konyv.Cim = txtCim.Text.Trim();
+            konyv.Szerzo = txtSzerzo.Text.Trim();
+            konyv.Mufaj = cboMufaj.Text.Trim();
+            konyv.KiadasEve = int.Parse(txtEv.Text);
+            konyv.Oldalszam = int.Parse(txtOldalszam.Text);
+            konyv.Ar = int.Parse(txtAr.Text);
+
+            DialogResult = true;   // bezárja az ablakot; a ShowDialog() true-val tér vissza
+        }
+
+        // Ugyanaz az ellenőrzés, mint a 11. részben.
+        private static List&lt;string&gt; Ellenorzes(string cim, string szerzo, string mufaj,
+                                               string ev, string oldalszam, string ar)
+        {
+            List&lt;string&gt; hibak = new List&lt;string&gt;();
+            if (cim.Trim() == "")
+            {
+                hibak.Add("A cím nem lehet üres.");
+            }
+            if (szerzo.Trim() == "")
+            {
+                hibak.Add("A szerző nem lehet üres.");
+            }
+            if (mufaj.Trim() == "")
+            {
+                hibak.Add("Válassz vagy írj be egy műfajt.");
+            }
+            if (!int.TryParse(ev, out int e) || e &lt; 1450 || e &gt; DateTime.Today.Year)
+            {
+                hibak.Add($"A kiadás éve 1450 és {DateTime.Today.Year} közötti egész szám legyen.");
+            }
+            if (!int.TryParse(oldalszam, out int o) || o &lt; 1 || o &gt; 5000)
+            {
+                hibak.Add("Az oldalszám 1 és 5000 közötti egész szám legyen.");
+            }
+            if (!int.TryParse(ar, out int a) || a &lt; 0)
+            {
+                hibak.Add("Az ár nem negatív egész szám legyen (forintban).");
+            }
+            return hibak;
+        }
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn">KerdesWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Konyvtar.KerdesWindow"
+        ...
+        Title="Kérdés" Width="380" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="14"&gt;
+    &lt;StackPanel Margin="16"&gt;
+        &lt;TextBlock Name="tbkSzoveg" TextWrapping="Wrap"/&gt;
+        &lt;StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0"&gt;
+            &lt;Button Name="btnIgen" MinWidth="90" Padding="10,3" Click="btnIgen_Click"/&gt;
+            &lt;!-- A biztonságos válasz az alapértelmezett: Enter és Esc is ezt választja --&gt;
+            &lt;Button Name="btnNem" MinWidth="90" Padding="10,3" Margin="8,0,0,0"
+                    IsDefault="True" IsCancel="True"/&gt;
+        &lt;/StackPanel&gt;
+    &lt;/StackPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">KerdesWindow.xaml.cs</div><pre><code class="language-csharp">using System.Windows;
+
+namespace Konyvtar
+{
+    // Kérdőablak tetszőleges gombfeliratokkal. Használat:
+    // if (KerdesWindow.Kerdez(this, "Törlés", "Biztosan törlöd?", "Törlés", "Megtartás")) { ... }
+    public partial class KerdesWindow : Window
+    {
+        public KerdesWindow(string cim, string szoveg, string igenFelirat, string nemFelirat)
+        {
+            InitializeComponent();
+            Title = cim;
+            tbkSzoveg.Text = szoveg;
+            btnIgen.Content = igenFelirat;
+            btnNem.Content = nemFelirat;
+        }
+
+        private void btnIgen_Click(object sender, RoutedEventArgs e)
+        {
+            DialogResult = true;
+        }
+
+        // true: az első gombot választották; false: a másodikat, az Esc-et vagy az X-et.
+        public static bool Kerdez(Window tulajdonos, string cim, string szoveg, string igenFelirat, string nemFelirat)
+        {
+            KerdesWindow ablak = new KerdesWindow(cim, szoveg, igenFelirat, nemFelirat);
+            ablak.Owner = tulajdonos;
+            return ablak.ShowDialog() == true;
+        }
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn">KolcsonzesekWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Konyvtar.KolcsonzesekWindow"
+        ...
+        Title="Kölcsönzött könyvek" Height="420" Width="560" FontSize="14"
+        WindowStartupLocation="CenterOwner"&gt;
+    &lt;DockPanel Margin="12"&gt;
+        &lt;TextBlock Name="tbkOsszesites" DockPanel.Dock="Top" FontWeight="Bold" Margin="0,0,0,8"/&gt;
+        &lt;ListBox Name="lbxKint"/&gt;
+    &lt;/DockPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">KolcsonzesekWindow.xaml.cs</div><pre><code class="language-csharp">using System.Windows;
+
+namespace Konyvtar
+{
+    // Nem modális ablak: a főablak mellett nyitva maradhat. A főablak minden változás után
+    // meghívja a Frissites()-t, így az itt látható lista követi a változásokat.
+    public partial class KolcsonzesekWindow : Window
+    {
+        private const int Hatarido = 21;   // ennyi napra lehet kölcsönözni
+        private readonly KonyvtarAdatok adatok;
+
+        public KolcsonzesekWindow(KonyvtarAdatok adatok)
+        {
+            InitializeComponent();
+            this.adatok = adatok;   // ugyanaz az objektum, mint a főablakban (referencia)
+            Frissites();
+        }
+
+        public void Frissites()
+        {
+            List&lt;string&gt; sorok = new List&lt;string&gt;();
+            int kesik = 0;
+            foreach (Konyv k in adatok.Konyvek)
+            {
+                foreach (Kolcsonzes kol in k.Kolcsonzesek)
+                {
+                    if (kol.Visszahozva == null)
+                    {
+                        int nap = (DateTime.Today - kol.Kiadva).Days;
+                        string jel = nap &gt; Hatarido ? "⚠ " : "";
+                        if (nap &gt; Hatarido)
+                        {
+                            kesik++;
+                        }
+                        sorok.Add($"{jel}{k.Cim} – {OlvasoNeve(kol.OlvasoId)} – {kol.Kiadva:yyyy.MM.dd.} ({nap} napja)");
+                    }
+                }
+            }
+            lbxKint.ItemsSource = sorok;   // mindig új lista: nem kell Items.Refresh()
+            tbkOsszesites.Text = $"{sorok.Count} kölcsönzött könyv, ebből {kesik} késésben (több mint {Hatarido} napja)";
+        }
+
+        private string OlvasoNeve(int id)
+        {
+            foreach (Olvaso o in adatok.Olvasok)
+            {
+                if (o.Id == id)
+                {
+                    return o.ToString();
+                }
+            }
+            return $"ismeretlen olvasó ({id})";
+        }
+    }
+}</code></pre></div>
+<h3>Próbáld ki</h3>
+<ul>
+<li>Nyisd meg egy könyv szerkesztését, írd át a címét, és nyomj Esc-et: a lista változatlan. Ugyanez Enterrel: a cím megváltozik, a fájl mentődik.</li>
+<li>Hagyd üresen a címet, és nyomd meg a Mentés gombot: a hibák az ablakban jelennek meg, és az ablak nyitva marad.</li>
+<li>Töröld a <code>ablak.Owner = this;</code> sort a <code>btnUj_Click</code>-ből: hol nyílik meg az ablak, és mi történik, ha a főablakra kattintasz?</li>
+<li>Nyisd meg kétszer a Kölcsönzött könyvek ablakot: másodszorra csak előre jön. Zárd be, és nyisd meg újra.</li>
+<li>Írd át a <code>kolcsonzesekAblak.Show()</code>-t <code>ShowDialog()</code>-ra: mi változik?</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="11. Gyakori hibák"><div class="wrap">
+<h2>11. Gyakori hibák</h2>
+<p class="point">A legtöbb hiba abból jön, hogy nem ott és nem akkor történik valami, ahol és amikor várnánk: az ablak máshol nyílik meg, a kód nem vár, vagy az adat már a Mégse előtt megváltozott.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>a párbeszédablak a képernyő sarkában nyílik, néha a főablak mögött, és a program „lefagy”</td><td>nincs <code>Owner</code></td><td><code>ablak.Owner = this;</code> a megjelenítés előtt</td></tr>
+<tr><td>a Mentés gomb nem csinál semmit (nincs hiba, az ablak nyitva marad)</td><td>a kezelő nem állítja a <code>DialogResult</code>-ot</td><td>a végén <code>DialogResult = true;</code></td></tr>
+<tr><td>a Mégse gomb nem csinál semmit</td><td>nincs rajta <code>IsCancel="True"</code> (és kezelője sincs)</td><td><code>IsCancel="True"</code></td></tr>
+<tr><td><code>InvalidOperationException: DialogResult can be set only after Window is created and shown as dialog.</code></td><td>az ablakot <code>Show()</code>-val nyitottuk meg</td><td><code>ShowDialog()</code></td></tr>
+<tr><td>Mégse után is megváltozott a könyv</td><td>az ablak gépelés közben (vagy az ellenőrzés előtt) írta át</td><td>csak Mentéskor, az ellenőrzés után írjuk át; vagy másolaton dolgozunk</td></tr>
+<tr><td>a felvett könyv a ShowDialog előtt már a listában van, Mégse után is</td><td>az <code>Add</code> a <code>ShowDialog()</code> előtt történt</td><td>csak <code>== true</code> esetén <code>Add</code></td></tr>
+<tr><td><code>NullReferenceException</code> a konstruktorban (<code>txtCim</code> null)</td><td>a vezérlőket az <code>InitializeComponent()</code> előtt használjuk</td><td>az <code>InitializeComponent()</code> legyen az első sor</td></tr>
+<tr><td><code>if (ablak.ShowDialog())</code> nem fordul le</td><td>a visszatérési érték <code>bool?</code></td><td><code>== true</code></td></tr>
+<tr><td>a „Kölcsönzött könyvek” gombra kattintva sok egyforma ablak nyílik</td><td>minden kattintás új példányt hoz létre</td><td>mezőben tartjuk, <code>null</code>-ra vizsgáljuk, <code>Activate()</code></td></tr>
+<tr><td>a bezárt mellékablak nem nyílik meg újra (<code>InvalidOperationException … after a Window has closed</code>)</td><td>a mező még a bezárt ablakra mutat</td><td><code>Closed</code> eseményben: <code>kolcsonzesekAblak = null;</code></td></tr>
+<tr><td>a mellékablak régi adatokat mutat</td><td>nem frissül magától</td><td>a főablak a változás után hívja a <code>Frissites()</code>-t</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="12. Kérdések"><div class="wrap">
+<h2>12. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a különbség a Show() és a ShowDialog() között?</summary><p>A ShowDialog() modális: amíg az ablak nyitva van, a főablak nem használható, és a hívó kód vár; a visszatérési érték a DialogResult. A Show() nem modális: azonnal visszatér, a főablak is használható.</p></details>
+<details><summary>Miért kell beállítani az Owner tulajdonságot, és miért nem a XAML-ben?</summary><p>Hogy az ablak a tulajdonos fölött maradjon, a közepén nyíljon meg (CenterOwner), és vele együtt viselkedjen. A XAML-ben nem lehet, mert ott még nem tudjuk, melyik ablak nyitja meg; kódból: ablak.Owner = this;</p></details>
+<details><summary>Hogyan kap adatot a szerkesztőablak, és hogyan kerül vissza az eredmény?</summary><p>A konstruktor paramétereiben kapja (a könyvet és a műfajok listáját). Vissza: a DialogResult jelzi, hogy Mentés volt-e, az adat pedig magában a könyvben van, amelyet az ablak Mentéskor átírt (vagy egy nyilvános tulajdonságban).</p></details>
+<details><summary>Mit csinál a DialogResult = true; sor?</summary><p>Bezárja a modális ablakot, és a ShowDialog() true-val tér vissza.</p></details>
+<details><summary>Mire való az IsDefault és az IsCancel?</summary><p>Az IsDefault gomb Enterrel is megnyomható. Az IsCancel gomb, és az Esc billentyű, bezárja az ablakot, DialogResult = false eredménnyel, kezelő nélkül is.</p></details>
+<details><summary>Mivel tér vissza a ShowDialog(), ha az ablakot az X-szel zárták be?</summary><p>false-szal: a DialogResult-ot senki nem állította, az alapértéke false.</p></details>
+<details><summary>Miért csak a Mentés gombra írja át a szerkesztőablak a könyvet?</summary><p>Mert a könyv referencia: ugyanaz az objektum, mint a listában. Ha gépelés közben írná át, a Mégse már nem tudná visszaállítani.</p></details>
+<details><summary>Miért kerül a biztonságos gombra az IsDefault és az IsCancel egy törlés előtti kérdésnél?</summary><p>Hogy egy véletlen Enter vagy Esc ne töröljön: töröléshez kifejezetten a Törlés gombra kell kattintani.</p></details>
+<details><summary>Hogyan lehet elérni, hogy egy nem modális ablakból csak egy legyen nyitva?</summary><p>A példányt egy mezőben tartjuk; ha nem null, nem hozunk létre újat, csak Activate()-tel előre hozzuk. A Closed eseményben a mezőt null-ra állítjuk.</p></details>
+<details><summary>A mellékablak ugyanazt az adatok objektumot kapja, mint a főablak. Miért kell mégis frissíteni?</summary><p>Mert az adatok változását látja ugyan, de amit egyszer kirajzolt (a ListBox tartalmát), azt nem rajzolja újra magától. A főablak a változás után meghívja a Frissites() metódusát.</p></details>
+</div></section>
+
+<script>
+const ADAT = {"olvasok": [{"id": 1, "nev": "Kiss Anna", "osztaly": "10.A"}, {"id": 2, "nev": "Nagy Bence", "osztaly": "10.A"}, {"id": 3, "nev": "Szabó Dóra", "osztaly": "11.B"}, {"id": 4, "nev": "Varga Máté", "osztaly": "11.B"}, {"id": 5, "nev": "Tóth Lili", "osztaly": "9.C"}, {"id": 6, "nev": "Horváth Áron", "osztaly": "12.A"}, {"id": 7, "nev": "Kovács Zsófia", "osztaly": "9.C"}, {"id": 8, "nev": "Molnár Ádám", "osztaly": "12.A"}, {"id": 9, "nev": "Balogh Réka", "osztaly": "10.B"}, {"id": 10, "nev": "Farkas Levente", "osztaly": "11.A"}], "konyvek": [{"id": 1, "cim": "Egri csillagok", "szerzo": "Gárdonyi Géza", "mufaj": "történelmi", "kiadasEve": 1899, "oldalszam": 624, "ar": 3990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-11-28", "visszahozva": null}]}, {"id": 2, "cim": "A Pál utcai fiúk", "szerzo": "Molnár Ferenc", "mufaj": "ifjúsági", "kiadasEve": 1907, "oldalszam": 224, "ar": 2490, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-04", "visszahozva": "2026-09-18"}, {"olvasoId": 3, "kiadva": "2026-09-28", "visszahozva": "2026-10-28"}]}, {"id": 3, "cim": "Az ember tragédiája", "szerzo": "Madách Imre", "mufaj": "dráma", "kiadasEve": 1861, "oldalszam": 232, "ar": 2990, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-16", "visszahozva": "2026-10-21"}]}, {"id": 4, "cim": "Légy jó mindhalálig", "szerzo": "Móricz Zsigmond", "mufaj": "regény", "kiadasEve": 1920, "oldalszam": 312, "ar": 2990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-11-21", "visszahozva": null}]}, {"id": 5, "cim": "A kőszívű ember fiai", "szerzo": "Jókai Mór", "mufaj": "történelmi", "kiadasEve": 1869, "oldalszam": 640, "ar": 4490, "kolcsonzesek": [{"olvasoId": 7, "kiadva": "2026-09-01", "visszahozva": "2026-09-26"}, {"olvasoId": 2, "kiadva": "2026-09-30", "visszahozva": "2026-10-21"}]}, {"id": 6, "cim": "Tüskevár", "szerzo": "Fekete István", "mufaj": "ifjúsági", "kiadasEve": 1957, "oldalszam": 336, "ar": 3290, "kolcsonzesek": [{"olvasoId": 7, "kiadva": "2026-09-17", "visszahozva": "2026-09-27"}, {"olvasoId": 5, "kiadva": "2026-09-29", "visszahozva": "2026-10-29"}, {"olvasoId": 1, "kiadva": "2026-11-26", "visszahozva": null}]}, {"id": 7, "cim": "Abigél", "szerzo": "Szabó Magda", "mufaj": "ifjúsági", "kiadasEve": 1970, "oldalszam": 400, "ar": 3790, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-19", "visszahozva": "2026-10-03"}, {"olvasoId": 3, "kiadva": "2026-10-15", "visszahozva": "2026-11-02"}, {"olvasoId": 9, "kiadva": "2026-11-24", "visszahozva": null}]}, {"id": 8, "cim": "Az arany ember", "szerzo": "Jókai Mór", "mufaj": "regény", "kiadasEve": 1872, "oldalszam": 544, "ar": 4290, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-16", "visszahozva": "2026-09-26"}, {"olvasoId": 3, "kiadva": "2026-10-06", "visszahozva": "2026-10-31"}]}, {"id": 9, "cim": "Édes Anna", "szerzo": "Kosztolányi Dezső", "mufaj": "regény", "kiadasEve": 1926, "oldalszam": 256, "ar": 2990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-14", "visszahozva": "2026-10-19"}]}, {"id": 10, "cim": "Sorstalanság", "szerzo": "Kertész Imre", "mufaj": "regény", "kiadasEve": 1975, "oldalszam": 296, "ar": 3490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-17", "visszahozva": "2026-09-24"}, {"olvasoId": 9, "kiadva": "2026-09-27", "visszahozva": "2026-10-04"}, {"olvasoId": 1, "kiadva": "2026-12-03", "visszahozva": null}]}, {"id": 11, "cim": "A Gyűrűk Ura", "szerzo": "J. R. R. Tolkien", "mufaj": "fantasy", "kiadasEve": 1954, "oldalszam": 1216, "ar": 8990, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-14", "visszahozva": "2026-10-09"}, {"olvasoId": 5, "kiadva": "2026-10-13", "visszahozva": "2026-10-23"}, {"olvasoId": 4, "kiadva": "2026-12-03", "visszahozva": null}]}, {"id": 12, "cim": "A hobbit", "szerzo": "J. R. R. Tolkien", "mufaj": "fantasy", "kiadasEve": 1937, "oldalszam": 336, "ar": 3990, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-09", "visszahozva": "2026-10-09"}]}, {"id": 13, "cim": "Harry Potter és a bölcsek köve", "szerzo": "J. K. Rowling", "mufaj": "fantasy", "kiadasEve": 1997, "oldalszam": 336, "ar": 4490, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-17", "visszahozva": "2026-10-12"}, {"olvasoId": 2, "kiadva": "2026-10-19", "visszahozva": "2026-11-09"}, {"olvasoId": 1, "kiadva": "2026-11-15", "visszahozva": null}]}, {"id": 14, "cim": "Alapítvány", "szerzo": "Isaac Asimov", "mufaj": "sci-fi", "kiadasEve": 1951, "oldalszam": 272, "ar": 3990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-15", "visszahozva": "2026-10-15"}, {"olvasoId": 2, "kiadva": "2026-10-21", "visszahozva": "2026-11-04"}]}, {"id": 15, "cim": "Dűne", "szerzo": "Frank Herbert", "mufaj": "sci-fi", "kiadasEve": 1965, "oldalszam": 704, "ar": 5990, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-17", "visszahozva": "2026-10-12"}, {"olvasoId": 9, "kiadva": "2026-10-21", "visszahozva": "2026-10-28"}, {"olvasoId": 9, "kiadva": "2026-11-26", "visszahozva": null}]}, {"id": 16, "cim": "1984", "szerzo": "George Orwell", "mufaj": "sci-fi", "kiadasEve": 1949, "oldalszam": 352, "ar": 3790, "kolcsonzesek": []}, {"id": 17, "cim": "Állatfarm", "szerzo": "George Orwell", "mufaj": "regény", "kiadasEve": 1945, "oldalszam": 128, "ar": 2490, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-09-17", "visszahozva": "2026-10-01"}, {"olvasoId": 9, "kiadva": "2026-10-04", "visszahozva": "2026-10-25"}]}, {"id": 18, "cim": "Gyilkosság az Orient expresszen", "szerzo": "Agatha Christie", "mufaj": "krimi", "kiadasEve": 1934, "oldalszam": 256, "ar": 3490, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-09", "visszahozva": "2026-10-04"}, {"olvasoId": 1, "kiadva": "2026-10-08", "visszahozva": "2026-10-29"}, {"olvasoId": 1, "kiadva": "2026-10-30", "visszahozva": "2026-11-09"}, {"olvasoId": 9, "kiadva": "2026-12-06", "visszahozva": null}]}, {"id": 19, "cim": "A sátán kutyája", "szerzo": "Arthur Conan Doyle", "mufaj": "krimi", "kiadasEve": 1902, "oldalszam": 224, "ar": 2990, "kolcsonzesek": []}, {"id": 20, "cim": "A kis herceg", "szerzo": "Antoine de Saint-Exupéry", "mufaj": "ifjúsági", "kiadasEve": 1943, "oldalszam": 96, "ar": 2490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-08", "visszahozva": "2026-09-18"}]}, {"id": 21, "cim": "Robinson Crusoe", "szerzo": "Daniel Defoe", "mufaj": "kalandregény", "kiadasEve": 1719, "oldalszam": 384, "ar": 3290, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-21", "visszahozva": "2026-10-09"}]}, {"id": 22, "cim": "A Pendragon-legenda", "szerzo": "Szerb Antal", "mufaj": "krimi", "kiadasEve": 1934, "oldalszam": 288, "ar": 3490, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-19", "visszahozva": "2026-10-24"}]}, {"id": 23, "cim": "Utas és holdvilág", "szerzo": "Szerb Antal", "mufaj": "regény", "kiadasEve": 1937, "oldalszam": 256, "ar": 3290, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-08", "visszahozva": "2026-10-03"}, {"olvasoId": 1, "kiadva": "2026-11-21", "visszahozva": null}]}, {"id": 24, "cim": "Rozsdatemető", "szerzo": "Fejes Endre", "mufaj": "regény", "kiadasEve": 1962, "oldalszam": 224, "ar": 2990, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-06", "visszahozva": "2026-09-18"}, {"olvasoId": 4, "kiadva": "2026-09-28", "visszahozva": "2026-10-12"}, {"olvasoId": 5, "kiadva": "2026-10-19", "visszahozva": "2026-10-31"}]}, {"id": 25, "cim": "A marsi", "szerzo": "Andy Weir", "mufaj": "sci-fi", "kiadasEve": 2011, "oldalszam": 416, "ar": 4490, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-01", "visszahozva": "2026-09-11"}, {"olvasoId": 9, "kiadva": "2026-09-13", "visszahozva": "2026-09-20"}, {"olvasoId": 9, "kiadva": "2026-11-23", "visszahozva": null}]}, {"id": 26, "cim": "Az éhezők viadala", "szerzo": "Suzanne Collins", "mufaj": "ifjúsági", "kiadasEve": 2008, "oldalszam": 384, "ar": 3990, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-11-28", "visszahozva": null}]}, {"id": 27, "cim": "A Da Vinci-kód", "szerzo": "Dan Brown", "mufaj": "krimi", "kiadasEve": 2003, "oldalszam": 560, "ar": 4290, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-10", "visszahozva": "2026-10-05"}, {"olvasoId": 9, "kiadva": "2026-10-07", "visszahozva": "2026-11-01"}]}, {"id": 28, "cim": "Az idő rövid története", "szerzo": "Stephen Hawking", "mufaj": "ismeretterjesztő", "kiadasEve": 1988, "oldalszam": 256, "ar": 3990, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-05", "visszahozva": "2026-10-10"}]}, {"id": 29, "cim": "Sapiens", "szerzo": "Yuval Noah Harari", "mufaj": "ismeretterjesztő", "kiadasEve": 2011, "oldalszam": 512, "ar": 5490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-11", "visszahozva": "2026-10-06"}, {"olvasoId": 5, "kiadva": "2026-10-17", "visszahozva": "2026-10-27"}, {"olvasoId": 6, "kiadva": "2026-11-18", "visszahozva": null}]}, {"id": 30, "cim": "Toldi", "szerzo": "Arany János", "mufaj": "verses epika", "kiadasEve": 1847, "oldalszam": 128, "ar": 1990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-02", "visszahozva": "2026-10-02"}]}, {"id": 31, "cim": "János vitéz", "szerzo": "Petőfi Sándor", "mufaj": "verses epika", "kiadasEve": 1845, "oldalszam": 112, "ar": 1990, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-09-21", "visszahozva": "2026-10-05"}, {"olvasoId": 1, "kiadva": "2026-10-16", "visszahozva": "2026-10-23"}, {"olvasoId": 8, "kiadva": "2026-11-18", "visszahozva": null}]}, {"id": 32, "cim": "A láthatatlan ember", "szerzo": "Gárdonyi Géza", "mufaj": "történelmi", "kiadasEve": 1902, "oldalszam": 432, "ar": 3490, "kolcsonzesek": [{"olvasoId": 6, "kiadva": "2026-09-05", "visszahozva": "2026-09-17"}, {"olvasoId": 2, "kiadva": "2026-09-20", "visszahozva": "2026-10-11"}]}]};
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function ellenorzes(cim, szerzo, mufaj, ev, oldal, ar) {
+  const h = [], egesz = s => /^\s*[+-]?\d+\s*$/.test(s) ? parseInt(s, 10) : null, MOST = Math.max(2026, new Date().getFullYear());
+  if (cim.trim() === '') h.push('A cím nem lehet üres.');
+  if (szerzo.trim() === '') h.push('A szerző nem lehet üres.');
+  if (mufaj.trim() === '') h.push('Válassz vagy írj be egy műfajt.');
+  const e = egesz(ev); if (e === null || e < 1450 || e > MOST) h.push(`A kiadás éve 1450 és ${MOST} közötti egész szám legyen.`);
+  const o = egesz(oldal); if (o === null || o < 1 || o > 5000) h.push('Az oldalszám 1 és 5000 közötti egész szám legyen.');
+  const a = egesz(ar); if (a === null || a < 0) h.push('Az ár nem negatív egész szám legyen (forintban).');
+  return h;
+}
+const villog = el => { el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }, { filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }], { duration: 500 }); };
+{
+  /* ---- Hős: ablakszimulátor ---- */
+  const $ = id => document.getElementById(id);
+  const olvaso = id => ADAT.olvasok.find(o => o.id === id);
+  const konyvek = ADAT.konyvek.map(k => ({ id: k.id, cim: k.cim, szerzo: k.szerzo, mufaj: k.mufaj, ev: k.kiadasEve, oldal: k.oldalszam, ar: k.ar, kol: k.kolcsonzesek }));
+  let kiv = null, kintNyitva = false, dlgKesz = null;
+  const MA = new Date(); MA.setHours(0, 0, 0, 0);
+  const ido = () => new Date().toTimeString().slice(0, 8);
+  const lista = () => { $('hsLbx').innerHTML = konyvek.map((k, i) => `<div data-i="${i}" class="${k === kiv ? 'sel' : ''}">${esc(k.cim)} (${esc(k.szerzo)})</div>`).join(''); $('hsSzerk').disabled = $('hsTorol').disabled = !kiv; };
+  const kintFrissit = () => {
+    if (!kintNyitva) return;
+    const sorok = []; let kesik = 0;
+    konyvek.forEach(k => k.kol.forEach(x => { if (x.visszahozva === null) { const nap = Math.round((MA - new Date(x.kiadva + 'T00:00:00')) / 864e5); if (nap > 21) kesik++; const o = olvaso(x.olvasoId); sorok.push(`${nap > 21 ? '⚠ ' : ''}${esc(k.cim)} – ${esc(o.nev)} (${esc(o.osztaly)}) – ${nap} napja`); } }));
+    $('hsKintOssz').textContent = `${sorok.length} kölcsönzött könyv, ebből ${kesik} késésben`;
+    $('hsKintLbx').innerHTML = sorok.map(s => `<div>${s}</div>`).join('');
+    villog($('hsKintAbl').querySelector('.wt'));
+  };
+  const valtozott = k => { kiv = k; lista(); $('hsAllapot').textContent = `${konyvek.length} könyv · mentve: ${ido()}`; kintFrissit(); $('hsLbx').querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); };
+  const dialog = (cim, html, kesz, fokusz) => {
+    $('hsDlgCim').textContent = cim; $('hsDlgTest').innerHTML = html; $('hsDlg').style.display = 'block'; $('hsTakaro').style.display = 'block';
+    dlgKesz = kesz; if (fokusz) $(fokusz)?.focus();
+  };
+  const bezar = eredmeny => { $('hsDlg').style.display = 'none'; $('hsTakaro').style.display = 'none'; const f = dlgKesz; dlgKesz = null; if (f) f(eredmeny); };
+  $('hsTakaro').addEventListener('click', () => villog($('hsDlgFej')));
+  $('hsDlgX').addEventListener('click', () => bezar(false));
+  const konyvAblak = (k, kesz) => {
+    const uj = k.id === 0;
+    dialog(uj ? 'Új könyv' : `Könyv szerkesztése (azonosító: ${k.id})`,
+      `<div class="frm"><span>Cím:</span><input class="wtx" id="hdCim" value="${esc(k.cim || '')}"><span>Szerző:</span><input class="wtx" id="hdSzerzo" value="${esc(k.szerzo || '')}"><span>Műfaj:</span><input class="wtx" id="hdMufaj" value="${esc(k.mufaj || '')}"><span>Kiadás éve:</span><input class="wtx" id="hdEv" style="width:70px" value="${k.ev ?? ''}"><span>Oldalszám:</span><input class="wtx" id="hdOldal" style="width:70px" value="${k.oldal ?? ''}"><span>Ár (Ft):</span><input class="wtx" id="hdAr" style="width:70px" value="${k.ar ?? ''}"></div>
+       <div id="hdHiba" style="color:#C62828;white-space:pre-line;margin-top:6px"></div>
+       <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:10px"><button class="wbtn" type="button" id="hdMent" style="outline:2px solid #3c7fb1">Mentés</button><button class="wbtn" type="button" id="hdMegse">Mégse</button></div>`, kesz, 'hdCim');
+    const ment = () => {
+      const v = ['hdCim', 'hdSzerzo', 'hdMufaj', 'hdEv', 'hdOldal', 'hdAr'].map(i => $(i).value);
+      const h = ellenorzes(...v); if (h.length) { $('hdHiba').textContent = h.join('\n'); return; }
+      [k.cim, k.szerzo, k.mufaj] = v.slice(0, 3).map(s => s.trim()); [k.ev, k.oldal, k.ar] = v.slice(3).map(s => parseInt(s, 10));
+      bezar(true);
+    };
+    $('hdMent').addEventListener('click', ment); $('hdMegse').addEventListener('click', () => bezar(false));
+    $('hsDlgTest').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ment(); } if (e.key === 'Escape') bezar(false); });
+  };
+  $('hsLbx').addEventListener('click', e => { const d = e.target.closest('[data-i]'); if (!d) return; kiv = konyvek[+d.dataset.i]; lista(); });
+  $('hsLbx').addEventListener('dblclick', e => { if (e.target.closest('[data-i]')) $('hsSzerk').click(); });
+  $('hsUj').addEventListener('click', () => { const uj = { id: 0, kol: [] }; konyvAblak(uj, ok => { if (!ok) { $('hsAllapot').textContent = 'Mégse: nem történt semmi.'; return; } uj.id = Math.max(...konyvek.map(k => k.id)) + 1; konyvek.push(uj); valtozott(uj); }); });
+  $('hsSzerk').addEventListener('click', () => { const k = kiv; if (!k) return; konyvAblak(k, ok => { if (ok) valtozott(k); else $('hsAllapot').textContent = 'Mégse: a könyv változatlan.'; }); });
+  $('hsTorol').addEventListener('click', () => {
+    const k = kiv; if (!k) return;
+    if (k.kol.some(x => x.visszahozva === null)) { dialog('Törlés', `⚠ A(z) „${esc(k.cim)}” ki van kölcsönözve, ezért nem törölhető.<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="wbtn" type="button" id="hdOk">OK</button></div>`, null, 'hdOk'); $('hdOk').addEventListener('click', () => bezar(false)); return; }
+    dialog('Törlés', `Biztosan törlöd a könyvtárból?<br><br>${esc(k.cim)} (${esc(k.szerzo)})<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:12px"><button class="wbtn" type="button" id="hdIgen">Törlés</button><button class="wbtn" type="button" id="hdNem" style="outline:2px solid #3c7fb1">Megtartás</button></div>`,
+      ok => { if (ok) { konyvek.splice(konyvek.indexOf(k), 1); valtozott(null); } }, 'hdNem');
+    $('hdIgen').addEventListener('click', () => bezar(true)); $('hdNem').addEventListener('click', () => bezar(false));
+  });
+  $('hsKint').addEventListener('click', () => { if (kintNyitva) { villog($('hsKintAbl').querySelector('.wt')); return; } kintNyitva = true; $('hsKintAbl').style.display = 'block'; kintFrissit(); });
+  $('hsKintX').addEventListener('click', () => { kintNyitva = false; $('hsKintAbl').style.display = 'none'; });
+  lista(); $('hsAllapot').textContent = `${konyvek.length} könyv betöltve`;
+}
+{
+  /* ---- ShowDialog vs Show: a kód menete ---- */
+  let mod = 'dialog', fut = false;
+  const kodEl = document.getElementById('fkKod'), abl = document.getElementById('fkAbl'), naplo = document.getElementById('fkNaplo');
+  const sorok = m => [
+    'private void btnSzerkesztes_Click(…)',
+    '{',
+    '    KonyvWindow ablak = new KonyvWindow(k, Mufajok());',
+    '    ablak.Owner = this;',
+    m === 'dialog' ? '    bool? eredmeny = ablak.ShowDialog();' : '    ablak.Show();',
+    m === 'dialog' ? '    tbkAllapot.Text = $"Eredmény: {eredmeny}";' : '    tbkAllapot.Text = "Ez a sor már lefutott.";',
+    '}'];
+  const rajz = (akt, kesz) => { kodEl.innerHTML = sorok(mod).map((s, i) => `<span style="${i === akt ? 'background:#fff2b8;display:inline-block;width:100%' : kesz && kesz.includes(i) ? 'color:#5b8a5b' : ''}">${esc(s)}</span>`).join('\n'); };
+  const log = s => naplo.textContent += s + '\n';
+  const reset = () => { fut = false; abl.style.display = 'none'; naplo.textContent = 'Kattints a „Szerkesztés…” gombra, és figyeld, melyik sor fut le és mikor.\n'; rajz(-1); };
+  document.querySelectorAll('#fkMod button').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('#fkMod button').forEach(x => x.setAttribute('aria-pressed', x === b)); mod = b.dataset.v; reset(); }));
+  document.getElementById('fkReset').addEventListener('click', reset);
+  document.getElementById('fkInd').addEventListener('click', () => {
+    if (fut) { log('(a főablak most nem fogad kattintást: a párbeszédablak felvillan)'); villog(abl.querySelector('.wt')); return; }
+    reset(); naplo.textContent = ''; fut = mod === 'dialog'; abl.style.display = 'block';
+    log('new KonyvWindow(…): az ablak elkészült.');
+    if (mod === 'dialog') { rajz(4, [2, 3]); log('ShowDialog(): az ablak megjelent. A kód ennél a sornál VÁR.\nKattints a Mentés vagy a Mégse gombra!'); }
+    else { rajz(5, [2, 3, 4]); log('Show(): az ablak megjelent, és a Show() azonnal visszatért.\ntbkAllapot.Text = "Ez a sor már lefutott."  ← az ablak még nyitva!\nA metódus véget ért; az ablak tőle függetlenül él tovább.'); fut = false; }
+  });
+  const valasz = ertek => {
+    if (mod !== 'dialog') { log(`(${ertek ? 'Mentés' : 'Mégse'}: Show()-val megnyitott ablakban a DialogResult nem állítható → InvalidOperationException; itt a Close() zárná be.)`); abl.style.display = 'none'; return; }
+    if (!fut) return;
+    fut = false; abl.style.display = 'none'; rajz(6, [2, 3, 4, 5]);
+    log(`Az ablak bezárult (DialogResult = ${ertek}).\nA ShowDialog() visszatért: ${ertek}.\ntbkAllapot.Text = "Eredmény: ${ertek ? 'True' : 'False'}"  ← csak most fut le.`);
+  };
+  document.getElementById('fkMent').addEventListener('click', () => valasz(true));
+  document.getElementById('fkMegse').addEventListener('click', () => valasz(false));
+  reset();
+}
+{
+  /* ---- DialogResult, IsDefault, IsCancel ---- */
+  const $ = id => document.getElementById(id);
+  let nyitva = true;
+  const out = $('drOut');
+  const zar = (ertek, miert) => { nyitva = false; $('drAbl').style.opacity = .35; out.textContent = `${miert}\n\nAz ablak bezárult.\nShowDialog() → ${ertek}\n\n` + (ertek ? 'A főablak: if (… == true) → mentés, frissítés.' : 'A főablak: az if nem teljesül, nem történik semmi.'); };
+  const marad = miert => { out.textContent = `${miert}\n\nAz ablak nyitva marad.`; villog($('drAbl').querySelector('.wt')); };
+  const mentes = honnan => {
+    if (!nyitva) return;
+    if (!$('drJo').checked) { $('drHiba').textContent = 'A cím nem lehet üres.'; marad(`${honnan}: btnMentes_Click → az ellenőrzés hibát talált, return.`); return; }
+    $('drHiba').textContent = '';
+    if (!$('drSet').checked) { marad(`${honnan}: btnMentes_Click lefutott, a könyv átíródott,\nde a DialogResult nem kapott értéket.\nA felhasználó szemében: „a Mentés gomb nem működik”.`); return; }
+    zar(true, `${honnan}: btnMentes_Click → DialogResult = true;`);
+  };
+  const megse = honnan => {
+    if (!nyitva) return;
+    if (!$('drCan').checked) { marad(`${honnan}: a Mégse gombon nincs IsCancel, és kezelője sincs.`); return; }
+    zar(false, `${honnan}: IsCancel → DialogResult = false (kód nélkül).`);
+  };
+  $('drMent').addEventListener('click', () => mentes('Kattintás a Mentés gombra'));
+  $('drMegse').addEventListener('click', () => megse('Kattintás a Mégse gombra'));
+  $('drEnter').addEventListener('click', () => { if (!nyitva) return; if ($('drDef').checked) mentes('Enter (IsDefault: a Mentés gomb)'); else marad('Enter: nincs IsDefault gomb, az Enter a fókuszban lévő vezérlőé.'); });
+  $('drEsc').addEventListener('click', () => { if (!nyitva) return; if ($('drCan').checked) zar(false, 'Esc: az IsCancel gombot nyomja meg → DialogResult = false.'); else marad('Esc: nincs IsCancel gomb, az Esc-nek nincs hatása.'); });
+  $('drX').addEventListener('click', () => { if (nyitva) zar(false, 'X (a címsor bezárás gombja): senki nem állította a DialogResult-ot, az alapértéke false.'); });
+  $('drUjra').addEventListener('click', () => { nyitva = true; $('drAbl').style.opacity = 1; $('drHiba').textContent = ''; out.textContent = 'Új KonyvWindow, ShowDialog(): az ablak nyitva, a főablak vár.'; });
+  $('drUjra').click();
+}
+{
+  /* ---- Mégse: az eredeti marad? ---- */
+  const $ = id => document.getElementById(id);
+  const KEZD = [{ cim: 'Egri csillagok' }, { cim: 'Abigél' }, { cim: 'Tüskevár' }];
+  let konyvek, k, mod = 'mentes';
+  const lista = () => $('msLbx').innerHTML = konyvek.map(x => `<div class="${x === k ? 'sel' : ''}">${esc(x.cim)}</div>`).join('');
+  const nyit = () => { konyvek = KEZD.map(x => ({ ...x })); k = konyvek[1]; $('msCim').value = k.cim; $('msCim').disabled = false; lista(); $('msOut').textContent = 'Az ablak megnyílt az Abigél szerkesztésére. Írd át a címet, aztán Mentés vagy Mégse.'; };
+  $('msCim').addEventListener('input', () => { if (mod === 'azonnal') { k.cim = $('msCim').value; lista(); $('msOut').textContent = 'TextChanged: konyv.Cim = txtCim.Text; – a lista elem már most változott!'; } });
+  $('msMent').addEventListener('click', () => { if ($('msCim').disabled) return; k.cim = $('msCim').value.trim() || k.cim; lista(); $('msCim').disabled = true; $('msOut').textContent = 'Mentés: konyv.Cim = txtCim.Text.Trim(); DialogResult = true;\nA főablak ment és frissít. (Új próba: válts módot.)'; });
+  $('msMegse').addEventListener('click', () => { if ($('msCim').disabled) return; $('msCim').disabled = true; lista(); $('msOut').textContent = mod === 'mentes' ? 'Mégse: DialogResult = false. A könyvhöz senki nem nyúlt: a lista változatlan. ✔' : 'Mégse: DialogResult = false – de a könyv címe már gépelés közben átíródott!\nA főablak nem ment, a listában mégis az új cím látszik; a következő mentés el is menti. ✘'; });
+  document.querySelectorAll('#msMod button').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('#msMod button').forEach(x => x.setAttribute('aria-pressed', x === b)); mod = b.dataset.v; nyit(); }));
+  nyit();
+}
+</script>
+</main>
+<footer><div class="wrap"><p>Könyvtár példa · .NET 10 · Visual Studio 2026. Előző rész: Adatok módosítása. Következő rész: Lambda és a LINQ alapjai.</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-wpf-ablak/jegyzet.html" style="color:var(--teal)">1. Az első WPF ablak</a> · <a href="../02-xaml-es-megjelenes/jegyzet.html" style="color:var(--teal)">2. A XAML nyelv és a megjelenés</a> · <a href="../03-elrendezes-grid/jegyzet.html" style="color:var(--teal)">3. Elrendezés I: a Grid</a> · <a href="../04-elrendezes-ii/jegyzet.html" style="color:var(--teal)">4. Elrendezés II</a> · <a href="../05-szovegbevitel-es-ellenorzes/jegyzet.html" style="color:var(--teal)">5. Szövegbevitel és ellenőrzés</a> · <a href="../06-valaszto-vezerlok/jegyzet.html" style="color:var(--teal)">6. Választó vezérlők</a> · <a href="../07-listak-kezelese-kodbol/jegyzet.html" style="color:var(--teal)">7. Listák kezelése kódból</a> · <a href="../08-vezerlok-letrehozasa-kodbol/jegyzet.html" style="color:var(--teal)">8. Vezérlők létrehozása kódból</a> · <a href="../09-adatok-fajlbol/jegyzet.html" style="color:var(--teal)">9. Adatok fájlból és megjelenítésük</a> · <a href="../10-json-beolvasas-es-mentes/jegyzet.html" style="color:var(--teal)">10. JSON: beolvasás és mentés</a> · <a href="../11-adatok-modositasa/jegyzet.html" style="color:var(--teal)">11. Adatok módosítása</a> · <b>12. Több ablak</b></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>
