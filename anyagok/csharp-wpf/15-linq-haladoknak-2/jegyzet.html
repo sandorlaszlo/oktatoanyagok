@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# WPF 15. rész: LINQ haladóknak II. – lekérdező forma, Join, SelectMany, halmazok – jegyzet</title>
+<meta name="claude:search" content="C# WPF jegyzet, 15. rész: a LINQ lekérdező formája (from, where, orderby, select, let, group by … into), összevetés a metódusos formával, SelectMany (beágyazott listák kilapítása, eredményválasztó, két from), Join (két lista összekapcsolása kulcs alapján, ciklussal, szótárral és join … on … equals formában, a pár nélküli elemek), halmazműveletek (Intersect, Union, Except, Concat; ciklussal és LINQ-kal; objektumoknál azonosítók vagy IntersectBy/ExceptBy). Könyvtár példa: kölcsönzési napló.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.cols{display:flex;height:64px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cols div{display:flex;flex-direction:column;align-items:center;justify-content:center;font:13px "JetBrains Mono",monospace;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap;color:#06222e}
+.cols div:last-child{border-right:0}
+.cols .c-auto{background:#ffd28a}.cols .c-fix{background:#9fd3e6}.cols .c-star{background:#9fe0bb}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+.mp-out{background:#ffd28a55;display:inline-block;border:1px dashed #c98a1d}
+.mp-ctl{background:#dddddd;border:1px solid #707070;display:inline-block;font:14px "Segoe UI",sans-serif;color:#000}
+.mp-pad{background:#9fd3e6aa;display:inline-block}
+.mp-in{background:#fff;display:inline-block;padding:0 2px}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* Névjegyzék-előnézet (fix Margin vs Grid) */
+.nv-stage{background:repeating-linear-gradient(45deg,var(--ice) 0 10px,transparent 10px 20px);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:hidden}
+.nv-scaler{transform-origin:0 0}
+.nv-verdict{margin:10px 0 0;font-weight:600}
+.nv-win{background:#fff;color:#111;border:1px solid #8a8f96;box-shadow:0 8px 24px rgba(0,0,0,.18);font:16px/1.25 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.nv-tb{height:32px;flex:none;display:flex;align-items:center;gap:10px;padding:0 0 0 10px;font-size:13px;border-bottom:1px solid #eee}
+.nv-tb i{width:14px;height:14px;background:#1f4e9a;border-radius:2px}
+.nv-tb span{flex:1}.nv-tb b{font-weight:400;width:44px;text-align:center;color:#333}
+.nv-cl{position:relative;flex:1;overflow:hidden}
+.nv-lb{padding:5px}.nv-bold{font-weight:700}
+.nv-cbx{border:1px solid #adadad;background:linear-gradient(#f3f3f3,#e5e5e5);padding:3px 8px;display:flex;justify-content:space-between;align-items:center;height:28px}
+.nv-cbx::after{content:"⌄";font-size:13px}
+.nv-btn{border:1px solid #adadad;background:#e1e1e1;display:flex;align-items:center;justify-content:center;height:30px}
+.nv-tbx{border:1px solid #abadb3;background:#fff;height:26px;padding:2px 4px;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+.nv-tbx.nv-ml{align-items:flex-start;height:100%}
+.nv-lst{border:1px solid #abadb3;background:#fff;padding:3px 2px;overflow:hidden}
+.nv-lst div{padding:3px 6px}.nv-lst .nv-sel{background:#cce8ff}
+.nv-ab>*{position:absolute}
+.nv-gw{position:absolute;inset:0;padding:10px;display:grid;grid-template-columns:260px 20px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.nv-gl,.nv-gr{display:grid;min-height:0}
+.nv-gl{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.nv-gr{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(60px,1fr) auto}
+.nv-wp{display:flex;flex-wrap:wrap;margin:8px 0 4px}
+.nv-wp>span{margin:0 14px 6px 0}
+.nv-ck{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.nv-ck i{width:15px;height:15px;border:1px solid #333;background:#fff;font:700 12px/13px sans-serif;text-align:center;font-style:normal}
+.nv-hs{display:flex}
+.nv-gx{pointer-events:none;outline:1px dashed #ff4f00;outline-offset:-1px;display:none}
+.nv-lines .nv-gx{display:block}
+.nv-lines .nv-gw,.nv-lines .nv-gl,.nv-lines .nv-gr{outline:1.5px solid #ff4f0099;outline-offset:-1px}
+.nv-lines .nv-wp{outline:1.5px dotted #1f4e9a;outline-offset:-1px}
+.nv-lines .nv-sp{outline:1.5px dotted #1d7a3a;outline-offset:-1px}
+.nv-legend{display:none;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.nv-legend.on{display:flex}
+.nv-legend span::before{content:"";display:inline-block;width:18px;height:0;border-top:2px dashed #ff4f00;vertical-align:middle;margin-right:6px}
+.nv-legend .nv-lw::before{border-top:2px dotted #1f4e9a}.nv-legend .nv-ls::before{border-top:2px dotted #1d7a3a}
+/* igazítás egy cellában */
+.al-cell{display:grid;width:280px;max-width:100%;height:150px;border:1.5px dashed #ff4f00;background:#fff;font:14px "Segoe UI",sans-serif}
+.al-cell .wbtn{display:flex}
+/* GridSplitter */
+.spl{display:grid;height:160px;border:1px solid #8a8f96;background:#fff;color:#000;font:14px "Segoe UI",sans-serif;max-width:560px}
+.spl .wlist{border:0;overflow:hidden}
+.spb{background:#d0d0d0;cursor:col-resize;touch-action:none}
+.spb:hover,.spb:focus-visible{background:#9aa3ad;outline:none}
+/* StackPanel / WrapPanel kipróbáló */
+.pp-box{margin-top:12px;height:230px;max-width:100%;border:1px solid #8a8f96;background:#fff;color:#111;position:relative;overflow:hidden;font:15px "Segoe UI",system-ui,sans-serif;transition:width .15s}
+.pp-in{display:flex;padding:6px}
+.pp-in.v{flex-direction:column;align-items:stretch}
+.pp-in.h{flex-direction:row;align-items:flex-start}
+.pp-in.w{flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+.pp-it{border:1px solid #adadad;background:#e1e1e1;padding:4px 10px;margin:0 5px 5px 0;white-space:nowrap;flex:none}
+.pp-clip{position:absolute;right:8px;bottom:8px;background:#b3261e;color:#fff;font-size:13px;padding:3px 8px;border-radius:4px;display:none}
+.pp-clip.on{display:block}
+/* ScrollViewer összevetés */
+.sv-pair{display:flex;flex-wrap:wrap;gap:22px}
+.sv-pair figure{margin:0}
+.sv-box{width:230px;height:170px;border:1px solid #8a8f96;background:#fff;color:#111;font:14px "Segoe UI",sans-serif;position:relative}
+.sv-box>div{padding:4px 8px}
+.sv-box div div{padding:3px 0;border-bottom:1px solid #eee}
+/* TryParse kipróbáló */
+.tp{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg)}
+.tp td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tp td:first-child{font:13.5px "JetBrains Mono",monospace;width:46%}
+.tp .y{color:#14804a;font-weight:600}.tp .n{color:#b3261e;font-weight:600}
+/* futó kód a kipróbálókban */
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+/* indulás lépései */
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+/* képernyő az ablak-kipróbálóhoz */
+.scr{position:relative;width:100%;max-width:600px;aspect-ratio:16/9;background:linear-gradient(160deg,#4f86b5,#a9cde6);border-radius:8px;overflow:hidden;border:1px solid #2f5f86}
+.scr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7%;background:#1e2a36cc}
+.scr .win{position:absolute;transition:all .2s;box-shadow:0 6px 18px #0005;font-size:12px}
+.scr .win .wt{height:24px;font-size:11px}
+.scr .win .wt i{width:30px}
+.wt i.dis{color:#bbb}
+.chk-bg{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px}
+.swatch{width:180px;height:90px;border:1px solid #8a8f96;border-radius:6px}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.vbar{padding:9px;font:700 14px "Segoe UI",sans-serif;text-align:center}
+/* natív vezérlők a makettekben */
+.win input[type=checkbox],.win input[type=radio]{accent-color:#1f6fd1;width:15px;height:15px;margin:0 6px 0 0;vertical-align:-2px}
+.win select,.win input[type=date]{font:14px "Segoe UI",sans-serif;border:1px solid #adadad;background:#f0f0f0;padding:3px 4px;min-height:28px;color:#000}
+.win input[type=range]{accent-color:#1f6fd1;width:100%}
+.win label{display:inline-flex;align-items:center;margin:0 14px 4px 0;cursor:pointer}
+.frm{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+/* eseménynapló */
+.evlog{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:8px 12px;font:12.5px/1.6 "JetBrains Mono",monospace;min-height:150px}
+.evlog div{white-space:pre-wrap}
+.evlog div:first-child{color:#9fe0bb}
+.evlog .cm{color:#8fb3c0}
+/* lista makett */
+.lbx{background:#fff;border:1px solid #abadb3;min-height:150px;font:14px "Segoe UI",sans-serif;color:#000;user-select:none}
+.lbx div{padding:2px 6px;cursor:pointer;display:flex;gap:8px}
+.lbx div i{font-style:normal;color:#8a8f96;font:12px "JetBrains Mono",monospace;min-width:18px}
+.lbx div.sel{background:#cce8ff;outline:1px solid #99d1ff}
+.lbx div.del{background:#ffd6d6;text-decoration:line-through}
+.lbx div.skip{background:#fff3c4}
+.lbx div.cur{outline:2px solid #e0457b;outline-offset:-2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* DataGrid-makett (9. rész) */
+.dgr{background:#fff;border:1px solid #abadb3;font:13px "Segoe UI",Inter,sans-serif;color:#000;overflow:auto;max-height:280px}
+.dgr table{border-collapse:collapse;width:100%;margin:0}
+.dgr th{position:sticky;top:0;color:#000;background:#f3f3f3;border:0;border-right:1px solid #d5d5d5;border-bottom:1px solid #c8c8c8;padding:3px 8px;text-align:left;font-weight:400;cursor:pointer;white-space:nowrap;user-select:none}
+.dgr th:hover{background:#e5f1fb}
+.dgr th small{color:#555;margin-left:4px}
+.dgr td{border:0;border-right:1px solid #eee;border-bottom:1px solid #eee;padding:2px 8px;white-space:nowrap}
+.dgr td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dgr tr{cursor:default}
+.dgr tr.sel td{background:#0078d7;color:#fff}
+.dgr tr.uj td{color:#999;font-style:italic}
+.dgr td[contenteditable=true]{outline:0}
+.dgr td[contenteditable=true]:focus{background:#fffbe0;color:#000}
+.dgr input[type=checkbox]{accent-color:#1f6fd1;margin:0;vertical-align:-2px}
+.split{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.split span{font:13px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-radius:6px;padding:3px 7px}
+.split span b{color:var(--teal);font-weight:600;margin-right:6px}
+.split span.bad{border-color:var(--pink)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>LINQ haladóknak II.</h1>
+    <p class="lead">Eddig egy listával dolgoztunk. A kölcsönzések azonban a könyvekben vannak, az olvasók nevei egy másik listában. Most összekapcsoljuk őket: a beágyazott listákból egyetlen listát készítünk, a kölcsönzésekhez megkeressük az olvasót, és halmazműveletekkel összevetjük, kik mit olvastak. Közben megismerjük a LINQ másik írásmódját, a lekérdező formát.</p>
+    <p class="meta">C# WPF · 15. rész · .NET 10 · from … select, SelectMany, Join, Intersect, Union, Except · példa: Kölcsönzési napló</p>
+
+<figure style="margin:0" id="hsLab">
+<div class="ctl"><span class="lbl">A lekérdezés részei:</span>
+<label><input type="checkbox" id="hsWhere"> csak a nyitott kölcsönzések</label>
+<label><input type="checkbox" id="hsJoin"> az olvasó neve (join)</label>
+<label><input type="checkbox" id="hsOrder"> kiadás szerint rendezve</label></div>
+<div class="pair" style="margin-top:8px">
+<div><b style="font-size:13px">Lekérdező forma</b><pre class="tree" id="hsQuery" style="margin:4px 0 0"></pre></div>
+<div><b style="font-size:13px">Metódusos forma</b><pre class="tree" id="hsMethod" style="margin:4px 0 0"></pre></div>
+</div>
+<div class="tbl" style="margin:10px 0 0;max-height:260px;overflow:auto"><table class="stack" id="hsTabla"></table></div>
+<figcaption class="sample" id="hsCap">Kapcsold be a részeket: a két forma ugyanazt a lekérdezést írja le, a táblázat az eredményét mutatja.</figcaption>
+</figure>
+
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. Join, SelectMany, Intersect, from)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#lekerdezo">2. Lekérdező forma</a><a href="#selectmany">3. SelectMany</a><a href="#join">4. Join</a><a href="#halmazok">5. Halmazműveletek</a><a href="#pelda">6. Teljes példa</a><a href="#hibak">7. Gyakori hibák</a><a href="#kerdesek">8. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="attekintes" data-toc="1. Áttekintés"><div class="wrap">
+<h2>1. Amit ez a rész ad</h2>
+<p class="point">A konyvtar.json-ban a kölcsönzések a könyvek belsejében vannak, és csak az olvasó azonosítóját tárolják. Ahhoz, hogy azt mondhassuk: „a Sapienst Horváth Áron vitte el november 18-án”, három lista adatait kell összerakni. Erre való a SelectMany és a Join; a halmazműveletek pedig listák összevetésére.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Kérdés</th><th>LINQ</th><th>Eredmény</th></tr></thead><tbody>
+<tr><td>Hány kölcsönzés volt összesen?</td><td><code>konyvek.SelectMany(k =&gt; k.Kolcsonzesek).Count()</code></td><td>61 (ebből 14 nyitott)</td></tr>
+<tr><td>Kinél van most melyik könyv?</td><td><code>Join</code>: kölcsönzés + olvasó, az azonosító alapján</td><td>14 sor, pl. Sapiens – Horváth Áron (12.A)</td></tr>
+<tr><td>Melyik osztály kölcsönzött a legtöbbet?</td><td><code>Join</code>, majd <code>GroupBy</code> az osztályra</td><td>10.B: 15, 10.A: 14, 11.B: 14, 9.C: 11, 12.A: 7</td></tr>
+<tr><td>Ki olvasott krimit és sci-fit is?</td><td><code>Intersect</code></td><td>Balogh Réka, Molnár Ádám, Szabó Dóra</td></tr>
+<tr><td>Ki nem kölcsönzött még semmit?</td><td><code>Except</code></td><td>Farkas Levente</td></tr>
+</tbody></table></div>
+<p class="sample">Az eredmények valódi .NET-futtatásból származnak (a 10. rész óta használt konyvtar.json: 10 olvasó, 32 könyv, 61 kölcsönzés).</p>
+<p>Az új írásmóddal kezdünk, mert a többszörös <code>from</code> és a <code>join</code> lekérdező formában a legolvashatóbb. Utána jön a SelectMany, majd a Join, végül a halmazok.</p>
+</div></section>
+
+<section class="sec" id="lekerdezo" data-toc="2. Lekérdező forma"><div class="wrap">
+<h2>2. A lekérdező forma: from … where … select</h2>
+<p class="point">A LINQ-nak két írásmódja van. Eddig a metódusos formát használtuk (konyvek.Where(…).OrderBy(…)). A lekérdező forma ugyanezt SQL-hez hasonló kulcsszavakkal írja le. A fordító a lekérdező formát metódushívásokká alakítja, ezért a kettő eredménye ugyanaz.</p>
+<div class="pair">
+<div class="cb"><div class="fn">lekérdező forma</div><pre><code class="language-csharp">IEnumerable&lt;string&gt; krimik =
+    from k in konyvek              // k: a sorozat egy eleme
+    where k.Mufaj == "krimi"
+    orderby k.KiadasEve
+    select k.Cim;</code></pre></div>
+<div class="cb"><div class="fn">metódusos forma</div><pre><code class="language-csharp">IEnumerable&lt;string&gt; krimik = konyvek
+    .Where(k =&gt; k.Mufaj == "krimi")
+    .OrderBy(k =&gt; k.KiadasEve)
+    .Select(k =&gt; k.Cim);</code></pre></div>
+</div>
+<p>Eredmény: A sátán kutyája, Gyilkosság az Orient expresszen, A Pendragon-legenda, A Da Vinci-kód.</p>
+<ul>
+<li>A <code>from k in konyvek</code> vezeti be a változót, amely a lambdák <code>k =&gt;</code> paraméterének felel meg; a lekérdezés minden további sorában ez a név használható.</li>
+<li>A lekérdezés mindig <code>from</code>-mal kezdődik, és <code>select</code>-tel vagy <code>group … by</code>-jal végződik.</li>
+<li>Csökkenő sorrend: <code>orderby k.Ar descending</code>; több kulcs vesszővel: <code>orderby k.Mufaj, k.Cim</code> (ez a <code>ThenBy</code>).</li>
+<li>A lekérdező forma is késleltetett: csak akkor fut le, amikor az eredményt kérjük.</li>
+</ul>
+<h3>Ami csak metódusként létezik</h3>
+<p>A <code>Count</code>, <code>Sum</code>, <code>First</code>, <code>Any</code>, <code>Take</code>, <code>Distinct</code>, <code>ToList</code> és társaik nem kulcsszavak. Ezeket a zárójelbe tett lekérdezés után, metódusként hívjuk:</p>
+<div class="cb"><div class="fn">vegyesen</div><pre><code class="language-csharp">int krimikSzama = (from k in konyvek where k.Mufaj == "krimi" select k).Count();   // 4
+
+List&lt;Konyv&gt; top3 = (from k in konyvek
+                    orderby k.Ar descending
+                    select k).Take(3).ToList();</code></pre></div>
+<h3>let: köztes érték</h3>
+<p>A <code>let</code> egy kiszámolt értéknek ad nevet, amelyet a lekérdezés további soraiban újra felhasználhatunk. Metódusos formában ez nehézkesebb (egy plusz <code>Select</code> egy névtelen típussal).</p>
+<div class="cb"><div class="fn">let</div><pre><code class="language-csharp">var regiek = from k in konyvek
+             let kor = 2026 - k.KiadasEve
+             where kor &gt; 150
+             orderby kor descending
+             select $"{k.Cim} ({kor} éves)";
+// Robinson Crusoe (307 éves), János vitéz (181 éves), Toldi (179 éves), …</code></pre></div>
+<h3>group … by … into: csoportosítás</h3>
+<div class="pair">
+<div class="cb"><div class="fn">lekérdező forma</div><pre><code class="language-csharp">var stat = from k in konyvek
+           group k by k.Mufaj into g
+           orderby g.Count() descending, g.Key
+           select new { Mufaj = g.Key, Darab = g.Count() };</code></pre></div>
+<div class="cb"><div class="fn">metódusos forma</div><pre><code class="language-csharp">var stat = konyvek
+    .GroupBy(k =&gt; k.Mufaj)
+    .OrderByDescending(g =&gt; g.Count())
+    .ThenBy(g =&gt; g.Key)
+    .Select(g =&gt; new { Mufaj = g.Key, Darab = g.Count() });</code></pre></div>
+</div>
+<p>Az <code>into g</code> a csoportnak ad nevet; utána a lekérdezés a csoportokkal folytatódik (regény: 7, ifjúsági: 5, krimi: 4, sci-fi: 4, …).</p>
+<div class="lab" id="fdLab">
+<h4>Próbáld ki: két forma, egy eredmény</h4>
+<div class="ctl"><span class="lbl">Lekérdezés:</span><div class="presets btnrow" id="fdMinta" style="display:inline-flex;flex-wrap:wrap"></div></div>
+<div class="pair" style="margin-top:6px">
+<pre class="tree" id="fdQuery" style="margin:4px 0"></pre>
+<pre class="tree" id="fdMethod" style="margin:4px 0"></pre>
+</div>
+<div class="out" id="fdOut" style="white-space:pre-wrap"></div>
+</div>
+<h3>Melyiket használjuk?</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Helyzet</th><th>Kényelmesebb</th></tr></thead><tbody>
+<tr><td>egy-két lépés (<code>Where</code>, <code>Count</code>, <code>Sum</code>, <code>First</code>)</td><td>metódusos forma</td></tr>
+<tr><td><code>Take</code>, <code>Skip</code>, <code>Distinct</code>, <code>MaxBy</code>, <code>ToDictionary</code> a láncban</td><td>metódusos forma (lekérdező kulcsszava nincs)</td></tr>
+<tr><td>több <code>from</code> (beágyazott listák), <code>join</code>, <code>let</code></td><td>lekérdező forma</td></tr>
+<tr><td>egy projekten belül</td><td>ami a csapatban szokás; a kettő keverhető is</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="selectmany" data-toc="3. SelectMany"><div class="wrap">
+<h2>3. SelectMany: listák listájából egy lista</h2>
+<p class="point">Minden könyvnek van egy Kolcsonzesek listája. A Select(k =&gt; k.Kolcsonzesek) ezért 32 listát ad (listák listáját), a SelectMany(k =&gt; k.Kolcsonzesek) viszont egyetlen, 61 elemű sorozatot: az összes kölcsönzést egymás után. Ciklussal ez egy ciklus a ciklusban.</p>
+<div class="pair">
+<div class="cb"><div class="fn">ciklussal</div><pre><code class="language-csharp">List&lt;Kolcsonzes&gt; osszes = new List&lt;Kolcsonzes&gt;();
+foreach (Konyv k in konyvek)
+{
+    foreach (Kolcsonzes x in k.Kolcsonzesek)
+    {
+        osszes.Add(x);
+    }
+}
+// osszes.Count == 61</code></pre></div>
+<div class="cb"><div class="fn">LINQ-kal</div><pre><code class="language-csharp">List&lt;Kolcsonzes&gt; osszes = konyvek
+    .SelectMany(k =&gt; k.Kolcsonzesek)
+    .ToList();
+// osszes.Count == 61
+
+int nyitott = osszes.Count(x =&gt; x.Visszahozva == null);   // 14</code></pre></div>
+</div>
+<div class="lab" id="smLab">
+<h4>Próbáld ki: Select vagy SelectMany?</h4>
+<div class="ctl"><span class="lbl">Művelet:</span><div class="presets btnrow" id="smMuv" style="display:inline-flex"></div></div>
+<pre class="tree" id="smKod" style="margin:8px 0"></pre>
+<div id="smKep" style="display:flex;flex-wrap:wrap;gap:5px;max-height:330px;overflow:auto"></div>
+<p class="sample" id="smCap"></p>
+</div>
+<h3>Kell a könyv is: eredményválasztó</h3>
+<p>A kilapított listában egy <code>Kolcsonzes</code> nem tudja, melyik könyvhöz tartozik. A <code>SelectMany</code> második lambdája (az eredményválasztó) a könyvet és a kölcsönzést együtt kapja meg, és ebből készíthetünk egy elemet. Lekérdező formában ugyanez két <code>from</code>:</p>
+<div class="pair">
+<div class="cb"><div class="fn">metódusos forma</div><pre><code class="language-csharp">var parok = konyvek.SelectMany(
+    k =&gt; k.Kolcsonzesek,                         // mit lapítunk ki
+    (k, x) =&gt; new { k.Cim, x.OlvasoId, x.Kiadva } // könyv + kölcsönzés → egy elem
+);</code></pre></div>
+<div class="cb"><div class="fn">lekérdező forma</div><pre><code class="language-csharp">var parok = from k in konyvek
+            from x in k.Kolcsonzesek
+            select new { k.Cim, x.OlvasoId, x.Kiadva };</code></pre></div>
+</div>
+<p>Mindkettő 61 elemet ad: { Cim = Egri csillagok, OlvasoId = 9, … }, { Cim = A Pál utcai fiúk, OlvasoId = 9, … }, { Cim = A Pál utcai fiúk, OlvasoId = 3, … }, … A két <code>from</code> pontosan a ciklus a ciklusban: a külső a könyveken, a belső az adott könyv kölcsönzésein megy végig.</p>
+<div class="note"><p>Ha a kölcsönzés tárolná a könyv azonosítóját is (ahogy majd az adatbázisban), a <code>Kolcsonzes</code> önmagában is elég lenne. A beágyazott JSON-ban viszont a könyv a „szülő”, ezért kell az eredményválasztó.</p></div>
+</div></section>
+
+<section class="sec" id="join" data-toc="4. Join"><div class="wrap">
+<h2>4. Join: két lista összekapcsolása</h2>
+<p class="point">A kölcsönzésben csak az olvasó azonosítója van (OlvasoId), a neve az Olvasok listában. A Join minden kölcsönzéshez megkeresi azt az olvasót, akinek az Id-je megegyezik az OlvasoId-vel, és a kettőből egy új elemet készít. Ez az adatbázisok összekapcsolásának (JOIN) a megfelelője.</p>
+<h3>Ciklussal</h3>
+<p>Kölcsönzésenként végigmegyünk az olvasókon, és ha egyezik az azonosító, készítünk egy sort. Ez ugyanaz, mint a 10. rész <code>OlvasoNeve()</code> metódusa, csak most minden kölcsönzésre.</p>
+<div class="cb"><div class="fn">ciklussal</div><pre><code class="language-csharp">List&lt;string&gt; sorok = new List&lt;string&gt;();
+foreach (Kolcsonzes x in osszes)
+{
+    foreach (Olvaso o in olvasok)
+    {
+        if (x.OlvasoId == o.Id)
+        {
+            sorok.Add($"{o.Nev}: {x.Kiadva:yyyy.MM.dd.}");
+        }
+    }
+}</code></pre></div>
+<h3>LINQ-kal</h3>
+<div class="pair">
+<div class="cb"><div class="fn">metódusos forma</div><pre><code class="language-csharp">var sorok = osszes.Join(
+    olvasok,                   // a másik lista
+    x =&gt; x.OlvasoId,           // kulcs az első listában
+    o =&gt; o.Id,                 // kulcs a másodikban
+    (x, o) =&gt; new { o.Nev, o.Osztaly, x.Kiadva }   // egy párból egy elem
+);</code></pre></div>
+<div class="cb"><div class="fn">lekérdező forma</div><pre><code class="language-csharp">var sorok = from x in osszes
+            join o in olvasok on x.OlvasoId equals o.Id
+            select new { o.Nev, o.Osztaly, x.Kiadva };</code></pre></div>
+</div>
+<ul>
+<li>A <code>join … on … equals …</code> sorrendje kötött: az <code>equals</code> bal oldalán a korábbi (<code>x</code>), jobb oldalán az új változó (<code>o</code>) áll. Fordítva fordítási hibát kapunk. És <code>equals</code>, nem <code>==</code>.</li>
+<li>A <code>Join</code> csak az egyező párokat adja. Az az olvasó, akinek nincs kölcsönzése (Farkas Levente), nem szerepel az eredményben; és ha egy kölcsönzés nem létező olvasóra hivatkozna, az is kimaradna.</li>
+<li>Egy olvasónak több kölcsönzése is lehet: Balogh Réka 15 sorban szerepel. A 61 kölcsönzésből így 61 pár lesz.</li>
+</ul>
+<div class="lab" id="jnLab">
+<h4>Próbáld ki: párosító</h4>
+<div class="ctl"><label><input type="checkbox" id="jnNyitott" checked> csak a nyitott kölcsönzések</label>
+<span class="sample" style="margin-left:10px">Kattints egy olvasóra vagy egy kölcsönzésre.</span></div>
+<div class="lab-row">
+<div style="flex:1 1 330px"><b style="font-size:13px" id="jnBalCim"></b><div id="jnBal" style="display:flex;flex-direction:column;gap:3px;margin-top:4px;max-height:330px;overflow:auto"></div></div>
+<div style="flex:1 1 240px"><b style="font-size:13px">olvasok (o.Id)</b><div id="jnJobb" style="display:flex;flex-direction:column;gap:3px;margin-top:4px"></div></div>
+</div>
+<div class="out" id="jnOut" style="white-space:pre-wrap"></div>
+</div>
+<h3>Join, szótár vagy beágyazott Select?</h3>
+<p>Ugyanaz az eredmény többféleképpen is elérhető. Mindegyik jó; a választás attól függ, mire van szükségünk.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Megoldás</th><th>Kód</th><th>Mikor jó?</th></tr></thead><tbody>
+<tr><td>Join</td><td><code>osszes.Join(olvasok, x =&gt; x.OlvasoId, o =&gt; o.Id, (x, o) =&gt; …)</code></td><td>párok kellenek mindkét lista adataival</td></tr>
+<tr><td>szótár (14. rész)</td><td><code>olvasoSzerint[x.OlvasoId].Nev</code></td><td>sok egyedi keresés, pl. egy kijelölt kölcsönzés olvasója</td></tr>
+<tr><td>Select + Count</td><td><code>olvasok.Select(o =&gt; new { o.Nev, Db = osszes.Count(x =&gt; x.OlvasoId == o.Id) })</code></td><td>minden olvasó kell, a kölcsönzés nélküli is (0-val)</td></tr>
+</tbody></table></div>
+<h3>Join után csoportosítás</h3>
+<div class="cb"><div class="fn">osztályonként</div><pre><code class="language-csharp">var osztalyonkent = osszes
+    .Join(olvasok, x =&gt; x.OlvasoId, o =&gt; o.Id, (x, o) =&gt; o.Osztaly)
+    .GroupBy(osztaly =&gt; osztaly)
+    .Select(g =&gt; new { Osztaly = g.Key, Kolcsonzes = g.Count() })
+    .OrderByDescending(s =&gt; s.Kolcsonzes);
+// 10.B: 15, 10.A: 14, 11.B: 14, 9.C: 11, 12.A: 7</code></pre></div>
+</div></section>
+
+<section class="sec" id="halmazok" data-toc="5. Halmazműveletek"><div class="wrap">
+<h2>5. Halmazműveletek: Intersect, Union, Except</h2>
+<p class="point">Két sorozat összevetésére három metódus való. Az Intersect a közös elemeket adja (metszet), a Union az összeset, mindegyiket egyszer (unió), az Except az első sorozatnak azokat az elemeit, amelyek a másodikban nincsenek (különbség). Mindhárom kiszűri az ismétlődéseket.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>A = { 3, 1, 4, 1, 5 }, B = { 4, 2, 4 }</th><th>Eredmény</th></tr></thead><tbody>
+<tr><td><code>A.Intersect(B)</code></td><td>4</td></tr>
+<tr><td><code>A.Union(B)</code></td><td>3, 1, 4, 5, 2</td></tr>
+<tr><td><code>A.Except(B)</code></td><td>3, 1, 5</td></tr>
+<tr><td><code>A.Concat(B)</code> (nem halmazművelet: egyszerűen egymás után fűz)</td><td>3, 1, 4, 1, 5, 4, 2, 4</td></tr>
+</tbody></table></div>
+<p>A sorrend az első sorozaté (a <code>Union</code>-nál utána jönnek a második új elemei); a <code>Except</code> fordítva mást ad: <code>B.Except(A)</code> = 2.</p>
+<h3>Ciklussal</h3>
+<div class="pair">
+<div class="cb"><div class="fn">metszet ciklussal</div><pre><code class="language-csharp">List&lt;int&gt; metszet = new List&lt;int&gt;();
+foreach (int a in A)
+{
+    if (B.Contains(a) &amp;&amp; !metszet.Contains(a))
+    {
+        metszet.Add(a);
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn">különbség ciklussal</div><pre><code class="language-csharp">List&lt;int&gt; kulonbseg = new List&lt;int&gt;();
+foreach (int a in A)
+{
+    if (!B.Contains(a) &amp;&amp; !kulonbseg.Contains(a))
+    {
+        kulonbseg.Add(a);
+    }
+}</code></pre></div>
+</div>
+<h3>Ki olvasott krimit és sci-fit is?</h3>
+<p>Először műfajonként összegyűjtjük, kik kölcsönöztek belőle (olvasóazonosítók, mindegyik egyszer), aztán ezeket a halmazokat vetjük össze.</p>
+<div class="cb"><div class="fn">olvasók műfajonként</div><pre><code class="language-csharp">List&lt;int&gt; Kolcsonzok(string mufaj)
+{
+    return konyvek
+        .Where(k =&gt; k.Mufaj == mufaj)
+        .SelectMany(k =&gt; k.Kolcsonzesek)
+        .Select(x =&gt; x.OlvasoId)
+        .Distinct()
+        .ToList();
+}
+
+List&lt;int&gt; krimi = Kolcsonzok("krimi");      // Szabó Dóra, Kiss Anna, Balogh Réka, Molnár Ádám
+List&lt;int&gt; scifi = Kolcsonzok("sci-fi");     // Balogh Réka, Nagy Bence, Molnár Ádám, Szabó Dóra
+
+var mindketto = krimi.Intersect(scifi);     // Szabó Dóra, Balogh Réka, Molnár Ádám
+var barmelyik = krimi.Union(scifi);         // 5 olvasó
+var csakKrimi = krimi.Except(scifi);        // Kiss Anna</code></pre></div>
+<div class="lab" id="hzLab">
+<h4>Próbáld ki: halmazok a könyvtárban</h4>
+<div class="ctl"><span class="lbl">A:</span><select id="hzA" aria-label="Egyik műfaj"></select>
+<span class="lbl" style="margin-left:12px">B:</span><select id="hzB" aria-label="Másik műfaj"></select></div>
+<div class="ctl" style="margin-top:6px"><span class="lbl">Művelet:</span><div class="presets btnrow" id="hzMuv" style="display:inline-flex;flex-wrap:wrap"></div></div>
+<div class="lab-row" style="margin-top:8px">
+<svg id="hzVenn" viewBox="0 0 520 300" style="flex:1 1 420px;max-width:560px;background:#fff;border:1px solid #d8dee6;border-radius:8px" role="img" aria-label="Venn-diagram"></svg>
+<div class="out" id="hzOut" style="flex:1 1 260px;margin:0;white-space:pre-wrap"></div>
+</div>
+</div>
+<h3>Ki nem kölcsönzött még? Melyik könyvet nem vitték el soha?</h3>
+<div class="cb"><div class="fn">Except az azonosítókon</div><pre><code class="language-csharp">IEnumerable&lt;int&gt; senkiNem = olvasok.Select(o =&gt; o.Id)
+    .Except(osszes.Select(x =&gt; x.OlvasoId));          // 10 → Farkas Levente
+
+List&lt;string&gt; polcon = konyvek
+    .Where(k =&gt; k.Kolcsonzesek.Count == 0)
+    .Select(k =&gt; k.Cim)
+    .ToList();                                       // 1984, A sátán kutyája</code></pre></div>
+<h3>Objektumokkal óvatosan</h3>
+<p>A halmazműveletek, mint a <code>Distinct</code>, objektumoknál a hivatkozásokat hasonlítják. Ha a két lista ugyanazokat a <code>Konyv</code> objektumokat tartalmazza (mindkettő ugyanabból a <code>konyvek</code> listából készült), ez működik. Ha viszont az egyik egy másik betöltésből vagy másolatból jön, akkor az „egyforma” könyvek is különbözőnek számítanak, és a metszet üres lesz. Ezért általában az azonosítókat vetjük össze, vagy a <code>…By</code> változatokat használjuk:</p>
+<div class="cb"><div class="fn">IntersectBy, ExceptBy</div><pre><code class="language-csharp">var kozos = dragak.IntersectBy(nepszeruek.Select(k =&gt; k.Id), k =&gt; k.Id);
+var maradek = konyvek.ExceptBy(kolcsonzottIdk, k =&gt; k.Id);</code></pre></div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="6. Teljes példa"><div class="wrap">
+<h2>6. Teljes példa: Kölcsönzési napló</h2>
+<p class="point">Egy ablak négy füllel. A nyitott kölcsönzések listája lekérdező formában készül (két from és egy join); az Olvasók fül a kijelölt olvasó kölcsönzéseit mutatja (SelectMany eredményválasztóval); a Rangsor olvasónként számol, és osztályonként csoportosít a Join után; az utolsó fülön két műfaj olvasóit vetjük össze halmazműveletekkel.</p>
+<div class="mock-wrap"><figure>
+<div class="win" style="width:860px">
+  <div class="wt"><b>Könyvtár – kölcsönzési napló</b><i>—</i><i>☐</i><i>✕</i></div>
+  <div class="wb" style="padding:0;font-size:13px">
+    <div style="background:#2A3E79;color:#fff;font:700 17px 'Segoe UI';padding:8px 12px">61 kölcsönzés · 14 nyitott · 9 olvasó kölcsönzött már</div>
+    <div style="padding:10px">
+    <div style="display:flex;gap:2px;border-bottom:1px solid #ccd3da"><span style="padding:4px 10px;border:1px solid #ccd3da;border-bottom:none;background:#fff">Nyitott kölcsönzések</span><span style="padding:4px 10px;color:#555">Olvasók</span><span style="padding:4px 10px;color:#555">Rangsor</span><span style="padding:4px 10px;color:#555">Műfajok és olvasók</span></div>
+    <div class="dgr" style="max-height:none;margin-top:8px"><table><thead><tr><th>Kiadva</th><th>Hatarido</th><th>Cim</th><th>Olvaso</th><th>Osztaly</th></tr></thead><tbody>
+      <tr><td>2026.11.15.</td><td>2026.12.06.</td><td>Harry Potter és a bölcsek köve</td><td>Kiss Anna</td><td>10.A</td></tr>
+      <tr><td>2026.11.18.</td><td>2026.12.09.</td><td>Sapiens</td><td>Horváth Áron</td><td>12.A</td></tr>
+      <tr><td>2026.11.18.</td><td>2026.12.09.</td><td>János vitéz</td><td>Molnár Ádám</td><td>12.A</td></tr>
+      <tr><td>2026.11.21.</td><td>2026.12.12.</td><td>Légy jó mindhalálig</td><td>Balogh Réka</td><td>10.B</td></tr>
+      <tr><td>…</td><td></td><td></td><td></td><td></td></tr>
+    </tbody></table></div>
+    </div>
+  </div>
+</div>
+<figcaption class="shotcap">Az első fül: a 14 nyitott kölcsönzés, a legrégebbivel kezdve; a határidő a kiadás + 21 nap.</figcaption></figure></div>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Konyvtar.MainWindow"
+        ...
+        Title="Könyvtár – kölcsönzési napló" Height="600" Width="900" MinHeight="460" MinWidth="720"
+        WindowStartupLocation="CenterScreen" FontSize="14" Loaded="Window_Loaded"&gt;
+    &lt;DockPanel&gt;
+        &lt;Border DockPanel.Dock="Top" Background="#2A3E79" Padding="12,8"&gt;
+            &lt;TextBlock Name="tbkFejlec" Foreground="White" FontSize="18" FontWeight="Bold"/&gt;
+        &lt;/Border&gt;
+
+        &lt;TabControl Margin="10"&gt;
+            &lt;!-- 1. Nyitott kölcsönzések: lekérdező forma, két from (SelectMany) és join --&gt;
+            &lt;TabItem Header="Nyitott kölcsönzések"&gt;
+                &lt;DataGrid Name="dgrNyitott" Margin="8" IsReadOnly="True" HeadersVisibility="Column"/&gt;
+            &lt;/TabItem&gt;
+
+            &lt;!-- 2. Egy olvasó kölcsönzései: SelectMany eredményválasztóval --&gt;
+            &lt;TabItem Header="Olvasók"&gt;
+                &lt;Grid Margin="8"&gt;
+                    &lt;Grid.ColumnDefinitions&gt;
+                        &lt;ColumnDefinition Width="220"/&gt;
+                        &lt;ColumnDefinition Width="*"/&gt;
+                    &lt;/Grid.ColumnDefinitions&gt;
+                    &lt;ListBox Name="lbxOlvasok" SelectionChanged="lbxOlvasok_SelectionChanged"/&gt;
+                    &lt;DockPanel Grid.Column="1" Margin="10,0,0,0"&gt;
+                        &lt;TextBlock Name="tbkOlvaso" DockPanel.Dock="Top" FontWeight="Bold" Margin="0,0,0,6"
+                                   Text="Válassz egy olvasót a listából."/&gt;
+                        &lt;DataGrid Name="dgrOlvasoKolcsonzesei" IsReadOnly="True" HeadersVisibility="Column"/&gt;
+                    &lt;/DockPanel&gt;
+                &lt;/Grid&gt;
+            &lt;/TabItem&gt;
+
+            &lt;!-- 3. Rangsor: Select + Count; osztályonként: Join + GroupBy --&gt;
+            &lt;TabItem Header="Rangsor"&gt;
+                &lt;Grid Margin="8"&gt;
+                    &lt;Grid.ColumnDefinitions&gt;
+                        &lt;ColumnDefinition Width="*"/&gt;
+                        &lt;ColumnDefinition Width="260"/&gt;
+                    &lt;/Grid.ColumnDefinitions&gt;
+                    &lt;DataGrid Name="dgrRangsor" IsReadOnly="True" HeadersVisibility="Column"/&gt;
+                    &lt;DockPanel Grid.Column="1" Margin="10,0,0,0"&gt;
+                        &lt;TextBlock DockPanel.Dock="Top" Text="Osztályonként:" FontWeight="Bold" Margin="0,0,0,6"/&gt;
+                        &lt;ListBox Name="lbxOsztalyok"/&gt;
+                    &lt;/DockPanel&gt;
+                &lt;/Grid&gt;
+            &lt;/TabItem&gt;
+
+            &lt;!-- 4. Halmazműveletek: Intersect, Union, Except --&gt;
+            &lt;TabItem Header="Műfajok és olvasók"&gt;
+                &lt;Grid Margin="8"&gt;
+                    &lt;Grid.RowDefinitions&gt;
+                        &lt;RowDefinition Height="Auto"/&gt;
+                        &lt;RowDefinition Height="Auto"/&gt;
+                        &lt;RowDefinition Height="*"/&gt;
+                        &lt;RowDefinition Height="Auto"/&gt;
+                    &lt;/Grid.RowDefinitions&gt;
+                    &lt;Grid.ColumnDefinitions&gt;
+                        &lt;ColumnDefinition Width="*"/&gt;
+                        &lt;ColumnDefinition Width="*"/&gt;
+                        &lt;ColumnDefinition Width="*"/&gt;
+                        &lt;ColumnDefinition Width="*"/&gt;
+                    &lt;/Grid.ColumnDefinitions&gt;
+                    &lt;StackPanel Grid.ColumnSpan="4" Orientation="Horizontal" Margin="0,0,0,8"&gt;
+                        &lt;TextBlock Text="Egyik műfaj:" VerticalAlignment="Center" Margin="0,0,6,0"/&gt;
+                        &lt;ComboBox Name="cboMufajA" Width="160" SelectionChanged="Mufaj_Valtozott"/&gt;
+                        &lt;TextBlock Text="Másik műfaj:" VerticalAlignment="Center" Margin="20,0,6,0"/&gt;
+                        &lt;ComboBox Name="cboMufajB" Width="160" SelectionChanged="Mufaj_Valtozott"/&gt;
+                    &lt;/StackPanel&gt;
+                    &lt;TextBlock Name="tbkMindketto" Grid.Row="1" Grid.Column="0" FontWeight="Bold" TextWrapping="Wrap"/&gt;
+                    &lt;TextBlock Name="tbkBarmelyik" Grid.Row="1" Grid.Column="1" FontWeight="Bold" TextWrapping="Wrap" Margin="8,0,0,0"/&gt;
+                    &lt;TextBlock Name="tbkCsakA" Grid.Row="1" Grid.Column="2" FontWeight="Bold" TextWrapping="Wrap" Margin="8,0,0,0"/&gt;
+                    &lt;TextBlock Name="tbkCsakB" Grid.Row="1" Grid.Column="3" FontWeight="Bold" TextWrapping="Wrap" Margin="8,0,0,0"/&gt;
+                    &lt;ListBox Name="lbxMindketto" Grid.Row="2" Grid.Column="0" Margin="0,4,0,0"/&gt;
+                    &lt;ListBox Name="lbxBarmelyik" Grid.Row="2" Grid.Column="1" Margin="8,4,0,0"/&gt;
+                    &lt;ListBox Name="lbxCsakA" Grid.Row="2" Grid.Column="2" Margin="8,4,0,0"/&gt;
+                    &lt;ListBox Name="lbxCsakB" Grid.Row="2" Grid.Column="3" Margin="8,4,0,0"/&gt;
+                    &lt;TextBlock Name="tbkKimaradtak" Grid.Row="3" Grid.ColumnSpan="4" Margin="0,10,0,0" TextWrapping="Wrap"/&gt;
+                &lt;/Grid&gt;
+            &lt;/TabItem&gt;
+        &lt;/TabControl&gt;
+    &lt;/DockPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Konyvtar
+{
+    public partial class MainWindow : Window
+    {
+        private const string Fajlnev = "konyvtar.json";
+
+        private KonyvtarAdatok adatok = new KonyvtarAdatok();
+        private Dictionary&lt;int, Olvaso&gt; olvasok = new Dictionary&lt;int, Olvaso&gt;();
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            Betoltes();
+            olvasok = adatok.Olvasok.ToDictionary(o =&gt; o.Id);
+
+            // SelectMany: a könyvekbe ágyazott kölcsönzések egyetlen listában
+            List&lt;Kolcsonzes&gt; osszes = adatok.Konyvek.SelectMany(k =&gt; k.Kolcsonzesek).ToList();
+            int nyitott = osszes.Count(x =&gt; x.Visszahozva == null);
+            int kolcsonzok = osszes.Select(x =&gt; x.OlvasoId).Distinct().Count();
+            tbkFejlec.Text = $"{osszes.Count} kölcsönzés · {nyitott} nyitott · {kolcsonzok} olvasó kölcsönzött már";
+
+            NyitottKolcsonzesek();
+            lbxOlvasok.ItemsSource = adatok.Olvasok.OrderBy(o =&gt; o.Nev).ToList();
+            Rangsor(osszes);
+
+            List&lt;string&gt; mufajok = adatok.Konyvek.Select(k =&gt; k.Mufaj).Distinct().OrderBy(m =&gt; m).ToList();
+            cboMufajA.ItemsSource = mufajok;
+            cboMufajB.ItemsSource = mufajok;
+            cboMufajA.SelectedItem = "krimi";
+            cboMufajB.SelectedItem = "sci-fi";
+            Kimaradtak(osszes);
+        }
+
+        private void Betoltes()
+        {
+            try
+            {
+                JsonSerializerOptions opciok = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+                adatok = JsonSerializer.Deserialize&lt;KonyvtarAdatok&gt;(File.ReadAllText(Fajlnev), opciok) ?? new KonyvtarAdatok();
+            }
+            catch (FileNotFoundException)
+            {
+                MessageBox.Show($"Nem található a(z) {Fajlnev} fájl.", "Hiba", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            catch (JsonException ex)
+            {
+                MessageBox.Show($"A(z) {Fajlnev} nem érvényes JSON:\n{ex.Message}", "Hiba", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        // ---------- 1. Nyitott kölcsönzések: lekérdező forma ----------
+
+        private void NyitottKolcsonzesek()
+        {
+            // két from: minden könyv minden kölcsönzése (SelectMany);
+            // join: a kölcsönzés olvasóazonosítójához az olvasó (Join)
+            var nyitott = from k in adatok.Konyvek
+                          from x in k.Kolcsonzesek
+                          where x.Visszahozva == null
+                          join o in adatok.Olvasok on x.OlvasoId equals o.Id
+                          orderby x.Kiadva
+                          select new
+                          {
+                              Kiadva = x.Kiadva.ToString("yyyy.MM.dd."),
+                              Hatarido = x.Kiadva.AddDays(21).ToString("yyyy.MM.dd."),
+                              k.Cim,
+                              Olvaso = o.Nev,
+                              o.Osztaly
+                          };
+            dgrNyitott.ItemsSource = nyitott.ToList();
+        }
+
+        // ---------- 2. Egy olvasó kölcsönzései: SelectMany metódusos formában ----------
+
+        private void lbxOlvasok_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (lbxOlvasok.SelectedItem is not Olvaso olvaso)
+            {
+                return;
+            }
+
+            // A második lambda (eredményválasztó) a könyvet és a kölcsönzést is megkapja.
+            var sajat = adatok.Konyvek
+                .SelectMany(k =&gt; k.Kolcsonzesek, (k, x) =&gt; new { Konyv = k, Kolcsonzes = x })
+                .Where(p =&gt; p.Kolcsonzes.OlvasoId == olvaso.Id)
+                .OrderByDescending(p =&gt; p.Kolcsonzes.Kiadva)
+                .Select(p =&gt; new
+                {
+                    Kiadva = p.Kolcsonzes.Kiadva.ToString("yyyy.MM.dd."),
+                    Visszahozva = p.Kolcsonzes.Visszahozva?.ToString("yyyy.MM.dd.") ?? "még nála van",
+                    p.Konyv.Cim,
+                    p.Konyv.Szerzo
+                })
+                .ToList();
+
+            int nalaVan = sajat.Count(s =&gt; s.Visszahozva == "még nála van");
+            tbkOlvaso.Text = sajat.Count == 0
+                ? $"{olvaso}: még nem kölcsönzött."
+                : $"{olvaso}: {sajat.Count} kölcsönzés, ebből {nalaVan} nyitott";
+            dgrOlvasoKolcsonzesei.ItemsSource = sajat;
+        }
+
+        // ---------- 3. Rangsor és osztályok ----------
+
+        private void Rangsor(List&lt;Kolcsonzes&gt; osszes)
+        {
+            // Minden olvasó szerepel, az is, akinek nincs kölcsönzése (Count = 0).
+            dgrRangsor.ItemsSource = adatok.Olvasok
+                .Select(o =&gt; new
+                {
+                    o.Nev,
+                    o.Osztaly,
+                    Kolcsonzes = osszes.Count(x =&gt; x.OlvasoId == o.Id),
+                    Nyitott = osszes.Count(x =&gt; x.OlvasoId == o.Id &amp;&amp; x.Visszahozva == null)
+                })
+                .OrderByDescending(r =&gt; r.Kolcsonzes)
+                .ThenBy(r =&gt; r.Nev)
+                .ToList();
+
+            // Join: kölcsönzés + olvasó párok; ebből csak az osztály kell, aztán GroupBy
+            lbxOsztalyok.ItemsSource = osszes
+                .Join(adatok.Olvasok,
+                      x =&gt; x.OlvasoId,        // kulcs a kölcsönzésben
+                      o =&gt; o.Id,              // kulcs az olvasóban
+                      (x, o) =&gt; o.Osztaly)    // mi legyen egy párból
+                .GroupBy(osztaly =&gt; osztaly)
+                .OrderByDescending(g =&gt; g.Count())
+                .ThenBy(g =&gt; g.Key)
+                .Select(g =&gt; $"{g.Key}: {g.Count()} kölcsönzés")
+                .ToList();
+        }
+
+        // ---------- 4. Halmazműveletek ----------
+
+        // Kik kölcsönöztek az adott műfajból? (olvasóazonosítók, mindegyik egyszer)
+        private IEnumerable&lt;int&gt; Kolcsonzok(string mufaj)
+        {
+            return adatok.Konyvek
+                .Where(k =&gt; k.Mufaj == mufaj)
+                .SelectMany(k =&gt; k.Kolcsonzesek)
+                .Select(x =&gt; x.OlvasoId)
+                .Distinct();
+        }
+
+        private List&lt;string&gt; Nevek(IEnumerable&lt;int&gt; azonositok)
+        {
+            return azonositok.Select(id =&gt; olvasok[id].Nev).OrderBy(n =&gt; n).ToList();
+        }
+
+        private void Mufaj_Valtozott(object sender, SelectionChangedEventArgs e)
+        {
+            if (cboMufajA.SelectedItem is not string a || cboMufajB.SelectedItem is not string b)
+            {
+                return;   // indításkor az egyik még üres
+            }
+
+            List&lt;int&gt; aOlvasok = Kolcsonzok(a).ToList();
+            List&lt;int&gt; bOlvasok = Kolcsonzok(b).ToList();
+
+            List&lt;string&gt; mindketto = Nevek(aOlvasok.Intersect(bOlvasok));
+            List&lt;string&gt; barmelyik = Nevek(aOlvasok.Union(bOlvasok));
+            List&lt;string&gt; csakA = Nevek(aOlvasok.Except(bOlvasok));
+            List&lt;string&gt; csakB = Nevek(bOlvasok.Except(aOlvasok));
+
+            lbxMindketto.ItemsSource = mindketto;
+            lbxBarmelyik.ItemsSource = barmelyik;
+            lbxCsakA.ItemsSource = csakA;
+            lbxCsakB.ItemsSource = csakB;
+            tbkMindketto.Text = $"Mindkettőből ({mindketto.Count})";
+            tbkBarmelyik.Text = $"Bármelyikből ({barmelyik.Count})";
+            tbkCsakA.Text = $"Csak {a} ({csakA.Count})";
+            tbkCsakB.Text = $"Csak {b} ({csakB.Count})";
+        }
+
+        private void Kimaradtak(List&lt;Kolcsonzes&gt; osszes)
+        {
+            // Except: az összes olvasó azonosítójából elvesszük a kölcsönzőkét
+            IEnumerable&lt;int&gt; senkiNem = adatok.Olvasok.Select(o =&gt; o.Id)
+                .Except(osszes.Select(x =&gt; x.OlvasoId));
+            List&lt;string&gt; konyvek = adatok.Konyvek
+                .Where(k =&gt; k.Kolcsonzesek.Count == 0)
+                .Select(k =&gt; k.Cim)
+                .ToList();
+            tbkKimaradtak.Text = $"Még nem kölcsönzött: {string.Join(", ", Nevek(senkiNem))}\n" +
+                                 $"Még senki nem kölcsönözte: {string.Join(", ", konyvek)}";
+        }
+    }
+}</code></pre></div>
+<p>A <code>Modell.cs</code> és a <code>konyvtar.json</code> változatlan a 10. rész óta.</p>
+<h3>Próbáld ki</h3>
+<ul>
+<li>Kattints végig az olvasókon. Kiss Annánál 10 kölcsönzés van, ebből 4 nyitott; Farkas Levente még nem kölcsönzött.</li>
+<li>A Műfajok és olvasók fülön válaszd mindkét listában ugyanazt a műfajt. Mi lesz a négy eredmény?</li>
+<li>Írd át a <code>NyitottKolcsonzesek()</code> lekérdezését metódusos formára (a hős szemléltetője segít), és vesd össze a két változatot.</li>
+<li>Az Osztályonként listát írd át lekérdező formára: <code>from x in osszes join o in … group o by o.Osztaly into g …</code>.</li>
+<li>A <code>Rangsor()</code>-ban cseréld le a <code>Select</code>-et egy <code>Join</code> + <code>GroupBy</code>-ra. Ki tűnik el a listából, és miért?</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="7. Gyakori hibák"><div class="wrap">
+<h2>7. Gyakori hibák</h2>
+<p class="point">A legtöbb hiba a join szintaxisából, a kilapítás elfelejtéséből és az objektumok összehasonlításából adódik.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>a <code>Select(k =&gt; k.Kolcsonzesek)</code> után nem érhető el az <code>x.Visszahozva</code></td><td>az eredmény listák listája (<code>IEnumerable&lt;List&lt;Kolcsonzes&gt;&gt;</code>)</td><td><code>SelectMany</code></td></tr>
+<tr><td>a kölcsönzések száma 32 lett 61 helyett</td><td><code>Select(…).Count()</code>: a listák számát számoltuk</td><td><code>SelectMany(…).Count()</code></td></tr>
+<tr><td>a kilapított kölcsönzésnél nem tudjuk, melyik könyvé</td><td>a <code>Kolcsonzes</code> nem tárolja a könyvet</td><td>eredményválasztó: <code>SelectMany(k =&gt; k.Kolcsonzesek, (k, x) =&gt; …)</code> vagy két <code>from</code></td></tr>
+<tr><td>fordítási hiba a <code>join … on o.Id equals x.OlvasoId</code> sorban</td><td>az <code>equals</code> két oldala fel van cserélve</td><td>bal oldalon a korábbi változó: <code>on x.OlvasoId equals o.Id</code></td></tr>
+<tr><td>fordítási hiba: <code>on x.OlvasoId == o.Id</code></td><td>a join-ban nem <code>==</code> áll</td><td><code>equals</code></td></tr>
+<tr><td>a Join után hiányzik egy olvasó</td><td>a Join csak az egyező párokat adja</td><td>ha minden olvasó kell: <code>olvasok.Select(o =&gt; … Count(…))</code></td></tr>
+<tr><td>a Join eredménye „túl sok” sor</td><td>egy olvasóhoz több kölcsönzés tartozik: mindegyik külön pár</td><td>ez a helyes működés; ha olvasónként egy sor kell: utána <code>GroupBy</code></td></tr>
+<tr><td>az <code>Intersect</code> üres, pedig vannak közös könyvek</td><td>a két lista különböző objektumokat tartalmaz (másolat, újratöltés)</td><td>azonosítókat hasonlítsunk, vagy <code>IntersectBy(…, k =&gt; k.Id)</code></td></tr>
+<tr><td>a <code>Union</code> kihagyott elemeket</td><td>a <code>Union</code> az ismétlődéseket kiszűri</td><td>ha minden elem kell: <code>Concat</code></td></tr>
+<tr><td>a lekérdező formában nem találjuk a <code>Count</code>-ot, a <code>Take</code>-et</td><td>ezek csak metódusként léteznek</td><td><code>(from … select …).Count()</code></td></tr>
+<tr><td><code>select</code> nélkül fordítási hiba</td><td>a lekérdezésnek <code>select</code>-tel vagy <code>group … by</code>-jal kell végződnie</td><td>pl. <code>select k</code></td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="8. Kérdések"><div class="wrap">
+<h2>8. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Írd át lekérdező formára: konyvek.Where(k =&gt; k.Ar &gt; 4000).OrderByDescending(k =&gt; k.Ar).Select(k =&gt; k.Cim)</summary><p>from k in konyvek where k.Ar &gt; 4000 orderby k.Ar descending select k.Cim</p></details>
+<details><summary>Hogyan kapjuk meg lekérdező formában a krimik számát?</summary><p>A Count nem kulcsszó, ezért a zárójelbe tett lekérdezés után hívjuk: (from k in konyvek where k.Mufaj == "krimi" select k).Count().</p></details>
+<details><summary>Mire való a let?</summary><p>Egy kiszámolt értéknek ad nevet a lekérdezésen belül, hogy a további sorokban (where, orderby, select) újra felhasználhassuk, pl. let kor = 2026 - k.KiadasEve.</p></details>
+<details><summary>Mi a különbség a konyvek.Select(k =&gt; k.Kolcsonzesek) és a konyvek.SelectMany(k =&gt; k.Kolcsonzesek) között?</summary><p>A Select 32 elemet ad, mindegyik egy lista (listák listája); a SelectMany egyetlen sorozatba fűzi a 61 kölcsönzést.</p></details>
+<details><summary>Hogyan írnád ciklussal a SelectMany-t?</summary><p>Ciklus a ciklusban: a külső a könyveken, a belső a könyv kölcsönzésein megy végig, és minden kölcsönzést egy új listába tesz.</p></details>
+<details><summary>Mi a SelectMany második lambdája, és mikor kell?</summary><p>Az eredményválasztó: megkapja a szülő elemet (a könyvet) és a beágyazott elemet (a kölcsönzést), és ezekből egy új elemet készít. Akkor kell, ha a kilapított elemhez a szülő adatai is kellenek. Lekérdező formában ez két from.</p></details>
+<details><summary>Mit csinál a Join, és mik a paraméterei?</summary><p>Két sorozatot kapcsol össze kulcs alapján: a másik sorozat, a kulcs az elsőben, a kulcs a másodikban, és egy lambda, amely egy egyező párból elemet készít.</p></details>
+<details><summary>Miért hiányzik Farkas Levente a kölcsönzések és az olvasók Join-jából?</summary><p>Mert a Join csak az egyező párokat adja, neki pedig nincs kölcsönzése. Ha minden olvasó kell, olvasónként számoljunk (Select + Count).</p></details>
+<details><summary>Mi a hiba ebben a sorban: join o in olvasok on o.Id equals x.OlvasoId?</summary><p>Fel van cserélve az equals két oldala: bal oldalon a korábbi (x), jobb oldalon az új változó (o) állhat.</p></details>
+<details><summary>Mit ad az A.Union(B), az A.Concat(B) és az A.Except(B), ha A = { 1, 2, 2, 3 } és B = { 3, 4 }?</summary><p>Union: 1, 2, 3, 4. Concat: 1, 2, 2, 3, 3, 4. Except: 1, 2.</p></details>
+<details><summary>Hogyan keresnéd meg azokat az olvasókat, akik még nem kölcsönöztek?</summary><p>Az összes olvasó azonosítójából elvesszük a kölcsönzésekben szereplő azonosítókat: olvasok.Select(o =&gt; o.Id).Except(osszes.Select(x =&gt; x.OlvasoId)).</p></details>
+<details><summary>Miért lehet üres két könyvlista Intersect-je, ha „ugyanazok” a könyvek vannak bennük?</summary><p>Mert objektumoknál a hivatkozásokat hasonlítja: ha a listák külön betöltésből vagy másolatból készültek, a könyvek különböző objektumok. Megoldás: azonosítók összevetése vagy IntersectBy.</p></details>
+</div></section>
+
+<script>
+const ADAT = {"olvasok": [{"id": 1, "nev": "Kiss Anna", "osztaly": "10.A"}, {"id": 2, "nev": "Nagy Bence", "osztaly": "10.A"}, {"id": 3, "nev": "Szabó Dóra", "osztaly": "11.B"}, {"id": 4, "nev": "Varga Máté", "osztaly": "11.B"}, {"id": 5, "nev": "Tóth Lili", "osztaly": "9.C"}, {"id": 6, "nev": "Horváth Áron", "osztaly": "12.A"}, {"id": 7, "nev": "Kovács Zsófia", "osztaly": "9.C"}, {"id": 8, "nev": "Molnár Ádám", "osztaly": "12.A"}, {"id": 9, "nev": "Balogh Réka", "osztaly": "10.B"}, {"id": 10, "nev": "Farkas Levente", "osztaly": "11.A"}], "konyvek": [{"id": 1, "cim": "Egri csillagok", "szerzo": "Gárdonyi Géza", "mufaj": "történelmi", "kiadasEve": 1899, "oldalszam": 624, "ar": 3990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-11-28", "visszahozva": null}]}, {"id": 2, "cim": "A Pál utcai fiúk", "szerzo": "Molnár Ferenc", "mufaj": "ifjúsági", "kiadasEve": 1907, "oldalszam": 224, "ar": 2490, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-04", "visszahozva": "2026-09-18"}, {"olvasoId": 3, "kiadva": "2026-09-28", "visszahozva": "2026-10-28"}]}, {"id": 3, "cim": "Az ember tragédiája", "szerzo": "Madách Imre", "mufaj": "dráma", "kiadasEve": 1861, "oldalszam": 232, "ar": 2990, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-16", "visszahozva": "2026-10-21"}]}, {"id": 4, "cim": "Légy jó mindhalálig", "szerzo": "Móricz Zsigmond", "mufaj": "regény", "kiadasEve": 1920, "oldalszam": 312, "ar": 2990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-11-21", "visszahozva": null}]}, {"id": 5, "cim": "A kőszívű ember fiai", "szerzo": "Jókai Mór", "mufaj": "történelmi", "kiadasEve": 1869, "oldalszam": 640, "ar": 4490, "kolcsonzesek": [{"olvasoId": 7, "kiadva": "2026-09-01", "visszahozva": "2026-09-26"}, {"olvasoId": 2, "kiadva": "2026-09-30", "visszahozva": "2026-10-21"}]}, {"id": 6, "cim": "Tüskevár", "szerzo": "Fekete István", "mufaj": "ifjúsági", "kiadasEve": 1957, "oldalszam": 336, "ar": 3290, "kolcsonzesek": [{"olvasoId": 7, "kiadva": "2026-09-17", "visszahozva": "2026-09-27"}, {"olvasoId": 5, "kiadva": "2026-09-29", "visszahozva": "2026-10-29"}, {"olvasoId": 1, "kiadva": "2026-11-26", "visszahozva": null}]}, {"id": 7, "cim": "Abigél", "szerzo": "Szabó Magda", "mufaj": "ifjúsági", "kiadasEve": 1970, "oldalszam": 400, "ar": 3790, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-19", "visszahozva": "2026-10-03"}, {"olvasoId": 3, "kiadva": "2026-10-15", "visszahozva": "2026-11-02"}, {"olvasoId": 9, "kiadva": "2026-11-24", "visszahozva": null}]}, {"id": 8, "cim": "Az arany ember", "szerzo": "Jókai Mór", "mufaj": "regény", "kiadasEve": 1872, "oldalszam": 544, "ar": 4290, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-16", "visszahozva": "2026-09-26"}, {"olvasoId": 3, "kiadva": "2026-10-06", "visszahozva": "2026-10-31"}]}, {"id": 9, "cim": "Édes Anna", "szerzo": "Kosztolányi Dezső", "mufaj": "regény", "kiadasEve": 1926, "oldalszam": 256, "ar": 2990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-14", "visszahozva": "2026-10-19"}]}, {"id": 10, "cim": "Sorstalanság", "szerzo": "Kertész Imre", "mufaj": "regény", "kiadasEve": 1975, "oldalszam": 296, "ar": 3490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-17", "visszahozva": "2026-09-24"}, {"olvasoId": 9, "kiadva": "2026-09-27", "visszahozva": "2026-10-04"}, {"olvasoId": 1, "kiadva": "2026-12-03", "visszahozva": null}]}, {"id": 11, "cim": "A Gyűrűk Ura", "szerzo": "J. R. R. Tolkien", "mufaj": "fantasy", "kiadasEve": 1954, "oldalszam": 1216, "ar": 8990, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-14", "visszahozva": "2026-10-09"}, {"olvasoId": 5, "kiadva": "2026-10-13", "visszahozva": "2026-10-23"}, {"olvasoId": 4, "kiadva": "2026-12-03", "visszahozva": null}]}, {"id": 12, "cim": "A hobbit", "szerzo": "J. R. R. Tolkien", "mufaj": "fantasy", "kiadasEve": 1937, "oldalszam": 336, "ar": 3990, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-09", "visszahozva": "2026-10-09"}]}, {"id": 13, "cim": "Harry Potter és a bölcsek köve", "szerzo": "J. K. Rowling", "mufaj": "fantasy", "kiadasEve": 1997, "oldalszam": 336, "ar": 4490, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-17", "visszahozva": "2026-10-12"}, {"olvasoId": 2, "kiadva": "2026-10-19", "visszahozva": "2026-11-09"}, {"olvasoId": 1, "kiadva": "2026-11-15", "visszahozva": null}]}, {"id": 14, "cim": "Alapítvány", "szerzo": "Isaac Asimov", "mufaj": "sci-fi", "kiadasEve": 1951, "oldalszam": 272, "ar": 3990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-15", "visszahozva": "2026-10-15"}, {"olvasoId": 2, "kiadva": "2026-10-21", "visszahozva": "2026-11-04"}]}, {"id": 15, "cim": "Dűne", "szerzo": "Frank Herbert", "mufaj": "sci-fi", "kiadasEve": 1965, "oldalszam": 704, "ar": 5990, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-17", "visszahozva": "2026-10-12"}, {"olvasoId": 9, "kiadva": "2026-10-21", "visszahozva": "2026-10-28"}, {"olvasoId": 9, "kiadva": "2026-11-26", "visszahozva": null}]}, {"id": 16, "cim": "1984", "szerzo": "George Orwell", "mufaj": "sci-fi", "kiadasEve": 1949, "oldalszam": 352, "ar": 3790, "kolcsonzesek": []}, {"id": 17, "cim": "Állatfarm", "szerzo": "George Orwell", "mufaj": "regény", "kiadasEve": 1945, "oldalszam": 128, "ar": 2490, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-09-17", "visszahozva": "2026-10-01"}, {"olvasoId": 9, "kiadva": "2026-10-04", "visszahozva": "2026-10-25"}]}, {"id": 18, "cim": "Gyilkosság az Orient expresszen", "szerzo": "Agatha Christie", "mufaj": "krimi", "kiadasEve": 1934, "oldalszam": 256, "ar": 3490, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-09", "visszahozva": "2026-10-04"}, {"olvasoId": 1, "kiadva": "2026-10-08", "visszahozva": "2026-10-29"}, {"olvasoId": 1, "kiadva": "2026-10-30", "visszahozva": "2026-11-09"}, {"olvasoId": 9, "kiadva": "2026-12-06", "visszahozva": null}]}, {"id": 19, "cim": "A sátán kutyája", "szerzo": "Arthur Conan Doyle", "mufaj": "krimi", "kiadasEve": 1902, "oldalszam": 224, "ar": 2990, "kolcsonzesek": []}, {"id": 20, "cim": "A kis herceg", "szerzo": "Antoine de Saint-Exupéry", "mufaj": "ifjúsági", "kiadasEve": 1943, "oldalszam": 96, "ar": 2490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-08", "visszahozva": "2026-09-18"}]}, {"id": 21, "cim": "Robinson Crusoe", "szerzo": "Daniel Defoe", "mufaj": "kalandregény", "kiadasEve": 1719, "oldalszam": 384, "ar": 3290, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-21", "visszahozva": "2026-10-09"}]}, {"id": 22, "cim": "A Pendragon-legenda", "szerzo": "Szerb Antal", "mufaj": "krimi", "kiadasEve": 1934, "oldalszam": 288, "ar": 3490, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-19", "visszahozva": "2026-10-24"}]}, {"id": 23, "cim": "Utas és holdvilág", "szerzo": "Szerb Antal", "mufaj": "regény", "kiadasEve": 1937, "oldalszam": 256, "ar": 3290, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-08", "visszahozva": "2026-10-03"}, {"olvasoId": 1, "kiadva": "2026-11-21", "visszahozva": null}]}, {"id": 24, "cim": "Rozsdatemető", "szerzo": "Fejes Endre", "mufaj": "regény", "kiadasEve": 1962, "oldalszam": 224, "ar": 2990, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-06", "visszahozva": "2026-09-18"}, {"olvasoId": 4, "kiadva": "2026-09-28", "visszahozva": "2026-10-12"}, {"olvasoId": 5, "kiadva": "2026-10-19", "visszahozva": "2026-10-31"}]}, {"id": 25, "cim": "A marsi", "szerzo": "Andy Weir", "mufaj": "sci-fi", "kiadasEve": 2011, "oldalszam": 416, "ar": 4490, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-01", "visszahozva": "2026-09-11"}, {"olvasoId": 9, "kiadva": "2026-09-13", "visszahozva": "2026-09-20"}, {"olvasoId": 9, "kiadva": "2026-11-23", "visszahozva": null}]}, {"id": 26, "cim": "Az éhezők viadala", "szerzo": "Suzanne Collins", "mufaj": "ifjúsági", "kiadasEve": 2008, "oldalszam": 384, "ar": 3990, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-11-28", "visszahozva": null}]}, {"id": 27, "cim": "A Da Vinci-kód", "szerzo": "Dan Brown", "mufaj": "krimi", "kiadasEve": 2003, "oldalszam": 560, "ar": 4290, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-10", "visszahozva": "2026-10-05"}, {"olvasoId": 9, "kiadva": "2026-10-07", "visszahozva": "2026-11-01"}]}, {"id": 28, "cim": "Az idő rövid története", "szerzo": "Stephen Hawking", "mufaj": "ismeretterjesztő", "kiadasEve": 1988, "oldalszam": 256, "ar": 3990, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-05", "visszahozva": "2026-10-10"}]}, {"id": 29, "cim": "Sapiens", "szerzo": "Yuval Noah Harari", "mufaj": "ismeretterjesztő", "kiadasEve": 2011, "oldalszam": 512, "ar": 5490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-11", "visszahozva": "2026-10-06"}, {"olvasoId": 5, "kiadva": "2026-10-17", "visszahozva": "2026-10-27"}, {"olvasoId": 6, "kiadva": "2026-11-18", "visszahozva": null}]}, {"id": 30, "cim": "Toldi", "szerzo": "Arany János", "mufaj": "verses epika", "kiadasEve": 1847, "oldalszam": 128, "ar": 1990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-02", "visszahozva": "2026-10-02"}]}, {"id": 31, "cim": "János vitéz", "szerzo": "Petőfi Sándor", "mufaj": "verses epika", "kiadasEve": 1845, "oldalszam": 112, "ar": 1990, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-09-21", "visszahozva": "2026-10-05"}, {"olvasoId": 1, "kiadva": "2026-10-16", "visszahozva": "2026-10-23"}, {"olvasoId": 8, "kiadva": "2026-11-18", "visszahozva": null}]}, {"id": 32, "cim": "A láthatatlan ember", "szerzo": "Gárdonyi Géza", "mufaj": "történelmi", "kiadasEve": 1902, "oldalszam": 432, "ar": 3490, "kolcsonzesek": [{"olvasoId": 6, "kiadva": "2026-09-05", "visszahozva": "2026-09-17"}, {"olvasoId": 2, "kiadva": "2026-09-20", "visszahozva": "2026-10-11"}]}]};
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const hu = new Intl.Collator('hu');
+const datum = s => s ? s.replace(/-/g, '.') + '.' : '';
+const plusNap = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const OL = ADAT.olvasok;
+const olvasoNev = id => OL.find(o => o.id === id).nev;
+const KONYVEK = ADAT.konyvek;
+const OSSZES = KONYVEK.flatMap(k => k.kolcsonzesek.map(x => ({ k, x })));
+const SZIN = ['#ffe08a', '#bfe3d0', '#cfe0f5', '#f5d0dc', '#e2d6f3', '#fcd9b6', '#d9eecb', '#f0e0c0', '#c8e6ea', '#eadcd0'];
+const gombsor = (id, lista, valaszt) => { const el = document.getElementById(id); el.innerHTML = lista.map((x, i) => `<button type="button" class="wbtn" data-i="${i}" aria-pressed="${i === 0}">${esc(x.n)}</button>`).join(''); el.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); valaszt(lista[+b.dataset.i]); }); };
+{
+  /* ---- Hős: lekérdezés-építő, két formában ---- */
+  const w = document.getElementById('hsWhere'), j = document.getElementById('hsJoin'), o = document.getElementById('hsOrder');
+  const fut = () => {
+    const W = w.checked, J = j.checked, O = o.checked;
+    const q = ['from k in konyvek', 'from x in k.Kolcsonzesek'];
+    if (W) q.push('where x.Visszahozva == null');
+    if (J) q.push('join o in olvasok on x.OlvasoId equals o.Id');
+    if (O) q.push('orderby x.Kiadva');
+    const mezok = J ? 'k.Cim, o.Nev, o.Osztaly, x.Kiadva' : 'k.Cim, x.OlvasoId, x.Kiadva';
+    q.push(`select new { ${mezok} };`);
+    document.getElementById('hsQuery').textContent = 'var eredmeny =\n' + q.map(s => '    ' + s).join('\n');
+    const m = ['konyvek', '    .SelectMany(k => k.Kolcsonzesek, (k, x) => new { k, x })'];
+    if (W) m.push('    .Where(p => p.x.Visszahozva == null)');
+    if (J) m.push('    .Join(olvasok, p => p.x.OlvasoId, o => o.Id,', '          (p, o) => new { p.k, p.x, o })');
+    if (O) m.push('    .OrderBy(p => p.x.Kiadva)');
+    m.push(`    .Select(p => new { ${J ? 'p.k.Cim, p.o.Nev, p.o.Osztaly, p.x.Kiadva' : 'p.k.Cim, p.x.OlvasoId, p.x.Kiadva'} });`);
+    document.getElementById('hsMethod').textContent = 'var eredmeny = ' + m.join('\n');
+    let sorok = OSSZES.slice();
+    if (W) sorok = sorok.filter(p => p.x.visszahozva === null);
+    if (O) sorok = sorok.map((p, i) => ({ ...p, i })).sort((a, b) => a.x.kiadva < b.x.kiadva ? -1 : a.x.kiadva > b.x.kiadva ? 1 : a.i - b.i);
+    const fej = J ? ['Cim', 'Nev', 'Osztaly', 'Kiadva'] : ['Cim', 'OlvasoId', 'Kiadva'];
+    const ertek = p => { const ol = OL.find(q => q.id === p.x.olvasoId); return J ? [p.k.cim, ol.nev, ol.osztaly, datum(p.x.kiadva)] : [p.k.cim, p.x.olvasoId, datum(p.x.kiadva)]; };
+    document.getElementById('hsTabla').innerHTML = `<thead><tr><th>#</th>${fej.map(f => `<th>${f}</th>`).join('')}</tr></thead><tbody>` + sorok.map((p, i) => `<tr><td>${i + 1}</td>${ertek(p).map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+    document.getElementById('hsCap').textContent = `${sorok.length} elem. ` + (J ? 'A join minden kölcsönzéshez megtalálta az olvasót, a név és az osztály már ott van.' : 'Az olvasónak csak az azonosítója látszik: a nevéhez kell a join.') + (W ? '' : ' Kapcsold be a „csak a nyitott” szűrést is.');
+  };
+  [w, j, o].forEach(c => c.addEventListener('change', fut));
+  fut();
+}
+{
+  /* ---- Lekérdező és metódusos forma ---- */
+  const kor = k => 2026 - k.kiadasEve;
+  const MINTAK = [
+    { n: 'szűrés + rendezés', q: 'from k in konyvek\nwhere k.Mufaj == "krimi"\norderby k.KiadasEve\nselect k.Cim', m: 'konyvek\n    .Where(k => k.Mufaj == "krimi")\n    .OrderBy(k => k.KiadasEve)\n    .Select(k => k.Cim)',
+      f: () => KONYVEK.filter(k => k.mufaj === 'krimi').sort((a, b) => a.kiadasEve - b.kiadasEve).map(k => k.cim) },
+    { n: 'csökkenő + névtelen típus', q: 'from k in konyvek\nwhere k.Ar > 4000\norderby k.Ar descending\nselect new { k.Cim, k.Ar }', m: 'konyvek\n    .Where(k => k.Ar > 4000)\n    .OrderByDescending(k => k.Ar)\n    .Select(k => new { k.Cim, k.Ar })',
+      f: () => KONYVEK.map((k, i) => ({ k, i })).filter(p => p.k.ar > 4000).sort((a, b) => b.k.ar - a.k.ar || a.i - b.i).map(p => `{ Cim = ${p.k.cim}, Ar = ${p.k.ar} }`) },
+    { n: 'két rendezési kulcs', q: 'from k in konyvek\nwhere k.KiadasEve >= 2000\norderby k.Mufaj, k.Cim\nselect $"{k.Mufaj}: {k.Cim}"', m: 'konyvek\n    .Where(k => k.KiadasEve >= 2000)\n    .OrderBy(k => k.Mufaj)\n    .ThenBy(k => k.Cim)\n    .Select(k => $"{k.Mufaj}: {k.Cim}")',
+      f: () => KONYVEK.filter(k => k.kiadasEve >= 2000).sort((a, b) => hu.compare(a.mufaj, b.mufaj) || hu.compare(a.cim, b.cim)).map(k => `${k.mufaj}: ${k.cim}`) },
+    { n: 'let', q: 'from k in konyvek\nlet kor = 2026 - k.KiadasEve\nwhere kor > 150\norderby kor descending\nselect $"{k.Cim} ({kor} éves)"', m: 'konyvek\n    .Select(k => new { k, kor = 2026 - k.KiadasEve })\n    .Where(p => p.kor > 150)\n    .OrderByDescending(p => p.kor)\n    .Select(p => $"{p.k.Cim} ({p.kor} éves)")',
+      f: () => KONYVEK.filter(k => kor(k) > 150).sort((a, b) => kor(b) - kor(a)).map(k => `${k.cim} (${kor(k)} éves)`) },
+    { n: 'group by … into', q: 'from k in konyvek\ngroup k by k.Mufaj into g\norderby g.Count() descending, g.Key\nselect $"{g.Key}: {g.Count()}"', m: 'konyvek\n    .GroupBy(k => k.Mufaj)\n    .OrderByDescending(g => g.Count())\n    .ThenBy(g => g.Key)\n    .Select(g => $"{g.Key}: {g.Count()}")',
+      f: () => { const m = new Map(); KONYVEK.forEach(k => m.set(k.mufaj, (m.get(k.mufaj) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1] || hu.compare(a[0], b[0])).map(([a, b]) => `${a}: ${b}`); } },
+    { n: 'Count a végén', q: '(from k in konyvek\n where k.Kolcsonzesek.Count == 0\n select k).Count()', m: 'konyvek\n    .Where(k => k.Kolcsonzesek.Count == 0)\n    .Count()',
+      f: () => [String(KONYVEK.filter(k => k.kolcsonzesek.length === 0).length)], egy: true }
+  ];
+  const fut = x => {
+    document.getElementById('fdQuery').textContent = '// lekérdező forma\n' + x.q;
+    document.getElementById('fdMethod').textContent = '// metódusos forma\n' + x.m;
+    const e = x.f();
+    document.getElementById('fdOut').textContent = x.egy ? `Eredmény (mindkét formában): ${e[0]}` : `Eredmény (mindkét formában), ${e.length} elem:\n` + e.map(s => '• ' + s).join('\n');
+  };
+  gombsor('fdMinta', MINTAK, fut); fut(MINTAK[0]);
+}
+{
+  /* ---- Select vagy SelectMany ---- */
+  const MUV = [
+    { n: 'Select', kod: 'var eredmeny = konyvek.Select(k => k.Kolcsonzesek);\n// típus: IEnumerable<List<Kolcsonzes>>  → listák listája' },
+    { n: 'SelectMany', kod: 'var eredmeny = konyvek.SelectMany(k => k.Kolcsonzesek);\n// típus: IEnumerable<Kolcsonzes>  → egyetlen sorozat' },
+    { n: 'SelectMany + eredményválasztó', kod: 'var eredmeny = konyvek.SelectMany(k => k.Kolcsonzesek,\n    (k, x) => new { k.Cim, x.OlvasoId });\n// típus: IEnumerable<névtelen típus>  → könyvcím + olvasó' }
+  ];
+  const chip = (x, i, felirat) => `<span title="olvasó: ${esc(olvasoNev(x.olvasoId))}, kiadva: ${datum(x.kiadva)}" style="font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid #0002;background:${SZIN[i % SZIN.length]};${x.visszahozva === null ? 'font-weight:700;outline:2px solid #c0392b55' : ''}">${esc(felirat)}</span>`;
+  const fut = m => {
+    document.getElementById('smKod').textContent = m.kod;
+    const el = document.getElementById('smKep');
+    if (m.n === 'Select') {
+      el.innerHTML = KONYVEK.map((k, i) => `<div style="border:1.5px solid #9fb0c2;border-radius:7px;padding:4px 5px;background:#f7f9fb;display:flex;flex-wrap:wrap;gap:3px;align-items:center;max-width:250px"><span style="font-size:10.5px;color:#567;margin-right:3px">[${i}] ${esc(k.cim)}:</span>${k.kolcsonzesek.length ? k.kolcsonzesek.map(x => chip(x, i, 'o' + x.olvasoId)).join('') : '<i style="font-size:11px;color:#999">üres lista</i>'}</div>`).join('');
+      document.getElementById('smCap').textContent = `32 elem, mindegyik egy lista (a két üres is számít). Egy elemen nincs Visszahozva tulajdonság, mert az egy lista.`;
+    } else {
+      const cimmel = m.n !== 'SelectMany';
+      el.innerHTML = OSSZES.map(p => chip(p.x, KONYVEK.indexOf(p.k), cimmel ? `${p.k.cim} · ${p.x.olvasoId}` : 'o' + p.x.olvasoId)).join('');
+      document.getElementById('smCap').textContent = `61 elem egymás után (a szín mutatja, melyik könyvből jött; a kiemeltek a 14 nyitott kölcsönzés).` + (cimmel ? ' Az eredményválasztó miatt minden elem tudja a könyv címét is.' : ' A cím már nem látszik: a Kolcsonzes nem tárolja a könyvet.');
+    }
+  };
+  gombsor('smMuv', MUV, fut); fut(MUV[0]);
+}
+{
+  /* ---- Join: párosító ---- */
+  const cb = document.getElementById('jnNyitott');
+  let kiOlvaso = null, kiKolcs = null;
+  const fut = () => {
+    const bal = OSSZES.filter(p => !cb.checked || p.x.visszahozva === null);
+    document.getElementById('jnBalCim').textContent = `kölcsönzések (x.OlvasoId) – ${bal.length} db`;
+    const parDb = id => bal.filter(p => p.x.olvasoId === id).length;
+    const aktivId = kiKolcs !== null ? bal[kiKolcs]?.x.olvasoId : kiOlvaso;
+    document.getElementById('jnBal').innerHTML = bal.map((p, i) => { const on = aktivId != null && p.x.olvasoId === aktivId; return `<button type="button" data-k="${i}" style="text-align:left;font:12px Inter,sans-serif;padding:2px 6px;border-radius:5px;border:1px solid ${on ? '#1f7a5a' : '#d0d7df'};background:${on ? '#d7f1e4' : '#fff'};cursor:pointer"><b style="font-family:'JetBrains Mono',monospace">${p.x.olvasoId}</b> · ${esc(p.k.cim)} · ${datum(p.x.kiadva)}</button>`; }).join('');
+    document.getElementById('jnJobb').innerHTML = OL.map(o => { const db = parDb(o.id), on = o.id === aktivId; return `<button type="button" data-o="${o.id}" style="text-align:left;font:12px Inter,sans-serif;padding:3px 6px;border-radius:5px;border:1px solid ${on ? '#1f7a5a' : '#d0d7df'};background:${on ? '#d7f1e4' : db ? '#fff' : '#f1f1f1'};color:${db ? '#123' : '#999'};cursor:pointer"><b style="font-family:'JetBrains Mono',monospace">${o.id}</b> · ${esc(o.nev)} (${o.osztaly}) — ${db ? db + ' pár' : 'nincs pár, kimarad'}</button>`; }).join('');
+    const parok = bal.length;
+    let s = `osszes${cb.checked ? '.Where(x => x.Visszahozva == null)' : ''}\n    .Join(olvasok, x => x.OlvasoId, o => o.Id, (x, o) => …)\n→ ${parok} pár (minden kölcsönzésnek van olvasója)`;
+    const nincs = OL.filter(o => !parDb(o.id)).map(o => o.nev);
+    s += `\nPár nélkül maradt olvasó: ${nincs.length} (${nincs.join(', ')})`;
+    if (aktivId != null) { const o = OL.find(q => q.id === aktivId); const sajat = bal.filter(p => p.x.olvasoId === aktivId); s += `\n\nx.OlvasoId == ${aktivId} equals o.Id == ${aktivId}: ${o.nev} (${o.osztaly})\n${sajat.length} pár:\n` + sajat.map(p => `  { ${p.k.cim}, ${o.nev}, ${datum(p.x.kiadva)} }`).join('\n'); }
+    document.getElementById('jnOut').textContent = s;
+  };
+  document.getElementById('jnBal').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; kiKolcs = +b.dataset.k; kiOlvaso = null; fut(); });
+  document.getElementById('jnJobb').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b) return; kiOlvaso = +b.dataset.o; kiKolcs = null; fut(); });
+  cb.addEventListener('change', () => { kiKolcs = null; fut(); });
+  fut();
+}
+{
+  /* ---- Halmazok: Venn-diagram ---- */
+  const mufajok = [...new Set(KONYVEK.map(k => k.mufaj))].sort(hu.compare);
+  const selA = document.getElementById('hzA'), selB = document.getElementById('hzB');
+  selA.innerHTML = selB.innerHTML = mufajok.map(m => `<option>${esc(m)}</option>`).join('');
+  selA.value = 'krimi'; selB.value = 'sci-fi';
+  const kolcsonzok = m => [...new Set(KONYVEK.filter(k => k.mufaj === m).flatMap(k => k.kolcsonzesek.map(x => x.olvasoId)))];
+  const MUV = [
+    { n: 'Intersect', kod: (a, b) => `${a}.Intersect(${b})`, f: (A, B) => A.filter(x => B.includes(x)), r: ['ab'] },
+    { n: 'Union', kod: (a, b) => `${a}.Union(${b})`, f: (A, B) => [...A, ...B.filter(x => !A.includes(x))], r: ['a', 'ab', 'b'] },
+    { n: 'Except (A − B)', kod: (a, b) => `${a}.Except(${b})`, f: (A, B) => A.filter(x => !B.includes(x)), r: ['a'] },
+    { n: 'Except (B − A)', kod: (a, b) => `${b}.Except(${a})`, f: (A, B) => B.filter(x => !A.includes(x)), r: ['b'] }
+  ];
+  let muv = MUV[0];
+  const fut = () => {
+    const a = selA.value, b = selB.value, A = kolcsonzok(a), B = kolcsonzok(b);
+    const csakA = A.filter(x => !B.includes(x)), kozos = A.filter(x => B.includes(x)), csakB = B.filter(x => !A.includes(x));
+    const kint = OL.map(o => o.id).filter(x => !A.includes(x) && !B.includes(x));
+    const on = r => muv.r.includes(r);
+    const nevek = (lista, x0, y0) => lista.map((id, i) => `<text x="${x0}" y="${y0 + i * 17}" text-anchor="middle" font-size="12.5" font-family="Inter,sans-serif" fill="#123">${esc(olvasoNev(id))}</text>`).join('');
+    const kozep = n => 150 - (n - 1) * 8.5;
+    document.getElementById('hzVenn').innerHTML =
+      `<defs><clipPath id="hzCa"><circle cx="195" cy="150" r="118"/></clipPath></defs>` +
+      `<circle cx="195" cy="150" r="118" fill="${on('a') ? '#ffe08a' : '#fff'}" fill-opacity=".85" stroke="#b08a1e" stroke-width="2"/>` +
+      `<circle cx="325" cy="150" r="118" fill="${on('b') ? '#bfe3d0' : '#fff'}" fill-opacity=".85" stroke="#1f7a5a" stroke-width="2"/>` +
+      `<circle cx="325" cy="150" r="118" clip-path="url(#hzCa)" fill="${on('ab') ? '#9ed6b8' : '#fff'}" stroke="none"/>` +
+      `<circle cx="195" cy="150" r="118" fill="none" stroke="#b08a1e" stroke-width="2"/><circle cx="325" cy="150" r="118" fill="none" stroke="#1f7a5a" stroke-width="2"/>` +
+      `<text x="120" y="24" font-size="14" font-weight="700" fill="#8a6a10" font-family="Inter,sans-serif">A: ${esc(a)} (${A.length})</text>` +
+      `<text x="300" y="24" font-size="14" font-weight="700" fill="#1f7a5a" font-family="Inter,sans-serif">B: ${esc(b)} (${B.length})</text>` +
+      nevek(csakA, 135, kozep(csakA.length)) + nevek(kozos, 260, kozep(kozos.length)) + nevek(csakB, 385, kozep(csakB.length)) +
+      `<text x="260" y="292" text-anchor="middle" font-size="11.5" fill="#789" font-family="Inter,sans-serif">egyikből sem: ${kint.map(olvasoNev).join(', ') || '–'}</text>`;
+    const e = muv.f(A, B);
+    document.getElementById('hzOut').textContent = `List<int> aOlvasok = Kolcsonzok("${a}");\n// ${A.join(', ')}\nList<int> bOlvasok = Kolcsonzok("${b}");\n// ${B.join(', ')}\n\n${muv.kod('aOlvasok', 'bOlvasok')}\n→ ${e.length} olvasó: ${e.join(', ') || '(üres)'}\n${e.map(olvasoNev).join(', ')}`;
+  };
+  gombsor('hzMuv', MUV, x => { muv = x; fut(); });
+  selA.addEventListener('change', fut); selB.addEventListener('change', fut);
+  fut();
+}
+</script>
+</main>
+<footer><div class="wrap"><p>Könyvtár példa · .NET 10 · Visual Studio 2026. Előző rész: LINQ haladóknak I. Következő rész: Lekérdezések a felületen.</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-wpf-ablak/jegyzet.html" style="color:var(--teal)">1. Az első WPF ablak</a> · <a href="../02-xaml-es-megjelenes/jegyzet.html" style="color:var(--teal)">2. A XAML nyelv és a megjelenés</a> · <a href="../03-elrendezes-grid/jegyzet.html" style="color:var(--teal)">3. Elrendezés I: a Grid</a> · <a href="../04-elrendezes-ii/jegyzet.html" style="color:var(--teal)">4. Elrendezés II</a> · <a href="../05-szovegbevitel-es-ellenorzes/jegyzet.html" style="color:var(--teal)">5. Szövegbevitel és ellenőrzés</a> · <a href="../06-valaszto-vezerlok/jegyzet.html" style="color:var(--teal)">6. Választó vezérlők</a> · <a href="../07-listak-kezelese-kodbol/jegyzet.html" style="color:var(--teal)">7. Listák kezelése kódból</a> · <a href="../08-vezerlok-letrehozasa-kodbol/jegyzet.html" style="color:var(--teal)">8. Vezérlők létrehozása kódból</a> · <a href="../09-adatok-fajlbol/jegyzet.html" style="color:var(--teal)">9. Adatok fájlból és megjelenítésük</a> · <a href="../10-json-beolvasas-es-mentes/jegyzet.html" style="color:var(--teal)">10. JSON: beolvasás és mentés</a> · <a href="../11-adatok-modositasa/jegyzet.html" style="color:var(--teal)">11. Adatok módosítása</a> · <a href="../12-tobb-ablak/jegyzet.html" style="color:var(--teal)">12. Több ablak</a> · <a href="../13-lambda-es-linq-alapjai/jegyzet.html" style="color:var(--teal)">13. Lambda és a LINQ alapjai</a> · <a href="../14-linq-haladoknak-1/jegyzet.html" style="color:var(--teal)">14. LINQ haladóknak I.</a> · <b>15. LINQ haladóknak II.</b></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>
