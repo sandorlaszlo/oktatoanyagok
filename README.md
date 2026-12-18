@@ -70,6 +70,7 @@ Ablakos alkalmazások C#-ban a nulláról: XAML, elrendezés, vezérlők, fájlb
 | 13 | [Lambda és a LINQ alapjai](anyagok/csharp-wpf/13-lambda-es-linq-alapjai/jegyzet.html) | [konyvtar-linq](anyagok/csharp-wpf/mintaprojektek/konyvtar-linq/) |
 | 14 | [LINQ haladóknak I.](anyagok/csharp-wpf/14-linq-haladoknak-1/jegyzet.html) | [konyvtar-statisztika](anyagok/csharp-wpf/mintaprojektek/konyvtar-statisztika/) |
 | 15 | [LINQ haladóknak II.](anyagok/csharp-wpf/15-linq-haladoknak-2/jegyzet.html) | [konyvtar-kolcsonzesek](anyagok/csharp-wpf/mintaprojektek/konyvtar-kolcsonzesek/) |
+| 16 | [Lekérdezések a felületen](anyagok/csharp-wpf/16-lekerdezesek-a-feluleten/jegyzet.html) | [konyvtar-katalogus](anyagok/csharp-wpf/mintaprojektek/konyvtar-katalogus/) |
 
 ### C# és MySQL
 
