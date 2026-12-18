@@ -18,7 +18,7 @@ Id;Cim;Szerzo;Mufaj;KiadasEve;Oldalszam;Ar;Kolcsonozve
 1;Egri csillagok;Gárdonyi Géza;történelmi;1899;624;3990;igen
 ```
 
-A sorozat 9–16. része ugyanezzel az állománnyal dolgozik.
+A sorozat 9–18. része ugyanezzel a könyvtárral dolgozik (a 10. résztől JSON-ban).
 
 ## Mit mutat be?
 

@@ -35,7 +35,7 @@ Az adatfájl (`konyvtar.json`) a projekt része; a fordítás a program mellé m
 }
 ```
 
-A könyvek ugyanazok, mint a 9. rész `konyvek.txt`-jében (a kölcsönzött állapot is egyezik). A sorozat 11–17. része ezzel az állománnyal dolgozik.
+A könyvek ugyanazok, mint a 9. rész `konyvek.txt`-jében (a kölcsönzött állapot is egyezik). A sorozat 11–18. része ezzel az állománnyal dolgozik.
 
 ## Mit mutat be?
 
