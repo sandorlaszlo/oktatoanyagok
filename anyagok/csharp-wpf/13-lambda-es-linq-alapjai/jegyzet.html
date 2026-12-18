@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# WPF 13. rész: Lambda és a LINQ alapjai – jegyzet</title>
+<meta name="claude:search" content="C# WPF jegyzet, 13. rész: lambda kifejezés (k =&gt; k.Ar &gt; 5000), a programozási tételek ciklussal és LINQ-kal egymás mellett: összegzés (Sum, Average), megszámlálás (Count), eldöntés (Any, All), kiválasztás (First), keresés (FirstOrDefault), szélsőérték (Max, MaxBy, MinBy), kiválogatás (Where), másolás (Select), rendezés (OrderBy, OrderByDescending, ThenBy); láncolás, ToList, Cast, a 7. rész rendezése és keresése LINQ-kal, üres listák kivételei, mikor melyiket. Könyvtár példa tétel-összevetővel, lépésenkénti ciklussal és lánc-építővel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.cols{display:flex;height:64px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cols div{display:flex;flex-direction:column;align-items:center;justify-content:center;font:13px "JetBrains Mono",monospace;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap;color:#06222e}
+.cols div:last-child{border-right:0}
+.cols .c-auto{background:#ffd28a}.cols .c-fix{background:#9fd3e6}.cols .c-star{background:#9fe0bb}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+.mp-out{background:#ffd28a55;display:inline-block;border:1px dashed #c98a1d}
+.mp-ctl{background:#dddddd;border:1px solid #707070;display:inline-block;font:14px "Segoe UI",sans-serif;color:#000}
+.mp-pad{background:#9fd3e6aa;display:inline-block}
+.mp-in{background:#fff;display:inline-block;padding:0 2px}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* Névjegyzék-előnézet (fix Margin vs Grid) */
+.nv-stage{background:repeating-linear-gradient(45deg,var(--ice) 0 10px,transparent 10px 20px);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:hidden}
+.nv-scaler{transform-origin:0 0}
+.nv-verdict{margin:10px 0 0;font-weight:600}
+.nv-win{background:#fff;color:#111;border:1px solid #8a8f96;box-shadow:0 8px 24px rgba(0,0,0,.18);font:16px/1.25 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.nv-tb{height:32px;flex:none;display:flex;align-items:center;gap:10px;padding:0 0 0 10px;font-size:13px;border-bottom:1px solid #eee}
+.nv-tb i{width:14px;height:14px;background:#1f4e9a;border-radius:2px}
+.nv-tb span{flex:1}.nv-tb b{font-weight:400;width:44px;text-align:center;color:#333}
+.nv-cl{position:relative;flex:1;overflow:hidden}
+.nv-lb{padding:5px}.nv-bold{font-weight:700}
+.nv-cbx{border:1px solid #adadad;background:linear-gradient(#f3f3f3,#e5e5e5);padding:3px 8px;display:flex;justify-content:space-between;align-items:center;height:28px}
+.nv-cbx::after{content:"⌄";font-size:13px}
+.nv-btn{border:1px solid #adadad;background:#e1e1e1;display:flex;align-items:center;justify-content:center;height:30px}
+.nv-tbx{border:1px solid #abadb3;background:#fff;height:26px;padding:2px 4px;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+.nv-tbx.nv-ml{align-items:flex-start;height:100%}
+.nv-lst{border:1px solid #abadb3;background:#fff;padding:3px 2px;overflow:hidden}
+.nv-lst div{padding:3px 6px}.nv-lst .nv-sel{background:#cce8ff}
+.nv-ab>*{position:absolute}
+.nv-gw{position:absolute;inset:0;padding:10px;display:grid;grid-template-columns:260px 20px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.nv-gl,.nv-gr{display:grid;min-height:0}
+.nv-gl{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.nv-gr{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(60px,1fr) auto}
+.nv-wp{display:flex;flex-wrap:wrap;margin:8px 0 4px}
+.nv-wp>span{margin:0 14px 6px 0}
+.nv-ck{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.nv-ck i{width:15px;height:15px;border:1px solid #333;background:#fff;font:700 12px/13px sans-serif;text-align:center;font-style:normal}
+.nv-hs{display:flex}
+.nv-gx{pointer-events:none;outline:1px dashed #ff4f00;outline-offset:-1px;display:none}
+.nv-lines .nv-gx{display:block}
+.nv-lines .nv-gw,.nv-lines .nv-gl,.nv-lines .nv-gr{outline:1.5px solid #ff4f0099;outline-offset:-1px}
+.nv-lines .nv-wp{outline:1.5px dotted #1f4e9a;outline-offset:-1px}
+.nv-lines .nv-sp{outline:1.5px dotted #1d7a3a;outline-offset:-1px}
+.nv-legend{display:none;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.nv-legend.on{display:flex}
+.nv-legend span::before{content:"";display:inline-block;width:18px;height:0;border-top:2px dashed #ff4f00;vertical-align:middle;margin-right:6px}
+.nv-legend .nv-lw::before{border-top:2px dotted #1f4e9a}.nv-legend .nv-ls::before{border-top:2px dotted #1d7a3a}
+/* igazítás egy cellában */
+.al-cell{display:grid;width:280px;max-width:100%;height:150px;border:1.5px dashed #ff4f00;background:#fff;font:14px "Segoe UI",sans-serif}
+.al-cell .wbtn{display:flex}
+/* GridSplitter */
+.spl{display:grid;height:160px;border:1px solid #8a8f96;background:#fff;color:#000;font:14px "Segoe UI",sans-serif;max-width:560px}
+.spl .wlist{border:0;overflow:hidden}
+.spb{background:#d0d0d0;cursor:col-resize;touch-action:none}
+.spb:hover,.spb:focus-visible{background:#9aa3ad;outline:none}
+/* StackPanel / WrapPanel kipróbáló */
+.pp-box{margin-top:12px;height:230px;max-width:100%;border:1px solid #8a8f96;background:#fff;color:#111;position:relative;overflow:hidden;font:15px "Segoe UI",system-ui,sans-serif;transition:width .15s}
+.pp-in{display:flex;padding:6px}
+.pp-in.v{flex-direction:column;align-items:stretch}
+.pp-in.h{flex-direction:row;align-items:flex-start}
+.pp-in.w{flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+.pp-it{border:1px solid #adadad;background:#e1e1e1;padding:4px 10px;margin:0 5px 5px 0;white-space:nowrap;flex:none}
+.pp-clip{position:absolute;right:8px;bottom:8px;background:#b3261e;color:#fff;font-size:13px;padding:3px 8px;border-radius:4px;display:none}
+.pp-clip.on{display:block}
+/* ScrollViewer összevetés */
+.sv-pair{display:flex;flex-wrap:wrap;gap:22px}
+.sv-pair figure{margin:0}
+.sv-box{width:230px;height:170px;border:1px solid #8a8f96;background:#fff;color:#111;font:14px "Segoe UI",sans-serif;position:relative}
+.sv-box>div{padding:4px 8px}
+.sv-box div div{padding:3px 0;border-bottom:1px solid #eee}
+/* TryParse kipróbáló */
+.tp{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg)}
+.tp td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tp td:first-child{font:13.5px "JetBrains Mono",monospace;width:46%}
+.tp .y{color:#14804a;font-weight:600}.tp .n{color:#b3261e;font-weight:600}
+/* futó kód a kipróbálókban */
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+/* indulás lépései */
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+/* képernyő az ablak-kipróbálóhoz */
+.scr{position:relative;width:100%;max-width:600px;aspect-ratio:16/9;background:linear-gradient(160deg,#4f86b5,#a9cde6);border-radius:8px;overflow:hidden;border:1px solid #2f5f86}
+.scr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7%;background:#1e2a36cc}
+.scr .win{position:absolute;transition:all .2s;box-shadow:0 6px 18px #0005;font-size:12px}
+.scr .win .wt{height:24px;font-size:11px}
+.scr .win .wt i{width:30px}
+.wt i.dis{color:#bbb}
+.chk-bg{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px}
+.swatch{width:180px;height:90px;border:1px solid #8a8f96;border-radius:6px}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.vbar{padding:9px;font:700 14px "Segoe UI",sans-serif;text-align:center}
+/* natív vezérlők a makettekben */
+.win input[type=checkbox],.win input[type=radio]{accent-color:#1f6fd1;width:15px;height:15px;margin:0 6px 0 0;vertical-align:-2px}
+.win select,.win input[type=date]{font:14px "Segoe UI",sans-serif;border:1px solid #adadad;background:#f0f0f0;padding:3px 4px;min-height:28px;color:#000}
+.win input[type=range]{accent-color:#1f6fd1;width:100%}
+.win label{display:inline-flex;align-items:center;margin:0 14px 4px 0;cursor:pointer}
+.frm{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+/* eseménynapló */
+.evlog{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:8px 12px;font:12.5px/1.6 "JetBrains Mono",monospace;min-height:150px}
+.evlog div{white-space:pre-wrap}
+.evlog div:first-child{color:#9fe0bb}
+.evlog .cm{color:#8fb3c0}
+/* lista makett */
+.lbx{background:#fff;border:1px solid #abadb3;min-height:150px;font:14px "Segoe UI",sans-serif;color:#000;user-select:none}
+.lbx div{padding:2px 6px;cursor:pointer;display:flex;gap:8px}
+.lbx div i{font-style:normal;color:#8a8f96;font:12px "JetBrains Mono",monospace;min-width:18px}
+.lbx div.sel{background:#cce8ff;outline:1px solid #99d1ff}
+.lbx div.del{background:#ffd6d6;text-decoration:line-through}
+.lbx div.skip{background:#fff3c4}
+.lbx div.cur{outline:2px solid #e0457b;outline-offset:-2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* DataGrid-makett (9. rész) */
+.dgr{background:#fff;border:1px solid #abadb3;font:13px "Segoe UI",Inter,sans-serif;color:#000;overflow:auto;max-height:280px}
+.dgr table{border-collapse:collapse;width:100%;margin:0}
+.dgr th{position:sticky;top:0;color:#000;background:#f3f3f3;border:0;border-right:1px solid #d5d5d5;border-bottom:1px solid #c8c8c8;padding:3px 8px;text-align:left;font-weight:400;cursor:pointer;white-space:nowrap;user-select:none}
+.dgr th:hover{background:#e5f1fb}
+.dgr th small{color:#555;margin-left:4px}
+.dgr td{border:0;border-right:1px solid #eee;border-bottom:1px solid #eee;padding:2px 8px;white-space:nowrap}
+.dgr td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dgr tr{cursor:default}
+.dgr tr.sel td{background:#0078d7;color:#fff}
+.dgr tr.uj td{color:#999;font-style:italic}
+.dgr td[contenteditable=true]{outline:0}
+.dgr td[contenteditable=true]:focus{background:#fffbe0;color:#000}
+.dgr input[type=checkbox]{accent-color:#1f6fd1;margin:0;vertical-align:-2px}
+.split{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.split span{font:13px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-radius:6px;padding:3px 7px}
+.split span b{color:var(--teal);font-weight:600;margin-right:6px}
+.split span.bad{border-color:var(--pink)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Lambda és a LINQ alapjai</h1>
+    <p class="lead">Összegzés, megszámlálás, eldöntés, kiválasztás, keresés, szélsőérték, kiválogatás, másolás, rendezés: ezeket eddig mind ciklussal írtuk meg. A LINQ mindegyikre ad egy kész metódust, amelynek csak a feltételt kell megadni – egy lambda kifejezéssel. Ebben a részben minden tételt kétféleképpen írunk meg, és megnézzük, mit csinál a LINQ belül.</p>
+    <p class="meta">C# WPF · 13. rész · .NET 10 · System.Linq · példa: Könyvtár, tételek ciklussal és LINQ-kal</p>
+
+<figure style="margin:0" id="hoLab">
+<div class="presets btnrow" id="hoTetel"></div>
+<div class="ctl" id="hoParam" style="margin-top:8px"></div>
+<div class="lab-row" style="margin-top:8px">
+<div style="flex:1 1 380px"><div class="sample" style="margin:0 0 4px">Ciklussal</div><pre class="tree" id="hoCiklus" style="margin:0;min-height:230px"></pre></div>
+<div style="flex:1 1 340px"><div class="sample" style="margin:0 0 4px">LINQ-kal</div><pre class="tree" id="hoLinq" style="margin:0"></pre>
+<div class="out" id="hoEredm" style="margin-top:8px;white-space:pre-wrap"></div></div>
+</div>
+<div id="hoKonyvek" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:10px"></div>
+<figcaption class="sample">Válassz egy tételt és állítsd a paramétert: lent kiemelődnek a könyvek, amelyekre a feltétel igaz (vagy amelyek az eredményben vannak).</figcaption>
+</figure>
+
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. Where, MaxBy, FirstOrDefault)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#lambda">2. A lambda kifejezés</a><a href="#tetelek">3. A tételek kétféleképpen</a><a href="#lancolas">4. Láncolás</a><a href="#tolist">5. ToList és a sorozat</a><a href="#hetedik">6. A 7. rész LINQ-kal</a><a href="#mikor">7. Mikor melyik?</a><a href="#pelda">8. Teljes példa</a><a href="#hibak">9. Gyakori hibák</a><a href="#kerdesek">10. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="attekintes" data-toc="1. Áttekintés"><div class="wrap">
+<h2>1. Ugyanaz a feladat, rövidebben</h2>
+<p class="point">A programozási tételek mindig ugyanúgy épülnek fel: végigmegyünk a listán, és minden elemnél ugyanazt a feltételt vizsgáljuk. A LINQ ezt a vázat adja készen; nekünk csak azt kell megmondani, ami tételenként más: a feltételt vagy a kiszámolandó értéket.</p>
+<div class="pair">
+<div class="cb"><div class="fn">ciklussal</div><pre><code class="language-csharp">int db = 0;
+foreach (Konyv k in konyvek)
+{
+    if (k.Mufaj == "regény")
+    {
+        db++;
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn">LINQ-kal</div><pre><code class="language-csharp">int db = konyvek.Count(k =&gt; k.Mufaj == "regény");</code></pre></div>
+</div>
+<ul>
+<li><b>LINQ</b> (Language Integrated Query, „a nyelvbe épített lekérdezés”): metódusok, amelyek minden listán, tömbön és gyűjteményen működnek. A <code>System.Linq</code> névtérben vannak; a .NET-es projektekben ez automatikusan be van húzva (<i>ImplicitUsings</i>), külön <code>using</code> nem kell.</li>
+<li>A zárójelben álló <code>k =&gt; k.Mufaj == "regény"</code> egy <b>lambda kifejezés</b>: egy név nélküli, egysoros metódus, amelyet a <code>Count</code> minden elemre meghív.</li>
+<li>A LINQ belül <b>ugyanazt a ciklust futtatja</b>: nem gyorsabb és nem „okosabb”, csak rövidebb, és a neve megmondja, melyik tétel.</li>
+</ul>
+<div class="note"><p>A fejléc szemléltetőjében mind a kilenc tétel ott van kétféleképpen, a könyvtár 32 könyvén. Érdemes egyszer végigkattintani rajtuk, mielőtt a részletekbe megyünk.</p></div>
+</div></section>
+
+<section class="sec" id="lambda" data-toc="2. A lambda kifejezés"><div class="wrap">
+<h2>2. A lambda kifejezés</h2>
+<p class="point">A lambda egy rövid, név nélküli metódus. A nyíl (=&gt;) bal oldalán a paraméter, jobb oldalán a visszaadott érték. A típusokat nem kell kiírni: a fordító a listából tudja, hogy k egy Konyv.</p>
+<div class="flow">
+<div><b>k</b>a paraméter: a lista éppen vizsgált eleme</div><i>=&gt;</i>
+<div><b>k.Ar &gt; 5000</b>amit visszaad: itt egy <code>bool</code></div>
+</div>
+<p>Ugyanez hagyományos metódusként, és a kettő használata:</p>
+<div class="pair">
+<div class="cb"><div class="fn">hagyományos metódussal</div><pre><code class="language-csharp">private static bool Draga(Konyv k)
+{
+    return k.Ar &gt; 5000;
+}
+
+List&lt;Konyv&gt; dragak = konyvek.Where(Draga).ToList();</code></pre></div>
+<div class="cb"><div class="fn">lambdával</div><pre><code class="language-csharp">List&lt;Konyv&gt; dragak = konyvek.Where(k =&gt; k.Ar &gt; 5000).ToList();</code></pre></div>
+</div>
+<ul>
+<li>A paraméter neve szabadon választható (<code>k</code>, <code>konyv</code>, <code>x</code>); szokás egybetűs nevet adni, amely a lista elemére utal.</li>
+<li>Ha a feltételhez nem elég egy kifejezés, a lambda törzse kapcsos zárójelbe kerülhet, <code>return</code>-nel: <code>k =&gt; { int kor = 2026 - k.KiadasEve; return kor &gt; 100; }</code>. Ha ilyen hosszú, inkább legyen belőle rendes metódus.</li>
+<li>A lambda a külső változókat is látja: <code>konyvek.Count(k =&gt; k.Mufaj == mufaj)</code>, ahol a <code>mufaj</code> a ComboBoxból kiolvasott szöveg.</li>
+<li>Nem csak feltétel lehet: a <code>Sum(k =&gt; k.Ar)</code> lambdája egy számot ad vissza, a <code>Select(k =&gt; k.Cim)</code> lambdája egy szöveget.</li>
+</ul>
+<div class="lab" id="lbLab">
+<h4>Próbáld ki: lambda-építő</h4>
+<div class="ctl">
+<code>k =&gt; k.</code>
+<select id="lbTul" aria-label="Tulajdonság"><option>Ar</option><option>Oldalszam</option><option>KiadasEve</option><option>Mufaj</option><option>Szerzo</option><option>Cim</option><option>Kolcsonozve</option></select>
+<select id="lbMuv" aria-label="Művelet"></select>
+<input type="text" id="lbErt" aria-label="Érték" style="width:160px">
+</div>
+<div class="out" id="lbOut" style="white-space:pre-wrap"></div>
+<div id="lbKonyvek" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px"></div>
+</div>
+</div></section>
+
+<section class="sec" id="tetelek" data-toc="3. A tételek kétféleképpen"><div class="wrap">
+<h2>3. A tételek kétféleképpen</h2>
+<p class="point">Minden tételnek megvan a LINQ-os párja. A legtöbb egy feltételt vagy egy kiszámolandó értéket kér lambdaként; a kiválogatás, a másolás és a rendezés eredménye pedig újra egy sorozat, amelyből ToList()-tel lesz lista.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tétel</th><th>LINQ</th><th>Eredmény</th><th>Példa (a 32 könyvre)</th></tr></thead><tbody>
+<tr><td>Összegzés</td><td><code>Sum(k =&gt; k.Ar)</code>, <code>Average(k =&gt; k.Oldalszam)</code></td><td>szám (az <code>Average</code> mindig <code>double</code>)</td><td>120 280 Ft; 366,8 oldal</td></tr>
+<tr><td>Megszámlálás</td><td><code>Count(k =&gt; k.Mufaj == "regény")</code></td><td><code>int</code></td><td>7</td></tr>
+<tr><td>Eldöntés</td><td><code>Any(k =&gt; k.KiadasEve &lt; 1800)</code>, <code>All(k =&gt; k.Ar &gt;= 2000)</code></td><td><code>bool</code></td><td>igen (Robinson Crusoe, 1719); nem (Toldi és János vitéz: 1990 Ft)</td></tr>
+<tr><td>Kiválasztás</td><td><code>First(k =&gt; k.Szerzo == "Jókai Mór")</code></td><td>egy elem; ha nincs: kivétel</td><td>A kőszívű ember fiai</td></tr>
+<tr><td>Keresés</td><td><code>FirstOrDefault(k =&gt; k.Cim.Contains("holdvilág"))</code></td><td>egy elem vagy <code>null</code></td><td>Utas és holdvilág</td></tr>
+<tr><td>Szélsőérték</td><td><code>Max(k =&gt; k.Oldalszam)</code>; <code>MaxBy(k =&gt; k.Oldalszam)</code>, <code>MinBy</code></td><td>a <code>Max</code> az értéket, a <code>MaxBy</code> az elemet adja</td><td>1216; A Gyűrűk Ura</td></tr>
+<tr><td>Kiválogatás</td><td><code>Where(k =&gt; k.Mufaj == "regény").ToList()</code></td><td>lista</td><td>7 regény</td></tr>
+<tr><td>Másolás</td><td><code>Select(k =&gt; k.Cim).ToList()</code></td><td>lista (más típusú is lehet)</td><td>32 cím, <code>List&lt;string&gt;</code></td></tr>
+<tr><td>Rendezés</td><td><code>OrderBy(k =&gt; k.KiadasEve).ThenBy(k =&gt; k.Cim).ToList()</code>; <code>OrderByDescending</code></td><td>rendezett új lista; az eredeti nem változik</td><td>Robinson Crusoe (1719), János vitéz (1845), …</td></tr>
+</tbody></table></div>
+<p class="sample">A példák eredményei valódi .NET-futtatásból származnak (a mintaprojekt <code>Tetelek.cs</code>-ével).</p>
+<h3>Ami a ciklusban rejtve volt</h3>
+<ul>
+<li><b>Kiválasztás vagy keresés?</b> A <code>First</code> feltételezi, hogy van ilyen elem; ha nincs, kivételt dob: <code>InvalidOperationException: Sequence contains no matching element</code>. A <code>FirstOrDefault</code> ilyenkor <code>null</code>-t ad (a <code>Konyv?</code> típus jelzi ezt), amit vizsgálni kell: <code>if (talalat != null) { … }</code>. Ugyanez a különbség a ciklusban: a kiválasztásnál nincs <code>i &lt; n</code> feltétel, a keresésnél van.</li>
+<li><b><code>Max</code> vagy <code>MaxBy</code>?</b> A <code>Max(k =&gt; k.Oldalszam)</code> a legnagyobb <i>oldalszámot</i> adja (1216), a <code>MaxBy</code> a leghosszabb <i>könyvet</i>. Ciklussal is ez a két változat van: a maximum értékét vagy a helyét (elemét) tartjuk meg. Egyenlőség esetén mindkettő az elsőt adja.</li>
+<li><b>Eldöntés:</b> az <code>Any</code> az első találatnál, az <code>All</code> az első nem megfelelő elemnél megáll, ugyanúgy, mint a <code>while</code>-os ciklus.</li>
+<li><b>Rendezés:</b> az <code>OrderBy</code> nem a listát rendezi (az a <code>List.Sort()</code>), hanem egy új, rendezett sorozatot ad. Egyenlő kulcsoknál az eredeti sorrend marad; a <code>ThenBy</code> adja a második szempontot (azonos évben cím szerint). A szöveges kulcsot a Windows nyelvi beállítása szerint rendezi, mint a <code>Sort()</code> a 7. részben.</li>
+<li><b><code>Count</code> és <code>Count()</code>:</b> a <code>konyvek.Count</code> (zárójel nélkül) a lista tulajdonsága, az összes elem száma. A <code>Count(k =&gt; …)</code> a LINQ metódusa, a feltételnek megfelelőket számolja.</li>
+</ul>
+<div class="lab" id="lpLab">
+<h4>Próbáld ki: a ciklus lépésenként, a LINQ egyszerre</h4>
+<div class="presets btnrow" id="lpTetel"></div>
+<div class="ctl" id="lpParam" style="margin-top:8px"></div>
+<div class="ctl" style="margin-top:8px"><button type="button" class="wbtn" id="lpLep">Következő lépés</button><button type="button" class="wbtn" id="lpVegig">Végig</button><button type="button" class="wbtn" id="lpUjra">Újra</button></div>
+<div class="lab-row">
+<div style="flex:1 1 360px"><div id="lpKonyvek" style="display:flex;flex-wrap:wrap;gap:4px"></div></div>
+<div class="out" id="lpOut" style="flex:1 1 300px;margin:0;white-space:pre-wrap"></div>
+</div>
+</div>
+</div></section>
+
+<section class="sec" id="lancolas" data-toc="4. Láncolás"><div class="wrap">
+<h2>4. Láncolás: több lépés egymás után</h2>
+<p class="point">A Where, az OrderBy és a Select eredménye újra egy sorozat, amelyen a következő LINQ-metódus dolgozhat tovább. Így több tétel összefűzhető egyetlen kifejezésbe, amely balról jobbra olvasva mondja el, mi történik.</p>
+<div class="cb"><div class="fn">a regények címe és éve, kiadás szerint rendezve</div><pre><code class="language-csharp">List&lt;string&gt; regenyek = konyvek
+    .Where(k =&gt; k.Mufaj == "regény")          // kiválogatás: 7 könyv
+    .OrderBy(k =&gt; k.KiadasEve)                // rendezés
+    .Select(k =&gt; $"{k.Cim} ({k.KiadasEve})")  // másolás: szövegek
+    .ToList();                                // lista</code></pre></div>
+<p>Eredmény: Az arany ember (1872), Légy jó mindhalálig (1920), Édes Anna (1926), Utas és holdvilág (1937), Állatfarm (1945), Rozsdatemető (1962), Sorstalanság (1975).</p>
+<p>A sorrend számít: a <code>Select</code> után már szövegek vannak a sorozatban, nem könyvek, ezért utána <code>k.KiadasEve</code>-re nem lehet szűrni. Szokás minden metódust új sorba írni, a ponttal kezdve.</p>
+<div class="lab" id="lcLab">
+<h4>Próbáld ki: lánc-építő</h4>
+<div class="ctl">
+<label><input type="checkbox" id="lcW" checked> <code>.Where(k =&gt; k.Mufaj == </code><select id="lcMufaj" aria-label="Műfaj"></select><code>)</code></label>
+</div>
+<div class="ctl">
+<label><input type="checkbox" id="lcO" checked> <code>.</code><select id="lcIrany" aria-label="Irány"><option>OrderBy</option><option>OrderByDescending</option></select><code>(k =&gt; k.</code><select id="lcKulcs" aria-label="Kulcs"><option>KiadasEve</option><option>Ar</option><option>Oldalszam</option><option>Cim</option></select><code>)</code></label>
+</div>
+<div class="ctl">
+<label><input type="checkbox" id="lcS" checked> <code>.Select(k =&gt; </code><select id="lcForma" aria-label="Forma"><option value="cimev">$"{k.Cim} ({k.KiadasEve})"</option><option value="cim">k.Cim</option><option value="ar">$"{k.Cim}: {k.Ar} Ft"</option><option value="szerzo">k.Szerzo</option></select><code>)</code></label>
+</div>
+<div class="lab-row">
+<pre class="tree" id="lcKod" style="flex:1 1 360px;margin:0"></pre>
+<div class="out" id="lcOut" style="flex:1 1 320px;margin:0;white-space:pre-wrap;max-height:300px;overflow:auto"></div>
+</div>
+</div>
+</div></section>
+
+<section class="sec" id="tolist" data-toc="5. ToList és a sorozat"><div class="wrap">
+<h2>5. ToList: a sorozatból lista</h2>
+<p class="point">A Where, az OrderBy és a Select nem List-et ad vissza, hanem egy sorozatot (IEnumerable). Ezt be lehet járni foreach-csel, de nincs Count tulajdonsága, nem lehet indexelni és nem lehet hozzáadni. Ha listát akarunk, a végére ToList() kell.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Kifejezés</th><th>Típus</th><th>Mire jó?</th></tr></thead><tbody>
+<tr><td><code>konyvek.Where(k =&gt; k.Ar &gt; 5000)</code></td><td><code>IEnumerable&lt;Konyv&gt;</code></td><td><code>foreach</code>, további LINQ-metódus</td></tr>
+<tr><td><code>konyvek.Where(k =&gt; k.Ar &gt; 5000).ToList()</code></td><td><code>List&lt;Konyv&gt;</code></td><td>minden: <code>Count</code>, <code>[i]</code>, <code>Add</code>, <code>ItemsSource</code></td></tr>
+<tr><td><code>konyvek.Count(k =&gt; k.Ar &gt; 5000)</code></td><td><code>int</code></td><td>egy érték: nem kell <code>ToList</code></td></tr>
+</tbody></table></div>
+<div class="cb"><div class="fn">a felületen</div><pre><code class="language-csharp">lbxDragak.ItemsSource = konyvek.Where(k =&gt; k.Ar &gt; 5000).ToList();   // A Gyűrűk Ura, Dűne, Sapiens
+tbkDarab.Text = $"{konyvek.Count(k =&gt; k.Ar &gt; 5000)} drága könyv";</code></pre></div>
+<p>A <code>var</code> kulcsszóval a fordítóra bízhatjuk a típust (<code>var dragak = konyvek.Where(…).ToList();</code>), de amíg nem biztos, mi jön vissza, érdemes kiírni: így a fordító szól, ha nem lista lett. Hogy a sorozat mikor „fut le” valójában, a 14. részben nézzük meg (késleltetett végrehajtás).</p>
+<div class="note"><p>A <code>List</code>-nek magának is van néhány lambdát váró metódusa: <code>RemoveAll(k =&gt; k.Ar &gt; 5000)</code> törli a feltételnek megfelelőket, <code>Find</code> és <code>FindAll</code> a <code>FirstOrDefault</code> és a <code>Where</code> régebbi, csak listán működő párja. Ezek a listát magát módosítják, illetve csak listán érhetők el; a LINQ-metódusok minden gyűjteményen működnek, és sosem módosítják az eredetit.</p></div>
+</div></section>
+
+<section class="sec" id="hetedik" data-toc="6. A 7. rész LINQ-kal"><div class="wrap">
+<h2>6. A 7. rész rendezése és keresése LINQ-kal</h2>
+<p class="point">A 7. rész Teendőlistájában a ListBox elemeit ciklussal másoltuk listába, rendeztük, és ciklussal kerestük meg az első találatot. LINQ-kal mindkettő rövidebb – egy dologra kell figyelni: a ListBox Items gyűjteménye nem tudja, hogy szövegek vannak benne.</p>
+<div class="pair">
+<div class="cb"><div class="fn">rendezés – 7. rész</div><pre><code class="language-csharp">List&lt;string&gt; elemek = new List&lt;string&gt;();
+foreach (object elem in lbxTeendok.Items)
+{
+    elemek.Add((string)elem);
+}
+elemek.Sort();
+
+lbxTeendok.Items.Clear();
+foreach (string elem in elemek)
+{
+    lbxTeendok.Items.Add(elem);
+}</code></pre></div>
+<div class="cb"><div class="fn">rendezés – LINQ-kal</div><pre><code class="language-csharp">List&lt;string&gt; elemek = lbxTeendok.Items
+    .Cast&lt;string&gt;()
+    .OrderBy(s =&gt; s)
+    .ToList();
+
+lbxTeendok.Items.Clear();
+foreach (string elem in elemek)
+{
+    lbxTeendok.Items.Add(elem);
+}</code></pre></div>
+</div>
+<div class="pair">
+<div class="cb"><div class="fn">keresés – 7. rész</div><pre><code class="language-csharp">string keresett = tbxKereses.Text.Trim().ToLower();
+for (int i = 0; i &lt; lbxTeendok.Items.Count; i++)
+{
+    string elem = (string)lbxTeendok.Items[i];
+    if (elem.ToLower().Contains(keresett))
+    {
+        lbxTeendok.SelectedIndex = i;
+        lbxTeendok.ScrollIntoView(elem);
+        break;
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn">keresés – LINQ-kal</div><pre><code class="language-csharp">string keresett = tbxKereses.Text.Trim().ToLower();
+string? talalat = lbxTeendok.Items
+    .Cast&lt;string&gt;()
+    .FirstOrDefault(s =&gt; s.ToLower().Contains(keresett));
+if (talalat != null)
+{
+    lbxTeendok.SelectedItem = talalat;
+    lbxTeendok.ScrollIntoView(talalat);
+}</code></pre></div>
+</div>
+<ul>
+<li>Az <code>Items</code> elemei <code>object</code> típusúak; a <code>Cast&lt;string&gt;()</code> mindegyiket szöveggé alakítja, utána működik a <code>s.ToLower()</code>. Ha nem minden elem szöveg, kivételt dob (<code>InvalidCastException</code>); az <code>OfType&lt;string&gt;()</code> (8. rész) ilyenkor csendben kihagyja a többit.</li>
+<li>A <code>Items.Clear()</code> és a visszatöltés marad: a LINQ nem módosítja a ListBoxot, csak az eredményt adja. Ha a ListBox <code>ItemsSource</code>-ból dolgozna (9. résztől), elég lenne: <code>lbx.ItemsSource = lista.OrderBy(s =&gt; s).ToList();</code>.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="mikor" data-toc="7. Mikor melyik?"><div class="wrap">
+<h2>7. Mikor melyik?</h2>
+<p class="point">A LINQ nem váltja ki a ciklust, csak a gyakori eseteket teszi rövidebbé. Ha a kérdés pontosan egy tétel (vagy egy lánc), a LINQ olvashatóbb; ha a ciklusban több dolog történik egyszerre, a ciklus.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>LINQ, ha…</th><th>Ciklus, ha…</th></tr></thead><tbody>
+<tr><td>egy tételt kell megvalósítani (összeg, darab, van-e, első, legnagyobb, szűrés, rendezés)</td><td>egy bejárással több dolgot számolunk egyszerre (pl. összeg, darab és maximum)</td></tr>
+<tr><td>egy szűrés–rendezés–átalakítás láncot</td><td>kell az index (pl. a ListBox <code>SelectedIndex</code>-éhez, szomszédos elemek összevetéséhez)</td></tr>
+<tr><td>a feltétel rövid, egy kifejezés</td><td>bejárás közben módosítjuk az elemeket vagy a felületet</td></tr>
+<tr><td>az eredmény egy új lista vagy egy érték</td><td>a feladat egy algoritmus, amelyet érteni kell (pl. vizsgán: „ciklussal oldd meg”)</td></tr>
+</tbody></table></div>
+<div class="note warn"><p>Bejárás közben a listából nem lehet törölni. A <code>foreach (Konyv k in konyvek.Where(k =&gt; k.Ar &gt; 5000)) { konyvek.Remove(k); }</code> kivételt dob: <code>InvalidOperationException: Collection was modified; enumeration operation may not execute.</code> Megoldás: előbb <code>ToList()</code> (a szűrt elemek egy másolatba kerülnek), vagy egyszerűen <code>konyvek.RemoveAll(k =&gt; k.Ar &gt; 5000);</code>.</p></div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="8. Teljes példa"><div class="wrap">
+<h2>8. Teljes példa: tételek ciklussal és LINQ-kal</h2>
+<p class="point">A mintaprojekt egy „próbapad”: bal oldalon a tételek, alattuk a paraméterek, jobb oldalon a két eredmény, és a program ellenőrzi, hogy egyeznek-e. A tételpárok egy külön statikus osztályban (Tetelek.cs) vannak, így a felülettől függetlenül is olvashatók.</p>
+<div class="cb"><div class="fn">Tetelek.cs</div><pre><code class="language-csharp">namespace Konyvtar
+{
+    // A programozási tételek kétféleképpen: ciklussal és LINQ-kal.
+    // Mindegyik pár ugyanazt az eredményt adja; a felület egymás mellett mutatja a kettőt.
+    public static class Tetelek
+    {
+        // ---------- Összegzés: az összes könyv ára ----------
+        public static int OsszAr_Ciklus(List&lt;Konyv&gt; konyvek)
+        {
+            int osszeg = 0;
+            foreach (Konyv k in konyvek)
+            {
+                osszeg += k.Ar;
+            }
+            return osszeg;
+        }
+
+        public static int OsszAr_Linq(List&lt;Konyv&gt; konyvek)
+        {
+            return konyvek.Sum(k =&gt; k.Ar);
+        }
+
+        // ---------- Összegzés (átlag): az átlagos oldalszám ----------
+        public static double AtlagOldal_Ciklus(List&lt;Konyv&gt; konyvek)
+        {
+            int osszeg = 0;
+            foreach (Konyv k in konyvek)
+            {
+                osszeg += k.Oldalszam;
+            }
+            return (double)osszeg / konyvek.Count;
+        }
+
+        public static double AtlagOldal_Linq(List&lt;Konyv&gt; konyvek)
+        {
+            return konyvek.Average(k =&gt; k.Oldalszam);
+        }
+
+        // ---------- Megszámlálás: hány könyv adott műfajú ----------
+        public static int Darab_Ciklus(List&lt;Konyv&gt; konyvek, string mufaj)
+        {
+            int db = 0;
+            foreach (Konyv k in konyvek)
+            {
+                if (k.Mufaj == mufaj)
+                {
+                    db++;
+                }
+            }
+            return db;
+        }
+
+        public static int Darab_Linq(List&lt;Konyv&gt; konyvek, string mufaj)
+        {
+            return konyvek.Count(k =&gt; k.Mufaj == mufaj);
+        }
+
+        // ---------- Eldöntés: van-e az adott évnél régebbi könyv ----------
+        public static bool VanRegebbi_Ciklus(List&lt;Konyv&gt; konyvek, int ev)
+        {
+            int i = 0;
+            while (i &lt; konyvek.Count &amp;&amp; !(konyvek[i].KiadasEve &lt; ev))
+            {
+                i++;
+            }
+            return i &lt; konyvek.Count;
+        }
+
+        public static bool VanRegebbi_Linq(List&lt;Konyv&gt; konyvek, int ev)
+        {
+            return konyvek.Any(k =&gt; k.KiadasEve &lt; ev);
+        }
+
+        // ---------- Eldöntés (mind): minden könyv legalább ennyibe kerül-e ----------
+        public static bool MindLegalabb_Ciklus(List&lt;Konyv&gt; konyvek, int ar)
+        {
+            int i = 0;
+            while (i &lt; konyvek.Count &amp;&amp; konyvek[i].Ar &gt;= ar)
+            {
+                i++;
+            }
+            return i == konyvek.Count;
+        }
+
+        public static bool MindLegalabb_Linq(List&lt;Konyv&gt; konyvek, int ar)
+        {
+            return konyvek.All(k =&gt; k.Ar &gt;= ar);
+        }
+
+        // ---------- Kiválasztás: az adott szerző első könyve (tudjuk, hogy van) ----------
+        public static Konyv ElsoSzerzotol_Ciklus(List&lt;Konyv&gt; konyvek, string szerzo)
+        {
+            int i = 0;
+            while (konyvek[i].Szerzo != szerzo)
+            {
+                i++;
+            }
+            return konyvek[i];
+        }
+
+        public static Konyv ElsoSzerzotol_Linq(List&lt;Konyv&gt; konyvek, string szerzo)
+        {
+            return konyvek.First(k =&gt; k.Szerzo == szerzo);
+        }
+
+        // ---------- Keresés: az első könyv, amelynek címében szerepel a szöveg (lehet, hogy nincs) ----------
+        public static Konyv? Kereses_Ciklus(List&lt;Konyv&gt; konyvek, string szoveg)
+        {
+            int i = 0;
+            while (i &lt; konyvek.Count &amp;&amp; !konyvek[i].Cim.ToLower().Contains(szoveg.ToLower()))
+            {
+                i++;
+            }
+            if (i &lt; konyvek.Count)
+            {
+                return konyvek[i];
+            }
+            return null;
+        }
+
+        public static Konyv? Kereses_Linq(List&lt;Konyv&gt; konyvek, string szoveg)
+        {
+            return konyvek.FirstOrDefault(k =&gt; k.Cim.ToLower().Contains(szoveg.ToLower()));
+        }
+
+        // ---------- Szélsőérték: a leghosszabb könyv ----------
+        public static Konyv Leghosszabb_Ciklus(List&lt;Konyv&gt; konyvek)
+        {
+            Konyv max = konyvek[0];
+            foreach (Konyv k in konyvek)
+            {
+                if (k.Oldalszam &gt; max.Oldalszam)
+                {
+                    max = k;
+                }
+            }
+            return max;
+        }
+
+        public static Konyv Leghosszabb_Linq(List&lt;Konyv&gt; konyvek)
+        {
+            return konyvek.MaxBy(k =&gt; k.Oldalszam)!;   // a ! : tudjuk, hogy a lista nem üres, így nem null
+        }
+
+        // ---------- Kiválogatás: az adott műfajú könyvek ----------
+        public static List&lt;Konyv&gt; Mufaju_Ciklus(List&lt;Konyv&gt; konyvek, string mufaj)
+        {
+            List&lt;Konyv&gt; eredmeny = new List&lt;Konyv&gt;();
+            foreach (Konyv k in konyvek)
+            {
+                if (k.Mufaj == mufaj)
+                {
+                    eredmeny.Add(k);
+                }
+            }
+            return eredmeny;
+        }
+
+        public static List&lt;Konyv&gt; Mufaju_Linq(List&lt;Konyv&gt; konyvek, string mufaj)
+        {
+            return konyvek.Where(k =&gt; k.Mufaj == mufaj).ToList();
+        }
+
+        // ---------- Másolás: a könyvek címe és kiadási éve szövegként ----------
+        public static List&lt;string&gt; Cimek_Ciklus(List&lt;Konyv&gt; konyvek)
+        {
+            List&lt;string&gt; eredmeny = new List&lt;string&gt;();
+            foreach (Konyv k in konyvek)
+            {
+                eredmeny.Add($"{k.Cim} ({k.KiadasEve})");
+            }
+            return eredmeny;
+        }
+
+        public static List&lt;string&gt; Cimek_Linq(List&lt;Konyv&gt; konyvek)
+        {
+            return konyvek.Select(k =&gt; $"{k.Cim} ({k.KiadasEve})").ToList();
+        }
+
+        // ---------- Rendezés: kiadási év szerint, azon belül cím szerint ----------
+        // Ciklussal: minimumkiválasztásos rendezés egy másolaton (az eredeti lista sorrendje marad).
+        public static List&lt;Konyv&gt; Rendezett_Ciklus(List&lt;Konyv&gt; konyvek)
+        {
+            List&lt;Konyv&gt; lista = new List&lt;Konyv&gt;(konyvek);
+            for (int i = 0; i &lt; lista.Count - 1; i++)
+            {
+                int min = i;
+                for (int j = i + 1; j &lt; lista.Count; j++)
+                {
+                    if (Elobb(lista[j], lista[min]))
+                    {
+                        min = j;
+                    }
+                }
+                (lista[i], lista[min]) = (lista[min], lista[i]);   // csere
+            }
+            return lista;
+        }
+
+        private static bool Elobb(Konyv a, Konyv b)
+        {
+            if (a.KiadasEve != b.KiadasEve)
+            {
+                return a.KiadasEve &lt; b.KiadasEve;
+            }
+            return string.Compare(a.Cim, b.Cim) &lt; 0;
+        }
+
+        public static List&lt;Konyv&gt; Rendezett_Linq(List&lt;Konyv&gt; konyvek)
+        {
+            return konyvek.OrderBy(k =&gt; k.KiadasEve).ThenBy(k =&gt; k.Cim).ToList();
+        }
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Konyvtar.MainWindow"
+        ...
+        Title="Könyvtár – tételek ciklussal és LINQ-kal" Height="620" Width="980" MinHeight="500" MinWidth="820"
+        WindowStartupLocation="CenterScreen" FontSize="14" Loaded="Window_Loaded"&gt;
+    &lt;DockPanel&gt;
+        &lt;Border DockPanel.Dock="Top" Background="#2A3E79" Padding="12,8"&gt;
+            &lt;TextBlock Text="Programozási tételek – ciklussal és LINQ-kal" Foreground="White"
+                       FontSize="18" FontWeight="Bold"/&gt;
+        &lt;/Border&gt;
+        &lt;Border DockPanel.Dock="Bottom" Background="#EEF1F6" Padding="12,4"&gt;
+            &lt;TextBlock Name="tbkAllapot"/&gt;
+        &lt;/Border&gt;
+
+        &lt;Grid Margin="12"&gt;
+            &lt;Grid.ColumnDefinitions&gt;
+                &lt;ColumnDefinition Width="320"/&gt;
+                &lt;ColumnDefinition Width="*"/&gt;
+            &lt;/Grid.ColumnDefinitions&gt;
+
+            &lt;DockPanel&gt;
+                &lt;GroupBox DockPanel.Dock="Bottom" Header="Paraméterek" Padding="8" Margin="0,10,0,0"&gt;
+                    &lt;Grid&gt;
+                        &lt;Grid.ColumnDefinitions&gt;
+                            &lt;ColumnDefinition Width="90"/&gt;
+                            &lt;ColumnDefinition Width="*"/&gt;
+                        &lt;/Grid.ColumnDefinitions&gt;
+                        &lt;Grid.RowDefinitions&gt;
+                            &lt;RowDefinition Height="Auto"/&gt;
+                            &lt;RowDefinition Height="Auto"/&gt;
+                            &lt;RowDefinition Height="Auto"/&gt;
+                            &lt;RowDefinition Height="Auto"/&gt;
+                            &lt;RowDefinition Height="Auto"/&gt;
+                            &lt;RowDefinition Height="Auto"/&gt;
+                        &lt;/Grid.RowDefinitions&gt;
+                        &lt;Label Content="Műfaj:"/&gt;
+                        &lt;ComboBox Name="cboMufaj" Grid.Column="1" Margin="0,2"/&gt;
+                        &lt;Label Content="Szerző:" Grid.Row="1"/&gt;
+                        &lt;ComboBox Name="cboSzerzo" Grid.Row="1" Grid.Column="1" Margin="0,2"/&gt;
+                        &lt;Label Content="Év:" Grid.Row="2"/&gt;
+                        &lt;TextBox Name="txtEv" Grid.Row="2" Grid.Column="1" Margin="0,2" Text="1800"/&gt;
+                        &lt;Label Content="Ár (Ft):" Grid.Row="3"/&gt;
+                        &lt;TextBox Name="txtAr" Grid.Row="3" Grid.Column="1" Margin="0,2" Text="2000"/&gt;
+                        &lt;Label Content="Keresett:" Grid.Row="4"/&gt;
+                        &lt;TextBox Name="txtKeresett" Grid.Row="4" Grid.Column="1" Margin="0,2" Text="holdvilág"/&gt;
+                        &lt;Button Name="btnFuttatas" Grid.Row="5" Grid.Column="1" Content="Futtatás" Margin="0,8,0,0"
+                                Padding="10,3" HorizontalAlignment="Left" IsDefault="True" Click="btnFuttatas_Click"/&gt;
+                    &lt;/Grid&gt;
+                &lt;/GroupBox&gt;
+                &lt;ListBox Name="lbxTetelek" SelectionChanged="lbxTetelek_SelectionChanged"/&gt;
+            &lt;/DockPanel&gt;
+
+            &lt;DockPanel Grid.Column="1" Margin="12,0,0,0"&gt;
+                &lt;StackPanel DockPanel.Dock="Top"&gt;
+                    &lt;TextBlock Name="tbkKerdes" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"
+                               Text="Válassz egy tételt!"/&gt;
+                    &lt;Grid Margin="0,10,0,0"&gt;
+                        &lt;Grid.ColumnDefinitions&gt;
+                            &lt;ColumnDefinition Width="110"/&gt;
+                            &lt;ColumnDefinition Width="*"/&gt;
+                        &lt;/Grid.ColumnDefinitions&gt;
+                        &lt;Grid.RowDefinitions&gt;
+                            &lt;RowDefinition Height="Auto"/&gt;
+                            &lt;RowDefinition Height="Auto"/&gt;
+                            &lt;RowDefinition Height="Auto"/&gt;
+                        &lt;/Grid.RowDefinitions&gt;
+                        &lt;TextBlock Text="Ciklussal:" FontWeight="Bold"/&gt;
+                        &lt;TextBlock Name="tbkCiklus" Grid.Column="1" TextWrapping="Wrap"/&gt;
+                        &lt;TextBlock Text="LINQ-kal:" Grid.Row="1" FontWeight="Bold" Margin="0,4,0,0"/&gt;
+                        &lt;TextBlock Name="tbkLinq" Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" Margin="0,4,0,0"/&gt;
+                        &lt;TextBlock Name="tbkEgyezik" Grid.Row="2" Grid.ColumnSpan="2" Margin="0,8,0,0"/&gt;
+                    &lt;/Grid&gt;
+                &lt;/StackPanel&gt;
+                &lt;!-- A listás eredmények (kiválogatás, másolás, rendezés) a LINQ-os változatból --&gt;
+                &lt;ListBox Name="lbxEredmeny" Margin="0,10,0,0"/&gt;
+            &lt;/DockPanel&gt;
+        &lt;/Grid&gt;
+    &lt;/DockPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace Konyvtar
+{
+    public partial class MainWindow : Window
+    {
+        private const string Fajlnev = "konyvtar.json";
+
+        private static readonly JsonSerializerOptions Opciok = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        };
+
+        private List&lt;Konyv&gt; konyvek = new List&lt;Konyv&gt;();
+
+        private readonly string[] tetelek =
+        {
+            "Összegzés: az összes könyv ára",
+            "Összegzés: az átlagos oldalszám",
+            "Megszámlálás: hány könyv adott műfajú",
+            "Eldöntés: van-e az adott évnél régebbi könyv",
+            "Eldöntés: minden könyv legalább ennyibe kerül-e",
+            "Kiválasztás: a szerző első könyve",
+            "Keresés: az első könyv, amelynek címében szerepel",
+            "Szélsőérték: a leghosszabb könyv",
+            "Kiválogatás: az adott műfajú könyvek",
+            "Másolás: cím (év) szövegek",
+            "Rendezés: kiadási év, azon belül cím szerint"
+        };
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            Betoltes();
+            lbxTetelek.ItemsSource = tetelek;
+
+            // A műfajok és a szerzők, mindegyik egyszer, ábécérendben.
+            // (Distinct: ismétlődések nélkül – a 14. részben részletesen.)
+            cboMufaj.ItemsSource = konyvek.Select(k =&gt; k.Mufaj).Distinct().OrderBy(m =&gt; m).ToList();
+            cboSzerzo.ItemsSource = konyvek.Select(k =&gt; k.Szerzo).Distinct().OrderBy(s =&gt; s).ToList();
+            cboMufaj.SelectedItem = "regény";
+            cboSzerzo.SelectedItem = "Jókai Mór";
+            tbkAllapot.Text = $"{konyvek.Count} könyv betöltve";
+        }
+
+        private void Betoltes()
+        {
+            try
+            {
+                KonyvtarAdatok? adatok = JsonSerializer.Deserialize&lt;KonyvtarAdatok&gt;(File.ReadAllText(Fajlnev), Opciok);
+                if (adatok != null)
+                {
+                    konyvek = adatok.Konyvek;
+                }
+            }
+            catch (FileNotFoundException)
+            {
+                MessageBox.Show($"Nem található a(z) {Fajlnev} fájl.", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            catch (JsonException ex)
+            {
+                MessageBox.Show($"A(z) {Fajlnev} nem érvényes JSON:\n{ex.Message}", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show($"A(z) {Fajlnev} nem olvasható be:\n{ex.Message}", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void lbxTetelek_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            Futtatas();
+        }
+
+        private void btnFuttatas_Click(object sender, RoutedEventArgs e)
+        {
+            Futtatas();
+        }
+
+        private void Futtatas()
+        {
+            int index = lbxTetelek.SelectedIndex;
+            if (index &lt; 0 || konyvek.Count == 0)
+            {
+                return;
+            }
+            string mufaj = cboMufaj.SelectedItem as string ?? "";
+            string szerzo = cboSzerzo.SelectedItem as string ?? "";
+            string keresett = txtKeresett.Text.Trim();
+            if (!int.TryParse(txtEv.Text, out int ev))
+            {
+                MessageBox.Show("Az év egész szám legyen.", "Paraméterek",
+                                MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (!int.TryParse(txtAr.Text, out int ar))
+            {
+                MessageBox.Show("Az ár egész szám legyen.", "Paraméterek",
+                                MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            tbkKerdes.Text = tetelek[index];
+            lbxEredmeny.ItemsSource = null;
+            switch (index)
+            {
+                case 0:
+                    Kiir(Tetelek.OsszAr_Ciklus(konyvek), Tetelek.OsszAr_Linq(konyvek), " Ft");
+                    break;
+                case 1:
+                    Kiir(Tetelek.AtlagOldal_Ciklus(konyvek).ToString("0.0"),
+                         Tetelek.AtlagOldal_Linq(konyvek).ToString("0.0"), " oldal");
+                    break;
+                case 2:
+                    tbkKerdes.Text += $" ({mufaj})";
+                    Kiir(Tetelek.Darab_Ciklus(konyvek, mufaj), Tetelek.Darab_Linq(konyvek, mufaj), " db");
+                    break;
+                case 3:
+                    tbkKerdes.Text += $" ({ev})";
+                    Kiir(IgenNem(Tetelek.VanRegebbi_Ciklus(konyvek, ev)), IgenNem(Tetelek.VanRegebbi_Linq(konyvek, ev)), "");
+                    break;
+                case 4:
+                    tbkKerdes.Text += $" ({ar} Ft)";
+                    Kiir(IgenNem(Tetelek.MindLegalabb_Ciklus(konyvek, ar)), IgenNem(Tetelek.MindLegalabb_Linq(konyvek, ar)), "");
+                    break;
+                case 5:
+                    tbkKerdes.Text += $" ({szerzo})";
+                    Kiir(Tetelek.ElsoSzerzotol_Ciklus(konyvek, szerzo), Tetelek.ElsoSzerzotol_Linq(konyvek, szerzo), "");
+                    break;
+                case 6:
+                    tbkKerdes.Text += $" („{keresett}”)";
+                    Konyv? c = Tetelek.Kereses_Ciklus(konyvek, keresett);
+                    Konyv? l = Tetelek.Kereses_Linq(konyvek, keresett);
+                    Kiir(c?.ToString() ?? "nincs ilyen", l?.ToString() ?? "nincs ilyen", "");
+                    break;
+                case 7:
+                    Konyv max = Tetelek.Leghosszabb_Linq(konyvek);
+                    Kiir(Tetelek.Leghosszabb_Ciklus(konyvek), max, $" – {max.Oldalszam} oldal");
+                    break;
+                case 8:
+                    tbkKerdes.Text += $" ({mufaj})";
+                    KiirLista(Tetelek.Mufaju_Ciklus(konyvek, mufaj), Tetelek.Mufaju_Linq(konyvek, mufaj));
+                    break;
+                case 9:
+                    KiirLista(Tetelek.Cimek_Ciklus(konyvek), Tetelek.Cimek_Linq(konyvek));
+                    break;
+                case 10:
+                    KiirLista(Tetelek.Rendezett_Ciklus(konyvek), Tetelek.Rendezett_Linq(konyvek));
+                    break;
+            }
+        }
+
+        private static string IgenNem(bool ertek)
+        {
+            return ertek ? "igen" : "nem";
+        }
+
+        // Egy értékes eredmény: a két szöveg és az egyezés.
+        private void Kiir(object ciklus, object linq, string utotag)
+        {
+            tbkCiklus.Text = ciklus + utotag;
+            tbkLinq.Text = linq + utotag;
+            Egyezes(Equals(ciklus, linq));
+        }
+
+        // Listás eredmény: a darabszám, az egyezés elemenként, a lista a LINQ-os változatból.
+        // A &lt;T&gt; miatt bármilyen elemű listával működik (List&lt;Konyv&gt;, List&lt;string&gt;).
+        private void KiirLista&lt;T&gt;(List&lt;T&gt; ciklus, List&lt;T&gt; linq)
+        {
+            tbkCiklus.Text = $"{ciklus.Count} elem";
+            tbkLinq.Text = $"{linq.Count} elem (lent)";
+            Egyezes(ciklus.SequenceEqual(linq));
+            lbxEredmeny.ItemsSource = linq;
+        }
+
+        private void Egyezes(bool egyezik)
+        {
+            tbkEgyezik.Text = egyezik ? "✔ A két eredmény egyezik." : "✘ A két eredmény különbözik!";
+            tbkEgyezik.Foreground = egyezik ? Brushes.SeaGreen : Brushes.Firebrick;
+        }
+    }
+}</code></pre></div>
+<h3>Próbáld ki</h3>
+<ul>
+<li>Megszámlálás és kiválogatás műfajonként: a kettő darabszáma mindig egyezik?</li>
+<li>Eldöntés: írd át az évet 1719-re, majd 1720-ra; az árat 1990-re. Miért változik az eredmény?</li>
+<li>Keresés egy nem létező szövegre (pl. <code>xyz</code>): „nincs ilyen”. Mi történne, ha a <code>FirstOrDefault</code> helyére <code>First</code> kerülne?</li>
+<li>Rontsd el szándékosan a <code>Tetelek.cs</code>-ben az egyik ciklust (pl. <code>&gt;</code> helyett <code>&gt;=</code> a szélsőértéknél, <code>&lt;</code> helyett <code>&lt;=</code> az eldöntésnél): mikor veszi észre a program?</li>
+<li>A <code>Rendezett_Linq</code>-ből hagyd el a <code>ThenBy</code>-t: melyik évszámoknál változik a sorrend, és miért jelez eltérést a program?</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="9. Gyakori hibák"><div class="wrap">
+<h2>9. Gyakori hibák</h2>
+<p class="point">A LINQ-hibák többsége két helyről jön: üres a sorozat (nincs találat), vagy nem az a típus jött vissza, amire számítottunk.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td><code>InvalidOperationException: Sequence contains no matching element</code></td><td><code>First(…)</code>, de nincs ilyen elem</td><td><code>FirstOrDefault(…)</code> és <code>null</code>-vizsgálat</td></tr>
+<tr><td><code>InvalidOperationException: Sequence contains no elements</code></td><td><code>Max</code>, <code>Min</code>, <code>Average</code> üres sorozaton (pl. egy szűrés után)</td><td>előbb <code>Any()</code>, vagy a darabszám vizsgálata</td></tr>
+<tr><td><code>NullReferenceException</code> a <code>FirstOrDefault</code> után</td><td>nem volt találat, az eredmény <code>null</code></td><td><code>if (talalat != null)</code></td></tr>
+<tr><td><code>CS0266: Cannot implicitly convert type 'IEnumerable&lt;Konyv&gt;' to 'List&lt;Konyv&gt;'</code></td><td>hiányzik a <code>ToList()</code></td><td><code>.ToList()</code> a lánc végére</td></tr>
+<tr><td>a rendezés „nem működik”, a lista változatlan</td><td><code>konyvek.OrderBy(…);</code> – az eredményt eldobtuk</td><td>az eredményt el kell tárolni (<code>konyvek = konyvek.OrderBy(…).ToList();</code>) vagy <code>Sort()</code></td></tr>
+<tr><td><code>CS1061: 'string' does not contain a definition for 'Ar'</code></td><td>a <code>Select(k =&gt; k.Cim)</code> után már szövegek vannak</td><td>a szűrés és a rendezés a <code>Select</code> elé</td></tr>
+<tr><td><code>Average</code> eredménye egész szám helyett tört</td><td>az <code>Average</code> mindig <code>double</code></td><td>kerekítés kiíráskor: <code>{atlag:0.0}</code></td></tr>
+<tr><td><code>InvalidOperationException: Collection was modified…</code></td><td>bejárás (vagy LINQ-sorozat) közben <code>Remove</code></td><td><code>ToList()</code> előtte, vagy <code>RemoveAll(…)</code></td></tr>
+<tr><td><code>Items.OrderBy(…)</code> nem fordul le</td><td>az <code>Items</code> nem tudja az elemek típusát</td><td><code>Items.Cast&lt;string&gt;().OrderBy(…)</code></td></tr>
+<tr><td>a <code>Sum</code> üres listán 0, a <code>Max</code> kivételt dob</td><td>az összeg üres listára is értelmes, a maximum nem</td><td>szélsőértéknél előbb <code>Any()</code></td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="10. Kérdések"><div class="wrap">
+<h2>10. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a lambda kifejezés, és mit jelent a k =&gt; k.Ar &gt; 5000?</summary><p>Egy név nélküli, rövid metódus. A k a paraméter (a lista éppen vizsgált eleme), a nyíl után a visszaadott érték: igaz, ha a könyv ára 5000-nél több.</p></details>
+<details><summary>Melyik LINQ-metódus melyik tétel? Sum, Count, Any, All, First, FirstOrDefault, MaxBy, Where, Select, OrderBy.</summary><p>Összegzés, megszámlálás, eldöntés (van-e), eldöntés (mind), kiválasztás, keresés, szélsőérték (az elem), kiválogatás, másolás, rendezés.</p></details>
+<details><summary>Mi a különbség a First és a FirstOrDefault között?</summary><p>Ha nincs a feltételnek megfelelő elem, a First kivételt dob (InvalidOperationException), a FirstOrDefault null-t ad. A First a kiválasztás (tudjuk, hogy van ilyen), a FirstOrDefault a keresés.</p></details>
+<details><summary>Mi a különbség a Max(k =&gt; k.Oldalszam) és a MaxBy(k =&gt; k.Oldalszam) között?</summary><p>A Max a legnagyobb oldalszámot adja (egy számot), a MaxBy a legtöbb oldalú könyvet (egy elemet).</p></details>
+<details><summary>Miért kell a Where után ToList()?</summary><p>Mert a Where egy sorozatot (IEnumerable) ad, nem listát; listát (ItemsSource-nak, Count-hoz, indexeléshez) a ToList() készít belőle.</p></details>
+<details><summary>Megváltozik-e a konyvek lista sorrendje a konyvek.OrderBy(k =&gt; k.Ar).ToList() után?</summary><p>Nem: az OrderBy egy új, rendezett listát ad, az eredeti marad. A listát magát a Sort() rendezi.</p></details>
+<details><summary>Mire való a ThenBy?</summary><p>A második rendezési szempontra: azonos kulcsú (pl. azonos évű) elemeket ez alapján rendezi.</p></details>
+<details><summary>Miért nem írható a Select(k =&gt; k.Cim) után Where(k =&gt; k.Ar &gt; 3000)?</summary><p>Mert a Select után a sorozat szövegekből áll, nem könyvekből: a szövegnek nincs Ar tulajdonsága. A szűrésnek a Select előtt kell lennie.</p></details>
+<details><summary>Mit csinál a Cast&lt;string&gt;() a ListBox Items gyűjteményén?</summary><p>Az object típusú elemeket string-gé alakítja, hogy a LINQ-metódusok szövegként kezelhessék őket.</p></details>
+<details><summary>Mondj egy esetet, amikor a ciklus jobb választás a LINQ-nál!</summary><p>Ha egy bejárással több dolgot kell kiszámolni, ha kell az index, ha bejárás közben a felületet vagy az elemeket módosítjuk, vagy ha a feladat kifejezetten a ciklusos algoritmust kéri.</p></details>
+</div></section>
+
+<script>
+const ADAT = {"olvasok": [{"id": 1, "nev": "Kiss Anna", "osztaly": "10.A"}, {"id": 2, "nev": "Nagy Bence", "osztaly": "10.A"}, {"id": 3, "nev": "Szabó Dóra", "osztaly": "11.B"}, {"id": 4, "nev": "Varga Máté", "osztaly": "11.B"}, {"id": 5, "nev": "Tóth Lili", "osztaly": "9.C"}, {"id": 6, "nev": "Horváth Áron", "osztaly": "12.A"}, {"id": 7, "nev": "Kovács Zsófia", "osztaly": "9.C"}, {"id": 8, "nev": "Molnár Ádám", "osztaly": "12.A"}, {"id": 9, "nev": "Balogh Réka", "osztaly": "10.B"}, {"id": 10, "nev": "Farkas Levente", "osztaly": "11.A"}], "konyvek": [{"id": 1, "cim": "Egri csillagok", "szerzo": "Gárdonyi Géza", "mufaj": "történelmi", "kiadasEve": 1899, "oldalszam": 624, "ar": 3990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-11-28", "visszahozva": null}]}, {"id": 2, "cim": "A Pál utcai fiúk", "szerzo": "Molnár Ferenc", "mufaj": "ifjúsági", "kiadasEve": 1907, "oldalszam": 224, "ar": 2490, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-04", "visszahozva": "2026-09-18"}, {"olvasoId": 3, "kiadva": "2026-09-28", "visszahozva": "2026-10-28"}]}, {"id": 3, "cim": "Az ember tragédiája", "szerzo": "Madách Imre", "mufaj": "dráma", "kiadasEve": 1861, "oldalszam": 232, "ar": 2990, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-16", "visszahozva": "2026-10-21"}]}, {"id": 4, "cim": "Légy jó mindhalálig", "szerzo": "Móricz Zsigmond", "mufaj": "regény", "kiadasEve": 1920, "oldalszam": 312, "ar": 2990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-11-21", "visszahozva": null}]}, {"id": 5, "cim": "A kőszívű ember fiai", "szerzo": "Jókai Mór", "mufaj": "történelmi", "kiadasEve": 1869, "oldalszam": 640, "ar": 4490, "kolcsonzesek": [{"olvasoId": 7, "kiadva": "2026-09-01", "visszahozva": "2026-09-26"}, {"olvasoId": 2, "kiadva": "2026-09-30", "visszahozva": "2026-10-21"}]}, {"id": 6, "cim": "Tüskevár", "szerzo": "Fekete István", "mufaj": "ifjúsági", "kiadasEve": 1957, "oldalszam": 336, "ar": 3290, "kolcsonzesek": [{"olvasoId": 7, "kiadva": "2026-09-17", "visszahozva": "2026-09-27"}, {"olvasoId": 5, "kiadva": "2026-09-29", "visszahozva": "2026-10-29"}, {"olvasoId": 1, "kiadva": "2026-11-26", "visszahozva": null}]}, {"id": 7, "cim": "Abigél", "szerzo": "Szabó Magda", "mufaj": "ifjúsági", "kiadasEve": 1970, "oldalszam": 400, "ar": 3790, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-19", "visszahozva": "2026-10-03"}, {"olvasoId": 3, "kiadva": "2026-10-15", "visszahozva": "2026-11-02"}, {"olvasoId": 9, "kiadva": "2026-11-24", "visszahozva": null}]}, {"id": 8, "cim": "Az arany ember", "szerzo": "Jókai Mór", "mufaj": "regény", "kiadasEve": 1872, "oldalszam": 544, "ar": 4290, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-16", "visszahozva": "2026-09-26"}, {"olvasoId": 3, "kiadva": "2026-10-06", "visszahozva": "2026-10-31"}]}, {"id": 9, "cim": "Édes Anna", "szerzo": "Kosztolányi Dezső", "mufaj": "regény", "kiadasEve": 1926, "oldalszam": 256, "ar": 2990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-14", "visszahozva": "2026-10-19"}]}, {"id": 10, "cim": "Sorstalanság", "szerzo": "Kertész Imre", "mufaj": "regény", "kiadasEve": 1975, "oldalszam": 296, "ar": 3490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-17", "visszahozva": "2026-09-24"}, {"olvasoId": 9, "kiadva": "2026-09-27", "visszahozva": "2026-10-04"}, {"olvasoId": 1, "kiadva": "2026-12-03", "visszahozva": null}]}, {"id": 11, "cim": "A Gyűrűk Ura", "szerzo": "J. R. R. Tolkien", "mufaj": "fantasy", "kiadasEve": 1954, "oldalszam": 1216, "ar": 8990, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-14", "visszahozva": "2026-10-09"}, {"olvasoId": 5, "kiadva": "2026-10-13", "visszahozva": "2026-10-23"}, {"olvasoId": 4, "kiadva": "2026-12-03", "visszahozva": null}]}, {"id": 12, "cim": "A hobbit", "szerzo": "J. R. R. Tolkien", "mufaj": "fantasy", "kiadasEve": 1937, "oldalszam": 336, "ar": 3990, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-09", "visszahozva": "2026-10-09"}]}, {"id": 13, "cim": "Harry Potter és a bölcsek köve", "szerzo": "J. K. Rowling", "mufaj": "fantasy", "kiadasEve": 1997, "oldalszam": 336, "ar": 4490, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-17", "visszahozva": "2026-10-12"}, {"olvasoId": 2, "kiadva": "2026-10-19", "visszahozva": "2026-11-09"}, {"olvasoId": 1, "kiadva": "2026-11-15", "visszahozva": null}]}, {"id": 14, "cim": "Alapítvány", "szerzo": "Isaac Asimov", "mufaj": "sci-fi", "kiadasEve": 1951, "oldalszam": 272, "ar": 3990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-15", "visszahozva": "2026-10-15"}, {"olvasoId": 2, "kiadva": "2026-10-21", "visszahozva": "2026-11-04"}]}, {"id": 15, "cim": "Dűne", "szerzo": "Frank Herbert", "mufaj": "sci-fi", "kiadasEve": 1965, "oldalszam": 704, "ar": 5990, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-17", "visszahozva": "2026-10-12"}, {"olvasoId": 9, "kiadva": "2026-10-21", "visszahozva": "2026-10-28"}, {"olvasoId": 9, "kiadva": "2026-11-26", "visszahozva": null}]}, {"id": 16, "cim": "1984", "szerzo": "George Orwell", "mufaj": "sci-fi", "kiadasEve": 1949, "oldalszam": 352, "ar": 3790, "kolcsonzesek": []}, {"id": 17, "cim": "Állatfarm", "szerzo": "George Orwell", "mufaj": "regény", "kiadasEve": 1945, "oldalszam": 128, "ar": 2490, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-09-17", "visszahozva": "2026-10-01"}, {"olvasoId": 9, "kiadva": "2026-10-04", "visszahozva": "2026-10-25"}]}, {"id": 18, "cim": "Gyilkosság az Orient expresszen", "szerzo": "Agatha Christie", "mufaj": "krimi", "kiadasEve": 1934, "oldalszam": 256, "ar": 3490, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-09", "visszahozva": "2026-10-04"}, {"olvasoId": 1, "kiadva": "2026-10-08", "visszahozva": "2026-10-29"}, {"olvasoId": 1, "kiadva": "2026-10-30", "visszahozva": "2026-11-09"}, {"olvasoId": 9, "kiadva": "2026-12-06", "visszahozva": null}]}, {"id": 19, "cim": "A sátán kutyája", "szerzo": "Arthur Conan Doyle", "mufaj": "krimi", "kiadasEve": 1902, "oldalszam": 224, "ar": 2990, "kolcsonzesek": []}, {"id": 20, "cim": "A kis herceg", "szerzo": "Antoine de Saint-Exupéry", "mufaj": "ifjúsági", "kiadasEve": 1943, "oldalszam": 96, "ar": 2490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-08", "visszahozva": "2026-09-18"}]}, {"id": 21, "cim": "Robinson Crusoe", "szerzo": "Daniel Defoe", "mufaj": "kalandregény", "kiadasEve": 1719, "oldalszam": 384, "ar": 3290, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-21", "visszahozva": "2026-10-09"}]}, {"id": 22, "cim": "A Pendragon-legenda", "szerzo": "Szerb Antal", "mufaj": "krimi", "kiadasEve": 1934, "oldalszam": 288, "ar": 3490, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-19", "visszahozva": "2026-10-24"}]}, {"id": 23, "cim": "Utas és holdvilág", "szerzo": "Szerb Antal", "mufaj": "regény", "kiadasEve": 1937, "oldalszam": 256, "ar": 3290, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-08", "visszahozva": "2026-10-03"}, {"olvasoId": 1, "kiadva": "2026-11-21", "visszahozva": null}]}, {"id": 24, "cim": "Rozsdatemető", "szerzo": "Fejes Endre", "mufaj": "regény", "kiadasEve": 1962, "oldalszam": 224, "ar": 2990, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-06", "visszahozva": "2026-09-18"}, {"olvasoId": 4, "kiadva": "2026-09-28", "visszahozva": "2026-10-12"}, {"olvasoId": 5, "kiadva": "2026-10-19", "visszahozva": "2026-10-31"}]}, {"id": 25, "cim": "A marsi", "szerzo": "Andy Weir", "mufaj": "sci-fi", "kiadasEve": 2011, "oldalszam": 416, "ar": 4490, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-01", "visszahozva": "2026-09-11"}, {"olvasoId": 9, "kiadva": "2026-09-13", "visszahozva": "2026-09-20"}, {"olvasoId": 9, "kiadva": "2026-11-23", "visszahozva": null}]}, {"id": 26, "cim": "Az éhezők viadala", "szerzo": "Suzanne Collins", "mufaj": "ifjúsági", "kiadasEve": 2008, "oldalszam": 384, "ar": 3990, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-11-28", "visszahozva": null}]}, {"id": 27, "cim": "A Da Vinci-kód", "szerzo": "Dan Brown", "mufaj": "krimi", "kiadasEve": 2003, "oldalszam": 560, "ar": 4290, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-10", "visszahozva": "2026-10-05"}, {"olvasoId": 9, "kiadva": "2026-10-07", "visszahozva": "2026-11-01"}]}, {"id": 28, "cim": "Az idő rövid története", "szerzo": "Stephen Hawking", "mufaj": "ismeretterjesztő", "kiadasEve": 1988, "oldalszam": 256, "ar": 3990, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-05", "visszahozva": "2026-10-10"}]}, {"id": 29, "cim": "Sapiens", "szerzo": "Yuval Noah Harari", "mufaj": "ismeretterjesztő", "kiadasEve": 2011, "oldalszam": 512, "ar": 5490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-11", "visszahozva": "2026-10-06"}, {"olvasoId": 5, "kiadva": "2026-10-17", "visszahozva": "2026-10-27"}, {"olvasoId": 6, "kiadva": "2026-11-18", "visszahozva": null}]}, {"id": 30, "cim": "Toldi", "szerzo": "Arany János", "mufaj": "verses epika", "kiadasEve": 1847, "oldalszam": 128, "ar": 1990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-02", "visszahozva": "2026-10-02"}]}, {"id": 31, "cim": "János vitéz", "szerzo": "Petőfi Sándor", "mufaj": "verses epika", "kiadasEve": 1845, "oldalszam": 112, "ar": 1990, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-09-21", "visszahozva": "2026-10-05"}, {"olvasoId": 1, "kiadva": "2026-10-16", "visszahozva": "2026-10-23"}, {"olvasoId": 8, "kiadva": "2026-11-18", "visszahozva": null}]}, {"id": 32, "cim": "A láthatatlan ember", "szerzo": "Gárdonyi Géza", "mufaj": "történelmi", "kiadasEve": 1902, "oldalszam": 432, "ar": 3490, "kolcsonzesek": [{"olvasoId": 6, "kiadva": "2026-09-05", "visszahozva": "2026-09-17"}, {"olvasoId": 2, "kiadva": "2026-09-20", "visszahozva": "2026-10-11"}]}]};
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const K = ADAT.konyvek.map(k => ({ Id: k.id, Cim: k.cim, Szerzo: k.szerzo, Mufaj: k.mufaj, KiadasEve: k.kiadasEve, Oldalszam: k.oldalszam, Ar: k.ar, Kolcsonozve: k.kolcsonzesek.some(x => x.visszahozva === null) }));
+const hu = new Intl.Collator('hu');
+const ezres = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const konyvStr = k => `${k.Cim} (${k.Szerzo})`;
+const MUFAJOK = [...new Set(K.map(k => k.Mufaj))].sort(hu.compare);
+const SZERZOK = [...new Set(K.map(k => k.Szerzo))].sort(hu.compare);
+const chips = (el, kiemel, aktualis, halvany) => {
+  el.innerHTML = K.map((k, i) => `<span title="${esc(konyvStr(k))} · ${k.Mufaj} · ${k.KiadasEve} · ${k.Oldalszam} old. · ${k.Ar} Ft" style="font-size:11.5px;padding:2px 6px;border-radius:4px;border:1px solid ${i === aktualis ? '#e0457b' : '#c9d4df'};${i === aktualis ? 'outline:2px solid #e0457b;' : ''}background:${kiemel && kiemel.has(i) ? '#ffe08a' : halvany && halvany(i) ? '#eef1f5' : '#fff'};color:${halvany && halvany(i) ? '#99a' : '#123'}">${esc(k.Cim)}</span>`).join('');
+};
+/* A tételek: ciklus- és LINQ-kód, eredmény, kiemelés, lépésenkénti futás */
+const TETELEK = [
+  { id: 'sum', nev: 'Összegzés', param: null,
+    ciklus: p => `int osszeg = 0;\nforeach (Konyv k in konyvek)\n{\n    osszeg += k.Ar;\n}`,
+    linq: p => `int osszeg = konyvek.Sum(k => k.Ar);`,
+    fut: p => ({ szoveg: `${ezres(K.reduce((s, k) => s + k.Ar, 0))} Ft`, kiemel: new Set(K.map((_, i) => i)) }),
+    lep: { init: () => ({ osszeg: 0 }), lepes: (s, k) => { s.osszeg += k.Ar; return `osszeg += ${k.Ar}  →  osszeg = ${s.osszeg}`; }, vege: s => `Sum(k => k.Ar) = ${s.osszeg}` } },
+  { id: 'count', nev: 'Megszámlálás', param: 'mufaj',
+    ciklus: p => `int db = 0;\nforeach (Konyv k in konyvek)\n{\n    if (k.Mufaj == "${p.mufaj}")\n    {\n        db++;\n    }\n}`,
+    linq: p => `int db = konyvek.Count(k => k.Mufaj == "${p.mufaj}");`,
+    fut: p => { const s = new Set(); K.forEach((k, i) => { if (k.Mufaj === p.mufaj) s.add(i); }); return { szoveg: `${s.size} db`, kiemel: s }; },
+    lep: { init: () => ({ db: 0 }), lepes: (s, k, p) => { const t = k.Mufaj === p.mufaj; if (t) s.db++; return `k.Mufaj == "${p.mufaj}"? ${t ? 'igen → db = ' + s.db : 'nem (' + k.Mufaj + ')'}`; }, vege: s => `Count(…) = ${s.db}` } },
+  { id: 'any', nev: 'Eldöntés (Any)', param: 'ev',
+    ciklus: p => `int i = 0;\nwhile (i < konyvek.Count && !(konyvek[i].KiadasEve < ${p.ev}))\n{\n    i++;\n}\nbool van = i < konyvek.Count;`,
+    linq: p => `bool van = konyvek.Any(k => k.KiadasEve < ${p.ev});`,
+    fut: p => { const i = K.findIndex(k => k.KiadasEve < p.ev); return { szoveg: i >= 0 ? `igen (${konyvStr(K[i])}, ${K[i].KiadasEve})` : 'nem', kiemel: new Set(i >= 0 ? [i] : []) }; },
+    lep: { init: () => ({}), lepes: (s, k, p) => { const t = k.KiadasEve < p.ev; if (t) s.stop = true; return `${k.KiadasEve} < ${p.ev}? ${t ? 'IGEN → megáll: van = true' : 'nem → tovább'}`; }, vege: s => s.stop ? 'Any(…) = true (megállt az első találatnál)' : 'a lista végére ért: Any(…) = false' } },
+  { id: 'all', nev: 'Eldöntés (All)', param: 'ar',
+    ciklus: p => `int i = 0;\nwhile (i < konyvek.Count && konyvek[i].Ar >= ${p.ar})\n{\n    i++;\n}\nbool mind = i == konyvek.Count;`,
+    linq: p => `bool mind = konyvek.All(k => k.Ar >= ${p.ar});`,
+    fut: p => { const i = K.findIndex(k => !(k.Ar >= p.ar)); return { szoveg: i < 0 ? 'igen' : `nem (pl. ${konyvStr(K[i])}: ${K[i].Ar} Ft)`, kiemel: new Set(i >= 0 ? [i] : []) }; },
+    lep: { init: () => ({}), lepes: (s, k, p) => { const t = k.Ar >= p.ar; if (!t) s.stop = true; return `${k.Ar} >= ${p.ar}? ${t ? 'igen → tovább' : 'NEM → megáll: mind = false'}`; }, vege: s => s.stop ? 'All(…) = false (megállt az első kivételnél)' : 'a lista végére ért: All(…) = true' } },
+  { id: 'first', nev: 'Kiválasztás', param: 'szerzo',
+    ciklus: p => `int i = 0;\nwhile (konyvek[i].Szerzo != "${p.szerzo}")\n{\n    i++;\n}\nKonyv elso = konyvek[i];`,
+    linq: p => `Konyv elso = konyvek.First(k => k.Szerzo == "${p.szerzo}");`,
+    fut: p => { const i = K.findIndex(k => k.Szerzo === p.szerzo); return { szoveg: konyvStr(K[i]), kiemel: new Set([i]) }; },
+    lep: { init: () => ({}), lepes: (s, k, p) => { const t = k.Szerzo === p.szerzo; if (t) s.stop = true; return `${k.Szerzo} == "${p.szerzo}"? ${t ? 'IGEN → megáll' : 'nem'}`; }, vege: s => 'First(…) = az első találat' } },
+  { id: 'fod', nev: 'Keresés', param: 'szoveg',
+    ciklus: p => `int i = 0;\nwhile (i < konyvek.Count &&\n       !konyvek[i].Cim.ToLower().Contains("${p.szoveg.toLowerCase()}"))\n{\n    i++;\n}\nKonyv? talalat = i < konyvek.Count ? konyvek[i] : null;`,
+    linq: p => `Konyv? talalat = konyvek.FirstOrDefault(\n    k => k.Cim.ToLower().Contains("${p.szoveg.toLowerCase()}"));`,
+    fut: p => { const i = K.findIndex(k => k.Cim.toLowerCase().includes(p.szoveg.toLowerCase())); return { szoveg: i >= 0 ? konyvStr(K[i]) : 'null (nincs ilyen)', kiemel: new Set(i >= 0 ? [i] : []) }; },
+    lep: { init: () => ({}), lepes: (s, k, p) => { const t = k.Cim.toLowerCase().includes(p.szoveg.toLowerCase()); if (t) s.stop = true; return `"${k.Cim}" tartalmazza? ${t ? 'IGEN → megáll' : 'nem'}`; }, vege: s => s.stop ? 'FirstOrDefault(…) = a találat' : 'a lista végére ért: FirstOrDefault(…) = null' } },
+  { id: 'max', nev: 'Szélsőérték', param: null,
+    ciklus: p => `Konyv max = konyvek[0];\nforeach (Konyv k in konyvek)\n{\n    if (k.Oldalszam > max.Oldalszam)\n    {\n        max = k;\n    }\n}`,
+    linq: p => `Konyv max = konyvek.MaxBy(k => k.Oldalszam)!;\nint legtobbOldal = konyvek.Max(k => k.Oldalszam);`,
+    fut: p => { let m = 0; K.forEach((k, i) => { if (k.Oldalszam > K[m].Oldalszam) m = i; }); return { szoveg: `MaxBy: ${konyvStr(K[m])}\nMax:   ${K[m].Oldalszam}`, kiemel: new Set([m]) }; },
+    lep: { init: () => ({ max: null }), lepes: (s, k) => { if (!s.max || k.Oldalszam > s.max.Oldalszam) { s.max = k; return `${k.Oldalszam} > eddigi? IGEN → max = ${k.Cim} (${k.Oldalszam})`; } return `${k.Oldalszam} > ${s.max.Oldalszam}? nem`; }, vege: s => `MaxBy(…) = ${s.max.Cim} (${s.max.Oldalszam} oldal)` } },
+  { id: 'where', nev: 'Kiválogatás', param: 'mufaj',
+    ciklus: p => `List<Konyv> eredmeny = new List<Konyv>();\nforeach (Konyv k in konyvek)\n{\n    if (k.Mufaj == "${p.mufaj}")\n    {\n        eredmeny.Add(k);\n    }\n}`,
+    linq: p => `List<Konyv> eredmeny = konyvek\n    .Where(k => k.Mufaj == "${p.mufaj}")\n    .ToList();`,
+    fut: p => { const s = new Set(); K.forEach((k, i) => { if (k.Mufaj === p.mufaj) s.add(i); }); return { szoveg: `${s.size} könyv:\n` + [...s].map(i => '  ' + konyvStr(K[i])).join('\n'), kiemel: s }; },
+    lep: { init: () => ({ db: 0 }), lepes: (s, k, p) => { const t = k.Mufaj === p.mufaj; if (t) s.db++; return t ? `Add(${k.Cim})  →  ${s.db} elem` : `nem ${p.mufaj}`; }, vege: s => `Where(…).ToList(): ${s.db} elem` } },
+  { id: 'select', nev: 'Másolás', param: null,
+    ciklus: p => `List<string> cimek = new List<string>();\nforeach (Konyv k in konyvek)\n{\n    cimek.Add($"{k.Cim} ({k.KiadasEve})");\n}`,
+    linq: p => `List<string> cimek = konyvek\n    .Select(k => $"{k.Cim} ({k.KiadasEve})")\n    .ToList();`,
+    fut: p => ({ szoveg: `${K.length} szöveg, az első három:\n` + K.slice(0, 3).map(k => `  "${k.Cim} (${k.KiadasEve})"`).join('\n'), kiemel: new Set(K.map((_, i) => i)) }),
+    lep: { init: () => ({ db: 0 }), lepes: (s, k) => { s.db++; return `Add("${k.Cim} (${k.KiadasEve})")`; }, vege: s => `Select(…).ToList(): ${s.db} szöveg` } },
+  { id: 'order', nev: 'Rendezés', param: null,
+    ciklus: p => `// minimumkiválasztásos rendezés egy másolaton\nList<Konyv> lista = new List<Konyv>(konyvek);\nfor (int i = 0; i < lista.Count - 1; i++)\n{\n    int min = i;\n    for (int j = i + 1; j < lista.Count; j++)\n    {\n        if (Elobb(lista[j], lista[min])) min = j;\n    }\n    (lista[i], lista[min]) = (lista[min], lista[i]);\n}`,
+    linq: p => `List<Konyv> lista = konyvek\n    .OrderBy(k => k.KiadasEve)\n    .ThenBy(k => k.Cim)\n    .ToList();`,
+    fut: p => { const r = [...K].sort((a, b) => a.KiadasEve - b.KiadasEve || hu.compare(a.Cim, b.Cim)); return { szoveg: 'az első öt:\n' + r.slice(0, 5).map(k => `  ${k.KiadasEve} ${k.Cim}`).join('\n') + '\n…\naz eredeti lista sorrendje változatlan', kiemel: new Set(r.slice(0, 5).map(k => K.indexOf(k))) }; },
+    lep: null }
+];
+const PARAM = { mufaj: 'regény', szerzo: 'Jókai Mór', ev: 1800, ar: 2000, szoveg: 'holdvilág' };
+const paramMezo = (hova, t, fut) => {
+  const el = document.getElementById(hova);
+  if (!t.param) { el.innerHTML = '<span class="sample" style="margin:0">Ehhez a tételhez nincs paraméter.</span>'; return; }
+  const cimke = { mufaj: 'Műfaj', szerzo: 'Szerző', ev: 'Év', ar: 'Ár (Ft)', szoveg: 'Keresett szöveg' }[t.param];
+  let mezo;
+  if (t.param === 'mufaj' || t.param === 'szerzo') mezo = `<select data-p="${t.param}">${(t.param === 'mufaj' ? MUFAJOK : SZERZOK).map(m => `<option${m === PARAM[t.param] ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select>`;
+  else mezo = `<input data-p="${t.param}" type="${t.param === 'szoveg' ? 'text' : 'number'}" value="${esc(PARAM[t.param])}" style="width:140px">`;
+  el.innerHTML = `<span class="lbl">${cimke}:</span>${mezo}`;
+  el.querySelector('[data-p]').addEventListener('input', e => { const v = e.target.value; PARAM[t.param] = t.param === 'ev' || t.param === 'ar' ? (parseInt(v, 10) || 0) : v; fut(); });
+};
+{
+  /* ---- Hős: tétel-összevető ---- */
+  const gombok = document.getElementById('hoTetel');
+  gombok.innerHTML = TETELEK.map((t, i) => `<button type="button" class="wbtn" data-i="${i}" aria-pressed="${i === 0}">${t.nev}</button>`).join('');
+  let akt = TETELEK[0];
+  const fut = () => {
+    document.getElementById('hoCiklus').textContent = akt.ciklus(PARAM);
+    document.getElementById('hoLinq').textContent = akt.linq(PARAM);
+    const r = akt.fut(PARAM);
+    document.getElementById('hoEredm').textContent = 'Eredmény (mindkettő):\n' + r.szoveg;
+    chips(document.getElementById('hoKonyvek'), r.kiemel);
+  };
+  gombok.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; gombok.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); akt = TETELEK[+b.dataset.i]; paramMezo('hoParam', akt, fut); fut(); });
+  paramMezo('hoParam', akt, fut); fut();
+}
+{
+  /* ---- Lambda-építő ---- */
+  const tul = document.getElementById('lbTul'), muv = document.getElementById('lbMuv'), ert = document.getElementById('lbErt'), out = document.getElementById('lbOut');
+  const SZAM = ['Ar', 'Oldalszam', 'KiadasEve'], ALAP = { Ar: '5000', Oldalszam: '500', KiadasEve: '1900', Mufaj: 'fantasy', Szerzo: 'Szerb Antal', Cim: 'ember' };
+  const muvek = () => {
+    const t = tul.value;
+    const lista = SZAM.includes(t) ? ['>', '>=', '<', '<=', '==', '!='] : t === 'Kolcsonozve' ? ['(igaz)', '== false'] : t === 'Cim' ? ['.Contains(…)', '.StartsWith(…)', '=='] : ['==', '!='];
+    muv.innerHTML = lista.map(m => `<option>${m}</option>`).join('');
+    ert.value = ALAP[t] ?? ''; ert.style.display = t === 'Kolcsonozve' ? 'none' : '';
+  };
+  const fut = () => {
+    const t = tul.value, m = muv.value, v = ert.value, szam = SZAM.includes(t);
+    let lambda, f;
+    if (t === 'Kolcsonozve') { lambda = m === '(igaz)' ? 'k => k.Kolcsonozve' : 'k => k.Kolcsonozve == false'; f = k => m === '(igaz)' ? k.Kolcsonozve : !k.Kolcsonozve; }
+    else if (m === '.Contains(…)' || m === '.StartsWith(…)') { lambda = `k => k.${t}${m.replace('…', `"${v}"`)}`; f = k => m === '.Contains(…)' ? k[t].includes(v) : k[t].startsWith(v); }
+    else {
+      const sz = szam ? Number(v) : v;
+      if (szam && (v.trim() === '' || isNaN(sz))) { out.textContent = `A(z) ${t} szám: ide egész számot írj.\n(C#-ban: CS0019 – szöveg és szám nem hasonlítható össze.)`; chips(document.getElementById('lbKonyvek'), new Set()); return; }
+      lambda = `k => k.${t} ${m} ${szam ? sz : `"${v}"`}`;
+      f = k => ({ '>': k[t] > sz, '>=': k[t] >= sz, '<': k[t] < sz, '<=': k[t] <= sz, '==': k[t] === sz, '!=': k[t] !== sz })[m];
+    }
+    const s = new Set(); K.forEach((k, i) => { if (f(k)) s.add(i); });
+    out.textContent = `${lambda}\n\nkonyvek.Count(${lambda.replace(/\n/g, '')}) = ${s.size}\nkonyvek.Any(…) = ${s.size > 0}   konyvek.All(…) = ${s.size === K.length}`;
+    chips(document.getElementById('lbKonyvek'), s);
+  };
+  tul.addEventListener('change', () => { muvek(); fut(); }); muv.addEventListener('change', fut); ert.addEventListener('input', fut);
+  muvek(); fut();
+}
+{
+  /* ---- Lépésenkénti ciklus ---- */
+  const gombok = document.getElementById('lpTetel'), out = document.getElementById('lpOut'), el = document.getElementById('lpKonyvek');
+  const LEPOS = TETELEK.filter(t => t.lep);
+  gombok.innerHTML = LEPOS.map((t, i) => `<button type="button" class="wbtn" data-i="${i}" aria-pressed="${i === 0}">${t.nev}</button>`).join('');
+  let akt = LEPOS[0], i = 0, allapot, naplo = [], kiemel = new Set(), kesz = false;
+  const ujra = () => { i = 0; allapot = akt.lep.init(); naplo = []; kiemel = new Set(); kesz = false; out.textContent = `Ciklus: ${akt.nev}\n(paraméter: ${akt.param ? PARAM[akt.param] : 'nincs'})\n\nLINQ-kal egy sor:\n${akt.linq(PARAM)}\n\nNyomd meg a „Következő lépés” gombot!`; chips(el, kiemel, -1); };
+  const lepes = () => {
+    if (kesz) return;
+    const k = K[i];
+    const sz = akt.lep.lepes(allapot, k, PARAM);
+    if (/IGEN|Add|max =|osszeg|db =/.test(sz)) kiemel.add(i);
+    naplo.push(`i = ${String(i).padStart(2)}: ${sz}`);
+    i++;
+    if (allapot.stop || i >= K.length) kesz = true;
+    out.textContent = naplo.slice(-12).join('\n') + (kesz ? `\n\n${i} lépés után: ${akt.lep.vege(allapot)}\nA LINQ-metódus pontosan ugyanezt a ${i} lépést teszi meg.` : '');
+    chips(el, kiemel, kesz ? -1 : i - 1, j => j >= i);
+  };
+  gombok.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; gombok.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); akt = LEPOS[+b.dataset.i]; paramMezo('lpParam', akt, ujra); ujra(); });
+  document.getElementById('lpLep').addEventListener('click', lepes);
+  document.getElementById('lpVegig').addEventListener('click', () => { while (!kesz) lepes(); });
+  document.getElementById('lpUjra').addEventListener('click', ujra);
+  paramMezo('lpParam', akt, ujra); ujra();
+}
+{
+  /* ---- Lánc-építő ---- */
+  const $ = id => document.getElementById(id);
+  $('lcMufaj').innerHTML = MUFAJOK.map(m => `<option${m === 'regény' ? ' selected' : ''}>${esc(m)}</option>`).join('');
+  const FORMA = { cimev: k => `${k.Cim} (${k.KiadasEve})`, cim: k => k.Cim, ar: k => `${k.Cim}: ${k.Ar} Ft`, szerzo: k => k.Szerzo };
+  const FORMAKOD = { cimev: '$"{k.Cim} ({k.KiadasEve})"', cim: 'k.Cim', ar: '$"{k.Cim}: {k.Ar} Ft"', szerzo: 'k.Szerzo' };
+  const fut = () => {
+    let s = [...K]; const sor = ['var eredmeny = konyvek']; const lepesek = [`konyvek: ${s.length} könyv`];
+    if ($('lcW').checked) { s = s.filter(k => k.Mufaj === $('lcMufaj').value); sor.push(`    .Where(k => k.Mufaj == "${$('lcMufaj').value}")`); lepesek.push(`.Where → ${s.length} könyv`); }
+    if ($('lcO').checked) {
+      const kulcs = $('lcKulcs').value, le = $('lcIrany').value === 'OrderByDescending';
+      s = s.map((k, i) => [k, i]).sort((a, b) => { const x = a[0][kulcs], y = b[0][kulcs]; const c = typeof x === 'string' ? hu.compare(x, y) : x - y; return (le ? -c : c) || a[1] - b[1]; }).map(a => a[0]);
+      sor.push(`    .${$('lcIrany').value}(k => k.${kulcs})`); lepesek.push(`.${$('lcIrany').value} → ${s.length} könyv, rendezve`);
+    }
+    let vegso = s.map(konyvStr), tipus = 'Konyv';
+    if ($('lcS').checked) { vegso = s.map(FORMA[$('lcForma').value]); sor.push(`    .Select(k => ${FORMAKOD[$('lcForma').value]})`); tipus = 'string'; lepesek.push(`.Select → ${vegso.length} szöveg`); }
+    sor.push('    .ToList();');
+    $('lcKod').textContent = sor.join('\n') + `\n\n// eredmeny típusa: List<${tipus}>`;
+    $('lcOut').textContent = lepesek.join('\n') + '\n\n' + (vegso.length ? vegso.map(x => '• ' + x).join('\n') : '(üres lista)');
+  };
+  ['lcW', 'lcO', 'lcS', 'lcMufaj', 'lcIrany', 'lcKulcs', 'lcForma'].forEach(id => $(id).addEventListener('change', fut));
+  fut();
+}
+</script>
+</main>
+<footer><div class="wrap"><p>Könyvtár példa · .NET 10 · Visual Studio 2026. Előző rész: Több ablak. Következő rész: LINQ haladóknak.</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-wpf-ablak/jegyzet.html" style="color:var(--teal)">1. Az első WPF ablak</a> · <a href="../02-xaml-es-megjelenes/jegyzet.html" style="color:var(--teal)">2. A XAML nyelv és a megjelenés</a> · <a href="../03-elrendezes-grid/jegyzet.html" style="color:var(--teal)">3. Elrendezés I: a Grid</a> · <a href="../04-elrendezes-ii/jegyzet.html" style="color:var(--teal)">4. Elrendezés II</a> · <a href="../05-szovegbevitel-es-ellenorzes/jegyzet.html" style="color:var(--teal)">5. Szövegbevitel és ellenőrzés</a> · <a href="../06-valaszto-vezerlok/jegyzet.html" style="color:var(--teal)">6. Választó vezérlők</a> · <a href="../07-listak-kezelese-kodbol/jegyzet.html" style="color:var(--teal)">7. Listák kezelése kódból</a> · <a href="../08-vezerlok-letrehozasa-kodbol/jegyzet.html" style="color:var(--teal)">8. Vezérlők létrehozása kódból</a> · <a href="../09-adatok-fajlbol/jegyzet.html" style="color:var(--teal)">9. Adatok fájlból és megjelenítésük</a> · <a href="../10-json-beolvasas-es-mentes/jegyzet.html" style="color:var(--teal)">10. JSON: beolvasás és mentés</a> · <a href="../11-adatok-modositasa/jegyzet.html" style="color:var(--teal)">11. Adatok módosítása</a> · <a href="../12-tobb-ablak/jegyzet.html" style="color:var(--teal)">12. Több ablak</a> · <b>13. Lambda és a LINQ alapjai</b></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>
