@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# WPF 17. rész: Stílusok és erőforrások – Resources, Style, Trigger, témaváltás – jegyzet</title>
+<meta name="claude:search" content="C# WPF jegyzet, 17. rész: erőforrások (Resources az elemen, az ablakon és az App.xaml-ben, x:Key, StaticResource és DynamicResource, a keresés sorrendje), stílusok (Style, TargetType, Setter, névtelen és kulccsal ellátott stílus, BasedOn, a helyi érték elsőbbsége), triggerek (Style.Triggers, IsMouseOver, IsPressed, IsEnabled, miért nem változik a gomb háttere), erőforrások és stílusok kódból (FindResource, TryFindResource, Style = …, Application.Current.Resources, témaváltás DynamicResource-szal). PIN-billentyűzet és Könyvtár-katalógus példa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.cols{display:flex;height:64px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cols div{display:flex;flex-direction:column;align-items:center;justify-content:center;font:13px "JetBrains Mono",monospace;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap;color:#06222e}
+.cols div:last-child{border-right:0}
+.cols .c-auto{background:#ffd28a}.cols .c-fix{background:#9fd3e6}.cols .c-star{background:#9fe0bb}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+.mp-out{background:#ffd28a55;display:inline-block;border:1px dashed #c98a1d}
+.mp-ctl{background:#dddddd;border:1px solid #707070;display:inline-block;font:14px "Segoe UI",sans-serif;color:#000}
+.mp-pad{background:#9fd3e6aa;display:inline-block}
+.mp-in{background:#fff;display:inline-block;padding:0 2px}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* Névjegyzék-előnézet (fix Margin vs Grid) */
+.nv-stage{background:repeating-linear-gradient(45deg,var(--ice) 0 10px,transparent 10px 20px);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:hidden}
+.nv-scaler{transform-origin:0 0}
+.nv-verdict{margin:10px 0 0;font-weight:600}
+.nv-win{background:#fff;color:#111;border:1px solid #8a8f96;box-shadow:0 8px 24px rgba(0,0,0,.18);font:16px/1.25 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.nv-tb{height:32px;flex:none;display:flex;align-items:center;gap:10px;padding:0 0 0 10px;font-size:13px;border-bottom:1px solid #eee}
+.nv-tb i{width:14px;height:14px;background:#1f4e9a;border-radius:2px}
+.nv-tb span{flex:1}.nv-tb b{font-weight:400;width:44px;text-align:center;color:#333}
+.nv-cl{position:relative;flex:1;overflow:hidden}
+.nv-lb{padding:5px}.nv-bold{font-weight:700}
+.nv-cbx{border:1px solid #adadad;background:linear-gradient(#f3f3f3,#e5e5e5);padding:3px 8px;display:flex;justify-content:space-between;align-items:center;height:28px}
+.nv-cbx::after{content:"⌄";font-size:13px}
+.nv-btn{border:1px solid #adadad;background:#e1e1e1;display:flex;align-items:center;justify-content:center;height:30px}
+.nv-tbx{border:1px solid #abadb3;background:#fff;height:26px;padding:2px 4px;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+.nv-tbx.nv-ml{align-items:flex-start;height:100%}
+.nv-lst{border:1px solid #abadb3;background:#fff;padding:3px 2px;overflow:hidden}
+.nv-lst div{padding:3px 6px}.nv-lst .nv-sel{background:#cce8ff}
+.nv-ab>*{position:absolute}
+.nv-gw{position:absolute;inset:0;padding:10px;display:grid;grid-template-columns:260px 20px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.nv-gl,.nv-gr{display:grid;min-height:0}
+.nv-gl{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.nv-gr{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(60px,1fr) auto}
+.nv-wp{display:flex;flex-wrap:wrap;margin:8px 0 4px}
+.nv-wp>span{margin:0 14px 6px 0}
+.nv-ck{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.nv-ck i{width:15px;height:15px;border:1px solid #333;background:#fff;font:700 12px/13px sans-serif;text-align:center;font-style:normal}
+.nv-hs{display:flex}
+.nv-gx{pointer-events:none;outline:1px dashed #ff4f00;outline-offset:-1px;display:none}
+.nv-lines .nv-gx{display:block}
+.nv-lines .nv-gw,.nv-lines .nv-gl,.nv-lines .nv-gr{outline:1.5px solid #ff4f0099;outline-offset:-1px}
+.nv-lines .nv-wp{outline:1.5px dotted #1f4e9a;outline-offset:-1px}
+.nv-lines .nv-sp{outline:1.5px dotted #1d7a3a;outline-offset:-1px}
+.nv-legend{display:none;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.nv-legend.on{display:flex}
+.nv-legend span::before{content:"";display:inline-block;width:18px;height:0;border-top:2px dashed #ff4f00;vertical-align:middle;margin-right:6px}
+.nv-legend .nv-lw::before{border-top:2px dotted #1f4e9a}.nv-legend .nv-ls::before{border-top:2px dotted #1d7a3a}
+/* igazítás egy cellában */
+.al-cell{display:grid;width:280px;max-width:100%;height:150px;border:1.5px dashed #ff4f00;background:#fff;font:14px "Segoe UI",sans-serif}
+.al-cell .wbtn{display:flex}
+/* GridSplitter */
+.spl{display:grid;height:160px;border:1px solid #8a8f96;background:#fff;color:#000;font:14px "Segoe UI",sans-serif;max-width:560px}
+.spl .wlist{border:0;overflow:hidden}
+.spb{background:#d0d0d0;cursor:col-resize;touch-action:none}
+.spb:hover,.spb:focus-visible{background:#9aa3ad;outline:none}
+/* StackPanel / WrapPanel kipróbáló */
+.pp-box{margin-top:12px;height:230px;max-width:100%;border:1px solid #8a8f96;background:#fff;color:#111;position:relative;overflow:hidden;font:15px "Segoe UI",system-ui,sans-serif;transition:width .15s}
+.pp-in{display:flex;padding:6px}
+.pp-in.v{flex-direction:column;align-items:stretch}
+.pp-in.h{flex-direction:row;align-items:flex-start}
+.pp-in.w{flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+.pp-it{border:1px solid #adadad;background:#e1e1e1;padding:4px 10px;margin:0 5px 5px 0;white-space:nowrap;flex:none}
+.pp-clip{position:absolute;right:8px;bottom:8px;background:#b3261e;color:#fff;font-size:13px;padding:3px 8px;border-radius:4px;display:none}
+.pp-clip.on{display:block}
+/* ScrollViewer összevetés */
+.sv-pair{display:flex;flex-wrap:wrap;gap:22px}
+.sv-pair figure{margin:0}
+.sv-box{width:230px;height:170px;border:1px solid #8a8f96;background:#fff;color:#111;font:14px "Segoe UI",sans-serif;position:relative}
+.sv-box>div{padding:4px 8px}
+.sv-box div div{padding:3px 0;border-bottom:1px solid #eee}
+/* TryParse kipróbáló */
+.tp{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg)}
+.tp td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tp td:first-child{font:13.5px "JetBrains Mono",monospace;width:46%}
+.tp .y{color:#14804a;font-weight:600}.tp .n{color:#b3261e;font-weight:600}
+/* futó kód a kipróbálókban */
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+/* indulás lépései */
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+/* képernyő az ablak-kipróbálóhoz */
+.scr{position:relative;width:100%;max-width:600px;aspect-ratio:16/9;background:linear-gradient(160deg,#4f86b5,#a9cde6);border-radius:8px;overflow:hidden;border:1px solid #2f5f86}
+.scr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7%;background:#1e2a36cc}
+.scr .win{position:absolute;transition:all .2s;box-shadow:0 6px 18px #0005;font-size:12px}
+.scr .win .wt{height:24px;font-size:11px}
+.scr .win .wt i{width:30px}
+.wt i.dis{color:#bbb}
+.chk-bg{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px}
+.swatch{width:180px;height:90px;border:1px solid #8a8f96;border-radius:6px}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.vbar{padding:9px;font:700 14px "Segoe UI",sans-serif;text-align:center}
+/* natív vezérlők a makettekben */
+.win input[type=checkbox],.win input[type=radio]{accent-color:#1f6fd1;width:15px;height:15px;margin:0 6px 0 0;vertical-align:-2px}
+.win select,.win input[type=date]{font:14px "Segoe UI",sans-serif;border:1px solid #adadad;background:#f0f0f0;padding:3px 4px;min-height:28px;color:#000}
+.win input[type=range]{accent-color:#1f6fd1;width:100%}
+.win label{display:inline-flex;align-items:center;margin:0 14px 4px 0;cursor:pointer}
+.frm{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+/* eseménynapló */
+.evlog{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:8px 12px;font:12.5px/1.6 "JetBrains Mono",monospace;min-height:150px}
+.evlog div{white-space:pre-wrap}
+.evlog div:first-child{color:#9fe0bb}
+.evlog .cm{color:#8fb3c0}
+/* lista makett */
+.lbx{background:#fff;border:1px solid #abadb3;min-height:150px;font:14px "Segoe UI",sans-serif;color:#000;user-select:none}
+.lbx div{padding:2px 6px;cursor:pointer;display:flex;gap:8px}
+.lbx div i{font-style:normal;color:#8a8f96;font:12px "JetBrains Mono",monospace;min-width:18px}
+.lbx div.sel{background:#cce8ff;outline:1px solid #99d1ff}
+.lbx div.del{background:#ffd6d6;text-decoration:line-through}
+.lbx div.skip{background:#fff3c4}
+.lbx div.cur{outline:2px solid #e0457b;outline-offset:-2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* DataGrid-makett (9. rész) */
+.dgr{background:#fff;border:1px solid #abadb3;font:13px "Segoe UI",Inter,sans-serif;color:#000;overflow:auto;max-height:280px}
+.dgr table{border-collapse:collapse;width:100%;margin:0}
+.dgr th{position:sticky;top:0;color:#000;background:#f3f3f3;border:0;border-right:1px solid #d5d5d5;border-bottom:1px solid #c8c8c8;padding:3px 8px;text-align:left;font-weight:400;cursor:pointer;white-space:nowrap;user-select:none}
+.dgr th:hover{background:#e5f1fb}
+.dgr th small{color:#555;margin-left:4px}
+.dgr td{border:0;border-right:1px solid #eee;border-bottom:1px solid #eee;padding:2px 8px;white-space:nowrap}
+.dgr td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dgr tr{cursor:default}
+.dgr tr.sel td{background:#0078d7;color:#fff}
+.dgr tr.uj td{color:#999;font-style:italic}
+.dgr td[contenteditable=true]{outline:0}
+.dgr td[contenteditable=true]:focus{background:#fffbe0;color:#000}
+.dgr input[type=checkbox]{accent-color:#1f6fd1;margin:0;vertical-align:-2px}
+.split{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.split span{font:13px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-radius:6px;padding:3px 7px}
+.split span b{color:var(--teal);font-weight:600;margin-right:6px}
+.split span.bad{border-color:var(--pink)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Stílusok és erőforrások</h1>
+    <p class="lead">A 3. rész PIN-billentyűzetén tizenöt gomb ismétli ugyanazt a Margin="4"-et, a 16. rész kártyáinak kinézete pedig C#-kódban van. Ebben a részben a kinézet egy helyre kerül: a színek erőforrások lesznek, a beállítások stílusok, az egérre reagáló változások triggerek. A végén egyetlen kapcsolóval sötét témára váltjuk az egész ablakot.</p>
+    <p class="meta">C# WPF · 17. rész · .NET 10 · Resources, Style, BasedOn, Trigger, DynamicResource · példák: PIN-billentyűzet, Könyvtár-katalógus</p>
+
+<figure style="margin:0" id="hsLab">
+<div class="ctl"><span class="lbl">Lépés:</span><div class="presets btnrow" id="hsLepes" style="display:inline-flex;flex-wrap:wrap"></div></div>
+<div class="lab-row" style="margin-top:8px;align-items:flex-start">
+<div id="hsAblak" style="flex:0 0 250px"></div>
+<pre class="tree" id="hsKod" style="flex:1 1 420px;margin:0;font-size:12px;max-height:420px;overflow:auto"></pre>
+</div>
+<figcaption class="sample" id="hsCap"></figcaption>
+</figure>
+
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. StaticResource, BasedOn, Trigger, FindResource)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#eroforrasok">2. Erőforrások</a><a href="#stilusok">3. Stílusok</a><a href="#triggerek">4. Triggerek</a><a href="#kodbol">5. Kódból: témaváltás</a><a href="#pelda">6. Teljes példa</a><a href="#hibak">7. Gyakori hibák</a><a href="#kerdesek">8. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="attekintes" data-toc="1. Áttekintés"><div class="wrap">
+<h2>1. Amit ez a rész ad</h2>
+<p class="point">Amíg egy beállítás csak egyszer fordul elő, mindegy, hova írjuk. Ha tíz helyen ismétlődik, egy változtatás tíz javítás, és könnyű egyet kihagyni. A WPF-ben a közös értékek erőforrások, a közös beállításcsomagok stílusok lesznek.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Eszköz</th><th>Mire való?</th><th>Példa</th></tr></thead><tbody>
+<tr><td>erőforrás (<code>Resources</code>, <code>x:Key</code>)</td><td>egy névvel ellátott érték (szín, ecset, szám, stílus), amelyre több helyről hivatkozunk</td><td><code>&lt;SolidColorBrush x:Key="Kiemeles" Color="#2A3E79"/&gt;</code></td></tr>
+<tr><td><code>StaticResource</code> / <code>DynamicResource</code></td><td>hivatkozás egy erőforrásra; a dinamikus követi, ha az erőforrás később lecserélődik</td><td><code>Background="{StaticResource Kiemeles}"</code></td></tr>
+<tr><td><code>Style</code> + <code>Setter</code></td><td>tulajdonságértékek csomagja egy vezérlőtípusra</td><td>minden gomb: <code>Margin="4"</code>, <code>FontSize="20"</code></td></tr>
+<tr><td><code>Trigger</code></td><td>feltételes beállítás: csak amíg egy tulajdonság egy adott értéket vesz fel</td><td>egér fölötte: kiemelt keret</td></tr>
+</tbody></table></div>
+<p>A fejléc szemléltetője a PIN-billentyűzetet alakítja át négy lépésben; a XAML mellett a beállítások (attribútumok és setterek) számát is látod.</p>
+</div></section>
+
+<section class="sec" id="eroforrasok" data-toc="2. Erőforrások"><div class="wrap">
+<h2>2. Erőforrások</h2>
+<p class="point">Minden WPF-elemnek van egy Resources gyűjteménye: kulcs–érték párok, ahol a kulcsot az x:Key adja. Egy erőforrás azon az elemen belül érhető el, ahol definiáltuk; az App.xaml Application.Resources részében lévők az egész alkalmazásban.</p>
+<div class="pair">
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window …&gt;
+    &lt;Window.Resources&gt;
+        &lt;SolidColorBrush x:Key="Kiemeles" Color="#2A3E79"/&gt;
+        &lt;SolidColorBrush x:Key="Halvany" Color="#6B7785"/&gt;
+    &lt;/Window.Resources&gt;
+
+    &lt;StackPanel Margin="10"&gt;
+        &lt;TextBlock Text="Könyvtár" Foreground="{StaticResource Kiemeles}"/&gt;
+        &lt;TextBlock Text="32 könyv" Foreground="{StaticResource Halvany}"/&gt;
+        &lt;Button Content="Mentés" Background="{StaticResource Kiemeles}" Foreground="White"/&gt;
+    &lt;/StackPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">App.xaml</div><pre><code class="language-markup">&lt;Application x:Class="Konyvtar.App" …
+             StartupUri="MainWindow.xaml"&gt;
+    &lt;Application.Resources&gt;
+        &lt;!-- az alkalmazás minden ablakában elérhető --&gt;
+        &lt;SolidColorBrush x:Key="Kiemeles" Color="#2A3E79"/&gt;
+    &lt;/Application.Resources&gt;
+&lt;/Application&gt;</code></pre></div>
+</div>
+<ul>
+<li>Az <code>x:Key</code> a kulcs: kis- és nagybetű számít, és egy gyűjteményen belül egyedinek kell lennie.</li>
+<li>A <code>{StaticResource Kiemeles}</code> egy <b>jelölőbővítmény</b> (markup extension): a kapcsos zárójel azt jelzi, hogy az értéket nem szövegként kell érteni, hanem ki kell keresni.</li>
+<li>Erőforrás bármi lehet: ecset (<code>SolidColorBrush</code>), szín, szám, szöveg, <code>Thickness</code> (Margin-érték) és a következő szakasz stílusai is.</li>
+</ul>
+<h3>Hol keresi a WPF?</h3>
+<p>A hivatkozó elemtől indul felfelé: előbb a saját <code>Resources</code>-ában, aztán a szülőjében, a szülő szülőjében, egészen az ablakig, majd az <code>App.xaml</code>-ben, végül a rendszer erőforrásai között. Az első találat nyer. Így egy belső panel felülírhatja az ablak vagy az alkalmazás értékét.</p>
+<h3>StaticResource vagy DynamicResource?</h3>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th><code>StaticResource</code></th><th><code>DynamicResource</code></th></tr></thead><tbody>
+<tr><td>mikor keres?</td><td>egyszer, a XAML betöltésekor</td><td>a betöltéskor, és újra, ha a kulcs alatt később más érték lesz</td></tr>
+<tr><td>ha nincs ilyen kulcs</td><td>kivétel az induláskor: <code>Cannot find resource named 'Kiemeles'. Resource names are case sensitive.</code></td><td>nincs hiba, a tulajdonság az alapértékén marad</td></tr>
+<tr><td>a definíció helye</td><td>a hivatkozás előtt (fölötte) kell lennie a XAML-ben</td><td>bárhol lehet</td></tr>
+<tr><td>mire jó?</td><td>a legtöbb esetre: stílusok, állandó színek</td><td>futás közben cserélt értékekre: témaváltás (5. szakasz)</td></tr>
+</tbody></table></div>
+<div class="lab" id="erLab">
+<h4>Próbáld ki: melyik erőforrást találja meg?</h4>
+<div class="ctl" style="flex-wrap:wrap;gap:6px 14px"><span class="lbl">A „Kiemeles” kulcs definiálva:</span>
+<label><input type="checkbox" id="erPanel"> a StackPanel Resources-ában (zöld)</label>
+<label><input type="checkbox" id="erAblak" checked> a Window.Resources-ban (kék)</label>
+<label><input type="checkbox" id="erApp" checked> az App.xaml-ben (lila)</label></div>
+<div class="ctl" style="margin-top:6px;flex-wrap:wrap;gap:6px 14px"><span class="lbl">A gomb hivatkozása:</span>
+<label><input type="radio" name="erTip" value="static" checked> StaticResource</label>
+<label><input type="radio" name="erTip" value="dynamic"> DynamicResource</label>
+<button type="button" class="wbtn" id="erCsere">kódból: Resources["Kiemeles"] = narancs ecset (az ablakon)</button>
+<button type="button" class="wbtn" id="erVissza">alaphelyzet</button></div>
+<div class="lab-row" style="margin-top:8px">
+<div id="erFa" style="flex:1 1 360px"></div>
+<div class="out" id="erOut" style="flex:1 1 300px;margin:0;white-space:pre-wrap"></div>
+</div>
+</div>
+</div></section>
+
+<section class="sec" id="stilusok" data-toc="3. Stílusok"><div class="wrap">
+<h2>3. Stílusok</h2>
+<p class="point">A Style tulajdonságértékek csomagja: a TargetType mondja meg, milyen vezérlőre való, a Setter-ek pedig, hogy melyik tulajdonság milyen értéket kapjon. A stílus maga is erőforrás, ezért a Resources gyűjteménybe kerül.</p>
+<div class="cb"><div class="fn">kulccsal ellátott stílus</div><pre><code class="language-markup">&lt;Window.Resources&gt;
+    &lt;Style x:Key="Szamgomb" TargetType="Button"&gt;
+        &lt;Setter Property="Margin" Value="4"/&gt;
+        &lt;Setter Property="FontSize" Value="22"/&gt;
+        &lt;Setter Property="Background" Value="#F4F6F9"/&gt;
+    &lt;/Style&gt;
+&lt;/Window.Resources&gt;
+…
+&lt;Button Grid.Row="1" Grid.Column="0" Content="7" Style="{StaticResource Szamgomb}" Click="Szamjegy_Click"/&gt;</code></pre></div>
+<h3>Névtelen stílus: minden ilyen típusú vezérlőre</h3>
+<p>Ha a stílusnak nincs <code>x:Key</code>-je, akkor a hatókörében (az ablakban, illetve az <code>App.xaml</code>-ben az egész alkalmazásban) <b>minden</b> <code>TargetType</code> típusú vezérlőre magától érvényes, a <code>Style=</code> nélkül is:</p>
+<div class="cb"><div class="fn">névtelen stílus</div><pre><code class="language-markup">&lt;Window.Resources&gt;
+    &lt;Style TargetType="Button"&gt;
+        &lt;Setter Property="Margin" Value="4"/&gt;
+        &lt;Setter Property="FontSize" Value="22"/&gt;
+    &lt;/Style&gt;
+&lt;/Window.Resources&gt;
+…
+&lt;Button Grid.Row="1" Grid.Column="0" Content="7" Click="Szamjegy_Click"/&gt;   &lt;!-- Margin="4" és 22-es betű --&gt;</code></pre></div>
+<ul>
+<li>A névtelen stílus pontosan a megadott típusra vonatkozik: a <code>TargetType="Button"</code> nem érvényes a <code>ToggleButton</code>-ra vagy a <code>RepeatButton</code>-ra.</li>
+<li>Ha egy vezérlőnek <code>Style=</code>-t adunk, az <b>helyettesíti</b> a névtelen stílust, nem kiegészíti.</li>
+</ul>
+<h3>BasedOn: stílus egy másikra építve</h3>
+<p>A <code>BasedOn</code> egy meglévő stílus beállításait veszi át, és csak az eltéréseket kell megadni. A névtelen stílusra a típusával hivatkozunk: <code>{StaticResource {x:Type Button}}</code>.</p>
+<div class="cb"><div class="fn">BasedOn</div><pre><code class="language-markup">&lt;Style TargetType="Button"&gt;                                   &lt;!-- minden gomb --&gt;
+    &lt;Setter Property="Margin" Value="4"/&gt;
+    &lt;Setter Property="FontSize" Value="22"/&gt;
+    &lt;Setter Property="Background" Value="#F4F6F9"/&gt;
+&lt;/Style&gt;
+&lt;Style x:Key="Muvelet" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"&gt;
+    &lt;Setter Property="Background" Value="#DDE3EA"/&gt;             &lt;!-- ⌫ és C --&gt;
+&lt;/Style&gt;
+&lt;Style x:Key="Ok" TargetType="Button" BasedOn="{StaticResource Muvelet}"&gt;
+    &lt;Setter Property="Background" Value="#2A3E79"/&gt;             &lt;!-- OK --&gt;
+    &lt;Setter Property="Foreground" Value="White"/&gt;
+    &lt;Setter Property="FontWeight" Value="Bold"/&gt;
+&lt;/Style&gt;</code></pre></div>
+<h3>Ki nyer? A helyi érték</h3>
+<p>Ha egy vezérlőn közvetlenül is megadunk egy tulajdonságot (helyi érték), az erősebb, mint a stílus. A sorrend, a legerősebbtől:</p>
+<ol>
+<li>helyi érték a vezérlőn (<code>Background="Gold"</code>, vagy kódból <code>gomb.Background = …</code>),</li>
+<li>a stílus triggerei (4. szakasz),</li>
+<li>a stílus setterei,</li>
+<li>a szülőtől örökölt érték (pl. <code>FontSize</code> az ablaktól, 2. rész),</li>
+<li>az alapérték.</li>
+</ol>
+<p>Ezért a stílus ott működik jól, ahol a vezérlőkön nincsenek ugyanarra a tulajdonságra helyi értékek: ami a stílusba került, azt a vezérlőkről törölni kell.</p>
+<div class="lab" id="stLab">
+<h4>Próbáld ki: honnan jön az érték?</h4>
+<div class="ctl" style="flex-wrap:wrap;gap:6px 14px">
+<label><input type="checkbox" id="stNevtelen" checked> névtelen Button-stílus (Margin 4, FontSize 22, Background #F4F6F9)</label>
+<label><input type="checkbox" id="stMuvelet" checked> a C gombon <code>Style="{StaticResource Muvelet}"</code></label>
+<label><input type="checkbox" id="stBased" checked> a Muvelet stílus <code>BasedOn</code>-nal épül</label>
+<label><input type="checkbox" id="stHelyi"> a 9-es gombon helyi <code>Background="Gold"</code></label>
+</div>
+<div class="lab-row" style="margin-top:8px">
+<div id="stGombok" style="flex:0 0 260px;display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border:1px solid #d8dee6;border-radius:6px;padding:6px"></div>
+<div class="tbl" style="flex:1 1 420px;margin:0"><table class="stack" id="stTabla"></table></div>
+</div>
+</div>
+</div></section>
+
+<section class="sec" id="triggerek" data-toc="4. Triggerek"><div class="wrap">
+<h2>4. Triggerek: feltételes beállítások</h2>
+<p class="point">A stílus Triggers részében olyan Setter-ek vannak, amelyek csak addig érvényesek, amíg egy tulajdonság egy adott értéket vesz fel. Ha a feltétel megszűnik, a tulajdonság magától visszaáll; ehhez nem kell eseménykezelő.</p>
+<div class="cb"><div class="fn">Style.Triggers</div><pre><code class="language-markup">&lt;Style x:Key="Kartya" TargetType="Border"&gt;
+    &lt;Setter Property="Background" Value="White"/&gt;
+    &lt;Setter Property="BorderBrush" Value="#D3D9E0"/&gt;
+    &lt;Setter Property="BorderThickness" Value="1"/&gt;
+    &lt;Style.Triggers&gt;
+        &lt;Trigger Property="IsMouseOver" Value="True"&gt;
+            &lt;Setter Property="BorderBrush" Value="#2A3E79"/&gt;
+            &lt;Setter Property="Background" Value="#F2F5FA"/&gt;
+        &lt;/Trigger&gt;
+    &lt;/Style.Triggers&gt;
+&lt;/Style&gt;</code></pre></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Gyakori feltétel</th><th>Mikor igaz?</th></tr></thead><tbody>
+<tr><td><code>IsMouseOver</code></td><td>az egér az elem fölött van</td></tr>
+<tr><td><code>IsPressed</code> (gomb)</td><td>a gombot épp lenyomva tartják</td></tr>
+<tr><td><code>IsEnabled</code> = <code>False</code></td><td>a vezérlő le van tiltva</td></tr>
+<tr><td><code>IsKeyboardFocused</code></td><td>a vezérlőben van a billentyűzetfókusz (pl. ebbe a TextBoxba gépelünk)</td></tr>
+<tr><td><code>IsChecked</code> = <code>True</code> (CheckBox, RadioButton)</td><td>be van jelölve</td></tr>
+</tbody></table></div>
+<h3>Miért nem változik a gomb háttere?</h3>
+<p>Ha egy <code>Button</code>-stílusban az <code>IsMouseOver</code> triggerrel a <code>Background</code>-ot állítjuk, semmi nem látszik: a gomb továbbra is a Windows világoskék kiemelését mutatja. A gomb kinézetét ugyanis egy <b>vezérlősablon</b> (ControlTemplate) rajzolja, és a sablonnak saját triggerei vannak, amelyek erősebbek a stílus triggereinél. A betűszín, a betűvastagság, az átlátszóság (<code>Opacity</code>) vagy a kurzor viszont működik, mert ezeket a sablon nem írja felül. A sablon lecserélése az adatkötéssel együtt jövő évi anyag; addig a háttérre reagáló kiemelést olyan elemen csináljuk, amelynek nincs sablonja: a <code>Border</code>-en.</p>
+<div class="lab" id="trLab">
+<h4>Próbáld ki: melyik setter érvényes most?</h4>
+<div class="ctl" style="flex-wrap:wrap;gap:6px 14px"><span class="lbl">Állapot:</span>
+<label><input type="checkbox" id="trEger"> IsMouseOver (egér fölötte)</label>
+<label><input type="checkbox" id="trNyom"> IsPressed (lenyomva)</label>
+<label><input type="checkbox" id="trTilt"> IsEnabled = False</label>
+<label><input type="checkbox" id="trHelyi"> a gombon helyi Foreground="Black"</label></div>
+<div class="lab-row" style="margin-top:8px">
+<div style="flex:0 0 250px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:#fff;border:1px solid #d8dee6;border-radius:6px;padding:12px" id="trKep"></div>
+<pre class="tree" id="trKod" style="flex:1 1 380px;margin:0;font-size:12px"></pre>
+</div>
+<div class="out" id="trOut" style="white-space:pre-wrap"></div>
+</div>
+</div></section>
+
+<section class="sec" id="kodbol" data-toc="5. Kódból: témaváltás"><div class="wrap">
+<h2>5. Erőforrások és stílusok kódból</h2>
+<p class="point">A kód is elérheti az erőforrásokat: a FindResource kikeresi (ugyanabban a sorrendben, mint a XAML), a Resources gyűjtemény pedig írható is. Így kap stílust a kódban készült kártya, és így vált témát az egész alkalmazás.</p>
+<h3>Stílus a kódban készült vezérlőnek</h3>
+<p>A 16. rész <code>KartyaKeszites</code> metódusában a keret, a háttér és a színek C#-ban voltak. Ha ezek stílusba kerülnek, a kód csak kiválasztja, melyiket kéri:</p>
+<div class="cb"><div class="fn">FindResource</div><pre><code class="language-csharp">private Border KartyaKeszites(Konyv k)
+{
+    StackPanel tartalom = new StackPanel();
+    tartalom.Children.Add(new TextBlock { Text = k.Cim, Style = Stilus("KartyaCim") });
+    tartalom.Children.Add(new TextBlock { Text = k.Szerzo, Style = Stilus("KartyaHalvany") });
+    …
+    return new Border
+    {
+        Child = tartalom,
+        Style = Stilus(k.Kolcsonozve ? "KartyaKolcsonzott" : "Kartya")
+    };
+}
+
+private Style Stilus(string kulcs)
+{
+    return (Style)FindResource(kulcs);     // object-et ad, ezért kell az átalakítás
+}</code></pre></div>
+<ul>
+<li>A <code>FindResource</code> kivételt dob, ha nincs ilyen kulcs (<code>ResourceReferenceKeyNotFoundException: 'Kartyaa' resource not found.</code>); a <code>TryFindResource</code> ilyenkor <code>null</code>-t ad.</li>
+<li>A kódban készült gomb a névtelen <code>Button</code>-stílust magától megkapja, ugyanúgy, mint a XAML-ben írt.</li>
+<li>A kártya stílusa <code>BasedOn</code>-nal épül: <code>KartyaKolcsonzott</code> = <code>Kartya</code> + más háttér. A trigger (egér fölötte: kiemelt keret) mindkettőben működik.</li>
+</ul>
+<h3>Témaváltás: DynamicResource + csere a kódban</h3>
+<p>Ha a színek <code>DynamicResource</code>-szal vannak hivatkozva, elég az <code>App.xaml</code> erőforrásait kicserélni, és minden, ami rájuk hivatkozik, azonnal átszíneződik. A cseréhez új ecset kell; a hexa színkódot a <code>ColorConverter</code> alakítja át:</p>
+<div class="cb"><div class="fn">témaváltás</div><pre><code class="language-csharp">private void Tema_Valtozott(object sender, RoutedEventArgs e)
+{
+    bool sotet = chkSotet.IsChecked == true;
+    ResourceDictionary r = Application.Current.Resources;
+    r["AblakHatter"] = Ecset(sotet ? "#1B2028" : "#F4F6F9");
+    r["PanelHatter"] = Ecset(sotet ? "#252B35" : "#FFFFFF");
+    r["Szoveg"]      = Ecset(sotet ? "#E6EAF0" : "#1E2A38");
+    …
+}
+
+private static SolidColorBrush Ecset(string hex)
+{
+    return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+}</code></pre></div>
+<div class="lab" id="tmLab">
+<h4>Próbáld ki: témaváltás</h4>
+<div class="ctl" style="flex-wrap:wrap;gap:6px 14px"><label><input type="checkbox" id="tmSotet"> chkSotet (sötét téma)</label>
+<label><input type="checkbox" id="tmStatikus"> a kártyák háttere <code>StaticResource</code>-szal hivatkozik a PanelHatter ecsetre</label></div>
+<div class="lab-row" style="margin-top:8px">
+<div id="tmKep" style="flex:1 1 440px;border:1px solid #c8cfd6;border-radius:6px;padding:10px"></div>
+<div class="out" id="tmOut" style="flex:1 1 260px;margin:0;white-space:pre-wrap"></div>
+</div>
+</div>
+<div class="note"><p>A témaváltás csak azt színezi át, ami erőforrásra hivatkozik. A beépített vezérlők egy része (a ComboBox lenyíló listája, a DataGrid fejléce, a görgetősávok) a saját sablonjával rajzol, ezért világos marad; a teljes átszínezéshez sablonok kellenének.</p></div>
+<h3>Erőforrások külön fájlban</h3>
+<p>Nagyobb alkalmazásban a stílusok külön <code>ResourceDictionary</code> fájlba kerülnek (Add → New Item → Resource Dictionary (WPF)), és az <code>App.xaml</code> ezt fűzi be: <code>&lt;ResourceDictionary.MergedDictionaries&gt;&lt;ResourceDictionary Source="Stilusok.xaml"/&gt;&lt;/ResourceDictionary.MergedDictionaries&gt;</code>. A működés ugyanaz, csak a fájlok rendezettebbek.</p>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="6. Teljes példa"><div class="wrap">
+<h2>6. Teljes példa: a katalógus stílusokkal</h2>
+<p class="point">A 16. rész Könyvtár-katalógusa, ugyanazzal a működéssel. A színek és a stílusok az App.xaml-be kerültek, az ablak XAML-jéből és a kártyakészítő kódból eltűntek a kinézeti beállítások, és a fejlécben egy kapcsoló sötét témára vált.</p>
+<div class="mock-wrap"><figure id="pdKep"></figure></div>
+<div class="cb"><div class="fn">App.xaml</div><pre><code class="language-markup">&lt;Application x:Class="Konyvtar.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Konyvtar"
+             StartupUri="MainWindow.xaml"&gt;
+    &lt;Application.Resources&gt;
+        &lt;!-- Színek. DynamicResource-szal használjuk őket, mert a témaváltás kódból cseréli. --&gt;
+        &lt;SolidColorBrush x:Key="AblakHatter" Color="#F4F6F9"/&gt;
+        &lt;SolidColorBrush x:Key="PanelHatter" Color="#FFFFFF"/&gt;
+        &lt;SolidColorBrush x:Key="Szoveg" Color="#1E2A38"/&gt;
+        &lt;SolidColorBrush x:Key="Halvany" Color="#6B7785"/&gt;
+        &lt;SolidColorBrush x:Key="Keret" Color="#D3D9E0"/&gt;
+        &lt;SolidColorBrush x:Key="Kiemeles" Color="#2A3E79"/&gt;
+        &lt;SolidColorBrush x:Key="SorCsik" Color="#F2F5FA"/&gt;
+        &lt;SolidColorBrush x:Key="KolcsonzottHatter" Color="#FDECEA"/&gt;
+        &lt;SolidColorBrush x:Key="PolconSzin" Color="#2E8B57"/&gt;
+        &lt;SolidColorBrush x:Key="KolcsonzottSzin" Color="#B22222"/&gt;
+
+        &lt;!-- Névtelen stílusok: minden ilyen típusú vezérlőre érvényesek --&gt;
+        &lt;Style TargetType="Button"&gt;
+            &lt;Setter Property="Padding" Value="10,3"/&gt;
+            &lt;Setter Property="Cursor" Value="Hand"/&gt;
+            &lt;Style.Triggers&gt;
+                &lt;Trigger Property="IsMouseOver" Value="True"&gt;
+                    &lt;Setter Property="Foreground" Value="#2A3E79"/&gt;
+                    &lt;Setter Property="FontWeight" Value="SemiBold"/&gt;
+                &lt;/Trigger&gt;
+            &lt;/Style.Triggers&gt;
+        &lt;/Style&gt;
+        &lt;Style TargetType="CheckBox"&gt;
+            &lt;Setter Property="Foreground" Value="{DynamicResource Szoveg}"/&gt;
+            &lt;Setter Property="VerticalAlignment" Value="Center"/&gt;
+        &lt;/Style&gt;
+        &lt;Style TargetType="DataGrid"&gt;
+            &lt;Setter Property="Background" Value="{DynamicResource PanelHatter}"/&gt;
+            &lt;Setter Property="RowBackground" Value="{DynamicResource PanelHatter}"/&gt;
+            &lt;Setter Property="AlternatingRowBackground" Value="{DynamicResource SorCsik}"/&gt;
+            &lt;Setter Property="Foreground" Value="{DynamicResource Szoveg}"/&gt;
+            &lt;Setter Property="BorderBrush" Value="{DynamicResource Keret}"/&gt;
+            &lt;Setter Property="GridLinesVisibility" Value="Horizontal"/&gt;
+            &lt;Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Keret}"/&gt;
+            &lt;Setter Property="HeadersVisibility" Value="Column"/&gt;
+            &lt;Setter Property="IsReadOnly" Value="True"/&gt;
+        &lt;/Style&gt;
+
+        &lt;!-- Kulccsal ellátott stílusok: csak ott, ahol Style="{StaticResource …}" kéri --&gt;
+        &lt;Style x:Key="SzuroFelirat" TargetType="TextBlock"&gt;
+            &lt;Setter Property="Foreground" Value="{DynamicResource Szoveg}"/&gt;
+            &lt;Setter Property="VerticalAlignment" Value="Center"/&gt;
+            &lt;Setter Property="Margin" Value="16,0,6,0"/&gt;
+        &lt;/Style&gt;
+        &lt;Style x:Key="ElsoSzuroFelirat" TargetType="TextBlock" BasedOn="{StaticResource SzuroFelirat}"&gt;
+            &lt;Setter Property="Margin" Value="0,0,6,0"/&gt;
+        &lt;/Style&gt;
+        &lt;Style x:Key="Cimsor" TargetType="TextBlock"&gt;
+            &lt;Setter Property="FontSize" Value="18"/&gt;
+            &lt;Setter Property="FontWeight" Value="Bold"/&gt;
+            &lt;Setter Property="TextWrapping" Value="Wrap"/&gt;
+            &lt;Setter Property="Foreground" Value="{DynamicResource Szoveg}"/&gt;
+        &lt;/Style&gt;
+        &lt;Style x:Key="Szoveg" TargetType="TextBlock"&gt;
+            &lt;Setter Property="Foreground" Value="{DynamicResource Szoveg}"/&gt;
+            &lt;Setter Property="TextWrapping" Value="Wrap"/&gt;
+        &lt;/Style&gt;
+        &lt;Style x:Key="Panel" TargetType="Border"&gt;
+            &lt;Setter Property="Background" Value="{DynamicResource PanelHatter}"/&gt;
+            &lt;Setter Property="BorderBrush" Value="{DynamicResource Keret}"/&gt;
+            &lt;Setter Property="BorderThickness" Value="1"/&gt;
+            &lt;Setter Property="CornerRadius" Value="6"/&gt;
+            &lt;Setter Property="Padding" Value="12"/&gt;
+        &lt;/Style&gt;
+
+        &lt;!-- A kártyák stílusai: a kód választ közülük (FindResource) --&gt;
+        &lt;Style x:Key="Kartya" TargetType="Border" BasedOn="{StaticResource Panel}"&gt;
+            &lt;Setter Property="Width" Value="170"/&gt;
+            &lt;Setter Property="Padding" Value="8"/&gt;
+            &lt;Setter Property="Margin" Value="0,0,8,8"/&gt;
+            &lt;Style.Triggers&gt;
+                &lt;Trigger Property="IsMouseOver" Value="True"&gt;
+                    &lt;Setter Property="BorderBrush" Value="{DynamicResource Kiemeles}"/&gt;
+                &lt;/Trigger&gt;
+            &lt;/Style.Triggers&gt;
+        &lt;/Style&gt;
+        &lt;Style x:Key="KartyaKolcsonzott" TargetType="Border" BasedOn="{StaticResource Kartya}"&gt;
+            &lt;Setter Property="Background" Value="{DynamicResource KolcsonzottHatter}"/&gt;
+        &lt;/Style&gt;
+        &lt;Style x:Key="KartyaCim" TargetType="TextBlock" BasedOn="{StaticResource Szoveg}"&gt;
+            &lt;Setter Property="FontWeight" Value="Bold"/&gt;
+        &lt;/Style&gt;
+        &lt;Style x:Key="KartyaHalvany" TargetType="TextBlock" BasedOn="{StaticResource Szoveg}"&gt;
+            &lt;Setter Property="Foreground" Value="{DynamicResource Halvany}"/&gt;
+        &lt;/Style&gt;
+        &lt;Style x:Key="AllapotPolcon" TargetType="TextBlock"&gt;
+            &lt;Setter Property="Foreground" Value="{DynamicResource PolconSzin}"/&gt;
+        &lt;/Style&gt;
+        &lt;Style x:Key="AllapotKolcsonzott" TargetType="TextBlock"&gt;
+            &lt;Setter Property="Foreground" Value="{DynamicResource KolcsonzottSzin}"/&gt;
+        &lt;/Style&gt;
+    &lt;/Application.Resources&gt;
+&lt;/Application&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window x:Class="Konyvtar.MainWindow"
+        ...
+        Title="Könyvtár – katalógus" Height="640" Width="1000" MinHeight="480" MinWidth="800"
+        WindowStartupLocation="CenterScreen" FontSize="14" Loaded="Window_Loaded"
+        Background="{DynamicResource AblakHatter}"&gt;
+    &lt;DockPanel&gt;
+        &lt;Border DockPanel.Dock="Top" Background="{DynamicResource Kiemeles}" Padding="12,8"&gt;
+            &lt;DockPanel&gt;
+                &lt;CheckBox Name="chkSotet" DockPanel.Dock="Right" Content="sötét téma" Foreground="White"
+                          Checked="Tema_Valtozott" Unchecked="Tema_Valtozott"/&gt;
+                &lt;TextBlock Text="Könyvtár – katalógus" Foreground="White" FontSize="18" FontWeight="Bold"/&gt;
+            &lt;/DockPanel&gt;
+        &lt;/Border&gt;
+
+        &lt;WrapPanel DockPanel.Dock="Top" Margin="10,10,10,0"&gt;
+            &lt;TextBlock Text="Keresés:" Style="{StaticResource ElsoSzuroFelirat}"/&gt;
+            &lt;TextBox Name="txtKereses" Width="180" TextChanged="Szuro_Valtozott"/&gt;
+            &lt;TextBlock Text="Műfaj:" Style="{StaticResource SzuroFelirat}"/&gt;
+            &lt;ComboBox Name="cboMufaj" Width="150" SelectionChanged="Szuro_Valtozott"/&gt;
+            &lt;CheckBox Name="chkPolcon" Content="csak ami a polcon van" Margin="16,0,0,0"
+                      Checked="Szuro_Valtozott" Unchecked="Szuro_Valtozott"/&gt;
+            &lt;TextBlock Text="Rendezés:" Style="{StaticResource SzuroFelirat}"/&gt;
+            &lt;ComboBox Name="cboRendezes" Width="170" SelectionChanged="Szuro_Valtozott"/&gt;
+        &lt;/WrapPanel&gt;
+
+        &lt;TextBlock Name="tbkOsszesites" DockPanel.Dock="Bottom" Margin="10,0,10,10" FontWeight="SemiBold"
+                   Style="{StaticResource Szoveg}"/&gt;
+
+        &lt;Grid Margin="10"&gt;
+            &lt;Grid.ColumnDefinitions&gt;
+                &lt;ColumnDefinition Width="*"/&gt;
+                &lt;ColumnDefinition Width="280"/&gt;
+            &lt;/Grid.ColumnDefinitions&gt;
+
+            &lt;TabControl Background="{DynamicResource PanelHatter}"&gt;
+                &lt;TabItem Header="Lista"&gt;
+                    &lt;DataGrid Name="dgrKonyvek" SelectionMode="Single" SelectionChanged="dgrKonyvek_SelectionChanged"/&gt;
+                &lt;/TabItem&gt;
+                &lt;TabItem Header="Kártyák"&gt;
+                    &lt;ScrollViewer VerticalScrollBarVisibility="Auto"&gt;
+                        &lt;WrapPanel Name="wrpKartyak" Margin="4"/&gt;
+                    &lt;/ScrollViewer&gt;
+                &lt;/TabItem&gt;
+            &lt;/TabControl&gt;
+
+            &lt;Border Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource Panel}"&gt;
+                &lt;DockPanel&gt;
+                    &lt;TextBlock Name="tbkCim" DockPanel.Dock="Top" Style="{StaticResource Cimsor}" Text="Válassz egy könyvet."/&gt;
+                    &lt;TextBlock Name="tbkReszletek" DockPanel.Dock="Top" Margin="0,6,0,10" Style="{StaticResource Szoveg}"/&gt;
+                    &lt;TextBlock DockPanel.Dock="Top" Text="Kölcsönzések:" FontWeight="Bold" Margin="0,0,0,4"
+                               Style="{StaticResource Szoveg}"/&gt;
+                    &lt;ListBox Name="lbxKolcsonzesek"/&gt;
+                &lt;/DockPanel&gt;
+            &lt;/Border&gt;
+        &lt;/Grid&gt;
+    &lt;/DockPanel&gt;
+&lt;/Window&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace Konyvtar
+{
+    public partial class MainWindow : Window
+    {
+        private const string Fajlnev = "konyvtar.json";
+        private const string Mind = "(mind)";
+
+        private KonyvtarAdatok adatok = new KonyvtarAdatok();
+        private Dictionary&lt;int, Konyv&gt; konyvSzerint = new Dictionary&lt;int, Konyv&gt;();
+        private Dictionary&lt;int, Olvaso&gt; olvasoSzerint = new Dictionary&lt;int, Olvaso&gt;();
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            Betoltes();
+            konyvSzerint = adatok.Konyvek.ToDictionary(k =&gt; k.Id);
+            olvasoSzerint = adatok.Olvasok.ToDictionary(o =&gt; o.Id);
+
+            // A műfajlista az adatokból készül, elöl a „(mind)” elemmel
+            List&lt;string&gt; mufajok = new List&lt;string&gt; { Mind };
+            mufajok.AddRange(adatok.Konyvek.Select(k =&gt; k.Mufaj).Distinct().OrderBy(m =&gt; m));
+            cboMufaj.ItemsSource = mufajok;
+            cboRendezes.ItemsSource = new List&lt;string&gt;
+            {
+                "cím szerint", "szerző szerint", "ár szerint (növekvő)", "ár szerint (csökkenő)", "legújabb elöl"
+            };
+            cboMufaj.SelectedIndex = 0;
+            cboRendezes.SelectedIndex = 0;
+            Szures();
+        }
+
+        private void Betoltes()
+        {
+            try
+            {
+                JsonSerializerOptions opciok = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+                adatok = JsonSerializer.Deserialize&lt;KonyvtarAdatok&gt;(File.ReadAllText(Fajlnev), opciok) ?? new KonyvtarAdatok();
+            }
+            catch (FileNotFoundException)
+            {
+                MessageBox.Show($"Nem található a(z) {Fajlnev} fájl.", "Hiba", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            catch (JsonException ex)
+            {
+                MessageBox.Show($"A(z) {Fajlnev} nem érvényes JSON:\n{ex.Message}", "Hiba", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        // ---------- Élő szűrés ----------
+
+        // Közös kezelő: a TextChanged, a SelectionChanged, a Checked és az Unchecked
+        // eseményargumentuma is RoutedEventArgs-ból származik, ezért egy metódus elég.
+        private void Szuro_Valtozott(object sender, RoutedEventArgs e)
+        {
+            if (!IsLoaded)
+            {
+                return;   // a XAML betöltése közben még nem minden vezérlő létezik
+            }
+            Szures();
+        }
+
+        private void Szures()
+        {
+            // A lánc lépésenként épül: csak az a feltétel kerül bele, amelyik be van állítva.
+            IEnumerable&lt;Konyv&gt; talalat = adatok.Konyvek;
+
+            string keresett = txtKereses.Text.Trim();
+            if (keresett != "")
+            {
+                talalat = talalat.Where(k =&gt; k.Cim.Contains(keresett, StringComparison.OrdinalIgnoreCase)
+                                          || k.Szerzo.Contains(keresett, StringComparison.OrdinalIgnoreCase));
+            }
+            if (cboMufaj.SelectedItem is string mufaj &amp;&amp; mufaj != Mind)
+            {
+                talalat = talalat.Where(k =&gt; k.Mufaj == mufaj);
+            }
+            if (chkPolcon.IsChecked == true)
+            {
+                talalat = talalat.Where(k =&gt; !k.Kolcsonozve);
+            }
+
+            switch (cboRendezes.SelectedIndex)
+            {
+                case 1:
+                    talalat = talalat.OrderBy(k =&gt; k.Szerzo).ThenBy(k =&gt; k.Cim);
+                    break;
+                case 2:
+                    talalat = talalat.OrderBy(k =&gt; k.Ar).ThenBy(k =&gt; k.Cim);
+                    break;
+                case 3:
+                    talalat = talalat.OrderByDescending(k =&gt; k.Ar).ThenBy(k =&gt; k.Cim);
+                    break;
+                case 4:
+                    talalat = talalat.OrderByDescending(k =&gt; k.KiadasEve);
+                    break;
+                default:
+                    talalat = talalat.OrderBy(k =&gt; k.Cim);
+                    break;
+            }
+
+            // Itt fut le a lekérdezés, egyszer; utána a listával dolgozunk.
+            List&lt;Konyv&gt; lista = talalat.ToList();
+
+            dgrKonyvek.ItemsSource = lista.Select(k =&gt; new KonyvSor(k)).ToList();
+            Kartyak(lista);
+
+            tbkOsszesites.Text = lista.Count == 0
+                ? "Nincs találat."
+                : $"{lista.Count} találat · összérték: {lista.Sum(k =&gt; k.Ar):N0} Ft · " +
+                  $"átlagosan {lista.Average(k =&gt; k.Oldalszam):0} oldal · a polcon: {lista.Count(k =&gt; !k.Kolcsonozve)}";
+        }
+
+        // ---------- Kártyák az adatokból ----------
+
+        private void Kartyak(List&lt;Konyv&gt; lista)
+        {
+            wrpKartyak.Children.Clear();   // a régi kártyák helyett újak
+            foreach (Konyv k in lista)
+            {
+                wrpKartyak.Children.Add(KartyaKeszites(k));
+            }
+        }
+
+        private Border KartyaKeszites(Konyv k)
+        {
+            // A kinézet a stílusokban van (App.xaml); a kód csak kiválasztja, melyiket kéri.
+            StackPanel tartalom = new StackPanel();
+            tartalom.Children.Add(new TextBlock { Text = k.Cim, Style = Stilus("KartyaCim") });
+            tartalom.Children.Add(new TextBlock { Text = k.Szerzo, Style = Stilus("KartyaHalvany") });
+            tartalom.Children.Add(new TextBlock
+            {
+                Text = $"{k.KiadasEve} · {k.Ar} Ft",
+                Margin = new Thickness(0, 4, 0, 0),
+                Style = Stilus("Szoveg")
+            });
+            tartalom.Children.Add(new TextBlock
+            {
+                Text = k.Kolcsonozve ? "kölcsönözve" : "a polcon",
+                Style = Stilus(k.Kolcsonozve ? "AllapotKolcsonzott" : "AllapotPolcon")
+            });
+
+            Button gomb = new Button { Content = "Részletek", Tag = k, Margin = new Thickness(0, 6, 0, 0) };
+            gomb.Click += Reszletek_Click;   // a gomb a névtelen Button-stílust magától megkapja
+            tartalom.Children.Add(gomb);
+
+            return new Border
+            {
+                Child = tartalom,
+                Style = Stilus(k.Kolcsonozve ? "KartyaKolcsonzott" : "Kartya")
+            };
+        }
+
+        // Stílus keresése kulcs alapján: az ablak, majd az App.xaml erőforrásai között
+        private Style Stilus(string kulcs)
+        {
+            return (Style)FindResource(kulcs);
+        }
+
+        private void Reszletek_Click(object sender, RoutedEventArgs e)
+        {
+            // A gomb Tag-jében maga a Konyv objektum van.
+            if (sender is Button gomb &amp;&amp; gomb.Tag is Konyv k)
+            {
+                Reszletek(k);
+            }
+        }
+
+        // ---------- Kijelölés a listában ----------
+
+        private void dgrKonyvek_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            // A sor egy KonyvSor; az eredeti könyvet az azonosítóval keressük vissza.
+            if (dgrKonyvek.SelectedItem is KonyvSor sor)
+            {
+                Reszletek(konyvSzerint[sor.Id]);
+            }
+        }
+
+        private void Reszletek(Konyv k)
+        {
+            tbkCim.Text = k.Cim;
+            tbkReszletek.Text = $"{k.Szerzo}\n{k.Mufaj} · {k.KiadasEve}\n{k.Oldalszam} oldal · {k.Ar} Ft\n" +
+                                (k.Kolcsonozve ? "Jelenleg kölcsönözve." : "A polcon van.");
+            List&lt;string&gt; kolcsonzesek = k.Kolcsonzesek
+                .OrderByDescending(x =&gt; x.Kiadva)
+                .Select(x =&gt; $"{x.Kiadva:yyyy.MM.dd.}  {olvasoSzerint[x.OlvasoId].Nev}" +
+                             (x.Visszahozva == null ? " (még nála van)" : ""))
+                .ToList();
+            lbxKolcsonzesek.ItemsSource = kolcsonzesek.Count &gt; 0
+                ? kolcsonzesek
+                : new List&lt;string&gt; { "Még senki nem kölcsönözte." };
+        }
+
+        // ---------- Témaváltás ----------
+
+        private void Tema_Valtozott(object sender, RoutedEventArgs e)
+        {
+            bool sotet = chkSotet.IsChecked == true;
+            // Az App.xaml színeit cseréljük: ami DynamicResource-szal hivatkozik rájuk, azonnal átszíneződik.
+            ResourceDictionary r = Application.Current.Resources;
+            r["AblakHatter"] = Ecset(sotet ? "#1B2028" : "#F4F6F9");
+            r["PanelHatter"] = Ecset(sotet ? "#252B35" : "#FFFFFF");
+            r["Szoveg"] = Ecset(sotet ? "#E6EAF0" : "#1E2A38");
+            r["Halvany"] = Ecset(sotet ? "#9AA6B4" : "#6B7785");
+            r["Keret"] = Ecset(sotet ? "#3A4250" : "#D3D9E0");
+            r["Kiemeles"] = Ecset(sotet ? "#3C5BA9" : "#2A3E79");
+            r["SorCsik"] = Ecset(sotet ? "#2C333E" : "#F2F5FA");
+            r["KolcsonzottHatter"] = Ecset(sotet ? "#4A2C2C" : "#FDECEA");
+            r["PolconSzin"] = Ecset(sotet ? "#5CC28A" : "#2E8B57");
+            r["KolcsonzottSzin"] = Ecset(sotet ? "#FF8A80" : "#B22222");
+        }
+
+        private static SolidColorBrush Ecset(string hex)
+        {
+            return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+        }
+    }
+}</code></pre></div>
+<p>A <code>Modell.cs</code>, a <code>KonyvSor.cs</code> és a <code>konyvtar.json</code> a 16. részéval azonos.</p>
+<h3>Mi változott a 16. részhez képest?</h3>
+<ul>
+<li>A DataGrid <code>IsReadOnly</code> és <code>HeadersVisibility</code> beállítása a névtelen <code>DataGrid</code>-stílusba került, a színeivel együtt.</li>
+<li>A szűrősáv feliratainak <code>VerticalAlignment</code>/<code>Margin</code>-ja a <code>SzuroFelirat</code> stílusba; az első felirat a <code>BasedOn</code>-nal épülő <code>ElsoSzuroFelirat</code>-ot kapja (bal oldalon nincs margó).</li>
+<li>A kártyák a <code>Kartya</code> / <code>KartyaKolcsonzott</code> stílust kapják; az egér fölött a keret kiemelt (trigger).</li>
+<li>A gombokon az egér fölött félkövér, sötétkék a felirat (a névtelen <code>Button</code>-stílus triggere).</li>
+<li>A <code>chkSotet</code> felirata helyi <code>Foreground="White"</code>-ot kap, mert a fejléc sötét: a helyi érték erősebb, mint a névtelen <code>CheckBox</code>-stílus.</li>
+</ul>
+<h3>Próbáld ki</h3>
+<ul>
+<li>Írd át az <code>App.xaml</code>-ben a <code>Kiemeles</code> színét: a fejléc, a kártyakeret kiemelése és minden, ami rá hivatkozik, egyszerre változik.</li>
+<li>Írd át a fejléc <code>Background</code>-ját <code>StaticResource</code>-ra, és válts témát. Mi történik?</li>
+<li>Tegyél a <code>Kartya</code> stílusba egy <code>Cursor</code> = <code>Hand</code> settert, és a <code>KolcsonzottKartya</code>-ban egy <code>Opacity</code> = <code>0.85</code>-öt.</li>
+<li>Készíts egy <code>Veszelyes</code> gombstílust (<code>BasedOn</code> a névtelenre, piros felirat), és adj a szűrősávhoz egy „Szűrők törlése” gombot ezzel a stílussal.</li>
+<li>Tedd az összes stílust egy külön <code>Stilusok.xaml</code> fájlba, és fűzd be az <code>App.xaml</code>-be (5. szakasz vége).</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="7. Gyakori hibák"><div class="wrap">
+<h2>7. Gyakori hibák</h2>
+<p class="point">A legtöbb hiba a kulcsok nevéből, a hivatkozás sorrendjéből és a helyi értékek elsőbbségéből adódik.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>induláskor <code>XamlParseException</code>: <code>Cannot find resource named 'kiemeles'</code></td><td>elírt kulcs (kis- és nagybetű számít), vagy az erőforrás egy másik ablak <code>Resources</code>-ában van</td><td>a kulcs pontos neve; ha több ablak használja, az <code>App.xaml</code>-be</td></tr>
+<tr><td>ugyanez, pedig a kulcs létezik az ablakban</td><td>a <code>StaticResource</code> a definíció előtt áll a XAML-ben</td><td>a <code>Resources</code> rész kerüljön a hivatkozás fölé</td></tr>
+<tr><td>a stílus semmit nem változtat</td><td>a vezérlőn helyi érték van ugyanarra a tulajdonságra</td><td>a helyi értéket törölni kell a vezérlőről</td></tr>
+<tr><td>a névtelen stílus egy gombon nem érvényes</td><td>a gombnak saját <code>Style=</code>-ja van, ami helyettesíti</td><td>a saját stílus <code>BasedOn="{StaticResource {x:Type Button}}"</code>-nal</td></tr>
+<tr><td><code>InvalidOperationException</code>: <code>'Button' TargetType does not match type of element 'TextBlock'</code></td><td>a stílus más típusra készült</td><td>a <code>TargetType</code> egyezzen a vezérlő típusával</td></tr>
+<tr><td>a gomb háttere nem változik az <code>IsMouseOver</code> triggerre</td><td>a gomb sablonjának saját triggerei erősebbek</td><td>betűszín/vastagság/átlátszóság, vagy <code>Border</code>-en kiemelés</td></tr>
+<tr><td>a trigger nem hat a betűszínre</td><td>a vezérlőn helyi <code>Foreground</code> van (erősebb a triggernél is)</td><td>a színt is a stílus adja (setter), ne a vezérlő</td></tr>
+<tr><td>témaváltáskor egy elem nem változik</td><td><code>StaticResource</code>-szal hivatkozik, vagy közvetlen színt kapott</td><td><code>DynamicResource</code></td></tr>
+<tr><td><code>ResourceReferenceKeyNotFoundException</code> a kódban</td><td><code>FindResource</code> ismeretlen kulccsal</td><td>a kulcs ellenőrzése, vagy <code>TryFindResource</code> + <code>null</code>-vizsgálat</td></tr>
+<tr><td>egy névtelen <code>TextBlock</code>-stílus az <code>App.xaml</code>-ben „mindent” átír</td><td>a beépített vezérlők belsejében is TextBlockok vannak</td><td>szövegre kulccsal ellátott stílus (<code>Cimsor</code>, <code>Szoveg</code>)</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="8. Kérdések"><div class="wrap">
+<h2>8. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi az x:Key, és hol kell egyedinek lennie?</summary><p>Az erőforrás kulcsa, amellyel hivatkozunk rá; egy Resources gyűjteményen belül kell egyedinek lennie (kis- és nagybetű számít).</p></details>
+<details><summary>Milyen sorrendben keresi a WPF a {StaticResource Kiemeles} értékét?</summary><p>A hivatkozó elemtől felfelé a szülők Resources-ában az ablakig, aztán az App.xaml-ben, végül a rendszer erőforrásai között; az első találat nyer.</p></details>
+<details><summary>Mi a különbség a StaticResource és a DynamicResource között?</summary><p>A StaticResource egyszer, betöltéskor keres, és ha nincs ilyen kulcs, kivételt dob; a DynamicResource követi, ha a kulcs alatt később más érték lesz, és hiányzó kulcsnál nem dob hibát.</p></details>
+<details><summary>Mitől lesz egy stílus névtelen, és mire érvényes?</summary><p>Ha nincs x:Key-je; ekkor a hatókörében minden TargetType típusú vezérlőre magától érvényes.</p></details>
+<details><summary>Egy gombnak saját Style-t adtunk. Megkapja-e a névtelen Button-stílus beállításait is?</summary><p>Nem, a saját stílus helyettesíti; csak akkor kapja meg, ha a saját stílus BasedOn="{StaticResource {x:Type Button}}"-nal épül rá.</p></details>
+<details><summary>A stílus Background="#F4F6F9"-et ad, a gombon pedig Background="Gold" áll. Milyen lesz a gomb?</summary><p>Arany: a helyi érték erősebb a stílusnál.</p></details>
+<details><summary>Mi a trigger, és mi történik, ha a feltétele megszűnik?</summary><p>Feltételes setter a stílus Triggers részében: csak addig érvényes, amíg a tulajdonság a megadott értéket veszi fel; utána a tulajdonság magától visszaáll.</p></details>
+<details><summary>Miért nem változik a gomb háttere egy IsMouseOver triggerre?</summary><p>Mert a gomb kinézetét a vezérlősablon rajzolja, és a sablon saját egérkiemelése erősebb a stílus triggerénél.</p></details>
+<details><summary>Hogyan kap egy kódban készült Border egy XAML-ben definiált stílust?</summary><p>border.Style = (Style)FindResource("Kartya");</p></details>
+<details><summary>Mi kell ahhoz, hogy egy szín cseréje kódból azonnal látsszon az ablakban?</summary><p>Az elemek DynamicResource-szal hivatkozzanak az erőforrásra, a kód pedig a Resources gyűjteményben ugyanazon kulcs alá tegyen új értéket (pl. Application.Current.Resources["Szoveg"] = új ecset).</p></details>
+</div></section>
+
+<script>
+const ADAT = {"olvasok": [{"id": 1, "nev": "Kiss Anna", "osztaly": "10.A"}, {"id": 2, "nev": "Nagy Bence", "osztaly": "10.A"}, {"id": 3, "nev": "Szabó Dóra", "osztaly": "11.B"}, {"id": 4, "nev": "Varga Máté", "osztaly": "11.B"}, {"id": 5, "nev": "Tóth Lili", "osztaly": "9.C"}, {"id": 6, "nev": "Horváth Áron", "osztaly": "12.A"}, {"id": 7, "nev": "Kovács Zsófia", "osztaly": "9.C"}, {"id": 8, "nev": "Molnár Ádám", "osztaly": "12.A"}, {"id": 9, "nev": "Balogh Réka", "osztaly": "10.B"}, {"id": 10, "nev": "Farkas Levente", "osztaly": "11.A"}], "konyvek": [{"id": 1, "cim": "Egri csillagok", "szerzo": "Gárdonyi Géza", "mufaj": "történelmi", "kiadasEve": 1899, "oldalszam": 624, "ar": 3990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-11-28", "visszahozva": null}]}, {"id": 2, "cim": "A Pál utcai fiúk", "szerzo": "Molnár Ferenc", "mufaj": "ifjúsági", "kiadasEve": 1907, "oldalszam": 224, "ar": 2490, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-04", "visszahozva": "2026-09-18"}, {"olvasoId": 3, "kiadva": "2026-09-28", "visszahozva": "2026-10-28"}]}, {"id": 3, "cim": "Az ember tragédiája", "szerzo": "Madách Imre", "mufaj": "dráma", "kiadasEve": 1861, "oldalszam": 232, "ar": 2990, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-16", "visszahozva": "2026-10-21"}]}, {"id": 4, "cim": "Légy jó mindhalálig", "szerzo": "Móricz Zsigmond", "mufaj": "regény", "kiadasEve": 1920, "oldalszam": 312, "ar": 2990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-11-21", "visszahozva": null}]}, {"id": 5, "cim": "A kőszívű ember fiai", "szerzo": "Jókai Mór", "mufaj": "történelmi", "kiadasEve": 1869, "oldalszam": 640, "ar": 4490, "kolcsonzesek": [{"olvasoId": 7, "kiadva": "2026-09-01", "visszahozva": "2026-09-26"}, {"olvasoId": 2, "kiadva": "2026-09-30", "visszahozva": "2026-10-21"}]}, {"id": 6, "cim": "Tüskevár", "szerzo": "Fekete István", "mufaj": "ifjúsági", "kiadasEve": 1957, "oldalszam": 336, "ar": 3290, "kolcsonzesek": [{"olvasoId": 7, "kiadva": "2026-09-17", "visszahozva": "2026-09-27"}, {"olvasoId": 5, "kiadva": "2026-09-29", "visszahozva": "2026-10-29"}, {"olvasoId": 1, "kiadva": "2026-11-26", "visszahozva": null}]}, {"id": 7, "cim": "Abigél", "szerzo": "Szabó Magda", "mufaj": "ifjúsági", "kiadasEve": 1970, "oldalszam": 400, "ar": 3790, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-19", "visszahozva": "2026-10-03"}, {"olvasoId": 3, "kiadva": "2026-10-15", "visszahozva": "2026-11-02"}, {"olvasoId": 9, "kiadva": "2026-11-24", "visszahozva": null}]}, {"id": 8, "cim": "Az arany ember", "szerzo": "Jókai Mór", "mufaj": "regény", "kiadasEve": 1872, "oldalszam": 544, "ar": 4290, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-16", "visszahozva": "2026-09-26"}, {"olvasoId": 3, "kiadva": "2026-10-06", "visszahozva": "2026-10-31"}]}, {"id": 9, "cim": "Édes Anna", "szerzo": "Kosztolányi Dezső", "mufaj": "regény", "kiadasEve": 1926, "oldalszam": 256, "ar": 2990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-14", "visszahozva": "2026-10-19"}]}, {"id": 10, "cim": "Sorstalanság", "szerzo": "Kertész Imre", "mufaj": "regény", "kiadasEve": 1975, "oldalszam": 296, "ar": 3490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-17", "visszahozva": "2026-09-24"}, {"olvasoId": 9, "kiadva": "2026-09-27", "visszahozva": "2026-10-04"}, {"olvasoId": 1, "kiadva": "2026-12-03", "visszahozva": null}]}, {"id": 11, "cim": "A Gyűrűk Ura", "szerzo": "J. R. R. Tolkien", "mufaj": "fantasy", "kiadasEve": 1954, "oldalszam": 1216, "ar": 8990, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-14", "visszahozva": "2026-10-09"}, {"olvasoId": 5, "kiadva": "2026-10-13", "visszahozva": "2026-10-23"}, {"olvasoId": 4, "kiadva": "2026-12-03", "visszahozva": null}]}, {"id": 12, "cim": "A hobbit", "szerzo": "J. R. R. Tolkien", "mufaj": "fantasy", "kiadasEve": 1937, "oldalszam": 336, "ar": 3990, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-09", "visszahozva": "2026-10-09"}]}, {"id": 13, "cim": "Harry Potter és a bölcsek köve", "szerzo": "J. K. Rowling", "mufaj": "fantasy", "kiadasEve": 1997, "oldalszam": 336, "ar": 4490, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-17", "visszahozva": "2026-10-12"}, {"olvasoId": 2, "kiadva": "2026-10-19", "visszahozva": "2026-11-09"}, {"olvasoId": 1, "kiadva": "2026-11-15", "visszahozva": null}]}, {"id": 14, "cim": "Alapítvány", "szerzo": "Isaac Asimov", "mufaj": "sci-fi", "kiadasEve": 1951, "oldalszam": 272, "ar": 3990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-15", "visszahozva": "2026-10-15"}, {"olvasoId": 2, "kiadva": "2026-10-21", "visszahozva": "2026-11-04"}]}, {"id": 15, "cim": "Dűne", "szerzo": "Frank Herbert", "mufaj": "sci-fi", "kiadasEve": 1965, "oldalszam": 704, "ar": 5990, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-17", "visszahozva": "2026-10-12"}, {"olvasoId": 9, "kiadva": "2026-10-21", "visszahozva": "2026-10-28"}, {"olvasoId": 9, "kiadva": "2026-11-26", "visszahozva": null}]}, {"id": 16, "cim": "1984", "szerzo": "George Orwell", "mufaj": "sci-fi", "kiadasEve": 1949, "oldalszam": 352, "ar": 3790, "kolcsonzesek": []}, {"id": 17, "cim": "Állatfarm", "szerzo": "George Orwell", "mufaj": "regény", "kiadasEve": 1945, "oldalszam": 128, "ar": 2490, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-09-17", "visszahozva": "2026-10-01"}, {"olvasoId": 9, "kiadva": "2026-10-04", "visszahozva": "2026-10-25"}]}, {"id": 18, "cim": "Gyilkosság az Orient expresszen", "szerzo": "Agatha Christie", "mufaj": "krimi", "kiadasEve": 1934, "oldalszam": 256, "ar": 3490, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-09", "visszahozva": "2026-10-04"}, {"olvasoId": 1, "kiadva": "2026-10-08", "visszahozva": "2026-10-29"}, {"olvasoId": 1, "kiadva": "2026-10-30", "visszahozva": "2026-11-09"}, {"olvasoId": 9, "kiadva": "2026-12-06", "visszahozva": null}]}, {"id": 19, "cim": "A sátán kutyája", "szerzo": "Arthur Conan Doyle", "mufaj": "krimi", "kiadasEve": 1902, "oldalszam": 224, "ar": 2990, "kolcsonzesek": []}, {"id": 20, "cim": "A kis herceg", "szerzo": "Antoine de Saint-Exupéry", "mufaj": "ifjúsági", "kiadasEve": 1943, "oldalszam": 96, "ar": 2490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-08", "visszahozva": "2026-09-18"}]}, {"id": 21, "cim": "Robinson Crusoe", "szerzo": "Daniel Defoe", "mufaj": "kalandregény", "kiadasEve": 1719, "oldalszam": 384, "ar": 3290, "kolcsonzesek": [{"olvasoId": 1, "kiadva": "2026-09-21", "visszahozva": "2026-10-09"}]}, {"id": 22, "cim": "A Pendragon-legenda", "szerzo": "Szerb Antal", "mufaj": "krimi", "kiadasEve": 1934, "oldalszam": 288, "ar": 3490, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-19", "visszahozva": "2026-10-24"}]}, {"id": 23, "cim": "Utas és holdvilág", "szerzo": "Szerb Antal", "mufaj": "regény", "kiadasEve": 1937, "oldalszam": 256, "ar": 3290, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-08", "visszahozva": "2026-10-03"}, {"olvasoId": 1, "kiadva": "2026-11-21", "visszahozva": null}]}, {"id": 24, "cim": "Rozsdatemető", "szerzo": "Fejes Endre", "mufaj": "regény", "kiadasEve": 1962, "oldalszam": 224, "ar": 2990, "kolcsonzesek": [{"olvasoId": 8, "kiadva": "2026-09-06", "visszahozva": "2026-09-18"}, {"olvasoId": 4, "kiadva": "2026-09-28", "visszahozva": "2026-10-12"}, {"olvasoId": 5, "kiadva": "2026-10-19", "visszahozva": "2026-10-31"}]}, {"id": 25, "cim": "A marsi", "szerzo": "Andy Weir", "mufaj": "sci-fi", "kiadasEve": 2011, "oldalszam": 416, "ar": 4490, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-01", "visszahozva": "2026-09-11"}, {"olvasoId": 9, "kiadva": "2026-09-13", "visszahozva": "2026-09-20"}, {"olvasoId": 9, "kiadva": "2026-11-23", "visszahozva": null}]}, {"id": 26, "cim": "Az éhezők viadala", "szerzo": "Suzanne Collins", "mufaj": "ifjúsági", "kiadasEve": 2008, "oldalszam": 384, "ar": 3990, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-11-28", "visszahozva": null}]}, {"id": 27, "cim": "A Da Vinci-kód", "szerzo": "Dan Brown", "mufaj": "krimi", "kiadasEve": 2003, "oldalszam": 560, "ar": 4290, "kolcsonzesek": [{"olvasoId": 3, "kiadva": "2026-09-10", "visszahozva": "2026-10-05"}, {"olvasoId": 9, "kiadva": "2026-10-07", "visszahozva": "2026-11-01"}]}, {"id": 28, "cim": "Az idő rövid története", "szerzo": "Stephen Hawking", "mufaj": "ismeretterjesztő", "kiadasEve": 1988, "oldalszam": 256, "ar": 3990, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-05", "visszahozva": "2026-10-10"}]}, {"id": 29, "cim": "Sapiens", "szerzo": "Yuval Noah Harari", "mufaj": "ismeretterjesztő", "kiadasEve": 2011, "oldalszam": 512, "ar": 5490, "kolcsonzesek": [{"olvasoId": 5, "kiadva": "2026-09-11", "visszahozva": "2026-10-06"}, {"olvasoId": 5, "kiadva": "2026-10-17", "visszahozva": "2026-10-27"}, {"olvasoId": 6, "kiadva": "2026-11-18", "visszahozva": null}]}, {"id": 30, "cim": "Toldi", "szerzo": "Arany János", "mufaj": "verses epika", "kiadasEve": 1847, "oldalszam": 128, "ar": 1990, "kolcsonzesek": [{"olvasoId": 9, "kiadva": "2026-09-02", "visszahozva": "2026-10-02"}]}, {"id": 31, "cim": "János vitéz", "szerzo": "Petőfi Sándor", "mufaj": "verses epika", "kiadasEve": 1845, "oldalszam": 112, "ar": 1990, "kolcsonzesek": [{"olvasoId": 4, "kiadva": "2026-09-21", "visszahozva": "2026-10-05"}, {"olvasoId": 1, "kiadva": "2026-10-16", "visszahozva": "2026-10-23"}, {"olvasoId": 8, "kiadva": "2026-11-18", "visszahozva": null}]}, {"id": 32, "cim": "A láthatatlan ember", "szerzo": "Gárdonyi Géza", "mufaj": "történelmi", "kiadasEve": 1902, "oldalszam": 432, "ar": 3490, "kolcsonzesek": [{"olvasoId": 6, "kiadva": "2026-09-05", "visszahozva": "2026-09-17"}, {"olvasoId": 2, "kiadva": "2026-09-20", "visszahozva": "2026-10-11"}]}]};
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function gombsor(id, lista, valaszt) { const el = document.getElementById(id); el.innerHTML = lista.map((x, i) => `<button type="button" class="wbtn" data-i="${i}" aria-pressed="${i === 0}">${esc(x.n)}</button>`).join(''); el.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); valaszt(lista[+b.dataset.i]); }); }
+const TEMA = {
+  vilagos: { AblakHatter: '#F4F6F9', PanelHatter: '#FFFFFF', Szoveg: '#1E2A38', Halvany: '#6B7785', Keret: '#D3D9E0', Kiemeles: '#2A3E79', SorCsik: '#F2F5FA', KolcsonzottHatter: '#FDECEA', PolconSzin: '#2E8B57', KolcsonzottSzin: '#B22222' },
+  sotet: { AblakHatter: '#1B2028', PanelHatter: '#252B35', Szoveg: '#E6EAF0', Halvany: '#9AA6B4', Keret: '#3A4250', Kiemeles: '#3C5BA9', SorCsik: '#2C333E', KolcsonzottHatter: '#4A2C2C', PolconSzin: '#5CC28A', KolcsonzottSzin: '#FF8A80' }
+};
+{
+  /* ---- Hős: a PIN-billentyűzet négy lépésben ---- */
+  const GOMBOK = [['7', 1, 0], ['8', 1, 1], ['9', 1, 2], ['⌫', 1, 3, 'm'], ['4', 2, 0], ['5', 2, 1], ['6', 2, 2], ['C', 2, 3, 'm'], ['1', 3, 0], ['2', 3, 1], ['3', 3, 2], ['OK', 3, 3, 'ok'], ['0', 4, 0]];
+  const hely = g => `Grid.Row="${g[1]}" Grid.Column="${g[2]}"${g[0] === 'OK' ? ' Grid.RowSpan="2"' : ''}${g[0] === '0' ? ' Grid.ColumnSpan="3"' : ''}`;
+  const kezelo = g => g[0] === '⌫' ? 'btnVissza_Click' : g[0] === 'C' ? 'btnTorol_Click' : g[0] === 'OK' ? 'btnOk_Click' : 'Szamjegy_Click';
+  const LEPES = [
+    { n: '1. stílus nélkül', res: '', gomb: g => {
+        const extra = g[3] === 'ok' ? ' Background="#2A3E79" Foreground="White" FontWeight="Bold"' : g[3] === 'm' ? ' Background="#DDE3EA"' : ' Background="#F4F6F9"';
+        return `<Button ${hely(g)} Content="${g[0]}" Margin="4" FontSize="22"${extra} Click="${kezelo(g)}"/>`; },
+      cap: 'Minden gombon ott a Margin, a FontSize és a Background: egy változtatás 13 javítás.' },
+    { n: '2. névtelen stílus', res: `<Style TargetType="Button">\n    <Setter Property="Margin" Value="4"/>\n    <Setter Property="FontSize" Value="22"/>\n    <Setter Property="Background" Value="#F4F6F9"/>\n</Style>`,
+      gomb: g => { const extra = g[3] === 'ok' ? ' Background="#2A3E79" Foreground="White" FontWeight="Bold"' : g[3] === 'm' ? ' Background="#DDE3EA"' : ''; return `<Button ${hely(g)} Content="${g[0]}"${extra} Click="${kezelo(g)}"/>`; },
+      cap: 'A közös beállítások egy helyen; a három különleges gombon (⌫, C, OK) még helyi értékek vannak (azok erősebbek a stílusnál).' },
+    { n: '3. kulcsos stílusok + trigger', res: `<Style TargetType="Button">\n    <Setter Property="Margin" Value="4"/>\n    <Setter Property="FontSize" Value="22"/>\n    <Setter Property="Background" Value="#F4F6F9"/>\n    <Style.Triggers>\n        <Trigger Property="IsPressed" Value="True">\n            <Setter Property="FontWeight" Value="Bold"/>\n        </Trigger>\n    </Style.Triggers>\n</Style>\n<Style x:Key="Muvelet" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">\n    <Setter Property="Background" Value="#DDE3EA"/>\n</Style>\n<Style x:Key="Ok" TargetType="Button" BasedOn="{StaticResource Muvelet}">\n    <Setter Property="Background" Value="#2A3E79"/>\n    <Setter Property="Foreground" Value="White"/>\n    <Setter Property="FontWeight" Value="Bold"/>\n</Style>`,
+      gomb: g => `<Button ${hely(g)} Content="${g[0]}"${g[3] === 'ok' ? ' Style="{StaticResource Ok}"' : g[3] === 'm' ? ' Style="{StaticResource Muvelet}"' : ''} Click="${kezelo(g)}"/>`,
+      cap: 'A gombokon csak a hely, a felirat és a kezelő maradt. Nyomj meg egy gombot: lenyomva félkövér (IsPressed trigger).' },
+    { n: '4. sötét téma (DynamicResource)', res: `<SolidColorBrush x:Key="Gomb" Color="#2E3542"/>\n<SolidColorBrush x:Key="GombSzoveg" Color="#E6EAF0"/>\n<Style TargetType="Button">\n    <Setter Property="Margin" Value="4"/>\n    <Setter Property="FontSize" Value="22"/>\n    <Setter Property="Background" Value="{DynamicResource Gomb}"/>\n    <Setter Property="Foreground" Value="{DynamicResource GombSzoveg}"/>\n    …\n</Style>\n<!-- Muvelet és Ok mint a 3. lépésben -->`,
+      gomb: g => `<Button ${hely(g)} Content="${g[0]}"${g[3] === 'ok' ? ' Style="{StaticResource Ok}"' : g[3] === 'm' ? ' Style="{StaticResource Muvelet}"' : ''} Click="${kezelo(g)}"/>`,
+      cap: 'A gombok XAML-je változatlan; csak az erőforrás-ecsetek értéke más. Kódból cserélve az egész ablak egyszerre vált.', sotet: true }
+  ];
+  const fut = L => {
+    const gombok = GOMBOK.map(g => '        ' + L.gomb(g)).join('\n');
+    const res = L.res ? '    <Window.Resources>\n' + L.res.split('\n').map(s => '        ' + s).join('\n') + '\n    </Window.Resources>\n' : '';
+    const kod = `<Window … FontSize="20">\n${res}    <Grid Margin="10">\n        …\n${gombok}\n    </Grid>\n</Window>`;
+    const gombBeall = GOMBOK.map(g => L.gomb(g)).join(' ');
+    const beall = (gombBeall.match(/ (Margin|FontSize|Background|Foreground|FontWeight)="/g) || []).length;
+    const setterek = (L.res.match(/<Setter /g) || []).length;
+    document.getElementById('hsKod').textContent = kod;
+    const sotet = !!L.sotet;
+    const szin = g => g[3] === 'ok' ? ['#2A3E79', '#fff', 700] : g[3] === 'm' ? [sotet ? '#3A4250' : '#DDE3EA', sotet ? '#E6EAF0' : '#000', 400] : [sotet ? '#2E3542' : '#F4F6F9', sotet ? '#E6EAF0' : '#000', 400];
+    document.getElementById('hsAblak').innerHTML = `<div class="win" style="width:250px"><div class="wt"><b>PIN-kód</b><i>—</i><i>✕</i></div><div class="wb" style="padding:10px;background:${sotet ? '#1B2028' : '#fff'}"><div style="background:#1E2434;color:#fff;border-radius:6px;padding:8px;text-align:center;font:18px Consolas,monospace;margin:4px 4px 10px">PIN-kód</div><div style="display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,44px)">${GOMBOK.map(g => { const [bg, fg, fw] = szin(g); return `<button type="button" class="hsg" data-tr="${L.n[0] >= '3' ? 1 : 0}" style="grid-row:${g[1]}${g[0] === 'OK' ? ' / span 2' : ''};grid-column:${g[2] + 1}${g[0] === '0' ? ' / span 3' : ''};margin:4px;font:${fw} 20px 'Segoe UI',sans-serif;background:${bg};color:${fg};border:1px solid ${sotet ? '#4a5262' : '#adb2b5'};cursor:pointer">${g[0]}</button>`; }).join('')}</div></div></div>`;
+    document.getElementById('hsCap').textContent = `${L.cap} Beállítás a gombokon: ${beall}, setter a stílusokban: ${setterek}.`;
+  };
+  document.getElementById('hsAblak').addEventListener('pointerdown', e => { const b = e.target.closest('.hsg'); if (b && b.dataset.tr === '1') b.style.fontWeight = 700; });
+  document.getElementById('hsAblak').addEventListener('pointerup', e => { const b = e.target.closest('.hsg'); if (b && b.dataset.tr === '1' && b.textContent !== 'OK') b.style.fontWeight = 400; });
+  gombsor('hsLepes', LEPES, fut); fut(LEPES[0]);
+}
+{
+  /* ---- Erőforrás-keresés ---- */
+  const SZIN = { panel: ['#2E8B57', 'zöld'], ablak: ['#2A3E79', 'kék'], app: ['#7B3FA0', 'lila'] };
+  let csere = false;
+  const fut = () => {
+    const def = { panel: erPanel.checked, ablak: erAblak.checked, app: erApp.checked };
+    const dyn = document.querySelector('input[name="erTip"]:checked').value === 'dynamic';
+    const ut = ['panel', 'ablak', 'app'];
+    const talalat = ut.find(s => def[s]);
+    const ertek = s => s === 'ablak' && csere && def.ablak ? ['#E67E22', 'narancs'] : SZIN[s];
+    // StaticResource: a betöltéskori érték marad; DynamicResource: az aktuális
+    let szin = null, szoveg;
+    if (!talalat) {
+      szoveg = dyn ? 'Nincs ilyen kulcs → a DynamicResource nem dob hibát:\na Background az alapértékén marad (szürke gomb).' : 'Nincs ilyen kulcs → induláskor kivétel:\nXamlParseException: … Cannot find resource\nnamed \'Kiemeles\'. Resource names are case sensitive.';
+    } else {
+      const betolteskor = SZIN[talalat];
+      const most = ertek(talalat);
+      szin = dyn ? most : betolteskor;
+      szoveg = `A keresés útja: Button → StackPanel → Window → App\nElső találat: ${talalat === 'panel' ? 'StackPanel.Resources' : talalat === 'ablak' ? 'Window.Resources' : 'App.xaml'} (${betolteskor[1]})`;
+      if (csere) szoveg += talalat === 'ablak' ? (dyn ? '\n\nA kód az ablakon cserélte az értéket, a DynamicResource\nkövette: a gomb most narancs.' : '\n\nA kód az ablakon cserélte az értéket, de a StaticResource\nbetöltéskor már kiolvasta: a gomb marad ' + betolteskor[1] + '.') : '\n\nA kód az ablak Resources-át cserélte, de a gombhoz\nközelebb (vagy máshol) van a találat, ezért nincs hatása.';
+      if (csere && !def.ablak) szoveg += '\n(Az ablakon nem volt ilyen kulcs: a csere egy új bejegyzést hozott létre.)';
+    }
+    const doboz = (cim, s, belso) => `<div style="border:1.5px ${def[s] ? 'solid' : 'dashed'} ${def[s] ? SZIN[s][0] : '#b8c2cc'};border-radius:8px;padding:8px 10px;margin-top:6px;background:#fff"><div style="font:600 12px Inter,sans-serif;color:#456">${cim}${def[s] ? ` <span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:${ertek(s)[0]};vertical-align:-1px"></span> Kiemeles = ${ertek(s)[1]}` : ' (nincs Kiemeles)'}${talalat === s ? ' ← első találat' : ''}</div>${belso || ''}</div>`;
+    const gomb = `<div style="margin-top:6px"><span style="display:inline-block;padding:4px 14px;border:1px solid #707070;background:${szin ? szin[0] : '#dddddd'};color:${szin ? '#fff' : '#000'};font:13px 'Segoe UI',sans-serif">Mentés</span> <code style="font-size:11px">Background="{${dyn ? 'Dynamic' : 'Static'}Resource Kiemeles}"</code></div>`;
+    document.getElementById('erFa').innerHTML = doboz('App.xaml', 'app', doboz('Window', 'ablak', doboz('StackPanel', 'panel', gomb)));
+    document.getElementById('erOut').textContent = szoveg;
+  };
+  const erPanel = document.getElementById('erPanel'), erAblak = document.getElementById('erAblak'), erApp = document.getElementById('erApp');
+  document.querySelectorAll('#erLab input').forEach(i => i.addEventListener('change', fut));
+  document.getElementById('erCsere').addEventListener('click', () => { csere = true; fut(); });
+  document.getElementById('erVissza').addEventListener('click', () => { csere = false; fut(); });
+  fut();
+}
+{
+  /* ---- Stílus-elsőbbség ---- */
+  const GOMB = ['7', '8', '9', '4', '5', 'C'];
+  const fut = () => {
+    const nv = stNevtelen.checked, mu = stMuvelet.checked, ba = stBased.checked, he = stHelyi.checked;
+    const ertek = g => {
+      const r = { Margin: ['0', 'alapérték'], FontSize: ['20', 'örökölt (Window)'], Background: ['#DDDDDD', 'alapérték (sablon)'] };
+      const stilus = g === 'C' && mu ? 'Muvelet' : (nv ? 'névtelen' : null);
+      if (stilus === 'névtelen' || (stilus === 'Muvelet' && ba && nv)) { r.Margin = ['4', stilus === 'Muvelet' ? 'Muvelet ← BasedOn névtelen' : 'névtelen stílus']; r.FontSize = ['22', stilus === 'Muvelet' ? 'Muvelet ← BasedOn névtelen' : 'névtelen stílus']; r.Background = ['#F4F6F9', 'névtelen stílus']; }
+      if (stilus === 'Muvelet') r.Background = ['#DDE3EA', 'Muvelet stílus'];
+      if (stilus === 'Muvelet' && !(ba && nv)) r.Margin = ['0', 'alapérték (a Muvelet nem épül a névtelenre)'], r.FontSize = ['20', 'örökölt (Window)'];
+      if (g === '9' && he) r.Background = ['Gold', 'helyi érték (erősebb a stílusnál)'];
+      return r;
+    };
+    document.getElementById('stGombok').innerHTML = GOMB.map(g => { const r = ertek(g); return `<span style="display:flex;align-items:center;justify-content:center;height:40px;margin:${r.Margin[0]}px;font:${r.FontSize[0]}px 'Segoe UI',sans-serif;background:${r.Background[0]};border:1px solid #9aa3ad">${g}</span>`; }).join('');
+    const hiba = mu && ba && !nv;
+    document.getElementById('stTabla').innerHTML = hiba ? `<tbody><tr><td><b>Hiba induláskor:</b> a Muvelet stílus <code>BasedOn="{StaticResource {x:Type Button}}"</code>-ja nem talál névtelen Button-stílust: <code>Cannot find resource named 'System.Windows.Controls.Button'.</code> Kapcsold vissza a névtelen stílust, vagy vedd ki a BasedOn-t.</td></tr></tbody>` : `<thead><tr><th>Gomb</th><th>Margin</th><th>FontSize</th><th>Background</th></tr></thead><tbody>${GOMB.filter(g => ['7', '9', 'C'].includes(g)).map(g => { const r = ertek(g); return `<tr><td><b>${g}</b></td>${['Margin', 'FontSize', 'Background'].map(p => `<td>${r[p][0]}<br><span style="font-size:11.5px;color:#678">${r[p][1]}</span></td>`).join('')}</tr>`; }).join('')}</tbody>`;
+  };
+  const stNevtelen = document.getElementById('stNevtelen'), stMuvelet = document.getElementById('stMuvelet'), stBased = document.getElementById('stBased'), stHelyi = document.getElementById('stHelyi');
+  [stNevtelen, stMuvelet, stBased, stHelyi].forEach(c => c.addEventListener('change', fut));
+  fut();
+}
+{
+  /* ---- Triggerek ---- */
+  const fut = () => {
+    const eg = trEger.checked, ny = trNyom.checked, ti = trTilt.checked, he = trHelyi.checked;
+    const aktiv = [];
+    // gomb: stílus Foreground fekete; trigger IsMouseOver → Foreground #2A3E79, FontWeight SemiBold; IsPressed → FontWeight Bold
+    let fg = '#000', fw = 400, bgGomb = '#dddddd', brGomb = '#707070';
+    if (!ti && eg) { bgGomb = '#bee6fd'; brGomb = '#3c7fb1'; aktiv.push('Button, sablon: IsMouseOver → világoskék háttér (ezt a stílus nem írja felül)'); if (he) aktiv.push('Button, stílus: IsMouseOver → Foreground: NEM hat, mert helyi érték van'); else { fg = '#2A3E79'; aktiv.push('Button, stílus: IsMouseOver → Foreground #2A3E79'); } fw = 600; aktiv.push('Button, stílus: IsMouseOver → FontWeight SemiBold'); aktiv.push('Button, stílus: IsMouseOver → Background #FFE08A: NEM látszik (a sablon erősebb)'); }
+    if (!ti && ny) { bgGomb = '#c4e5f6'; brGomb = '#2c628b'; fw = 700; aktiv.push('Button, stílus: IsPressed → FontWeight Bold'); }
+    if (ti) { fg = '#838383'; bgGomb = '#f4f4f4'; brGomb = '#adb2b5'; aktiv.push('Button, sablon: IsEnabled=False → szürke'); aktiv.push('(a letiltott gomb nem kap egéreseményt: az IsMouseOver és az IsPressed triggere nem érvényes)'); }
+    let bgK = '#fff', brK = '#D3D9E0';
+    if (eg) { bgK = '#F2F5FA'; brK = '#2A3E79'; aktiv.push('Border (Kartya), stílus: IsMouseOver → BorderBrush #2A3E79, Background #F2F5FA'); }
+    document.getElementById('trKep').innerHTML = `<span style="display:inline-block;padding:4px 16px;border:1px solid ${brGomb};background:${bgGomb};color:${fg};font:${fw} 14px 'Segoe UI',sans-serif">Részletek</span><div style="width:170px;padding:8px;border:1px solid ${brK};background:${bgK};border-radius:6px;font:13px 'Segoe UI',sans-serif"><b>Egri csillagok</b><div style="color:#6B7785">Gárdonyi Géza</div></div>`;
+    document.getElementById('trKod').textContent = `<Style TargetType="Button">\n    <Style.Triggers>\n        <Trigger Property="IsMouseOver" Value="True">\n            <Setter Property="Foreground" Value="#2A3E79"/>\n            <Setter Property="FontWeight" Value="SemiBold"/>\n            <Setter Property="Background" Value="#FFE08A"/>  <!-- nem látszik -->\n        </Trigger>\n        <Trigger Property="IsPressed" Value="True">\n            <Setter Property="FontWeight" Value="Bold"/>\n        </Trigger>\n    </Style.Triggers>\n</Style>\n\n<Button Content="Részletek"${he ? ' Foreground="Black"' : ''}${ti ? ' IsEnabled="False"' : ''}/>`;
+    document.getElementById('trOut').textContent = aktiv.length ? 'Érvényes most:\n• ' + aktiv.join('\n• ') : 'Egyik trigger feltétele sem igaz: minden a setterek és az alapértékek szerint.';
+  };
+  const trEger = document.getElementById('trEger'), trNyom = document.getElementById('trNyom'), trTilt = document.getElementById('trTilt'), trHelyi = document.getElementById('trHelyi');
+  [trEger, trNyom, trTilt, trHelyi].forEach(c => c.addEventListener('change', fut));
+  fut();
+}
+const KONYVEK = ADAT.konyvek.map(k => ({ ...k, kolcs: k.kolcsonzesek.some(x => x.visszahozva === null) }));
+const katalogus = (T, opc) => {
+  const minta = KONYVEK.filter(k => [1, 5, 8, 16, 18, 27].includes(k.id));
+  return `<div style="background:${T.AblakHatter};font:13px 'Segoe UI',sans-serif;color:${T.Szoveg};border-radius:4px">
+<div style="background:${T.Kiemeles};color:#fff;padding:7px 10px;display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">Könyvtár – katalógus</b><span style="color:#fff">☐ sötét téma</span></div>
+<div style="padding:8px 10px;display:flex;gap:8px;flex-wrap:wrap">${minta.map(k => `<div class="tmk" style="width:${opc.szel || 130}px;padding:7px;border:1px solid ${T.Keret};border-radius:6px;background:${k.kolcs ? T.KolcsonzottHatter : (opc.statikusPanel ? TEMA.vilagos.PanelHatter : T.PanelHatter)}" data-ker="${T.Kiemeles}" data-alap="${T.Keret}"><b>${esc(k.cim)}</b><div style="color:${T.Halvany}">${esc(k.szerzo)}</div><div style="color:${k.kolcs ? T.KolcsonzottSzin : T.PolconSzin}">${k.kolcs ? 'kölcsönözve' : 'a polcon'}</div></div>`).join('')}</div></div>`;
+};
+document.addEventListener('mouseover', e => { const k = e.target.closest('.tmk'); if (k) k.style.borderColor = k.dataset.ker; });
+document.addEventListener('mouseout', e => { const k = e.target.closest('.tmk'); if (k && !k.contains(e.relatedTarget)) k.style.borderColor = k.dataset.alap; });
+{
+  /* ---- Témaváltás ---- */
+  const fut = () => {
+    const s = document.getElementById('tmSotet').checked, st = document.getElementById('tmStatikus').checked;
+    const T = s ? TEMA.sotet : TEMA.vilagos;
+    document.getElementById('tmKep').innerHTML = katalogus(T, { statikusPanel: st });
+    document.getElementById('tmOut').textContent = (s ? 'Tema_Valtozott: 10 ecset cserélve, pl.\nApplication.Current.Resources["Szoveg"]\n    = Ecset("#E6EAF0");' : 'Világos téma (az App.xaml eredeti ecsetei).') + (st ? `\n\nA kártyák háttere StaticResource-szal kérte a PanelHatter ecsetet: betöltéskor kiolvasta (${TEMA.vilagos.PanelHatter}), és témaváltáskor sem változik. A szövegük viszont DynamicResource: sötét témában világos betű kerül fehér alapra.` : '\n\nVidd az egeret egy kártya fölé: a keret a Kiemeles színre vált (trigger).');
+  };
+  ['tmSotet', 'tmStatikus'].forEach(i => document.getElementById(i).addEventListener('change', fut));
+  fut();
+}
+{
+  /* ---- A teljes példa makettje ---- */
+  let sotet = false;
+  const fut = () => {
+    const T = sotet ? TEMA.sotet : TEMA.vilagos;
+    document.getElementById('pdKep').innerHTML = `<div class="win" style="width:760px"><div class="wt"><b>Könyvtár – katalógus</b><i>—</i><i>☐</i><i>✕</i></div><div class="wb" style="padding:0">${katalogus(T, { szel: 150 }).replace('☐ sötét téma', `<label style="cursor:pointer"><input type="checkbox" id="pdSotet" ${sotet ? 'checked' : ''}> sötét téma</label>`)}</div></div><figcaption class="shotcap">A Kártyák fül hat könyvvel. Kapcsold be a sötét témát, és vidd az egeret egy kártya fölé.</figcaption>`;
+    document.getElementById('pdSotet').addEventListener('change', e => { sotet = e.target.checked; fut(); });
+  };
+  fut();
+}
+</script>
+</main>
+<footer><div class="wrap"><p>PIN-billentyűzet és Könyvtár-katalógus példa · .NET 10 · Visual Studio 2026. Előző rész: Lekérdezések a felületen. Következő rész: Záró projekt.</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-wpf-ablak/jegyzet.html" style="color:var(--teal)">1. Az első WPF ablak</a> · <a href="../02-xaml-es-megjelenes/jegyzet.html" style="color:var(--teal)">2. A XAML nyelv és a megjelenés</a> · <a href="../03-elrendezes-grid/jegyzet.html" style="color:var(--teal)">3. Elrendezés I: a Grid</a> · <a href="../04-elrendezes-ii/jegyzet.html" style="color:var(--teal)">4. Elrendezés II</a> · <a href="../05-szovegbevitel-es-ellenorzes/jegyzet.html" style="color:var(--teal)">5. Szövegbevitel és ellenőrzés</a> · <a href="../06-valaszto-vezerlok/jegyzet.html" style="color:var(--teal)">6. Választó vezérlők</a> · <a href="../07-listak-kezelese-kodbol/jegyzet.html" style="color:var(--teal)">7. Listák kezelése kódból</a> · <a href="../08-vezerlok-letrehozasa-kodbol/jegyzet.html" style="color:var(--teal)">8. Vezérlők létrehozása kódból</a> · <a href="../09-adatok-fajlbol/jegyzet.html" style="color:var(--teal)">9. Adatok fájlból és megjelenítésük</a> · <a href="../10-json-beolvasas-es-mentes/jegyzet.html" style="color:var(--teal)">10. JSON: beolvasás és mentés</a> · <a href="../11-adatok-modositasa/jegyzet.html" style="color:var(--teal)">11. Adatok módosítása</a> · <a href="../12-tobb-ablak/jegyzet.html" style="color:var(--teal)">12. Több ablak</a> · <a href="../13-lambda-es-linq-alapjai/jegyzet.html" style="color:var(--teal)">13. Lambda és a LINQ alapjai</a> · <a href="../14-linq-haladoknak-1/jegyzet.html" style="color:var(--teal)">14. LINQ haladóknak I.</a> · <a href="../15-linq-haladoknak-2/jegyzet.html" style="color:var(--teal)">15. LINQ haladóknak II.</a> · <a href="../16-lekerdezesek-a-feluleten/jegyzet.html" style="color:var(--teal)">16. Lekérdezések a felületen</a> · <b>17. Stílusok és erőforrások</b></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

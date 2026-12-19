@@ -71,6 +71,7 @@ Ablakos alkalmazások C#-ban a nulláról: XAML, elrendezés, vezérlők, fájlb
 | 14 | [LINQ haladóknak I.](anyagok/csharp-wpf/14-linq-haladoknak-1/jegyzet.html) | [konyvtar-statisztika](anyagok/csharp-wpf/mintaprojektek/konyvtar-statisztika/) |
 | 15 | [LINQ haladóknak II.](anyagok/csharp-wpf/15-linq-haladoknak-2/jegyzet.html) | [konyvtar-kolcsonzesek](anyagok/csharp-wpf/mintaprojektek/konyvtar-kolcsonzesek/) |
 | 16 | [Lekérdezések a felületen](anyagok/csharp-wpf/16-lekerdezesek-a-feluleten/jegyzet.html) | [konyvtar-katalogus](anyagok/csharp-wpf/mintaprojektek/konyvtar-katalogus/) |
+| 17 | [Stílusok és erőforrások](anyagok/csharp-wpf/17-stilusok-es-eroforrasok/jegyzet.html) | [konyvtar-stilusok](anyagok/csharp-wpf/mintaprojektek/konyvtar-stilusok/) |
 
 ### C# és MySQL
 
