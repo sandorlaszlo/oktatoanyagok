@@ -17,6 +17,8 @@ Adatbázis-kezelés és SQL a nulláról, fejlesztőknek és üzemeltetőknek, e
 | 1 | [Adat, adatbázis, adatbázis-kezelő](anyagok/adatbazis-1/01-adat-adatbazis/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
 | 2 | [A munkakörnyezet](anyagok/adatbazis-1/02-munkakornyezet/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
 | 3 | [SELECT alapok](anyagok/adatbazis-1/03-select-alapok/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
+| 4 | [Szűrés: WHERE](anyagok/adatbazis-1/04-szures-where/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
+| 5 | [Függvények](anyagok/adatbazis-1/05-fuggvenyek/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
 
 ### Angular
 

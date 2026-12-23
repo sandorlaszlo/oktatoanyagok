@@ -561,7 +561,7 @@ ORDER ar;"></div>
 </div></section>
 
 </main>
-<footer><div class="wrap"><p>Informatikai szerviz példa, minden lekérdezés MariaDB 10.11 szerveren ellenőrizve. Előző rész: A munkakörnyezet. Következő rész: Szűrés, WHERE (készül).</p><p>A sorozat eddig elkészült részei: <a href="../01-adat-adatbazis/jegyzet.html" style="color:var(--teal)">1. Adat, adatbázis, adatbázis-kezelő</a> · <a href="../02-munkakornyezet/jegyzet.html" style="color:var(--teal)">2. A munkakörnyezet</a> · <b>3. SELECT alapok</b></p><p>A böngészős SQL-futtató az <a href="https://github.com/sql-js/sql.js" style="color:var(--teal)">sql.js</a> (SQLite, MIT licenc) programmal működik, MySQL-szerű kiegészítésekkel.</p></div></footer>
+<footer><div class="wrap"><p>Informatikai szerviz példa, minden lekérdezés MariaDB 10.11 szerveren ellenőrizve. Előző rész: A munkakörnyezet. Következő rész: Szűrés (WHERE).</p><p>A sorozat eddig elkészült részei: <a href="../01-adat-adatbazis/jegyzet.html" style="color:var(--teal)">1. Adat, adatbázis, adatbázis-kezelő</a> · <a href="../02-munkakornyezet/jegyzet.html" style="color:var(--teal)">2. A munkakörnyezet</a> · <b>3. SELECT alapok</b> · <a href="../04-szures-where/jegyzet.html" style="color:var(--teal)">4. Szűrés: WHERE</a> · <a href="../05-fuggvenyek/jegyzet.html" style="color:var(--teal)">5. Függvények</a></p><p>A böngészős SQL-futtató az <a href="https://github.com/sql-js/sql.js" style="color:var(--teal)">sql.js</a> (SQLite, MIT licenc) programmal működik, MySQL-szerű kiegészítésekkel.</p></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
@@ -786,7 +786,7 @@ else if (typeof exports === 'object'){
    Amit pótol: "…" szövegként, #-megjegyzés, / törtként, tizedesjegyek, magyar rendezés,
    YEAR/LEFT/CONCAT/…, SHOW TABLES, DESCRIBE, MySQL-hibakódok magyar magyarázattal. */
 const Futtato = (() => {
-  const KULCS = new Set('SELECT DISTINCT ALL FROM WHERE GROUP HAVING ORDER BY LIMIT OFFSET AS AND OR NOT IN IS NULL LIKE BETWEEN ASC DESC DIV MOD JOIN INNER LEFT RIGHT ON CASE WHEN THEN ELSE END UNION'.split(' '));
+  const KULCS = new Set('SELECT DISTINCT ALL FROM WHERE GROUP HAVING ORDER BY LIMIT OFFSET AS AND OR NOT IN IS NULL LIKE BETWEEN ASC DESC DIV MOD JOIN INNER LEFT RIGHT ON CASE WHEN THEN ELSE END UNION XOR INTERVAL REGEXP RLIKE TRUE FALSE'.split(' '));
   const dbk = {}, nyit = {};
   let motor;
 
@@ -812,7 +812,7 @@ const Futtato = (() => {
   /* egyetlen token SQLite-alakja */
   function at(x) {
     if (x.t === 'com') return ' ';
-    if (x.t === 'str') { const b = x.v.slice(1, -1).replace(x.v[0] === '"' ? /""/g : /''/g, x.v[0]).replace(/\\(.)/g, (_, c) => ({ n: '\n', t: '\t' }[c] || c)); return "'" + b.replace(/'/g, "''") + "'"; }
+    if (x.t === 'str') { const b = x.v.slice(1, -1).replace(x.v[0] === '"' ? /""/g : /''/g, x.v[0]).replace(/\\(.)/g, (_, c) => ({ n: '\n', t: '\t', '%': '\\%', _: '\\_' }[c] || c)); return "'" + b.replace(/'/g, "''") + "'"; }
     if (x.t === 'op' && x.v === '/') return '*1.0/';
     if (x.t === 'op' && x.v === '==') throw szintaxis('== …', 'Az SQL-ben az egyenlőséget egyetlen = jel vizsgálja (nem ==, mint a Pythonban).');
     if (kw(x, 'DIV')) return '/';
@@ -830,52 +830,144 @@ const Futtato = (() => {
     return ki;
   }
 
-  /* kifejezés típusa: {k:'int'|'dec'|'mas', s: tizedesjegyek száma} */
-  function tipus(ts, oszl) {
-    const a = ts.filter(lenyeg); let i = 0;
-    const o = v => a[i] && a[i].t === 'op' && a[i].v === v;
-    const M = { k: 'mas', s: 0 };
-    const jo = (x, y) => x.k !== 'mas' && y.k !== 'mas';
-    function ossz() { let x = szor(); while (o('+') || o('-')) { i++; const y = szor(); x = jo(x, y) ? { k: x.k === 'dec' || y.k === 'dec' ? 'dec' : 'int', s: Math.max(x.s, y.s) } : M; } return x; }
-    function szor() {
-      let x = elem();
+  /* Kifejezésfordító: MySQL-kifejezésből SQLite-kifejezést és típust készít.
+     Típus: k = 'int' | 'dec' (s tizedesjegy) | 'float' | 'str' | 'date' | 'mas' */
+  const M = { k: 'mas', s: 0 }, INT = { k: 'int', s: 0 }, STR = { k: 'str', s: 0 }, DAT = { k: 'date', s: 0 }, FLO = { k: 'float', s: 0 };
+  const EGYSEG = ['MICROSECOND', 'SECOND', 'MINUTE', 'HOUR', 'DAY', 'WEEK', 'MONTH', 'QUARTER', 'YEAR'];
+  const szamE = t => t.k === 'int' || t.k === 'dec' || t.k === 'float';
+  const kozos = l => { const x = l.filter(t => t !== M); if (!x.length) return M; if (x.every(szamE)) return x.some(t => t.k === 'float') ? FLO : x.some(t => t.k === 'dec') ? { k: 'dec', s: Math.max(...x.map(t => t.s)) } : INT; return x.every(t => t.k === x[0].k) ? x[0] : STR; };
+  /* függvények: [legkevesebb, legtöbb paraméter, típus(paraméterek), szöveges-e a paraméter] ; amelyik nincs itt, azt az SQLite kapja meg */
+  const FV = {
+    CONCAT: [1, 12, STR, 1], CONCAT_WS: [2, 12, STR, 1], UPPER: [1, 1, STR, 1], UCASE: [1, 1, STR, 1], LOWER: [1, 1, STR, 1], LCASE: [1, 1, STR, 1], CHAR_LENGTH: [1, 1, INT, 1], CHARACTER_LENGTH: [1, 1, INT, 1], LENGTH: [1, 1, INT, 1],
+    LEFT: [2, 2, STR, 1], RIGHT: [2, 2, STR, 1], SUBSTRING: [2, 3, STR, 1], SUBSTR: [2, 3, STR, 1], MID: [3, 3, STR, 1], SUBSTRING_INDEX: [3, 3, STR, 1], TRIM: [1, 1, STR, 1], LTRIM: [1, 1, STR, 1], RTRIM: [1, 1, STR, 1], REPLACE: [3, 3, STR, 1], REVERSE: [1, 1, STR, 1], REPEAT: [2, 2, STR, 1], LPAD: [2, 3, STR, 1], RPAD: [2, 3, STR, 1], LOCATE: [2, 3, INT, 1], INSTR: [2, 2, INT, 1], FORMAT: [2, 3, STR],
+    ROUND: [1, 2, 'round'], TRUNCATE: [2, 2, 'round'], CEIL: [1, 1, INT], CEILING: [1, 1, INT], FLOOR: [1, 1, INT], ABS: [1, 1, 'elso'], SIGN: [1, 1, INT], MOD: [2, 2, 'kozos'], POWER: [2, 2, FLO], POW: [2, 2, FLO], SQRT: [1, 1, FLO], PI: [0, 0, { k: 'dec', s: 6 }], RAND: [0, 1, FLO], GREATEST: [2, 12, 'kozos'], LEAST: [2, 12, 'kozos'],
+    NOW: [0, 0, DAT], CURRENT_TIMESTAMP: [0, 0, DAT], SYSDATE: [0, 0, DAT], CURDATE: [0, 0, DAT], CURRENT_DATE: [0, 0, DAT], CURTIME: [0, 0, DAT], YEAR: [1, 1, INT], MONTH: [1, 1, INT], DAY: [1, 1, INT], DAYOFMONTH: [1, 1, INT], HOUR: [1, 1, INT], MINUTE: [1, 1, INT], SECOND: [1, 1, INT], QUARTER: [1, 1, INT], WEEKDAY: [1, 1, INT], DAYOFWEEK: [1, 1, INT], DAYOFYEAR: [1, 1, INT], DAYNAME: [1, 1, STR], MONTHNAME: [1, 1, STR], DATE: [1, 1, DAT], TIME: [1, 1, DAT], LAST_DAY: [1, 1, DAT], DATEDIFF: [2, 2, INT], DATE_FORMAT: [2, 2, STR],
+    VERSION: [0, 0, STR], DATABASE: [0, 0, STR], USER: [0, 0, STR],
+  };
+  const OSSZ = ['COUNT', 'SUM', 'AVG', 'MIN', 'MAX'];
+
+  function fordit(ts, ctx) {
+    const a = ts.filter(lenyeg); let i = 0, ismeretlen = null; const oszl = ctx.oszl, van = Object.keys(oszl).length > 0;
+    const o = v => a[i] && a[i].t === 'op' && a[i].v === v, k = s => kw(a[i], s);
+    const maradek = () => a[i] ? (ctx.eredeti || '').slice(a[i].p - ctx.eltol).trim().slice(0, 60) || a.slice(i).map(x => x.v).join(' ') : '';
+    const baj = magyar => { throw Object.assign(szintaxis(maradek(), magyar), { }); };
+    const zar = () => { if (!o(')')) baj('Hiányzik egy záró zárójel, vagy fölösleges valami áll előtte.'); i++; };
+    const str = x => x.t.k === 'str';
+    const szovegkent = x => x.t.k === 'dec' ? `hu_dec(${x.q}, ${x.t.s})` : x.q;
+    const szamkent = x => szamE(x.t) || x.t === M ? x.q : `hu_szam(${x.q})`;
+    function par(x, y) { // két összehasonlítandó érték közös alakja
+      const f = (u, v) => str(u) && (str(v) || v.t === M) ? `hu_rend(${u.q})` : str(u) && szamE(v.t) ? `hu_szam(${u.q})` : str(u) && v.t.k === 'date' ? `hu_datum(${u.q})` : u.t === M && str(v) ? `hu_rend(${u.q})` : u.t.k === 'date' && szamE(v.t) ? `hu_szam(REPLACE(REPLACE(REPLACE(${u.q}, '-', ''), ':', ''), ' ', ''))` : u.q;
+      return [f(x, y), f(y, x)];
+    }
+    const nincsKif = szo => `A(z) ${szo} után egy teljes kifejezésnek kell jönnie.`;
+    function vagy() { let x = es(); while (k('OR') || k('XOR') || o('||')) { const m = a[i].v.toUpperCase(); i++; const y = es(); x = m === 'XOR' ? { q: `((${x.q}) <> 0) <> ((${y.q}) <> 0)`, t: INT } : { q: `${x.q} OR ${y.q}`, t: INT }; } return x; }
+    function es() { let x = nem(); while (k('AND') || o('&&')) { i++; const y = nem(); x = { q: `${x.q} AND ${y.q}`, t: INT }; } return x; }
+    function nem() { if (k('NOT')) { i++; const x = nem(); return { q: `NOT (${x.q})`, t: INT }; } return hason(); }
+    function hason() {
+      let x = osszead();
       for (;;) {
-        if (o('*')) { i++; const y = elem(); x = jo(x, y) ? { k: x.k === 'dec' || y.k === 'dec' ? 'dec' : 'int', s: x.s + y.s } : M; }
-        else if (o('/')) { i++; const y = elem(); x = jo(x, y) ? { k: 'dec', s: x.s + 4 } : M; }
-        else if (o('%') || kw(a[i], 'MOD')) { i++; const y = elem(); x = jo(x, y) ? { k: x.k === 'dec' || y.k === 'dec' ? 'dec' : 'int', s: Math.max(x.s, y.s) } : M; }
-        else if (kw(a[i], 'DIV')) { i++; elem(); x = { k: 'int', s: 0 }; }
-        else return x;
+        const v = a[i] && a[i].t === 'op' ? a[i].v : '';
+        if (v === '==') baj('Az SQL-ben az egyenlőséget egyetlen = jel vizsgálja (nem ==, mint a Pythonban).');
+        if ((v === '=' && a[i + 1] && ['<', '>'].includes(a[i + 1].v)) || (v === '<' && a[i + 1] && a[i + 1].v === '=')) baj('A helyes jelek: <= és >=. Az egyenlőségjel mindig hátul áll, szóköz nélkül.');
+        if (['=', '<', '>', '<=', '>=', '<>', '!=', '<=>'].includes(v)) { i++; const y = osszead(), [p, q] = par(x, y); x = { q: `(${p} ${v === '<=>' ? 'IS' : v} ${q})`, t: INT }; continue; }
+        if (k('IS')) { i++; let n = ''; if (k('NOT')) { i++; n = 'NOT '; } if (k('NULL')) { i++; x = { q: `(${x.q} IS ${n}NULL)`, t: INT }; } else if (k('TRUE') || k('FALSE')) { const b = a[i].v; i++; x = { q: `(${x.q} IS ${n}${b})`, t: INT }; } else baj('Az IS után NULL vagy NOT NULL áll. Más értéket az = jellel hasonlíts össze.'); continue; }
+        let n = ''; if (k('NOT')) { if (!(kw(a[i + 1], 'LIKE') || kw(a[i + 1], 'IN') || kw(a[i + 1], 'BETWEEN') || kw(a[i + 1], 'REGEXP') || kw(a[i + 1], 'RLIKE'))) return x; i++; n = 'NOT '; }
+        if (k('LIKE')) { i++; const y = osszead(); x = { q: `(${n}hu_like(${szovegkent(x)}, ${szovegkent(y)}))`, t: INT }; continue; }
+        if (k('REGEXP') || k('RLIKE')) { i++; const y = osszead(); x = { q: `(${n}hu_regexp(${szovegkent(x)}, ${y.q}))`, t: INT }; continue; }
+        if (k('BETWEEN')) { i++; const y = osszead(); if (!k('AND')) baj('A BETWEEN után két határ kell, közöttük AND: BETWEEN alsó AND felső.'); i++; const z = osszead(); const [p, q] = par(x, y), [r, s] = par(x, z); x = { q: `(${n}(${p} >= ${q} AND ${r} <= ${s}))`, t: INT }; continue; }
+        if (k('IN')) {
+          i++; if (!o('(')) baj('Az IN után zárójelben áll a lista: IN (érték1, érték2, …).'); i++; const l = [];
+          if (o(')')) baj('Az IN listája nem lehet üres.');
+          for (;;) { l.push(vagy()); if (o(',')) { i++; continue; } break; } zar();
+          x = { q: `(${n}(${l.map(y => { const [p, q] = par(x, y); return `${p} = ${q}`; }).join(' OR ')}))`, t: INT }; continue;
+        }
+        return x;
       }
     }
+    const intervallum = () => { i++; const n = osszead(); const e = a[i] && a[i].v.toUpperCase(); if (!EGYSEG.includes(e)) baj('Az INTERVAL után egy szám és egy egység áll, pl. INTERVAL 7 DAY vagy INTERVAL 1 MONTH.'); i++; return [n, e]; };
+    function osszead() {
+      let x = szoroz();
+      while (o('+') || o('-')) {
+        const m = a[i].v; i++;
+        if (k('INTERVAL')) { const [n, e] = intervallum(); x = { q: `hu_dadd(${x.q}, ${m === '-' ? '-' : ''}(${szamkent(n)}), '${e}')`, t: DAT }; continue; }
+        const y = szoroz(); x = { q: `(${szamkent(x)} ${m} ${szamkent(y)})`, t: x.t.k === 'float' || y.t.k === 'float' ? FLO : szamE(x.t) && szamE(y.t) ? { k: x.t.k === 'dec' || y.t.k === 'dec' ? 'dec' : 'int', s: Math.max(x.t.s, y.t.s) } : M };
+      }
+      return x;
+    }
+    function szoroz() {
+      let x = elojel();
+      for (;;) {
+        let m = a[i] && a[i].t === 'op' && ['*', '/', '%'].includes(a[i].v) ? a[i].v : k('DIV') ? 'DIV' : k('MOD') ? '%' : ''; if (!m) return x; i++;
+        const y = elojel(), p = szamkent(x), q = szamkent(y), f = x.t.k === 'float' || y.t.k === 'float', j = szamE(x.t) && szamE(y.t), d = x.t.k === 'dec' || y.t.k === 'dec';
+        if (m === '*') x = { q: `(${p} * ${q})`, t: f ? FLO : j ? { k: d ? 'dec' : 'int', s: x.t.s + y.t.s } : M };
+        else if (m === '/') x = { q: `(${p} * 1.0 / ${q})`, t: f ? FLO : j ? { k: 'dec', s: x.t.s + 4 } : M };
+        else if (m === 'DIV') x = { q: `hu_div(${p}, ${q})`, t: INT };
+        else x = { q: `hu_mod(${p}, ${q})`, t: f ? FLO : j ? { k: d ? 'dec' : 'int', s: Math.max(x.t.s, y.t.s) } : M };
+      }
+    }
+    function elojel() { if (o('-')) { i++; const x = elojel(); return { q: `(-${szamkent(x)})`, t: szamE(x.t) ? x.t : M }; } if (o('+')) { i++; return elojel(); } if (o('!')) { i++; const x = elojel(); return { q: `(NOT ${x.q})`, t: INT }; } return elem(); }
     function elem() {
       const x = a[i];
-      if (!x) throw 0;
-      if (x.v === '-' || x.v === '+') { i++; return elem(); }
-      if (x.v === '(') { i++; const r = ossz(); if (!o(')')) throw 0; i++; return r; }
-      if (x.t === 'num') { i++; const p = x.v.split('.')[1]; return p ? { k: 'dec', s: p.length } : { k: 'int', s: 0 }; }
-      if (x.t === 'str') { i++; return M; }
-      if (x.t === 'id' || x.t === 'bt') {
-        i++;
-        if (o('(')) {
-          const f = x.v.toUpperCase(); i++; const arg = [[]]; let m = 0;
-          for (; a[i]; i++) { if (a[i].v === ')' && m === 0) break; if (a[i].v === '(') m++; if (a[i].v === ')') m--; if (a[i].v === ',' && m === 0) arg.push([]); else arg[arg.length - 1].push(a[i]); }
-          i++;
-          const r = arg[0].length ? tipus(arg[0], oszl) : M;
-          if (f === 'ROUND' || f === 'TRUNCATE') { const n = arg[1] ? Number(szoveg(arg[1])) : 0; return r.k === 'int' ? r : { k: 'dec', s: Math.max(0, r.k === 'dec' ? Math.min(n, r.s) : n) }; }
-          if (['FLOOR', 'CEIL', 'CEILING', 'COUNT', 'YEAR', 'MONTH', 'DAY'].includes(f)) return { k: 'int', s: 0 };
-          if (['SUM', 'MIN', 'MAX', 'ABS'].includes(f)) return r;
-          if (f === 'AVG') return r.k === 'mas' ? M : { k: 'dec', s: r.s + 4 };
-          return M;
-        }
-        let n = csupasz(x); if (o('.')) { i++; n = csupasz(a[i]); i++; }
-        const ty = oszl[n.toLowerCase()]; if (!ty) return M;
-        if (ty.startsWith('INT')) return { k: 'int', s: 0 };
-        const d = ty.match(/^DECIMAL\(\d+,(\d+)\)/); return d ? { k: 'dec', s: +d[1] } : M;
+      if (!x) baj('Az utasítás befejezetlen: a végéről hiányzik egy érték vagy egy oszlop neve.');
+      if (x.t === 'op') {
+        if (x.v === '(') { i++; const r = vagy(); if (o(',')) baj('Zárójelben itt csak egy érték állhat. Felsoroláshoz IN kell: oszlop IN (a, b).'); zar(); return { q: `(${r.q})`, t: r.t }; }
+        if (x.v === '*' && ctx.csillag) { i++; return { q: '*', t: M }; }
+        const e = a[i - 1];
+        if (e && (kw(e, 'AND') || kw(e, 'OR')) && ['<', '>', '=', '<=', '>=', '<>', '!='].includes(x.v)) baj(`Az ${e.v.toUpperCase()} mindkét oldalán teljes feltételnek kell állnia: az oszlop nevét újra ki kell írni (pl. ar > 1000 AND ar < 5000).`);
+        if (x.v === '=' && e && ['<', '>'].includes(e.v)) baj('A <= és a >= két jele közé nem kerülhet szóköz.');
+        if (['<', '>'].includes(x.v) && e && e.v === '=') baj('A helyes jelek: <= és >=. Az egyenlőségjel mindig hátul áll.');
+        baj(e ? `A(z) „${e.v}” után értéknek, oszlopnévnek vagy zárójelnek kell jönnie.` : undefined);
       }
-      throw 0;
+      if (x.t === 'num') { i++; const p = x.v.split('.')[1]; return { q: x.v, t: p ? { k: 'dec', s: p.length } : INT }; }
+      if (x.t === 'str') { i++; return { q: at(x), t: STR }; }
+      const K = x.t === 'id' ? x.v.toUpperCase() : '';
+      if (K === 'NULL') { i++; return { q: 'NULL', t: M }; }
+      if (K === 'TRUE' || K === 'FALSE') { i++; return { q: K === 'TRUE' ? '1' : '0', t: INT }; }
+      if (K && a[i + 1] && a[i + 1].v === '(' && (!KULCS.has(K) || ['LEFT', 'RIGHT', 'MOD'].includes(K))) return fuggveny(K);
+      if (K === 'CURRENT_DATE' || K === 'CURRENT_TIMESTAMP') { i++; return { q: `f_${K}()`, t: DAT }; }
+      if (K && KULCS.has(K)) baj(a[i - 1] ? `A(z) „${a[i - 1].v}” után érték vagy oszlopnév hiányzik, mert rögtön a(z) ${K} következik.` : undefined);
+      i++; let n = csupasz(x), q = x.v;
+      if (o('.')) { i++; if (!a[i]) baj(); n = csupasz(a[i]); q += '.' + a[i].v; i++; }
+      const ty = oszl[n.toLowerCase()];
+      if (!ty && van) {
+        const al = (ctx.alias || []).find(z => z && z.toLowerCase() === n.toLowerCase());
+        if (al && ctx.hol !== 'where') return { q: x.t === 'bt' ? q : `"${n}"`, t: (ctx.aliasTip || {})[al] || M };
+        ismeretlen ??= new SqlHiba(1054, `Unknown column '${n}' in '${{ where: 'WHERE', order: 'ORDER BY', having: 'HAVING' }[ctx.hol] || 'SELECT'}'`, al ? `A „${n}” csak a SELECT-ben megadott új név (alias). A WHERE előbb fut le, mint ahogy az alias elkészül, ezért itt meg kell ismételni a képletet.` : `Nincs „${n}” nevű oszlop. Ellenőrizd az elírást és az ékezetet. Ha szövegnek szántad, tedd aposztrófok közé: '${n}'.`); return { q, t: M };
+      }
+      if (!ty) return { q, t: M };
+      const d = ty.match(/^DECIMAL\(\d+,(\d+)\)/);
+      return { q, t: ty.startsWith('INT') ? INT : d ? { k: 'dec', s: +d[1] } : ty.startsWith('DATE') ? DAT : STR };
     }
-    try { const r = ossz(); return i >= a.length ? r : M; } catch (e) { return M; }
+    function fuggveny(F) {
+      const nev = a[i].v, D = FV[F]; i += 2; const arg = [];
+      if (F === 'COUNT' && k('DISTINCT') || OSSZ.includes(F) && k('DISTINCT')) { i++; const x = vagy(); zar(); return { q: `${F}(DISTINCT ${str(x) ? `hu_rend(${x.q})` : x.q})`, t: F === 'COUNT' ? INT : x.t }; }
+      if (F === 'COUNT' && o('*')) { i++; zar(); return { q: 'COUNT(*)', t: INT }; }
+      if (F === 'TIMESTAMPDIFF') { const e = a[i] && a[i].v.toUpperCase(); if (!EGYSEG.includes(e)) baj('A TIMESTAMPDIFF első paramétere az egység, idézőjel nélkül: YEAR, MONTH, DAY, HOUR, MINUTE…'); i++; if (!o(',')) baj(); i++; const x = vagy(); if (!o(',')) baj(); i++; const y = vagy(); zar(); return { q: `hu_tsdiff('${e}', ${x.q}, ${y.q})`, t: INT }; }
+      if (F === 'DATE_ADD' || F === 'DATE_SUB') { const x = vagy(); if (!o(',')) baj(`A ${F} két paramétert vár: a dátumot és az INTERVAL-t.`); i++; if (!k('INTERVAL')) baj(`A ${F} második paramétere: INTERVAL szám egység, pl. INTERVAL 30 DAY.`); const [n, e] = intervallum(); zar(); return { q: `hu_dadd(${x.q}, ${F === 'DATE_SUB' ? '-' : ''}(${szamkent(n)}), '${e}')`, t: DAT }; }
+      if (!o(')')) for (;;) { arg.push(vagy()); if (o(',')) { i++; continue; } break; } zar();
+      const t = arg.map(z => z.t);
+      if (F === 'IF') { if (arg.length !== 3) baj('Az IF három paramétert vár: feltétel, érték ha igaz, érték ha hamis.'); const ty = kozos(t.slice(1)); return { q: `iif(${arg[0].q}, ${str({ t: ty }) ? szovegkent(arg[1]) : arg[1].q}, ${str({ t: ty }) ? szovegkent(arg[2]) : arg[2].q})`, t: ty }; }
+      if (F === 'IFNULL' || F === 'COALESCE') { if (F === 'IFNULL' && arg.length !== 2) throw new SqlHiba(1582, "Incorrect parameter count in the call to native function 'IFNULL'", 'Az IFNULL pontosan két paramétert vár: az értéket és azt, amit NULL helyett kérsz.'); const ty = kozos(t), l = arg.map(z => ty.k === 'str' ? szovegkent(z) : z.q); return { q: l.length > 1 ? `COALESCE(${l.join(', ')})` : l[0], t: ty }; }
+      if (F === 'NULLIF') { const [p, q] = par(arg[0], arg[1]); return { q: `iif(${p} = ${q}, NULL, ${arg[0].q})`, t: t[0] }; }
+      if (OSSZ.includes(F)) return { q: `${F}(${arg.map(z => z.q).join(', ')})`, t: F === 'COUNT' ? INT : F === 'AVG' ? (szamE(t[0]) ? { k: 'dec', s: t[0].s + 4 } : M) : t[0] };
+      if (!D) throw new SqlHiba(1305, `FUNCTION ${nev} does not exist`, `Nincs „${nev}” nevű függvény. Lehet, hogy elírás, vagy olyan függvény, amelyet a böngészős futtató nem ismer; ekkor próbáld ki phpMyAdminban.`);
+      if (arg.length < D[0] || arg.length > D[1]) throw new SqlHiba(['LEFT', 'RIGHT', 'REPLACE', 'YEAR', 'MONTH', 'DAY', 'HOUR', 'MINUTE', 'MOD', 'SUBSTRING', 'DATE', 'TRUNCATE'].includes(F) ? 1064 : 1582, `Incorrect parameter count in the call to native function '${nev}'`, `A(z) ${F} függvény ${D[0] === D[1] ? D[0] : `${D[0]}–${D[1]}`} paramétert vár, de ${arg.length} van megadva.`);
+      let ty = D[2];
+      if (ty === 'round') { const n = arg[1] ? Number(arg[1].q.replace(/[()]/g, '')) : 0; ty = t[0].k === 'int' ? INT : t[0].k === 'dec' ? { k: 'dec', s: Math.max(0, n || 0) } : FLO; }
+      else if (ty === 'elso') ty = t[0]; else if (ty === 'kozos') ty = kozos(t);
+      return { q: `f_${F}(${arg.map(z => D[3] ? szovegkent(z) : z.q).join(', ')})`, t: ty };
+    }
+    const r = vagy();
+    if (i < a.length) {
+      const x = a[i], e = a[i - 1];
+      baj(x.v === ',' && ctx.hol === 'where' ? 'A feltételeket nem vessző, hanem AND vagy OR köti össze.' : x.t === 'num' || x.t === 'str' || x.t === 'id' || x.t === 'bt' ? `A(z) „${e.v}” és a(z) „${x.v}” között hiányzik valami: műveleti jel, vessző, AND vagy OR.` : undefined);
+    }
+    if (ismeretlen) throw ismeretlen;
+    return r;
   }
+  const NEHEZ = ts => ts.some(x => kw(x, 'CASE') || kw(x, 'OVER')) || ts.filter(x => kw(x, 'SELECT')).length > 0;
+  /* fordítás; amit a fordító nem ismer (CASE, allekérdezés), az változatlanul megy tovább */
+  const ford = (ts, ctx) => NEHEZ(ts) ? { q: atir(ts).trim(), t: M } : fordit(ts, ctx);
 
   const nevelo = k => ({ ORDER: 'az ORDER BY', GROUP: 'a GROUP BY' }[k] || 'a ' + k);
   function select(ts, b) {
@@ -902,16 +994,18 @@ const Futtato = (() => {
       if (l.length === 3 && l[2].v === '*' && l[1].v === '.') return { csillag: true, tabla: csupasz(l[0]) };
       let nev = null, k = x; const u = l[l.length - 1], e = l[l.length - 2];
       if (e && kw(e, 'AS')) { nev = csupasz(u); k = x.slice(0, x.indexOf(e)); }
-      else if (e && (u.t === 'id' && !KULCS.has(u.v.toUpperCase()) || u.t === 'bt' || u.t === 'str') && (e.t !== 'op' || e.v === ')') && !(e.t === 'id' && KULCS.has(e.v.toUpperCase()) && !kw(e, 'NULL') && !kw(e, 'END'))) { nev = csupasz(u); k = x.slice(0, x.indexOf(u)); }
+      else if (e && (u.t === 'id' && !KULCS.has(u.v.toUpperCase()) || u.t === 'bt' || u.t === 'str') && (e.t !== 'op' || e.v === ')') && !(l.length > 2 && EGYSEG.includes(u.v.toUpperCase()) && l.some(q => kw(q, 'INTERVAL'))) && !(e.t === 'id' && KULCS.has(e.v.toUpperCase()) && !kw(e, 'NULL') && !kw(e, 'END'))) { nev = csupasz(u); k = x.slice(0, x.indexOf(u)); }
       const kl = k.filter(lenyeg); let fej = nev;
-      if (!fej) fej = kl.every(q => q.t === 'id' || q.t === 'bt' || q.v === '.') ? csupasz(kl[kl.length - 1]) : kl.length === 1 && kl[0].t === 'str' ? csupasz(kl[0]) : szoveg(k);
-      return { nev, fej, k, tip: tipus(k, oszl) };
+      if (!fej) fej = kl.length === 1 && kl[0].t !== 'str' && kl[0].t !== 'num' || kl.length === 3 && kl[1].v === '.' ? csupasz(kl[kl.length - 1]) : kl.length === 1 && kl[0].t === 'str' ? csupasz(kl[0]) : szoveg(k);
+      return { nev, fej, k };
     });
-    let q = 'SELECT ' + elol + tetel.map(x => x.csillag ? (x.tabla ? x.tabla + '.*' : '*') : atir(x.k).trim() + ' AS "' + x.fej.replace(/"/g, '""') + '"').join(', ');
+    const ctx = { oszl, eredeti: b.eredeti, eltol: ts[0].p, alias: tetel.map(x => x.nev), aliasTip: {} };
+    tetel.forEach(x => { if (x.csillag) return; const f = ford(x.k, { ...ctx, alias: [], hol: 'select' }); x.q = f.q; x.tip = f.t; if (x.nev) ctx.aliasTip[x.nev] = f.t; });
+    let q = 'SELECT ' + elol + tetel.map(x => x.csillag ? (x.tabla ? x.tabla + '.*' : '*') : x.q + ' AS "' + x.fej.replace(/"/g, '""') + '"').join(', ');
     if (r.FROM) q += ' FROM ' + atir(r.FROM);
-    if (r.WHERE) q += ' WHERE ' + atir(r.WHERE);
+    if (r.WHERE) { if (!r.WHERE.some(lenyeg)) throw szintaxis(szoveg(ts).slice(-1) === '' ? '' : '', 'A WHERE után hiányzik a feltétel.'); q += ' WHERE ' + ford(r.WHERE, { ...ctx, hol: 'where' }).q; }
     if (r.GROUP) q += ' GROUP ' + atir(r.GROUP);
-    if (r.HAVING) q += ' HAVING ' + atir(r.HAVING);
+    if (r.HAVING) q += ' HAVING ' + ford(r.HAVING, { ...ctx, hol: 'having' }).q;
     if (r.ORDER) {
       const by = r.ORDER.findIndex(lenyeg);
       if (by < 0 || !kw(r.ORDER[by], 'BY')) throw szintaxis(szoveg(r.ORDER), 'Az ORDER után mindig BY áll: ORDER BY oszlop.');
@@ -922,32 +1016,81 @@ const Futtato = (() => {
         const kl = k.filter(lenyeg); if (!kl.length) throw szintaxis(szoveg(x), 'Az ASC / DESC előtt hiányzik az oszlop neve.');
         if (kl.length === 1) {
           const e = kl[0];
-          if (e.t === 'num' && tetel.every(z => !z.csillag)) { const z = tetel[+e.v - 1]; if (!z) throw new SqlHiba(1054, `Unknown column '${e.v}' in 'order clause'`, `Nincs ${e.v}. oszlop az eredményben.`); return 'hu_rend(' + atir(z.k) + ')' + ir; }
-          const z = e.t !== 'str' && e.t !== 'num' && tetel.find(y => y.nev && y.nev.toLowerCase() === csupasz(e).toLowerCase()); if (z) return 'hu_rend(' + atir(z.k) + ')' + ir;
+          if (e.t === 'num' && tetel.every(z => !z.csillag)) { const z = tetel[+e.v - 1]; if (!z) throw new SqlHiba(1054, `Unknown column '${e.v}' in 'order clause'`, `Nincs ${e.v}. oszlop az eredményben.`); return 'hu_rend(' + z.q + ')' + ir; }
+          const z = e.t !== 'str' && e.t !== 'num' && tetel.find(y => y.nev && y.nev.toLowerCase() === csupasz(e).toLowerCase()); if (z) return 'hu_rend(' + z.q + ')' + ir;
           if (e.t === 'num') return e.v + ir;
         }
-        return 'hu_rend(' + atir(k) + ')' + ir;
+        return 'hu_rend(' + ford(k, { ...ctx, hol: 'order' }).q + ')' + ir;
       }).join(', ');
     }
     if (r.LIMIT) { const e = r.LIMIT.filter(lenyeg)[0]; if (!e || e.t !== 'num' || e.v.includes('.')) throw szintaxis(szoveg(r.LIMIT), 'A LIMIT után egész szám áll (kifejezés vagy szöveg nem lehet).'); q += ' LIMIT ' + atir(r.LIMIT); }
-    return { q, tetel, oszl };
+    return { q, tetel, oszl, distinct: /DISTINCT/i.test(elol) && !r.LIMIT };
   }
 
   /* magyar rendezési kulcs – a utf8mb4_hungarian_ci megfelelője */
   const EK = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', ö: 'o\u007f', ő: 'o\u007f', ü: 'u\u007f', ű: 'u\u007f' };
   const kulcs = s => typeof s === 'string' ? s.toLowerCase().replace(/[áéíóúöőüű]/g, c => EK[c]).replace(/\s+$/, '') : s;
 
+  /* LIKE: az ő = ö, á = a stb. betűnként megfeleltetve, kis- és nagybetű mindegy */
+  const EGY = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', ő: 'ö', ű: 'ü' }, sima = s => String(s).toLowerCase().replace(/[áéíóúőű]/g, c => EGY[c]);
+  const likeGyors = new Map();
+  function like(s, m) {
+    if (s === null || m === null) return null; const k = sima(m);
+    if (!likeGyors.has(k)) likeGyors.set(k, new RegExp('^' + k.replace(/\\([%_\\])|[%_]|[.*+?^${}()|[\]\\]/g, (x, e) => e ? e.replace(/[\\]/g, '\\\\') : x === '%' ? '[^]*' : x === '_' ? '[^]' : '\\' + x) + '$', 'u'));
+    return likeGyors.get(k).test(sima(s)) ? 1 : 0;
+  }
+  const HET = { en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], hu: ['vasárnap', 'hétfő', 'kedd', 'szerda', 'csütörtök', 'péntek', 'szombat'] };
+  const HO = { en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], hu: ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'] };
+  let nyelv = 'en';
+  const z2 = n => String(n).padStart(2, '0');
+  function dt(x) { // 'éééé-hh-nn[ óó:pp:mp]' → {d: UTC-dátum, ido: van-e időrész}
+    if (x === null) return null; const m = String(x).match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/); if (!m) return null;
+    const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0))); return d.getUTCMonth() !== m[2] - 1 ? null : { d, ido: m[4] !== undefined };
+  }
+  const nap = d => `${d.getUTCFullYear()}-${z2(d.getUTCMonth() + 1)}-${z2(d.getUTCDate())}`, ora = d => `${z2(d.getUTCHours())}:${z2(d.getUTCMinutes())}:${z2(d.getUTCSeconds())}`;
+  const kiir2 = (d, ido) => nap(d) + (ido ? ' ' + ora(d) : '');
+  const utolso = (e, h) => new Date(Date.UTC(e, h + 1, 0)).getUTCDate();
+  function dadd(x, n, e) {
+    const r = dt(x); if (!r || n === null) return null; n = Math.round(n); const d = r.d; let ido = r.ido;
+    if (['YEAR', 'QUARTER', 'MONTH'].includes(e)) { const h = d.getUTCMonth() + n * { YEAR: 12, QUARTER: 3, MONTH: 1 }[e], ev = d.getUTCFullYear() + Math.floor(h / 12), ho = ((h % 12) + 12) % 12; return kiir2(new Date(Date.UTC(ev, ho, Math.min(d.getUTCDate(), utolso(ev, ho)), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds())), ido); }
+    if (['HOUR', 'MINUTE', 'SECOND'].includes(e)) ido = true;
+    return kiir2(new Date(d.getTime() + n * { WEEK: 6048e5, DAY: 864e5, HOUR: 36e5, MINUTE: 6e4, SECOND: 1e3, MICROSECOND: 0 }[e]), ido);
+  }
+  function tsdiff(e, x, y) {
+    const a = dt(x), b = dt(y); if (!a || !b) return null; const p = { YEAR: 12, QUARTER: 3, MONTH: 1 }[e];
+    if (!p) return Math.trunc((b.d - a.d) / { WEEK: 6048e5, DAY: 864e5, HOUR: 36e5, MINUTE: 6e4, SECOND: 1e3 }[e]) + 0;
+    const [k, n, j] = a.d <= b.d ? [a.d, b.d, 1] : [b.d, a.d, -1]; let h = (n.getUTCFullYear() - k.getUTCFullYear()) * 12 + n.getUTCMonth() - k.getUTCMonth();
+    if (n.getUTCDate() * 864e5 + n.getTime() % 864e5 < k.getUTCDate() * 864e5 + k.getTime() % 864e5) h--; return j * Math.trunc(h / p) + 0;
+  }
+  function dformat(x, f) {
+    const r = dt(x); if (!r || f === null) return null; const d = r.d, h = d.getUTCHours();
+    return String(f).replace(/%(.)/g, (_, c) => ({ Y: d.getUTCFullYear(), y: String(d.getUTCFullYear()).slice(2), m: z2(d.getUTCMonth() + 1), c: d.getUTCMonth() + 1, d: z2(d.getUTCDate()), e: d.getUTCDate(), H: z2(h), k: h, h: z2(h % 12 || 12), i: z2(d.getUTCMinutes()), s: z2(d.getUTCSeconds()), S: z2(d.getUTCSeconds()), M: HO[nyelv][d.getUTCMonth()], b: HO[nyelv][d.getUTCMonth()].slice(0, 3), W: HET[nyelv][d.getUTCDay()], T: ora(d), '%': '%' }[c] ?? c));
+  }
+  const szam = x => { if (x === null) return null; if (typeof x === 'number') return x; const m = String(x).trim().match(/^[-+]?\d*\.?\d+(e[-+]?\d+)?/i); return m ? +m[0] : 0; };
+  const kerek = (x, n = 0, f = Math.round) => { const h = 10 ** n, a = Math.abs(x) * h; return Math.sign(x) * f(a + 1e-7 * (f === Math.round ? 1 : Math.abs(a - Math.round(a)) < 1e-7 ? 1 : 0)) / h; };
+  function formatSzam(x, n, l) { if (x === null) return null; const [e, t] = Math.abs(kerek(szam(x), n)).toFixed(Math.max(0, n)).split('.'), hu = /^hu/i.test(l || ''); return (szam(x) < 0 ? '-' : '') + e.replace(/\B(?=(\d{3})+$)/g, hu ? '.' : ',') + (t ? (hu ? ',' : '.') + t : ''); }
+  const betuk = s => [...String(s)];
+  function reszlet(s, p, n) { const b = betuk(s); if (p === 0) return ''; const k = p > 0 ? p - 1 : b.length + p; if (k < 0) return ''; return b.slice(k, n === undefined ? undefined : k + Math.max(0, n)).join(''); }
+  const most = () => { const d = new Date(); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds())); };
+  const tolt = (s, n, t, bal) => { const b = betuk(s); if (b.length >= n) return b.slice(0, n).join(''); const k = t.repeat(n).slice(0, n - b.length); return bal ? k + s : s + k; };
+  const FJS = { // NULL paraméternél NULL az eredmény, kivéve a „nullos” listát
+    CONCAT: (...a) => a.join(''), CONCAT_WS: (j, ...a) => j === null ? null : a.filter(x => x !== null).join(j), UPPER: s => String(s).toUpperCase(), LOWER: s => String(s).toLowerCase(), CHAR_LENGTH: s => betuk(s).length, LENGTH: s => new TextEncoder().encode(String(s)).length,
+    LEFT: (s, n) => betuk(s).slice(0, Math.max(0, n)).join(''), RIGHT: (s, n) => n <= 0 ? '' : betuk(s).slice(-n).join(''), SUBSTRING: reszlet, MID: reszlet, SUBSTRING_INDEX: (s, j, n) => { const r = String(s).split(j); return n > 0 ? r.slice(0, n).join(j) : n < 0 ? r.slice(n).join(j) : ''; }, TRIM: s => String(s).replace(/^ +| +$/g, ''), LTRIM: s => String(s).replace(/^ +/, ''), RTRIM: s => String(s).replace(/ +$/, ''),
+    REPLACE: (s, m, u) => m === '' ? s : String(s).split(m).join(u), REVERSE: s => betuk(s).reverse().join(''), REPEAT: (s, n) => String(s).repeat(Math.max(0, n)), LPAD: (s, n, t = ' ') => tolt(String(s), n, String(t), true), RPAD: (s, n, t = ' ') => tolt(String(s), n, String(t), false), LOCATE: (m, s, k = 1) => String(s).toLowerCase().indexOf(String(m).toLowerCase(), k - 1) + 1, INSTR: (s, m) => String(s).toLowerCase().indexOf(String(m).toLowerCase()) + 1, FORMAT: formatSzam,
+    ROUND: (x, n = 0) => kerek(szam(x), n), TRUNCATE: (x, n) => kerek(szam(x), n, Math.floor), CEIL: x => Math.ceil(szam(x) - 1e-9), FLOOR: x => Math.floor(szam(x) + 1e-9), ABS: x => Math.abs(szam(x)), SIGN: x => Math.sign(szam(x)), MOD: (x, y) => y === 0 ? null : kerek(szam(x) % szam(y), 10), POWER: (x, y) => x ** y, SQRT: x => x < 0 ? null : Math.sqrt(x), PI: () => Math.PI, RAND: () => Math.random(), GREATEST: (...a) => a.reduce((p, q) => kulcs(q) > kulcs(p) ? q : p), LEAST: (...a) => a.reduce((p, q) => kulcs(q) < kulcs(p) ? q : p),
+    NOW: () => kiir2(most(), true), CURDATE: () => nap(most()), CURTIME: () => ora(most()), YEAR: x => dt(x)?.d.getUTCFullYear(), MONTH: x => { const r = dt(x); return r && r.d.getUTCMonth() + 1; }, DAY: x => dt(x)?.d.getUTCDate(), HOUR: x => { const m = String(x).match(/(\d{1,2}):\d{2}/); return m ? +m[1] : 0; }, MINUTE: x => { const m = String(x).match(/\d{1,2}:(\d{2})/); return m ? +m[1] : 0; }, SECOND: x => { const m = String(x).match(/\d{1,2}:\d{2}:(\d{2})/); return m ? +m[1] : 0; },
+    QUARTER: x => { const r = dt(x); return r && Math.floor(r.d.getUTCMonth() / 3) + 1; }, WEEKDAY: x => { const r = dt(x); return r && (r.d.getUTCDay() + 6) % 7; }, DAYOFWEEK: x => { const r = dt(x); return r && r.d.getUTCDay() + 1; }, DAYOFYEAR: x => { const r = dt(x); return r && Math.floor((r.d - Date.UTC(r.d.getUTCFullYear(), 0, 0)) / 864e5); }, DAYNAME: x => { const r = dt(x); return r && HET[nyelv][r.d.getUTCDay()]; }, MONTHNAME: x => { const r = dt(x); return r && HO[nyelv][r.d.getUTCMonth()]; },
+    DATE: x => { const r = dt(x); return r && nap(r.d); }, TIME: x => { const r = dt(x); return r ? ora(r.d) : x; }, LAST_DAY: x => { const r = dt(x); return r && `${nap(r.d).slice(0, 8)}${z2(utolso(r.d.getUTCFullYear(), r.d.getUTCMonth()))}`; }, DATEDIFF: (x, y) => { const a = dt(x), b = dt(y); return a && b && Math.floor(a.d / 864e5) - Math.floor(b.d / 864e5); }, DATE_FORMAT: dformat,
+    VERSION: () => 'böngészős futtató (SQLite)', DATABASE: () => aktDb, USER: () => 'diak@bongeszo',
+  };
+  Object.assign(FJS, { UCASE: FJS.UPPER, LCASE: FJS.LOWER, CHARACTER_LENGTH: FJS.CHAR_LENGTH, SUBSTR: reszlet, CEILING: FJS.CEIL, POW: FJS.POWER, CURRENT_TIMESTAMP: FJS.NOW, SYSDATE: FJS.NOW, CURRENT_DATE: FJS.CURDATE, DAYOFMONTH: FJS.DAY });
+  let aktDb = 'szerviz';
   function fuggvenyek(d) {
-    const f = (n, g) => d.create_function(n, g), nl = (...a) => a.some(x => x === null);
-    f('hu_rend', x => kulcs(x));
-    f('YEAR', x => nl(x) ? null : +String(x).slice(0, 4)); f('MONTH', x => nl(x) ? null : +String(x).slice(5, 7)); f('DAY', x => nl(x) ? null : +String(x).slice(8, 10));
-    f('LEFT', (x, n) => nl(x, n) ? null : [...String(x)].slice(0, Math.max(0, n)).join('')); f('RIGHT', (x, n) => nl(x, n) ? null : n <= 0 ? '' : [...String(x)].slice(-n).join(''));
-    f('CHAR_LENGTH', x => nl(x) ? null : [...String(x)].length); f('LENGTH', x => nl(x) ? null : new TextEncoder().encode(String(x)).length);
-    f('UPPER', x => nl(x) ? null : String(x).toUpperCase()); f('LOWER', x => nl(x) ? null : String(x).toLowerCase());
-    const ma = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return [`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, `${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`]; };
-    f('NOW', () => ma().join(' ')); f('CURDATE', () => ma()[0]); f('VERSION', () => 'böngészős futtató (SQLite)');
-    const c = (...a) => a.some(x => x === null) ? null : a.join('');
-    f('CONCAT', a => c(a)); f('CONCAT', (a, b) => c(a, b)); f('CONCAT', (a, b, d) => c(a, b, d)); f('CONCAT', (a, b, d, e) => c(a, b, d, e)); f('CONCAT', (a, b, d, e, g) => c(a, b, d, e, g)); f('CONCAT', (a, b, d, e, g, h) => c(a, b, d, e, g, h)); f('CONCAT', (a, b, d, e, g, h, i) => c(a, b, d, e, g, h, i));
+    const reg = (n, k, g) => { const f = (...a) => { const r = g(...a); return r === undefined ? null : r; }; Object.defineProperty(f, 'length', { value: k }); d.create_function(n, f); };
+    for (const [n, [mi, ma]] of Object.entries(FV)) for (let k = mi; k <= ma; k++) reg('f_' + n, k, (...a) => n !== 'CONCAT_WS' && a.some(x => x === null) ? null : FJS[n](...a));
+    reg('hu_rend', 1, kulcs); reg('hu_like', 2, like); reg('hu_szam', 1, szam); reg('hu_dec', 2, (x, s) => x === null ? null : typeof x === 'number' ? kerek(x, s).toFixed(s) : x); reg('hu_datum', 1, x => { const r = dt(x); return r ? kiir2(r.d, r.ido) : x; });
+    reg('hu_dadd', 3, dadd); reg('hu_tsdiff', 3, tsdiff); reg('hu_div', 2, (x, y) => x === null || y === null || !y ? null : Math.trunc(x / y + 0)); reg('hu_mod', 2, (x, y) => x === null || y === null || !y ? null : kerek(x % y, 10));
+    reg('hu_regexp', 2, (s, m) => { if (s === null || m === null) return null; try { return new RegExp(m, 'iu').test(s) ? 1 : 0; } catch (e) { return 0; } });
   }
 
   async function db(nev) {
@@ -970,11 +1113,11 @@ const Futtato = (() => {
     if ((m = u.match(/ambiguous column name: (.+)/))) return new SqlHiba(1052, `Column '${m[1]}' is ambiguous`, `Több táblában is van „${m[1]}” oszlop: írd elé a tábla nevét.`);
     return new SqlHiba('?', u, 'A böngészős futtató ezt az utasítást nem tudta végrehajtani.');
   }
-  const formaz = (v, t) => v === null ? null : typeof v === 'number' ? (t && t.k === 'dec' ? v.toFixed(t.s) : t && t.k === 'int' ? String(Math.round(v)) : String(+v.toPrecision(15))) : String(v);
+  const formaz = (v, t) => v === null ? null : typeof v === 'number' ? (t && t.k === 'dec' ? v.toFixed(t.s) : t && t.k === 'float' ? String(+v.toPrecision(17)) : t && t.k === 'int' ? String(Math.round(v)) : String(+v.toPrecision(15))) : String(v);
 
   /* Visszaad: [{oszlopok, sorok (nyers), kep (szöveg)} | {uzenet}] ; hibánál SqlHiba-t dob */
   async function futtat(sql, nev) {
-    const d = await db(nev), b = dbk[nev], ki = [];
+    const d = await db(nev), b = dbk[nev], ki = []; aktDb = nev; nyelv = 'en';
     const darab = vagd(tokenek(sql).map(x => x), ';').filter(x => x.some(lenyeg));
     if (!darab.length) throw new SqlHiba(1065, 'Query was empty', 'Nincs mit futtatni: a szerkesztő üres (vagy csak megjegyzés van benne).');
     for (const ts0 of darab) {
@@ -982,9 +1125,9 @@ const Futtato = (() => {
       if (l.some(x => x.t === 'op' && (x.v === "'" || x.v === '"' || x.v === '`'))) throw szintaxis(eredeti.slice(l.find(x => ["'", '"', '`'].includes(x.v)).p - ts[0].p).slice(0, 40), 'Lezáratlan szöveg: hiányzik a záró aposztróf (vagy idézőjel).');
       try {
         if (W === 'SELECT') {
-          const s = select(ts, b), st = d.prepare(s.q); const sorok = []; while (st.step()) sorok.push(st.get()); const fej = st.getColumnNames(); st.free();
+          b.eredeti = eredeti; const s = select(ts, b), st = d.prepare(s.q); const sorok = []; while (st.step()) sorok.push(st.get()); if (s.distinct) { const v = new Set(), n = sorok.filter(r => { const k = r.map(x => kulcs(x)).join('\u0001') + r.map(x => x === null ? 1 : 0).join(''); return v.has(k) ? false : v.add(k); }); sorok.length = 0; sorok.push(...n); } const fej = st.getColumnNames(); st.free();
           const cs = fej.length - s.tetel.filter(x => !x.csillag).length; const tip = [];
-          s.tetel.forEach(x => { if (x.csillag) for (let i = 0; i < cs; i++) tip.push(tipus([{ t: 'bt', v: '`' + fej[i] + '`' }], s.oszl)); else tip.push(x.tip); });
+          s.tetel.forEach(x => { if (x.csillag) for (let i = 0; i < cs; i++) tip.push(fordit([{ t: 'bt', v: '`' + fej[i] + '`', p: 0 }], { oszl: s.oszl }).t); else tip.push(x.tip); });
           ki.push({ oszlopok: fej, sorok, kep: sorok.map(r => r.map((v, i) => formaz(v, tip[i]))) });
         } else if (W === 'SHOW') {
           const m = l.slice(1).map(x => csupasz(x).toUpperCase());
@@ -994,6 +1137,7 @@ const Futtato = (() => {
           else throw new SqlHiba('?', 'SHOW …', 'A futtató a SHOW utasítások közül a SHOW TABLES, a SHOW DATABASES és a SHOW COLUMNS FROM tábla formát ismeri.');
         } else if (W === 'DESCRIBE' || W === 'DESC') { if (!l[1]) throw szintaxis('', 'A DESCRIBE után a tábla neve áll.'); ki.push(leiras(b, csupasz(l[1]), nev)); }
         else if (W === 'USE') { if (!l[1]) throw szintaxis('', 'A USE után az adatbázis neve áll.'); if (csupasz(l[1]).toLowerCase() !== nev) throw new SqlHiba(1049, `Unknown database '${csupasz(l[1])}'`, `Ebben a futtatóban csak a ${nev} adatbázis van.`); ki.push({ uzenet: `Kiválasztva: ${nev}.` }); }
+        else if (W === 'SET') { if (/lc_time_names\s*=\s*['"]?(hu|en)_/i.test(eredeti)) { nyelv = /=\s*['"]?hu_/i.test(eredeti) ? 'hu' : 'en'; ki.push({ uzenet: 'Beállítva.' }); } else throw new SqlHiba('?', 'SET …', 'A futtató a SET utasítások közül csak a SET lc_time_names = \'hu_HU\'; formát ismeri.'); }
         else if (['INSERT', 'UPDATE', 'DELETE', 'CREATE', 'DROP', 'ALTER', 'REPLACE', 'WITH'].includes(W)) { d.run(atir(ts)); ki.push({ uzenet: ['INSERT', 'UPDATE', 'DELETE'].includes(W) ? `Kész, ${d.getRowsModified()} sor érintett. (Az eredeti adatok a Táblák gomb alatt állíthatók vissza.)` : 'Kész.' }); }
         else throw szintaxis(eredeti.slice(0, 40), `„${l[0].v}” szóval nem kezdődik SQL-utasítás. A lekérdezés első szava: SELECT.`);
       } catch (e) { const h = hibaFordit(e, eredeti); h.eddig = ki; throw h; }
