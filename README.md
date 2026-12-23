@@ -10,7 +10,7 @@ Minden jegyzet önálló HTML-oldal, a mintaprojektek a jegyzetek példáit tart
 
 ### Adatbázis I.
 
-Adatbázis-kezelés és SQL a nulláról, fejlesztőknek és üzemeltetőknek, egy informatikai szerviz példáján. A jegyzetekben a lekérdezések böngészőben futtathatók. A sorozat folyamatosan bővül.
+Adatbázis-kezelés és SQL a nulláról, fejlesztőknek és üzemeltetőknek, egy informatikai szerviz példáján. A jegyzetekben az SQL-utasítások böngészőben futtathatók. A sorozat 18 részből áll, és teljes.
 
 | # | Rész | Mintaprojekt |
 |---|---|---|
@@ -30,6 +30,8 @@ Adatbázis-kezelés és SQL a nulláról, fejlesztőknek és üzemeltetőknek, e
 | 14 | [ALTER, DROP, FOREIGN KEY](anyagok/adatbazis-1/14-alter-foreign-key/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
 | 15 | [ER-modell](anyagok/adatbazis-1/15-er-modell/jegyzet.html) | – |
 | 16 | [Normalizálás](anyagok/adatbazis-1/16-normalizalas/jegyzet.html) | – |
+| 17 | [Mentés, helyreállítás, felhasználók](anyagok/adatbazis-1/17-mentes-jogosultsagok/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
+| 18 | [Záró projekt és SQL-puska](anyagok/adatbazis-1/18-zaro-projekt/jegyzet.html) | [menhely-adatbazis](anyagok/adatbazis-1/mintaprojektek/menhely-adatbazis/) |
 
 ### Angular
 
