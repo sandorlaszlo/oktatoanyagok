@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adatbázis I. 2. rész: A munkakörnyezet – jegyzet</title>
+<meta name="claude:search" content="Adatbázis I. jegyzet, 2. rész: XAMPP telepítése és indítása, MySQL és MariaDB, a phpMyAdmin felülete, a szerviz.sql importálása, az első SQL-utasítások (SHOW DATABASES, USE, SHOW TABLES, DESCRIBE, SELECT), az SQL írásának szabályai, parancssori kliens, hibaüzenetek olvasása (1045, 1046, 1049, 1054, 1064, 1146, 2002), portütközés, más kliensprogramok.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre-wrap;max-width:none}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+/* gombok */
+.gomb{font:600 14px Inter,system-ui,sans-serif;border:1.5px solid var(--teal);background:var(--bg);color:var(--teal);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+.gomb:hover:not(:disabled){background:var(--ice)}
+.gomb.fo{background:light-dark(#0b6e8a,#12809f);color:#fff;border-color:transparent}
+.gomb.fo:hover:not(:disabled){background:light-dark(#095a71,#0f6f8a)}
+.gomb:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+/* szakmai dobozok */
+.szak{border:1px solid var(--line);border-radius:10px;padding:12px 16px 12px;margin:16px 0;max-width:78ch;background:var(--bg)}
+.szak>b:first-child{display:inline-block;font:700 12.5px Inter,sans-serif;padding:3px 10px;border-radius:20px;color:#06222e;margin-bottom:4px}
+.szak.dev>b:first-child{background:#c9bcff}.szak.sys>b:first-child{background:#ffd28a}.szak.py>b:first-child{background:#9fe0bb}
+.szak p{margin:4px 0}
+.szak .cb{margin:10px 0 6px}
+/* eredménytáblák */
+.er{width:fit-content;max-width:100%;overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin:0}
+.er table{font-size:14px;width:auto}
+.er th{position:sticky;top:0;font:600 13px "JetBrains Mono",monospace;padding:6px 12px;white-space:nowrap}
+.er td{padding:5px 12px;white-space:nowrap}
+.er td.n{text-align:right;font-variant-numeric:tabular-nums}
+.er td.nul{color:var(--mute);font-style:italic}
+.er tbody tr:last-child td{border-bottom:0}
+.erf{margin:0 0 16px}
+.er th.n{text-align:right}
+.erf figcaption,p.info{font-size:13.5px;color:var(--mute);margin:6px 0 0}
+/* SQL-futtató */
+.fut{border:1px solid var(--line);border-radius:12px;padding:12px;margin:14px 0 20px;background:var(--bg)}
+.fut .ed{position:relative;border-radius:8px;background:var(--code);overflow:hidden}
+.fut .ed pre,.fut .ed textarea{margin:0;padding:14px 16px;font:14.5px/1.55 "JetBrains Mono",Consolas,monospace!important;letter-spacing:0;white-space:pre;tab-size:2;border:0;width:100%}
+.fut .ed pre{pointer-events:none;color:#e6f1f4;background:none!important;min-height:52px;overflow:hidden;text-shadow:none}
+.fut .ed pre code{font:inherit!important;background:none;padding:0;overflow-wrap:normal;white-space:pre;text-shadow:none}
+.fut .ed textarea{position:absolute;inset:0;height:100%;background:transparent;color:transparent;caret-color:#fff;resize:none;outline:0;overflow:auto}
+.fut .ed textarea::selection{background:#5cc8e655}
+.fut .ed:focus-within{box-shadow:0 0 0 2px var(--teal)}
+.fut .gs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.fut .gs .gomb{min-height:36px;padding:6px 12px;font-size:13.5px}
+.fut .gs small{color:var(--mute);font-size:12.5px;margin-left:auto}
+.fut .hiba{border-left:4px solid var(--pink);background:light-dark(#ffeaf2,#3a1326);border-radius:0 8px 8px 0;padding:10px 14px;margin:8px 0 0}
+.fut .hiba code{background:none;padding:0;color:light-dark(#a3003f,#ff9dc1)}
+.fut .hiba p{margin:3px 0}
+.fut .kesz{border-left:4px solid var(--green);background:var(--ice);border-radius:0 8px 8px 0;padding:8px 14px;margin:8px 0 0}
+.fut .sema{margin:0 0 10px;font-size:13.5px;border:1px dashed var(--line);border-radius:8px;padding:8px 12px}
+.fut .sema div{margin:3px 0}.fut .sema b{font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.fut .sema code{font-size:12.5px}
+.fut .er+.er{margin-top:8px}
+/* megoldott példák, feladatok */
+.pl{border:1px solid var(--line);border-radius:12px;padding:14px 18px 6px;margin:16px 0}
+.pl>h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.pl>details{margin:8px 0 12px;max-width:none}
+.pl .fut{margin:10px 0 8px}
+.szint{font:700 11.5px Inter,sans-serif;border-radius:20px;padding:2px 9px;color:#06222e;margin-left:8px;vertical-align:2px;white-space:nowrap}
+.szint.a{background:#9fe0bb}.szint.b{background:#ffd28a}.szint.c{background:#ffb3cf}
+.ell{font-size:15px;margin:8px 0 10px;border-radius:8px;padding:9px 14px}
+.ell:empty{display:none}
+.ell.jo{background:light-dark(#d9f5e5,#0f3b27);color:light-dark(#0d5a31,#8ff0b8)}
+.ell.nem{background:light-dark(#ffeaf2,#3a1326);color:light-dark(#8d0037,#ffb3cf)}
+.halad{height:10px;border-radius:6px;background:var(--line);overflow:hidden;max-width:420px}
+.halad i{display:block;height:100%;width:0;background:var(--green);transition:width .3s}
+/* kvíz */
+.kv{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0;max-width:78ch}
+.kv>p{margin:0 0 8px;font-weight:600}
+.kv .val{display:flex;flex-direction:column;gap:6px}
+.kv .val button{text-align:left;font:15px/1.4 Inter,sans-serif;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:9px 12px;cursor:pointer;min-height:42px}
+.kv .val button:hover:not(:disabled){border-color:var(--teal)}
+.kv .val button.jo{border-color:var(--green);background:light-dark(#d9f5e5,#0f3b27)}
+.kv .val button.nem{border-color:var(--pink);background:light-dark(#ffeaf2,#3a1326)}
+.kv .mag{margin:8px 0 0;font-size:15px}
+.jobbra{overflow-x:auto}
+.vin{font:15px "JetBrains Mono",monospace;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:min(100%,280px)}
+.keszl{display:inline-flex;align-items:center;gap:8px;margin:6px 0 12px;font-weight:600;font-size:15px;min-height:32px;cursor:pointer}
+.keszl input{width:18px;height:18px;accent-color:var(--green)}
+.pl.kesz{border-color:var(--green);box-shadow:inset 5px 0 0 var(--green)}
+.seg button[aria-pressed=true],.presets [aria-pressed=true]{background:light-dark(#0b6e8a,#12809f);color:#fff;border-color:transparent}
+.seg{flex-wrap:wrap;max-width:100%}
+.feladat .fut .ed pre{min-height:97px}
+.fut .ed textarea::placeholder{color:#7fa6b3}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 14px Inter,sans-serif;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree .hl{background:#fff3c4;color:#06222e;border-radius:3px;padding:0 3px}
+.xaG{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;align-items:start}
+.xa{background:#f0f0f0;color:#111;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;font:14px "Segoe UI",Inter,sans-serif}
+.xaT{background:#fff;padding:8px 12px;border-bottom:1px solid #ddd;font-weight:600}.xaT span{font-weight:400;color:#666;font-size:12.5px}
+.xaM{font-size:14px}.xaM th{background:none;color:#333;border-bottom:1px solid #ccc;padding:6px 12px}
+.xaM td{border-color:#ddd;padding:7px 12px;vertical-align:middle}.xaM td i{font-style:normal;padding:3px 8px;border-radius:3px}
+.xaM tr.fut1 td i{background:#b9f0b9}
+.xaM button{font:14px "Segoe UI",sans-serif;min-width:74px;min-height:34px;border:1px solid #999;background:#e4e4e4;color:#111;border-radius:3px;cursor:pointer}
+.xaM button:hover{background:#d5e8f7;border-color:#3c7fb1}
+.xaL{margin:0;background:#fff;border-top:1px solid #ccc;padding:8px 12px;font:12.5px/1.5 "JetBrains Mono",monospace;min-height:92px;color:#1b4f8a;white-space:pre-wrap}
+.xaK{display:flex;flex-direction:column;gap:10px}
+.xaK div{background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--pink);border-radius:8px;padding:9px 14px}
+.xaK div.jo{border-left-color:var(--green)}
+.xaK small{color:var(--mute)}.xaK code{display:block;font-size:12.5px;margin-top:3px;color:var(--mute)}
+.pm{display:flex;flex-wrap:wrap;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;background:#fff;color:#222;font:13.5px "Segoe UI",Inter,sans-serif}
+.pm button{font:inherit;cursor:pointer}
+.pmS{flex:0 1 200px;background:#f3f3f3;border-right:1px solid #ccc;padding:10px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.pmS>b{color:#e77c00;font-size:17px;cursor:pointer;margin-bottom:6px}
+.pmS button{border:0;background:none;color:#235a81;padding:4px 6px;text-align:left;overflow-wrap:anywhere}.pmS button.b{margin-left:16px}
+.pmS button:hover,.pmU:hover{background:#dfeaf3}
+.pmF{flex:1 1 420px;min-width:0}
+.pmU{display:block;width:100%;text-align:left;border:0;background:#888;color:#fff;padding:7px 10px}.pmU:hover{background:#6f6f6f}
+.pmT{display:flex;flex-wrap:wrap;background:#eee;border-bottom:1px solid #ccc}
+.pmT button{border:0;border-right:1px solid #ddd;background:none;color:#235a81;padding:9px 11px}
+.pmT button:hover{background:#fff}.pmT button[aria-pressed=true]{background:#fff;font-weight:600;color:#111}
+.pmB{padding:12px;min-height:240px;overflow-x:auto}
+.pmB p{margin:6px 0;max-width:none}
+.pmB table{font-size:13px;width:auto}.pmB th{background:#e5e5e5;color:#235a81;padding:5px 9px}.pmB td{padding:4px 9px;border-color:#ddd}
+.pmQ{display:block;background:#fffbe6;border:1px solid #e8dca0;border-radius:4px;padding:6px 10px;margin-bottom:8px;color:#333}
+.mz{display:inline-block;min-width:130px;min-height:22px;border:1px solid #aaa;border-radius:3px;background:#fff;padding:2px 7px}
+.mz.nagy{display:block;min-height:90px;font:13px "JetBrains Mono",monospace;padding:8px}
+.pmG{display:inline-block;background:#ddd;border:1px solid #aaa;border-radius:12px;padding:4px 14px}
+.teO{height:290px;overflow:auto;font-size:13px;line-height:1.5}
+.teS{display:flex;gap:8px;padding:4px 18px 0;align-items:center}.teS span{white-space:pre;color:#9fd3e6}
+.lab .teS input{flex:1;min-width:0;background:#0b3343;border:1px solid #1d4b5c;color:#fff;font:14px "JetBrains Mono",monospace;border-radius:6px;padding:6px 10px;min-height:36px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>A munkakörnyezet</h1>
+    <p class="lead">Ebben a részben elindul az első adatbázis-szervered. Telepítjük a XAMPP-ot, betöltjük a szerviz adatbázisát, és lefuttatjuk az első SQL-utasításokat, először a phpMyAdminban, aztán parancssorból is.</p>
+    <p class="meta">Adatbázis I. · 2. rész · XAMPP · MariaDB · phpMyAdmin · példa: informatikai szerviz</p>
+
+<figure style="margin:0" id="xaLab">
+<div class="xaG">
+<div class="xa"><div class="xaT">XAMPP Control Panel <span>makett</span></div>
+<table class="xaM"><thead><tr><th>Module</th><th>Port(s)</th><th>Actions</th></tr></thead><tbody><tr id="xaA"><td><i>Apache</i></td><td></td><td><button type="button">Start</button></td></tr><tr id="xaB"><td><i>MySQL</i></td><td></td><td><button type="button">Start</button></td></tr></tbody></table>
+<pre class="xaL" id="xaL">Kattints a Start gombokra!</pre></div>
+<div class="xaK" id="xaK"></div>
+</div>
+<figcaption class="sample">Indítsd el, majd állítsd le külön-külön a két modult, és figyeld, melyik kliens mikor működik!</figcaption>
+</figure>
+
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. import, 3306, USE, #1064)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#xampp">2. XAMPP</a><a href="#pma">3. phpMyAdmin</a><a href="#import">4. Importálás</a><a href="#elso">5. Az első utasítások</a><a href="#szabalyok">6. Írásmód</a><a href="#parancssor">7. Parancssor</a><a href="#hibak">8. Hibaüzenetek</a><a href="#mas">9. Más kliensek</a><a href="#peldak">10. Megoldott példák</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+
+
+<section class="sec" id="attekintes" data-toc="1. Áttekintés"><div class="wrap">
+<h2>1. Mire lesz szükség?</h2>
+<p class="point">Egy adatbázis-szerverre, egy kliensre, amellyel beszélni tudunk vele, és egy kész adatbázisra, amelyben van mit keresni.</p>
+<div class="flow"><div><b>1. Szerver</b>MariaDB, a XAMPP része</div><i>→</i><div><b>2. Kliens</b>phpMyAdmin a böngészőben, később parancssor</div><i>→</i><div><b>3. Adat</b>szerviz.sql importálása</div><i>→</i><div><b>4. SQL</b>az első lekérdezések</div></div>
+<h3>MySQL vagy MariaDB?</h3>
+<p>A XAMPP vezérlőpultján „MySQL” felirat szerepel, valójában azonban <b>MariaDB</b> indul el. A MariaDB a MySQL-ből vált ki, a parancsaik és a tananyagban használt SQL-utasításaik lényegében azonosak. Ezért mondjuk hol egyiket, hol másikat. Ahol eltérés van köztük, azt jelezzük.</p>
+<div class="note"><p>Nem tudsz telepíteni, mert iskolai vagy másik gépen dolgozol? A 3. résztől a jegyzetekbe épített SQL-futtatóval böngészőben is lehet gyakorolni. A saját szerver kezelését azonban érdemes legalább egyszer végigcsinálni.</p></div>
+</div></section>
+
+
+<section class="sec" id="xampp" data-toc="2. XAMPP"><div class="wrap">
+<h2>2. A XAMPP telepítése és indítása</h2>
+<p class="point">A XAMPP egy csomag: egyben telepíti a webszervert (Apache), az adatbázis-szervert (MariaDB), a PHP-t és a phpMyAdmint.</p>
+<ol class="steps">
+<li>Töltsd le a Windows-változatot az <b>apachefriends.org</b> oldalról. Más oldalról ne töltsd le!</li>
+<li>Futtasd a telepítőt. A modulok közül az <b>Apache</b>, a <b>MySQL</b>, a <b>PHP</b> és a <b>phpMyAdmin</b> kell. A célmappa maradjon <code>C:\xampp</code>, ne a <i>Program Files</i>, mert ott a Windows korlátozza az írást.</li>
+<li>Indítsd el a <b>XAMPP Control Panel</b> programot.</li>
+<li>Kattints az <b>Apache</b>, majd a <b>MySQL</b> sorában a <b>Start</b> gombra. Ha a modul neve zöld hátterű, és megjelent a portszám, a szerver fut.</li>
+<li>Nyisd meg a böngészőben: <code>http://localhost/phpmyadmin</code></li>
+</ol>
+<ul>
+<li>A <code>localhost</code> (vagy <code>127.0.0.1</code>) mindig a <b>saját gépet</b> jelenti.</li>
+<li>Alapértelmezett felhasználó: <code>root</code>, jelszó: <b>üres</b>.</li>
+<li>Az adatbázishoz elég a MySQL modul. Az Apache csak azért kell, mert a phpMyAdmin egy PHP-ban írt weboldal.</li>
+<li>Munka végén a modulokat a <b>Stop</b> gombbal állítsd le, mielőtt kikapcsolod a gépet: így a szerver biztosan rendben lezárja a fájljait.</li>
+</ul>
+<div class="note warn"><p><b>A jelszó nélküli root csak a saját, fejlesztésre használt gépen fogadható el.</b> A root mindent megtehet, akár az összes adatbázist törölheti. Éles szerveren minden programnak saját, korlátozott jogú felhasználója van (17. rész).</p></div>
+<h3>Ha nem indul el</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Jelenség</th><th>Valószínű ok</th><th>Mit tehetsz?</th></tr></thead><tbody>
+<tr><td>Az Apache nem indul, a napló a 80-as vagy a 443-as portot említi</td><td>Másik program használja a portot (IIS, másik webszerver)</td><td>Állítsd le azt a programot, vagy adj meg másik portot az Apache beállításaiban.</td></tr>
+<tr><td>A MySQL nem indul, a napló a 3306-os portot említi</td><td>Már fut egy másik MySQL (pl. külön telepített MySQL Server)</td><td>Állítsd le a másik szolgáltatást, vagy állíts be másik portot (<code>my.ini</code>).</td></tr>
+<tr><td>„MySQL shutdown unexpectedly”</td><td>Szabálytalan leállás után sérült fájlok, vagy portütközés</td><td>Nézd meg a <b>Logs</b> gombbal a hibanaplót. Az adatmappát (<code>C:\xampp\mysql\data</code>) <b>előbb másold le</b>, és csak utána javíts!</td></tr>
+</tbody></table></div>
+<div class="szak sys"><b>Üzemeltetőknek</b><p>Melyik program foglalja a portot? A parancssorban:</p>
+<div class="cb"><div class="fn">Parancssor</div><pre><code class="language-bash">netstat -ano | findstr :3306
+tasklist /FI &quot;PID eq 1234&quot;</code></pre></div>
+<p>Az első parancs utolsó oszlopa a folyamat azonosítója (PID); ezt írd a második parancsba az 1234 helyére. Fontos helyek: beállítások <code>C:\xampp\mysql\bin\my.ini</code>, adatok <code>C:\xampp\mysql\data</code>, hibanapló az adatmappában, <code>.err</code> kiterjesztéssel.</p></div>
+</div></section>
+
+
+<section class="sec" id="pma" data-toc="3. phpMyAdmin"><div class="wrap">
+<h2>3. A phpMyAdmin felülete</h2>
+<p class="point">A phpMyAdmin egy webes kliens: gombokkal és SQL-utasításokkal is lehet benne dolgozni. Kattints végig a makett részein!</p>
+<div class="lab" id="pmLab"><h4>Mi hol van?</h4>
+<div class="pm"><div class="pmS"><b data-p="logo">phpMyAdmin</b><button type="button" data-p="uj">Új</button><button type="button" data-p="adb">⊟ szerviz</button><button type="button" data-p="tab" class="b">alkatreszek</button><button type="button" data-p="tab" class="b">eszkozok</button><button type="button" data-p="tab" class="b">felhasznalt_alkatreszek</button><button type="button" data-p="tab" class="b">hibajegyek</button><button type="button" data-p="tab" class="b">technikusok</button><button type="button" data-p="tab" class="b">ugyfelek</button></div>
+<div class="pmF"><button type="button" class="pmU" data-p="ut">Kiszolgáló: 127.0.0.1 » Adatbázis: szerviz » Tábla: technikusok</button><div class="pmT" id="pmT"></div>
+<div class="pmB" id="pmB"></div></div></div>
+<p class="out" id="pmO" role="status">Kattints egy fülre vagy a bal oldali lista egy elemére!</p></div>
+<ul>
+<li>A felület nyelve a kezdőlapon állítható át magyarra.</li>
+<li>A fülek attól függnek, <b>hol állsz</b>: más jelenik meg, ha a kiszolgáló, egy adatbázis vagy egy tábla van kiválasztva. Mindig nézd meg a felső útvonalat!</li>
+<li>Amit gombbal teszel, abból is SQL-utasítás lesz. A phpMyAdmin a művelet után ki is írja, érdemes elolvasni.</li>
+</ul>
+</div></section>
+
+
+<section class="sec" id="import" data-toc="4. Importálás"><div class="wrap">
+<h2>4. A példaadatbázis betöltése</h2>
+<p class="point">Az .sql fájl egyszerű szövegfájl: SQL-utasítások egymás után. Importáláskor a szerver sorban végrehajtja őket.</p>
+<p><button type="button" class="gomb fo" id="letolt">szerviz.sql letöltése</button></p>
+<ol class="steps">
+<li>A phpMyAdminban kattints a bal felső logóra, hogy a <b>kiszolgáló</b> szintjén legyél (ne egy adatbázison belül).</li>
+<li>Válaszd az <b>Importálás</b> fület, és tallózd ki a letöltött <code>szerviz.sql</code> fájlt.</li>
+<li>Görgess le, és kattints az <b>Importálás</b> gombra.</li>
+<li>Zöld üzenet jelzi, hogy sikerült. A bal oldali listában megjelenik a <code>szerviz</code> adatbázis, benne hat táblával.</li>
+</ol>
+<h3>Mi van a fájlban?</h3>
+<div class="cb"><div class="fn">szerviz.sql (részletek)</div><pre><code class="language-sql">DROP DATABASE IF EXISTS szerviz;
+CREATE DATABASE szerviz CHARACTER SET utf8mb4 COLLATE utf8mb4_hungarian_ci;
+USE szerviz;
+
+CREATE TABLE technikusok (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nev VARCHAR(80) NOT NULL,
+  szakterulet VARCHAR(30) NOT NULL,
+  oradij INT NOT NULL,                 -- Ft/óra
+  belepett DATE NOT NULL
+);
+
+INSERT INTO technikusok (id, nev, szakterulet, oradij, belepett) VALUES
+  (1, &#x27;Farkas Bence&#x27;, &#x27;laptop&#x27;, 9500, &#x27;2019-03-01&#x27;),
+  (2, &#x27;Balogh Nóra&#x27;, &#x27;hálózat&#x27;, 11000, &#x27;2017-09-15&#x27;),
+  ...</code></pre></div>
+<p>Ezeket az utasításokat még nem kell tudni megírni, de olvasni már lehet: a fájl <b>eldobja</b> a régi adatbázist, ha van, <b>létrehoz</b> egy újat, abban <b>táblákat</b>, majd <b>beszúrja</b> a rekordokat.</p>
+<div class="note"><p><b>Elrontottál valamit az adatokban?</b> Importáld újra a fájlt: az adatbázis visszaáll az eredeti állapotába. A saját módosításaid ilyenkor elvesznek.</p></div>
+<div class="szak sys"><b>Üzemeltetőknek</b><p>Ha importálás után a „Győr” helyett „GyÅ‘r” látszik, a fájl és a kapcsolat karakterkódolása nem egyezik. A phpMyAdminban az importáláskor a fájl karakterkészlete <code>utf-8</code> legyen; a parancssorban pedig a <code>--default-character-set=utf8mb4</code> kapcsoló kell.</p></div>
+</div></section>
+
+
+<section class="sec" id="elso" data-toc="5. Az első utasítások"><div class="wrap">
+<h2>5. Az első SQL-utasítások</h2>
+<p class="point">Kattints a bal oldali listában a szerviz adatbázisra, majd az SQL fülre. Írd be az utasítást, és nyomd meg az Indítás gombot (vagy a Ctrl + Enter billentyűket).</p>
+<h3>Körülnézés a szerveren</h3>
+<div class="cb"><div class="fn">milyen adatbázisok vannak?</div><pre><code class="language-sql">SHOW DATABASES;</code></pre></div>
+<p>A <code>szerviz</code> mellett néhány rendszer-adatbázis is látszik (<code>mysql</code>, <code>information_schema</code>, <code>performance_schema</code>, a XAMPP-ban <code>phpmyadmin</code> is). Ezekhez ne nyúlj: a szerver saját adatai vannak bennük.</p>
+<div class="cb"><div class="fn">adatbázis kiválasztása, táblák listája</div><pre><code class="language-sql">USE szerviz;
+SHOW TABLES;</code></pre></div>
+<figure class="erf"><div class="er" tabindex="0"><table><thead><tr><th>Tables_in_szerviz</th></tr></thead><tbody><tr><td>alkatreszek</td></tr><tr><td>eszkozok</td></tr><tr><td>felhasznalt_alkatreszek</td></tr><tr><td>hibajegyek</td></tr><tr><td>technikusok</td></tr><tr><td>ugyfelek</td></tr></tbody></table></div><figcaption>6 sor</figcaption></figure>
+<p>A <code>USE</code> megmondja, melyik adatbázisban dolgozunk. A phpMyAdminban ugyanezt jelenti, ha a bal oldalon rákattintasz az adatbázisra.</p>
+<div class="cb"><div class="fn">egy tábla szerkezete</div><pre><code class="language-sql">DESCRIBE technikusok;</code></pre></div>
+<figure class="erf"><div class="er" tabindex="0"><table><thead><tr><th>Field</th><th>Type</th><th>Null</th><th>Key</th><th>Default</th><th>Extra</th></tr></thead><tbody><tr><td>id</td><td>int(11)</td><td>NO</td><td>PRI</td><td class="nul">NULL</td><td>auto_increment</td></tr><tr><td>nev</td><td>varchar(80)</td><td>NO</td><td></td><td class="nul">NULL</td><td></td></tr><tr><td>szakterulet</td><td>varchar(30)</td><td>NO</td><td></td><td class="nul">NULL</td><td></td></tr><tr><td>oradij</td><td>int(11)</td><td>NO</td><td></td><td class="nul">NULL</td><td></td></tr><tr><td>belepett</td><td>date</td><td>NO</td><td></td><td class="nul">NULL</td><td></td></tr></tbody></table></div><figcaption>Az oszlopok neve, típusa, megengedett-e a NULL, kulcs-e, alapértelmezett érték, extra tulajdonság.</figcaption></figure>
+<h3>Az első lekérdezések</h3>
+<div class="pair"><div>
+<div class="cb"><div class="fn">minden oszlop, minden sor</div><pre><code class="language-sql">SELECT * FROM technikusok;</code></pre></div>
+<figure class="erf"><div class="er" tabindex="0"><table><thead><tr><th class=n>id</th><th>nev</th><th>szakterulet</th><th class=n>oradij</th><th>belepett</th></tr></thead><tbody><tr><td class=n>1</td><td>Farkas Bence</td><td>laptop</td><td class=n>9500</td><td>2019-03-01</td></tr><tr><td class=n>2</td><td>Balogh Nóra</td><td>hálózat</td><td class=n>11000</td><td>2017-09-15</td></tr><tr><td class=n>3</td><td>Simon Dániel</td><td>asztali gép</td><td class=n>8500</td><td>2021-06-01</td></tr><tr><td class=n>4</td><td>Lukács Réka</td><td>nyomtató</td><td class=n>8000</td><td>2022-02-14</td></tr><tr><td class=n>5</td><td>Fekete Zoltán</td><td>adatmentés</td><td class=n>12500</td><td>2015-11-02</td></tr><tr><td class=n>6</td><td>Papp Olivér</td><td>laptop</td><td class=n>7000</td><td>2026-09-01</td></tr></tbody></table></div><figcaption>6 sor</figcaption></figure>
+</div><div>
+<div class="cb"><div class="fn">csak két oszlop</div><pre><code class="language-sql">SELECT nev, szakterulet FROM technikusok;</code></pre></div>
+<figure class="erf"><div class="er" tabindex="0"><table><thead><tr><th>nev</th><th>szakterulet</th></tr></thead><tbody><tr><td>Farkas Bence</td><td>laptop</td></tr><tr><td>Balogh Nóra</td><td>hálózat</td></tr><tr><td>Simon Dániel</td><td>asztali gép</td></tr><tr><td>Lukács Réka</td><td>nyomtató</td></tr><tr><td>Fekete Zoltán</td><td>adatmentés</td></tr><tr><td>Papp Olivér</td><td>laptop</td></tr></tbody></table></div><figcaption>6 sor</figcaption></figure>
+</div></div>
+<p>A <code>SELECT</code> táblák nélkül is működik, ilyenkor egyszerűen kiszámol és kiír valamit. Jó arra, hogy kipróbáld, él-e a kapcsolat:</p>
+<div class="cb"><div class="fn">számológép és teszt</div><pre><code class="language-sql">SELECT &#x27;Szia, adatbázis!&#x27;, 2 + 3 * 4;
+SELECT VERSION(), NOW();</code></pre></div>
+<figure class="erf"><div class="er" tabindex="0"><table><thead><tr><th>Szia, adatbázis!</th><th class=n>2 + 3 * 4</th></tr></thead><tbody><tr><td>Szia, adatbázis!</td><td class=n>14</td></tr></tbody></table></div><figcaption>1 sor</figcaption></figure>
+<p>A második utasítás a szerver verzióját és az aktuális időt írja ki, ez nálad más lesz.</p>
+</div></section>
+
+
+<section class="sec" id="szabalyok" data-toc="6. Írásmód"><div class="wrap">
+<h2>6. Az SQL írásának szabályai</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Szabály</th><th>Példa</th></tr></thead><tbody>
+<tr><td>Az utasítást <b>pontosvessző</b> zárja. Egyetlen utasításnál a phpMyAdminban elhagyható, több utasításnál és a parancssorban kötelező.</td><td><code>USE szerviz; SHOW TABLES;</code></td></tr>
+<tr><td>A kulcsszavaknál <b>a kis- és nagybetű mindegy</b>. Szokás nagybetűvel írni őket, hogy elváljanak a nevektől.</td><td><code>SELECT</code> = <code>select</code> = <code>Select</code></td></tr>
+<tr><td>A <b>sortörés és a szóköz</b> szabadon használható. A Pythonnal ellentétben a behúzásnak nincs jelentése, csak olvashatóbb tőle.</td><td>egy hosszú lekérdezés 4–5 sorban</td></tr>
+<tr><td>A <b>szöveg és a dátum aposztrófok közé</b> kerül, a szám nem.</td><td><code>&#x27;Győr&#x27;</code>, <code>&#x27;2026-03-05&#x27;</code>, <code>9500</code></td></tr>
+<tr><td>A tábla- és oszlopneveket <b>nem</b> kell idézőjelbe tenni. Ha mégis kell (szóköz vagy foglalt szó miatt), fordított aposztróf való hozzá (AltGr + 7).</td><td><code>`nettó ár`</code></td></tr>
+<tr><td><b>Megjegyzés:</b> két kötőjel és egy szóköz, kettőskereszt, vagy <code>/* … */</code> több sorhoz.</td><td><code>-- ez megjegyzés</code></td></tr>
+</tbody></table></div>
+<div class="pair">
+<div class="cb"><div class="fn"><span class="tag bad">NEM ÍGY</span>nehezen olvasható</div><pre><code class="language-sql">select nev,oradij from technikusok order by oradij desc limit 3;</code></pre></div>
+<div class="cb"><div class="fn"><span class="tag ok">ÍGY</span>ugyanaz, tagolva</div><pre><code class="language-sql">-- a három legdrágább technikus
+SELECT nev, oradij
+FROM technikusok
+ORDER BY oradij DESC
+LIMIT 3;</code></pre></div>
+</div>
+<div class="note warn"><p><b>Windowson működik, a Linux-szerveren nem?</b> Linuxon a táblanevekben alapértelmezés szerint <b>számít a kis- és nagybetű</b>: a <code>Technikusok</code> és a <code>technikusok</code> két különböző tábla. Windowson nem számít. Ha mindig pontosan úgy írod a nevet, ahogy a tábla létrejött, nem érhet meglepetés.</p></div>
+</div></section>
+
+
+<section class="sec" id="parancssor" data-toc="7. Parancssor"><div class="wrap">
+<h2>7. A parancssori kliens</h2>
+<p class="point">Egy éles szerveren gyakran nincs grafikus felület. A parancssori kliens viszont mindenhol ott van, és gyors.</p>
+<ol class="steps">
+<li>A XAMPP vezérlőpulton kattints a <b>Shell</b> gombra: megnyílik egy parancssor, amelyben a XAMPP programjai elérhetők.</li>
+<li>Kapcsolódj a szerverhez: <code>mysql -u root -p</code> (<code>-u</code>: felhasználó, <code>-p</code>: kérjen jelszót). A jelszó kérdésére XAMPP alatt elég egy Enter.</li>
+<li>Ha a készenléti jel <code>MariaDB [(none)]&gt;</code> lett, bent vagy. A zárójelben az aktuális adatbázis neve áll; most még nincs kiválasztva.</li>
+</ol>
+<div class="lab" id="teLab"><h4>Próbáld ki! (makett, valódi kimenetekkel)</h4>
+<div class="presets" id="teG"></div>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>XAMPP for Windows</span></div><pre id="teO" class="teO"></pre><div class="teS"><span id="teP"></span><input id="teI" spellcheck="false" autocomplete="off" aria-label="Parancs"></div></div>
+<p class="sample">Írd be vagy kattints rá. Figyeld meg, mi történik, ha a USE előtt kérdezel, vagy ha lemarad a pontosvessző!</p></div>
+<ul>
+<li>Ha <b>lemarad a pontosvessző</b>, a jel <code>-&gt;</code> lesz: a kliens a folytatást várja. Írj be egy pontosvesszőt, és nyomj Entert.</li>
+<li>A felfelé nyíl visszahozza az előző utasításokat, az <code>exit</code> kilép.</li>
+</ul>
+<h3>Importálás parancssorból</h3>
+<div class="cb"><div class="fn">XAMPP Shell</div><pre><code class="language-bash">mysql -u root -p --default-character-set=utf8mb4 &lt; C:\Users\diak\Downloads\szerviz.sql</code></pre></div>
+<p>A <code>&lt;</code> jel a fájl tartalmát adja be a programnak, mintha te gépelnéd. Nagy fájloknál ez a biztos út, mert a phpMyAdmin csak korlátozott méretű fájlt fogad el.</p>
+<div class="szak sys"><b>Üzemeltetőknek</b><p>Távoli szerverhez a gép nevét és a portot is meg kell adni: <code>mysql -h 192.168.1.20 -P 3306 -u szerviz_app -p szerviz</code>. A nagy <code>-P</code> a port, a kis <code>-p</code> a jelszó. A jelszót ne írd a parancsba, mert benne marad az előzményekben. Az újabb MariaDB-változatokban a parancs neve <code>mariadb</code>.</p></div>
+</div></section>
+
+
+<section class="sec" id="hibak" data-toc="8. Hibaüzenetek"><div class="wrap">
+<h2>8. A hibaüzenetek olvasása</h2>
+<p class="point">A hibaüzenet nem szidás, hanem útmutatás. A szám és az idézett szövegrész szinte mindig megmondja, mi a baj.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Kód</th><th>Üzenet (részlet)</th><th>Mit jelent?</th></tr></thead><tbody>
+<tr><td><b>2002</b></td><td>Can't connect to … server on 'localhost'</td><td>A szerver nem fut, vagy rossz a cím, illetve a port.</td></tr>
+<tr><td><b>1045</b></td><td>Access denied for user 'root'@'localhost'</td><td>Rossz a felhasználónév vagy a jelszó. A szerver viszont fut!</td></tr>
+<tr><td><b>1046</b></td><td>No database selected</td><td>Nem választottál adatbázist: hiányzik a <code>USE szerviz;</code>.</td></tr>
+<tr><td><b>1049</b></td><td>Unknown database 'szervz'</td><td>Nincs ilyen adatbázis: elírás, vagy elmaradt az importálás.</td></tr>
+<tr><td><b>1146</b></td><td>Table 'szerviz.technikus' doesn't exist</td><td>Nincs ilyen tábla ebben az adatbázisban.</td></tr>
+<tr><td><b>1054</b></td><td>Unknown column 'nevv' in …</td><td>Nincs ilyen oszlop. Gyakran egy aposztróf nélkül maradt szövegről van szó.</td></tr>
+<tr><td><b>1064</b></td><td>You have an error in your SQL syntax … near '…'</td><td>Szintaktikai hiba. A <code>near</code> után az a rész áll, ahol a szerver elakadt.</td></tr>
+</tbody></table></div>
+<p>A leggyakoribb a <b>1064</b>. A hiba általában <b>közvetlenül a <code>near</code> után idézett rész előtt</b> van. Például:</p>
+<div class="cb"><div class="fn"><span class="tag bad">HIBÁS</span>fölösleges vessző</div><pre><code class="language-sql">SELECT nev, FROM technikusok;</code></pre></div>
+<div class="tree">#1064 - You have an error in your SQL syntax; check the manual that corresponds to your
+MariaDB server version for the right syntax to use near <span class="hl">'FROM technikusok'</span> at line 1</div>
+<p>A szerver a vessző után még egy oszlopot várt, helyette a <code>FROM</code> jött: ott akadt el. A hiba tehát a FROM <b>előtti</b> vessző.</p>
+<h3>Mi lehet a baj?</h3>
+<div class="kv"><p>SELECT nev FORM technikusok; → #1064 … near 'technikusok'</p><div class="val"><button type="button" data-j="0">Nincs technikusok nevű tábla.</button><button type="button" data-j="1">A FROM kulcsszó el van írva.</button><button type="button" data-j="0">Hiányzik a pontosvessző.</button></div><p class="mag" hidden>A „FORM” szót a szerver az oszlop új nevének (alias) hiszi, ezért csak a következő szónál, a „technikusok”-nál akad el. A near előtti részt kell átnézni.</p></div>
+<div class="kv"><p>SELECT nev FROM technikusok WHERE nev = Farkas; → #1054 - Unknown column 'Farkas'</p><div class="val"><button type="button" data-j="0">A táblában nincs nev oszlop.</button><button type="button" data-j="0">Nincs Farkas nevű technikus.</button><button type="button" data-j="1">A szöveg nincs aposztrófok között.</button></div><p class="mag" hidden>Aposztróf nélkül a szerver oszlopnévnek hiszi a szót. Helyesen: WHERE nev = 'Farkas Bence'.</p></div>
+<div class="kv"><p>A program ezt írja: Access denied for user 'root'@'localhost' (using password: YES)</p><div class="val"><button type="button" data-j="0">A MySQL nincs elindítva.</button><button type="button" data-j="1">A szerver fut, de a megadott jelszó nem jó.</button><button type="button" data-j="0">Nincs ilyen adatbázis.</button></div><p class="mag" hidden>Ha a szerver nem futna, kapcsolódási hibát (2002) kapnánk. A „using password: YES” azt jelenti, hogy a program küldött jelszót; a XAMPP-ban viszont alapból üres jelszó kell.</p></div>
+</div></section>
+
+
+<section class="sec" id="mas" data-toc="9. Más kliensek"><div class="wrap">
+<h2>9. Más kliensprogramok</h2>
+<p class="point">A phpMyAdmin csak egy a sok kliens közül. A szerver szempontjából mindegy, melyikkel kapcsolódsz: ugyanaz az SQL megy át.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Program</th><th>Jellemzője</th></tr></thead><tbody>
+<tr><td><b>HeidiSQL</b></td><td>Kicsi, gyors, ingyenes Windows-program MySQL-hez és MariaDB-hez</td></tr>
+<tr><td><b>MySQL Workbench</b></td><td>A MySQL hivatalos eszköze, tervezőfelülettel. MariaDB-vel nem minden funkciója működik.</td></tr>
+<tr><td><b>DBeaver</b></td><td>Szinte minden adatbázis-kezelőhöz kapcsolódik, Windowson, Linuxon és macOS-en is fut</td></tr>
+<tr><td><b>VS Code-bővítmények</b></td><td>Lekérdezések futtatása a kódszerkesztőből</td></tr>
+</tbody></table></div>
+<p>Mindegyik ugyanazt az öt adatot kéri: <b>gép neve</b> (<code>localhost</code>), <b>port</b> (<code>3306</code>), <b>felhasználó</b> (<code>root</code>), <b>jelszó</b> (üres), <b>adatbázis</b> (<code>szerviz</code>).</p>
+<div class="szak dev"><b>Fejlesztőknek</b><p>Egy C#- vagy PHP-program ugyanilyen kliens. Ott ezt az öt adatot egyetlen szövegben, a <b>kapcsolati sztringben</b> vagy egy beállításfájlban kell megadni. Ha a phpMyAdminban működik a lekérdezés, a programban viszont nem, akkor nem az SQL-lel van baj, hanem a kapcsolódással vagy a program kódjával.</p></div>
+</div></section>
+
+
+<section class="sec" id="peldak" data-toc="10. Megoldott példák"><div class="wrap">
+<h2>10. Megoldott példák</h2>
+<p class="point">Csináld végig a saját gépeden, és csak utána nézd meg a megoldást!</p>
+<div class="pl"><h4>1. Milyen oszlopai vannak az ugyfelek táblának?<span class="szint a">alap</span></h4><p>Írd ki az <code>ugyfelek</code> tábla szerkezetét! Melyik oszlopokban lehet NULL?</p><details><summary>Megoldás</summary><div class="cb"><div class="fn">megoldás</div><pre><code class="language-sql">DESCRIBE ugyfelek;</code></pre></div><figure class="erf"><div class="er" tabindex="0"><table><thead><tr><th>Field</th><th>Type</th><th>Null</th><th>Key</th><th>Default</th><th>Extra</th></tr></thead><tbody><tr><td>id</td><td>int(11)</td><td>NO</td><td>PRI</td><td class="nul">NULL</td><td>auto_increment</td></tr><tr><td>nev</td><td>varchar(80)</td><td>NO</td><td></td><td class="nul">NULL</td><td></td></tr><tr><td>tipus</td><td>varchar(20)</td><td>NO</td><td></td><td class="nul">NULL</td><td></td></tr><tr><td>varos</td><td>varchar(50)</td><td>NO</td><td></td><td class="nul">NULL</td><td></td></tr><tr><td>email</td><td>varchar(100)</td><td>YES</td><td></td><td class="nul">NULL</td><td></td></tr><tr><td>telefon</td><td>varchar(20)</td><td>YES</td><td></td><td class="nul">NULL</td><td></td></tr><tr><td>regisztralt</td><td>date</td><td>NO</td><td></td><td class="nul">NULL</td><td></td></tr></tbody></table></div><figcaption>7 sor</figcaption></figure><p>A <b>Null</b> oszlopban a <code>YES</code> mutatja: az <code>email</code> és a <code>telefon</code> hiányozhat.</p></details></div>
+<div class="pl"><h4>2. Hány táblája van az adatbázisnak?<span class="szint a">alap</span></h4><p>Írj két utasítást: válaszd ki a szerviz adatbázist, majd listázd a tábláit!</p><details><summary>Megoldás</summary><div class="cb"><div class="fn">megoldás</div><pre><code class="language-sql">USE szerviz;
+SHOW TABLES;</code></pre></div><p>Hat tábla van. Mivel két utasításról van szó, az elsőt pontosvesszővel kell lezárni.</p></details></div>
+<div class="pl"><h4>3. Számolj az SQL-lel!<span class="szint a">alap</span></h4><p>Egy laptop nettó ára 189 900 Ft, az áfa 27%. Mennyi a bruttó ár? Számoltasd ki a szerverrel!</p><details><summary>Megoldás</summary><div class="cb"><div class="fn">megoldás</div><pre><code class="language-sql">SELECT 189900 * 1.27;</code></pre></div><figure class="erf"><div class="er" tabindex="0"><table><thead><tr><th class=n>189900 * 1.27</th></tr></thead><tbody><tr><td class=n>241173.00</td></tr></tbody></table></div><figcaption>1 sor</figcaption></figure><p>A számban nincs szóköz, és tizedespontot kell írni, nem vesszőt. A <code>SELECT 189900 * 1,27</code> is lefutna, de két oszlopot adna: 189900 és 27.</p></details></div>
+<div class="pl"><h4>4. Az ügyfelek neve és városa<span class="szint a">alap</span></h4><p>Írd ki minden ügyfél nevét és városát!</p><details><summary>Megoldás</summary><div class="cb"><div class="fn">megoldás</div><pre><code class="language-sql">SELECT nev, varos
+FROM ugyfelek;</code></pre></div><figure class="erf"><div class="er" tabindex="0"><table><thead><tr><th>nev</th><th>varos</th></tr></thead><tbody><tr><td>Kovács Júlia</td><td>Győr</td></tr><tr><td>Rába Könyvelőiroda Kft.</td><td>Győr</td></tr><tr><td>Őri Balázs</td><td>Mosonmagyaróvár</td></tr><tr><td>Szent Márton Általános Iskola</td><td>Pannonhalma</td></tr><tr><td>Nagy Tamás</td><td>Csorna</td></tr></tbody></table></div><figcaption>24 sor (itt az első 5 látszik)</figcaption></figure></details></div>
+<div class="pl"><h4>5. Keresd meg a három hibát!<span class="szint b">közepes</span></h4><p>Ez az utasítás három okból sem működik. Mi a baj vele?</p>
+<div class="cb"><div class="fn">hibás</div><pre><code class="language-sql">SELECT nev varos,
+FORM ügyfelek;</code></pre></div><details><summary>Megoldás</summary><ol><li>A <code>nev</code> és a <code>varos</code> között hiányzik a vessző.</li><li>A <code>varos</code> után viszont fölösleges a vessző.</li><li>A <code>FROM</code> el van írva, és a tábla neve ékezet nélküli: <code>ugyfelek</code>.</li></ol><div class="cb"><div class="fn"><span class="tag ok">JÓ</span>javítva</div><pre><code class="language-sql">SELECT nev, varos
+FROM ugyfelek;</code></pre></div><p>A szerver egyszerre csak egy hibát jelez, az elsőt, amelyen elakad. Javítás után futtasd újra, és olvasd el a következő üzenetet.</p></details></div>
+<div class="pl"><h4>6. Nem nyílik meg a phpMyAdmin<span class="szint b">közepes</span></h4><p>A böngésző azt írja, hogy a <code>localhost</code> nem érhető el, a parancssori kliens viszont kapcsolódik. Mi a hiba, és hogyan javítod?</p><details><summary>Megoldás</summary><p>Az adatbázis-szerver fut, hiszen a parancssori kliens elérte. A phpMyAdminhoz viszont webszerver is kell: <b>az Apache nem fut</b>. A XAMPP vezérlőpulton el kell indítani. Ha nem indul el, a naplóban meg kell nézni, nem foglalt-e a 80-as port.</p></details></div>
+</div></section>
+
+
+<section class="sec" id="kerdesek" data-toc="11. Kérdések"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Melyik két XAMPP-modul kell a phpMyAdminhoz, és melyik elég a parancssori klienshez?</summary><p>A phpMyAdminhoz az Apache és a MySQL is kell. A parancssori klienshez elég a MySQL.</p></details>
+<details><summary>Mit jelent a localhost?</summary><p>A saját gépet. IP-címmel: 127.0.0.1.</p></details>
+<details><summary>Mi történik, ha a szerviz.sql fájlt másodszor is importálod?</summary><p>A fájl eldobja a meglévő szerviz adatbázist, és újra létrehozza az eredeti adatokkal. A közben végzett módosítások elvesznek.</p></details>
+<details><summary>Mire való a USE utasítás?</summary><p>Kiválasztja, melyik adatbázisra vonatkozzanak a következő utasítások.</p></details>
+<details><summary>Mit ír ki a DESCRIBE?</summary><p>Egy tábla szerkezetét: az oszlopok nevét, típusát, hogy lehet-e NULL, kulcs-e. Az adatokat nem.</p></details>
+<details><summary>Mit jelent a parancssorban a -> jel?</summary><p>Az utasítás még nincs lezárva, a kliens a folytatást várja. Általában egy pontosvessző hiányzik.</p></details>
+<details><summary>Hol keresd a hibát, ha a 1064-es üzenetben ez áll: near 'FROM technikusok'?</summary><p>Közvetlenül a FROM előtt.</p></details>
+<details><summary>Mi a különbség az 1045-ös és a 2002-es hiba között?</summary><p>Az 1045-nél a szerver fut, de elutasította a felhasználót vagy a jelszót. A 2002-nél a kliens el sem érte a szervert.</p></details>
+</div></section>
+
+</main>
+<footer><div class="wrap"><p>Informatikai szerviz példa · a kimenetek MariaDB 10.11 szerveren készültek. Előző rész: Adat, adatbázis, adatbázis-kezelő. Következő rész: SELECT alapok.</p><p>A sorozat eddig elkészült részei: <a href="../01-adat-adatbazis/jegyzet.html" style="color:var(--teal)">1. Adat, adatbázis, adatbázis-kezelő</a> · <b>2. A munkakörnyezet</b> · <a href="../03-select-alapok/jegyzet.html" style="color:var(--teal)">3. SELECT alapok</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = s.querySelector('h2').textContent.toLowerCase().includes(term);
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree, .sqlf').forEach(b => {
+        if (((b.dataset.sql || '') + b.textContent).toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+  // kvízek
+  document.querySelectorAll('.kv').forEach(k => k.addEventListener('click', e => {
+    const b = e.target.closest('.val button'); if (!b || b.disabled) return;
+    b.classList.add(b.dataset.j === '1' ? 'jo' : 'nem');
+    if (b.dataset.j === '1') { k.querySelectorAll('.val button').forEach(x => { x.disabled = true; }); k.querySelector('.mag').hidden = false; k.dispatchEvent(new CustomEvent('kesz', { bubbles: true })); }
+    else b.disabled = true;
+  }));
+  // SQL-futtatók
+  if (typeof Futtato !== 'undefined') document.querySelectorAll('.sqlf:not([data-feladat])').forEach(d => Futtato.epit(d, { sql: d.dataset.sql, db: d.dataset.db, auto: !('nofut' in d.dataset) }));
+}
+
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+{ /* XAMPP-makett */
+  const a = { A: false, B: false }, P = { A: '80, 443', B: '3306' }, N = { A: 'Apache', B: 'MySQL' }; const naplo = [];
+  const K = [['phpMyAdmin', 'böngésző', () => !a.A ? [0, 'Ez a webhely nem érhető el. ERR_CONNECTION_REFUSED'] : !a.B ? [0, 'mysqli::real_connect(): (HY000/2002): No connection could be made because the target machine actively refused it'] : [1, 'Működik: megjelennek az adatbázisok.']],
+    ['Parancssori kliens', 'mysql -u root -p', () => a.B ? [1, 'MariaDB [(none)]>'] : [0, "ERROR 2002 (HY000): Can't connect to MySQL server on 'localhost' (10061)"]],
+    ['C# asztali program', 'MySql.Data', () => a.B ? [1, 'A program eléri az adatbázist.'] : [0, 'Unable to connect to any of the specified MySQL hosts']]];
+  const f = () => {
+    for (const k of 'AB') { const r = $('xa' + k); r.classList.toggle('fut1', a[k]); r.children[1].textContent = a[k] ? P[k] : ''; r.querySelector('button').textContent = a[k] ? 'Stop' : 'Start'; r.querySelector('button').setAttribute('aria-label', N[k] + (a[k] ? ' leállítása' : ' indítása')); }
+    $('xaL').textContent = naplo.slice(-4).join('\n') || 'Kattints a Start gombokra!';
+    $('xaK').innerHTML = K.map(([n, s, g]) => { const [j, t] = g(); return `<div class="${j ? 'jo' : 'nem'}"><b>${j ? '✓' : '✗'} ${n}</b> <small>${s}</small><code>${esc(t)}</code></div>`; }).join('');
+  };
+  for (const k of 'AB') $('xa' + k).querySelector('button').addEventListener('click', () => { a[k] = !a[k]; naplo.push(`[${N[k]}]  Status change detected: ${a[k] ? 'running' : 'stopped'}`); f(); }); f();
+}
+{ /* phpMyAdmin-makett */
+  const F = { Tartalom: 'A tábla sorai. Itt lapozni, rendezni, egy-egy értéket javítani is lehet.', Szerkezet: 'Az oszlopok neve, típusa, kulcsok. Ugyanaz, mint a DESCRIBE.', SQL: 'Ide írhatod az utasításaidat. A tananyag nagy részében ezt a fület használjuk.', Keresés: 'Keresőűrlap: a kitöltött mezőkből a phpMyAdmin állítja össze a lekérdezést.', Beszúrás: 'Űrlap új rekord felviteléhez (INSERT, 12. rész).', Exportálás: 'Mentés .sql, .csv vagy más fájlba (17. rész).', Importálás: 'Fájl betöltése. Így töltjük be a szerviz.sql fájlt.' };
+  const E = { logo: 'A logóra kattintva a kezdőlapra (a kiszolgáló szintjére) jutsz. Importálás előtt innen indulj!', uj: 'Új, üres adatbázis létrehozása (13. rész).', adb: 'Az adatbázis neve. Rákattintva a táblák listája jelenik meg, és ez lesz az aktuális adatbázis (mint a USE szerviz;).', tab: 'Egy tábla. Rákattintva a Tartalom fül nyílik meg a tábla soraival.', ut: 'Útvonal: itt látszik, melyik kiszolgálón, adatbázison és táblán állsz éppen. Minden része kattintható.' };
+  const S = [["id", "nev", "szakterulet", "oradij", "belepett"], ["1", "Farkas Bence", "laptop", "9500", "2019-03-01"], ["2", "Balogh Nóra", "hálózat", "11000", "2017-09-15"], ["3", "Simon Dániel", "asztali gép", "8500", "2021-06-01"], ["4", "Lukács Réka", "nyomtató", "8000", "2022-02-14"], ["5", "Fekete Zoltán", "adatmentés", "12500", "2015-11-02"], ["6", "Papp Olivér", "laptop", "7000", "2026-09-01"]], D = [["Field", "Type", "Null", "Key", "Default", "Extra"], ["id", "int(11)", "NO", "PRI", null, "auto_increment"], ["nev", "varchar(80)", "NO", "", null, ""], ["szakterulet", "varchar(30)", "NO", "", null, ""], ["oradij", "int(11)", "NO", "", null, ""], ["belepett", "date", "NO", "", null, ""]];
+  const t = (A, n) => `<table><thead><tr>${A[0].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${A.slice(1, n).map(r => `<tr>${r.map(v => `<td>${v ?? 'NULL'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const urlap = `<table><thead><tr><th>Oszlop</th><th>Típus</th><th>Érték</th></tr></thead><tbody>${D.slice(1).map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td><span class="mz"></span></td></tr>`).join('')}</tbody></table>`;
+  const B = { Tartalom: () => `<code class="pmQ">SELECT * FROM \`technikusok\`</code>` + t(S, 7), Szerkezet: () => t(D, 9), SQL: () => '<p>SQL lekérdezés(ek) futtatása a(z) <b>szerviz.technikusok</b> táblán:</p><div class="mz nagy">SELECT * FROM `technikusok` WHERE 1</div><p style="text-align:right"><span class="pmG">Indítás</span></p>', Keresés: () => urlap, Beszúrás: () => urlap, Exportálás: () => '<p>Exportálás módja: ◉ Gyors &nbsp; ○ Egyéni</p><p>Formátum: <span class="mz">SQL ▾</span></p><p><span class="pmG">Exportálás</span></p>', Importálás: () => '<p>Számítógép tallózása: <span class="mz">szerviz.sql</span></p><p>A fájl karakterkészlete: <span class="mz">utf-8 ▾</span></p><p><span class="pmG">Importálás</span></p>' };
+  $('pmT').innerHTML = Object.keys(F).map(x => `<button type="button" data-f="${x}">${x}</button>`).join('');
+  const ful = (x, sz = true) => { $('pmT').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === x)); $('pmB').innerHTML = B[x](); if (sz) $('pmO').textContent = `${x}: ${F[x]}`; };
+  document.querySelector('.pm').addEventListener('click', e => { const b = e.target.closest('[data-f],[data-p]'); if (!b) return; if (b.dataset.f) ful(b.dataset.f); else { if (b.dataset.p === 'tab') ful('Tartalom', false); $('pmO').textContent = E[b.dataset.p]; } }); ful('Tartalom', false);
+}
+{ /* terminál */
+  const R = { tech: [["id", "nev", "szakterulet", "oradij", "belepett"], ["1", "Farkas Bence", "laptop", "9500", "2019-03-01"], ["2", "Balogh Nóra", "hálózat", "11000", "2017-09-15"], ["3", "Simon Dániel", "asztali gép", "8500", "2021-06-01"], ["4", "Lukács Réka", "nyomtató", "8000", "2022-02-14"], ["5", "Fekete Zoltán", "adatmentés", "12500", "2015-11-02"], ["6", "Papp Olivér", "laptop", "7000", "2026-09-01"]], tabl: [["Tables_in_szerviz"], ["alkatreszek"], ["eszkozok"], ["felhasznalt_alkatreszek"], ["hibajegyek"], ["technikusok"], ["ugyfelek"]], desc: [["Field", "Type", "Null", "Key", "Default", "Extra"], ["id", "int(11)", "NO", "PRI", null, "auto_increment"], ["nev", "varchar(80)", "NO", "", null, ""], ["szakterulet", "varchar(30)", "NO", "", null, ""], ["oradij", "int(11)", "NO", "", null, ""], ["belepett", "date", "NO", "", null, ""]], nev: [["nev", "oradij"], ["Farkas Bence", "9500"], ["Balogh Nóra", "11000"], ["Simon Dániel", "8500"], ["Lukács Réka", "8000"], ["Fekete Zoltán", "12500"], ["Papp Olivér", "7000"]] };
+  const db4 = [['Database'], ['information_schema'], ['mysql'], ['performance_schema'], ['phpmyadmin'], ['szerviz'], ['test']];
+  const ascii = A => { const w = A[0].map((_, i) => Math.max(...A.map(r => String(r[i] ?? 'NULL').length))), sz = A[0].map((_, i) => A.slice(1).every(r => /^\d+$/.test(r[i]))), v = '+' + w.map(n => '-'.repeat(n + 2)).join('+') + '+', s = (r, f) => '|' + r.map((c, i) => ' ' + (sz[i] && !f ? String(c ?? 'NULL').padStart(w[i]) : String(c ?? 'NULL').padEnd(w[i])) + ' ').join('|') + '|'; return [v, s(A[0], 1), v, ...A.slice(1).map(r => s(r)), v, `${A.length - 1} rows in set (0.001 sec)`, ''].join('\n'); };
+  const G = ['mysql -u root -p', 'SELECT * FROM technikusok;', 'SHOW DATABASES;', 'USE szerviz;', 'SHOW TABLES;', 'DESCRIBE technikusok;', 'SELECT nev, oradij FROM technikusok', ';', 'exit'];
+  let bent = false, adb = '(none)', puf = '';
+  const O = $('teO'), I = $('teI'); const ps = () => !bent ? 'C:\\xampp>' : puf ? '    ->' : `MariaDB [${adb}]>`;
+  const ki = s => { O.textContent += s; O.scrollTop = O.scrollHeight; };
+  function futt(s) {
+    ki(ps() + ' ' + s + '\n'); const t = s.trim();
+    if (!bent) { if (/^(mysql|mariadb)\s+-u\s*root(\s+-p)?$/i.test(t)) { bent = true; adb = '(none)'; ki((/-p/.test(t) ? 'Enter password:\n' : '') + 'Welcome to the MariaDB monitor.  Commands end with ; or \\g.\n\n'); } else if (t) ki(`A makettben előbb kapcsolódni kell: mysql -u root -p\n\n`); }
+    else if (/^(exit|quit);?$/i.test(t) && !puf) { bent = false; ki('Bye\n\n'); }
+    else if (t || puf) {
+      puf = (puf + ' ' + t).trim();
+      if (puf.endsWith(';') || /^use\s+\w+$/i.test(puf)) {
+        const q = puf.replace(/\s*;+$/, '').replace(/\s+/g, ' ').replace(/ ?, ?/g, ', ').toLowerCase(); puf = '';
+        const nincs = adb === '(none)', m = q.match(/^use (\w+)$/);
+        if (!q) ki('ERROR: No query specified\n\n');
+        else if (m) { if (m[1] === 'szerviz') { adb = 'szerviz'; ki('Database changed\n'); } else ki(`ERROR 1049 (42000): Unknown database '${m[1]}'\n`); }
+        else if (q === 'show databases') ki(ascii(db4) + '\n');
+        else if (nincs && /^(show tables|describe|desc|select .*from)/.test(q)) ki('ERROR 1046 (3D000): No database selected\n');
+        else if (q === 'show tables') ki(ascii(R.tabl) + '\n');
+        else if (/^desc(ribe)? technikusok$/.test(q)) ki(ascii(R.desc) + '\n');
+        else if (q === 'select * from technikusok') ki(ascii(R.tech) + '\n');
+        else if (q === 'select nev, oradij from technikusok') ki(ascii(R.nev) + '\n');
+        else ki('Ez a makett csak a fenti parancsokat ismeri. A többit próbáld ki a saját szervereden!\n\n');
+      }
+    }
+    $('teP').textContent = ps();
+  }
+  $('teG').innerHTML = G.map(x => `<button type="button">${esc(x)}</button>`).join('');
+  $('teG').addEventListener('click', e => { const b = e.target.closest('button'); if (b) futt(b.textContent); });
+  I.addEventListener('keydown', e => { if (e.key === 'Enter') { futt(I.value); I.value = ''; } });
+  $('teP').textContent = ps();
+}
+{ /* letöltés */
+  const SQL = "-- Informatikai szerviz – az Adatbázis I. jegyzetek példaadatbázisa (kitalált adatok)\n-- Importálás: phpMyAdmin → Importálás fül, vagy parancssorból:\n--   mysql -u root --default-character-set=utf8mb4 < szerviz.sql\n-- Figyelem: ha már van ilyen nevű adatbázis, a fájl törli és újra létrehozza.\n\nSET NAMES utf8mb4;\nDROP DATABASE IF EXISTS szerviz;\nCREATE DATABASE szerviz CHARACTER SET utf8mb4 COLLATE utf8mb4_hungarian_ci;\nUSE szerviz;\n\nCREATE TABLE ugyfelek (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  nev VARCHAR(80) NOT NULL,\n  tipus VARCHAR(20) NOT NULL,          -- magánszemély, cég, intézmény\n  varos VARCHAR(50) NOT NULL,\n  email VARCHAR(100),\n  telefon VARCHAR(20),\n  regisztralt DATE NOT NULL\n);\n\nCREATE TABLE technikusok (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  nev VARCHAR(80) NOT NULL,\n  szakterulet VARCHAR(30) NOT NULL,\n  oradij INT NOT NULL,                 -- Ft/óra\n  belepett DATE NOT NULL\n);\n\nCREATE TABLE eszkozok (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  ugyfel_id INT NOT NULL,\n  tipus VARCHAR(20) NOT NULL,          -- laptop, asztali gép, nyomtató, router, monitor, telefon\n  gyarto VARCHAR(40),\n  modell VARCHAR(60) NOT NULL,\n  vasarolva DATE,\n  FOREIGN KEY (ugyfel_id) REFERENCES ugyfelek(id)\n);\n\nCREATE TABLE hibajegyek (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  eszkoz_id INT NOT NULL,\n  technikus_id INT,                    -- NULL: még nincs kiosztva\n  hiba VARCHAR(100) NOT NULL,\n  prioritas INT NOT NULL,              -- 1: alacsony, 2: közepes, 3: magas\n  allapot VARCHAR(20) NOT NULL,        -- új, folyamatban, kész, elutasítva\n  bejelentve DATETIME NOT NULL,\n  lezarva DATE,                        -- NULL: még nincs lezárva\n  munkaora DECIMAL(4,1),\n  FOREIGN KEY (eszkoz_id) REFERENCES eszkozok(id),\n  FOREIGN KEY (technikus_id) REFERENCES technikusok(id)\n);\n\nCREATE TABLE alkatreszek (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  nev VARCHAR(80) NOT NULL,\n  kategoria VARCHAR(30) NOT NULL,\n  gyarto VARCHAR(40) NOT NULL,\n  ar INT NOT NULL,                     -- nettó ár, Ft\n  keszlet INT NOT NULL,                -- raktáron lévő darabszám\n  garancia_honap INT                   -- NULL: nincs garancia\n);\n\nCREATE TABLE felhasznalt_alkatreszek (\n  hibajegy_id INT NOT NULL,\n  alkatresz_id INT NOT NULL,\n  mennyiseg INT NOT NULL,\n  PRIMARY KEY (hibajegy_id, alkatresz_id),\n  FOREIGN KEY (hibajegy_id) REFERENCES hibajegyek(id),\n  FOREIGN KEY (alkatresz_id) REFERENCES alkatreszek(id)\n);\n\nINSERT INTO ugyfelek (id, nev, tipus, varos, email, telefon, regisztralt) VALUES\n  (1, 'Kovács Júlia', 'magánszemély', 'Győr', 'kovacs.julia@example.com', '+36 30 555 0101', '2024-02-12'),\n  (2, 'Rába Könyvelőiroda Kft.', 'cég', 'Győr', 'iroda@rabakonyvelo.example', '+36 96 555 100', '2023-05-03'),\n  (3, 'Őri Balázs', 'magánszemély', 'Mosonmagyaróvár', 'ori.balazs@example.com', '+36 70 555 0102', '2025-01-20'),\n  (4, 'Szent Márton Általános Iskola', 'intézmény', 'Pannonhalma', 'titkarsag@szentmarton.example', '+36 96 555 210', '2022-09-01'),\n  (5, 'Nagy Tamás', 'magánszemély', 'Csorna', NULL, '+36 20 555 0103', '2025-03-14'),\n  (6, 'Lajta Fogászat Bt.', 'cég', 'Mosonmagyaróvár', 'recepcio@lajtafog.example', '+36 96 555 320', '2023-11-28'),\n  (7, 'Ács Dóra', 'magánszemély', 'Győr', 'acs.dora@example.com', '+36 30 555 0104', '2024-10-07'),\n  (8, 'Kisalföld Pékség Kft.', 'cég', 'Csorna', 'info@kisalfoldpek.example', NULL, '2024-04-22'),\n  (9, 'Szabó Levente', 'magánszemély', 'Győr', 'szabo.levente@example.com', '+36 70 555 0105', '2025-06-30'),\n  (10, 'Városi Könyvtár', 'intézmény', 'Kapuvár', 'konyvtar@kapuvar.example', '+36 96 555 430', '2022-10-11'),\n  (11, 'Ökrös Petra', 'magánszemély', 'Sopron', 'okros.petra@example.com', '+36 20 555 0106', '2025-09-08'),\n  (12, 'Tóth Gábor', 'magánszemély', 'Győr', NULL, '+36 30 555 0107', '2023-08-17'),\n  (13, 'Pannon Autószerviz Kft.', 'cég', 'Győr', 'muhely@pannonauto.example', '+36 96 555 540', '2023-01-25'),\n  (14, 'Éles Márton', 'magánszemély', 'Tata', 'eles.marton@example.com', NULL, '2026-01-15'),\n  (15, 'Horváth Anna', 'magánszemély', 'Kapuvár', 'horvath.anna@example.com', '+36 70 555 0108', '2024-12-02'),\n  (16, 'Duna Utazási Iroda Kft.', 'cég', 'Komárom', 'hello@dunautazas.example', '+36 34 555 650', '2025-02-18'),\n  (17, 'Varga Zsófia', 'magánszemély', 'Győr', 'varga.zsofia@example.com', '+36 20 555 0109', '2026-02-03'),\n  (18, 'Napsugár Óvoda', 'intézmény', 'Győr', 'ovoda@napsugar.example', '+36 96 555 760', '2023-09-14'),\n  (19, 'Molnár Péter', 'magánszemély', 'Sopron', 'molnar.peter@example.com', '+36 30 555 0110', '2024-06-19'),\n  (20, 'Fertő Panzió Bt.', 'cég', 'Sopron', 'foglalas@fertopanzio.example', '+36 99 555 870', '2024-08-05'),\n  (21, 'Kiss Eszter', 'magánszemély', 'Győr', NULL, NULL, '2026-03-27'),\n  (22, 'Németh Ádám', 'magánszemély', 'Csorna', 'nemeth.adam@example.com', '+36 70 555 0111', '2025-11-11'),\n  (23, 'Úrházi Lilla', 'magánszemély', 'Mosonmagyaróvár', 'urhazi.lilla@example.com', '+36 20 555 0112', '2026-04-09'),\n  (24, 'Bakony Bútor Kft.', 'cég', 'Pannonhalma', 'rendeles@bakonybutor.example', '+36 96 555 980', '2026-05-21');\n\nINSERT INTO technikusok (id, nev, szakterulet, oradij, belepett) VALUES\n  (1, 'Farkas Bence', 'laptop', 9500, '2019-03-01'),\n  (2, 'Balogh Nóra', 'hálózat', 11000, '2017-09-15'),\n  (3, 'Simon Dániel', 'asztali gép', 8500, '2021-06-01'),\n  (4, 'Lukács Réka', 'nyomtató', 8000, '2022-02-14'),\n  (5, 'Fekete Zoltán', 'adatmentés', 12500, '2015-11-02'),\n  (6, 'Papp Olivér', 'laptop', 7000, '2026-09-01');\n\nINSERT INTO eszkozok (id, ugyfel_id, tipus, gyarto, modell, vasarolva) VALUES\n  (1, 1, 'laptop', 'Lenovo', 'IdeaPad 3', '2023-09-10'),\n  (2, 1, 'telefon', 'Samsung', 'Galaxy A54', '2024-05-02'),\n  (3, 2, 'asztali gép', 'Dell', 'OptiPlex 3090', '2022-03-18'),\n  (4, 2, 'asztali gép', 'Dell', 'OptiPlex 3090', '2022-03-18'),\n  (5, 2, 'nyomtató', 'HP', 'LaserJet Pro M404', '2021-11-05'),\n  (6, 3, 'laptop', 'Asus', 'VivoBook 15', '2024-08-21'),\n  (7, 4, 'asztali gép', 'HP', 'ProDesk 400', '2021-08-25'),\n  (8, 4, 'asztali gép', 'HP', 'ProDesk 400', '2021-08-25'),\n  (9, 4, 'laptop', 'Lenovo', 'ThinkPad E15', '2023-01-30'),\n  (10, 4, 'router', 'MikroTik', 'hAP ac2', '2022-06-14'),\n  (11, 5, 'asztali gép', NULL, 'egyedi összeállítás', NULL),\n  (12, 6, 'laptop', 'HP', 'ProBook 450', '2024-02-09'),\n  (13, 6, 'nyomtató', 'Brother', 'HL-L2350DW', '2023-04-27'),\n  (14, 7, 'laptop', 'Dell', 'Inspiron 15', '2025-01-08'),\n  (15, 8, 'asztali gép', 'Dell', 'Vostro 3710', '2023-07-12'),\n  (16, 8, 'router', 'TP-Link', 'Archer AX55', '2024-03-03'),\n  (17, 9, 'laptop', 'Lenovo', 'Legion 5', '2025-05-16'),\n  (18, 9, 'monitor', 'LG', '27GP850', '2025-05-16'),\n  (19, 10, 'asztali gép', 'HP', 'ProDesk 400', '2020-10-20'),\n  (20, 10, 'nyomtató', 'Brother', 'DCP-L2540DN', '2020-10-20'),\n  (21, 11, 'laptop', 'Acer', 'Aspire 5', '2023-12-19'),\n  (22, 12, 'asztali gép', NULL, 'egyedi összeállítás', '2019-06-11'),\n  (23, 12, 'monitor', 'Samsung', 'S24F350', '2019-06-11'),\n  (24, 13, 'laptop', 'Dell', 'Latitude 5530', '2023-02-22'),\n  (25, 13, 'router', 'MikroTik', 'RB4011', '2023-02-22'),\n  (26, 13, 'nyomtató', 'HP', 'LaserJet M209', '2024-09-30'),\n  (27, 14, 'laptop', 'Asus', 'ZenBook 14', '2025-11-28'),\n  (28, 15, 'laptop', 'HP', 'Pavilion 15', NULL),\n  (29, 16, 'asztali gép', 'Lenovo', 'ThinkCentre M70', '2024-01-15'),\n  (30, 16, 'nyomtató', 'Brother', 'HL-L2350DW', '2024-01-15'),\n  (31, 17, 'laptop', 'Lenovo', 'IdeaPad 5', '2024-09-05'),\n  (32, 18, 'laptop', 'Acer', 'TravelMate P2', '2022-09-19'),\n  (33, 18, 'nyomtató', 'HP', 'LaserJet Pro M404', '2022-09-19'),\n  (34, 19, 'asztali gép', NULL, 'egyedi összeállítás', '2022-12-03'),\n  (35, 20, 'router', 'Ubiquiti', 'Dream Machine', '2024-08-05'),\n  (36, 20, 'laptop', 'Dell', 'Inspiron 15', '2024-08-06'),\n  (37, 22, 'laptop', 'Lenovo', 'ThinkPad T14', '2025-10-10'),\n  (38, 22, 'telefon', 'Xiaomi', 'Redmi Note 12', '2023-10-01');\n\nINSERT INTO hibajegyek (id, eszkoz_id, technikus_id, hiba, prioritas, allapot, bejelentve, lezarva, munkaora) VALUES\n  (1, 2, 2, 'Törött a kijelző', 2, 'kész', '2025-09-09 13:35:00', '2025-09-18', 0.5),\n  (2, 15, 5, 'Elvesztek a fájlok', 3, 'kész', '2025-09-15 15:30:00', '2025-09-18', 5.0),\n  (3, 29, 1, 'Rossz a rendszeróra, elállítódik', 3, 'kész', '2025-10-17 11:10:00', '2025-10-20', 1.5),\n  (4, 8, 1, 'Nem kapcsol be', 2, 'kész', '2025-10-20 15:50:00', '2025-10-23', 2.0),\n  (5, 24, 1, 'Nem indul el a Windows', 2, 'kész', '2025-10-23 15:30:00', '2025-10-27', 1.5),\n  (6, 35, 2, 'Időnként megszakad az internet', 3, 'kész', '2025-10-28 11:20:00', '2025-11-06', 2.5),\n  (7, 10, 2, 'Gyenge a Wi-Fi jel', 3, 'kész', '2025-10-30 15:55:00', '2025-11-10', 1.5),\n  (8, 17, 1, 'Nem töltődik az akkumulátor', 2, 'kész', '2025-11-03 12:35:00', '2025-11-10', 1.0),\n  (9, 20, 4, 'Begyűri a papírt', 2, 'kész', '2025-11-07 11:15:00', '2025-11-10', 0.5),\n  (10, 20, 4, 'Elkenődik a nyomat', 2, 'kész', '2025-11-19 10:40:00', '2025-11-24', 1.0),\n  (11, 28, 1, 'Nem működik néhány billentyű', 2, 'kész', '2025-12-24 12:40:00', '2025-12-26', 1.5),\n  (12, 3, 5, 'Elvesztek a fájlok', 2, 'kész', '2025-12-31 13:50:00', '2025-12-31', 4.0),\n  (13, 16, 2, 'Gyenge a Wi-Fi jel', 3, 'kész', '2026-01-08 15:35:00', '2026-01-09', 2.5),\n  (14, 16, 2, 'Gyenge a Wi-Fi jel', 2, 'elutasítva', '2026-01-14 09:40:00', '2026-01-15', 0.5),\n  (15, 24, 1, 'Repedt a kijelző', 3, 'kész', '2026-02-02 08:50:00', '2026-02-11', 1.5),\n  (16, 28, 1, 'Nem működik néhány billentyű', 2, 'kész', '2026-02-04 10:10:00', '2026-02-10', 1.0),\n  (17, 13, 4, 'Halványan nyomtat', 2, 'kész', '2026-02-13 13:10:00', '2026-02-19', 0.5),\n  (18, 16, 2, 'Elfelejtett admin jelszó', 3, 'kész', '2026-02-16 16:20:00', '2026-02-18', 0.5),\n  (19, 36, 1, 'Túlmelegszik, magától kikapcsol', 3, 'kész', '2026-02-18 13:30:00', '2026-02-18', 1.5),\n  (20, 20, 4, 'Halványan nyomtat', 3, 'kész', '2026-03-02 09:45:00', '2026-03-05', 1.5),\n  (21, 36, 1, 'Repedt a kijelző', 1, 'kész', '2026-03-05 09:50:00', '2026-03-06', 1.0),\n  (22, 3, 3, 'Zajos a hűtés', 2, 'kész', '2026-03-09 10:20:00', '2026-03-16', 0.5),\n  (23, 10, 2, 'Gyenge a Wi-Fi jel', 3, 'kész', '2026-03-19 16:45:00', '2026-03-23', 2.0),\n  (24, 10, 2, 'Gyenge a Wi-Fi jel', 3, 'kész', '2026-03-30 15:30:00', '2026-04-03', 2.5),\n  (25, 36, 1, 'Lassú, állandóan tölt', 3, 'kész', '2026-04-13 08:55:00', '2026-04-16', 1.0),\n  (26, 14, 1, 'Nem működik néhány billentyű', 3, 'kész', '2026-04-21 08:40:00', '2026-04-21', 0.5),\n  (27, 11, 3, 'Nem indul el a Windows', 2, 'kész', '2026-04-27 12:00:00', '2026-05-01', 2.5),\n  (28, 24, 3, 'Folyadék került a gépbe', 3, 'kész', '2026-04-30 10:10:00', '2026-05-04', 3.0),\n  (29, 17, 1, 'Lassú, állandóan tölt', 3, 'kész', '2026-05-18 13:10:00', '2026-05-19', 2.0),\n  (30, 11, 3, 'Rossz a rendszeróra, elállítódik', 2, 'kész', '2026-05-25 13:00:00', '2026-05-27', 1.0),\n  (31, 32, 1, 'Nem indul el a Windows', 3, 'kész', '2026-05-28 14:55:00', '2026-06-01', 2.0),\n  (32, 12, 1, 'Túlmelegszik, magától kikapcsol', 3, 'kész', '2026-06-10 15:40:00', '2026-06-12', 1.5),\n  (33, 1, 1, 'Lassú, állandóan tölt', 2, 'elutasítva', '2026-06-15 16:55:00', '2026-06-16', 0.5),\n  (34, 23, 3, 'Villog a kép', 2, 'kész', '2026-06-19 12:25:00', '2026-06-22', 0.5),\n  (35, 1, 3, 'Repedt a kijelző', 1, 'kész', '2026-06-22 12:45:00', '2026-06-29', 2.5),\n  (36, 19, 3, 'Nem indul el a Windows', 2, 'kész', '2026-06-29 10:40:00', '2026-07-06', 2.0),\n  (37, 28, 1, 'Repedt a kijelző', 2, 'kész', '2026-06-30 12:20:00', '2026-07-01', 2.0),\n  (38, 24, 1, 'Túlmelegszik, magától kikapcsol', 2, 'kész', '2026-07-06 13:40:00', '2026-07-07', 1.5),\n  (39, 24, 1, 'Nem indul el a Windows', 1, 'kész', '2026-07-13 08:25:00', '2026-07-15', 3.0),\n  (40, 4, 5, 'Elvesztek a fájlok', 2, 'kész', '2026-07-20 09:30:00', '2026-07-23', 4.0),\n  (41, 30, 4, 'Elkenődik a nyomat', 1, 'kész', '2026-07-23 13:05:00', '2026-08-03', 1.5),\n  (42, 20, 4, 'Nem látszik a hálózaton', 2, 'kész', '2026-07-31 15:30:00', '2026-08-10', 1.0),\n  (43, 34, 5, 'Elvesztek a fájlok', 3, 'kész', '2026-08-04 13:30:00', '2026-08-10', 4.5),\n  (44, 10, 2, 'Gyenge a Wi-Fi jel', 3, 'kész', '2026-08-05 13:20:00', '2026-08-10', 1.5),\n  (45, 27, 3, 'Lassú, állandóan tölt', 2, 'kész', '2026-08-21 12:45:00', '2026-08-27', 0.5),\n  (46, 10, 2, 'Elfelejtett admin jelszó', 3, 'kész', '2026-08-24 15:50:00', '2026-08-31', 0.5),\n  (47, 24, 1, 'Nem töltődik az akkumulátor', 2, 'kész', '2026-09-03 14:55:00', '2026-09-07', 1.0),\n  (48, 29, 5, 'Elvesztek a fájlok', 1, 'kész', '2026-09-09 15:25:00', '2026-09-11', 4.0),\n  (49, 27, 1, 'Folyadék került a gépbe', 1, 'kész', '2026-09-14 15:40:00', '2026-09-15', 4.0),\n  (50, 5, 4, 'Halványan nyomtat', 3, 'kész', '2026-09-17 15:15:00', '2026-09-21', 0.5),\n  (51, 3, 3, 'Rossz a rendszeróra, elállítódik', 3, 'folyamatban', '2026-09-24 16:15:00', NULL, NULL),\n  (52, 24, 3, 'Lassú, állandóan tölt', 2, 'folyamatban', '2026-09-28 13:25:00', NULL, NULL),\n  (53, 8, 3, 'Zajos a hűtés', 3, 'folyamatban', '2026-10-06 12:00:00', NULL, NULL),\n  (54, 2, 2, 'Törött a kijelző', 1, 'folyamatban', '2026-10-08 12:35:00', NULL, NULL),\n  (55, 19, 3, 'Nem indul el a Windows', 2, 'folyamatban', '2026-10-12 14:20:00', NULL, NULL),\n  (56, 29, 5, 'Elvesztek a fájlok', 3, 'folyamatban', '2026-10-14 09:55:00', NULL, NULL),\n  (57, 24, NULL, 'Nem indul el a Windows', 3, 'új', '2026-10-26 16:20:00', NULL, NULL),\n  (58, 31, NULL, 'Nem működik néhány billentyű', 2, 'új', '2026-10-30 13:35:00', NULL, NULL),\n  (59, 12, NULL, 'Nem töltődik az akkumulátor', 3, 'új', '2026-11-02 16:10:00', NULL, NULL),\n  (60, 23, NULL, 'Villog a kép', 1, 'új', '2026-11-13 08:35:00', NULL, NULL);\n\nINSERT INTO alkatreszek (id, nev, kategoria, gyarto, ar, keszlet, garancia_honap) VALUES\n  (1, '8 GB DDR4 memória', 'memória', 'Kingston', 9990, 24, 60),\n  (2, '16 GB DDR4 memória', 'memória', 'Kingston', 17490, 18, 60),\n  (3, '16 GB DDR5 memória', 'memória', 'Corsair', 24990, 9, 60),\n  (4, '32 GB DDR5 memória', 'memória', 'Corsair', 44990, 4, 60),\n  (5, '8 GB DDR4 SODIMM memória', 'memória', 'Crucial', 10490, 15, 60),\n  (6, '16 GB DDR4 SODIMM memória', 'memória', 'Crucial', 18290, 11, 60),\n  (7, '250 GB SATA SSD', 'SSD', 'Crucial', 13990, 12, 36),\n  (8, '500 GB NVMe SSD', 'SSD', 'Samsung', 21990, 16, 60),\n  (9, '1 TB NVMe SSD', 'SSD', 'Samsung', 36990, 10, 60),\n  (10, '1 TB SATA SSD', 'SSD', 'Kingston', 29990, 7, 36),\n  (11, '2 TB NVMe SSD', 'SSD', 'Samsung', 67990, 2, 60),\n  (12, '1 TB merevlemez', 'merevlemez', 'Seagate', 19990, 6, 24),\n  (13, '4 TB merevlemez', 'merevlemez', 'Western Digital', 42990, 3, 36),\n  (14, '8 TB NAS merevlemez', 'merevlemez', 'Western Digital', 89990, 1, 60),\n  (15, '450 W tápegység', 'tápegység', 'Seasonic', 19990, 8, 36),\n  (16, '650 W tápegység', 'tápegység', 'Seasonic', 32990, 5, 60),\n  (17, '65 W laptoptöltő', 'tápegység', 'Lenovo', 12990, 13, 12),\n  (18, '90 W laptoptöltő', 'tápegység', 'HP', 15490, 9, 12),\n  (19, 'Laptopakkumulátor 45 Wh', 'akkumulátor', 'Lenovo', 24990, 6, 12),\n  (20, 'Laptopakkumulátor 57 Wh', 'akkumulátor', 'Dell', 28990, 4, 12),\n  (21, 'CMOS elem CR2032', 'akkumulátor', 'Varta', 390, 80, NULL),\n  (22, '14\" laptopkijelző', 'kijelző', 'LG', 34990, 3, 12),\n  (23, '15,6\" laptopkijelző', 'kijelző', 'LG', 36990, 5, 12),\n  (24, 'Laptopbillentyűzet, magyar', 'billentyűzet', 'Lenovo', 11990, 7, 12),\n  (25, 'USB billentyűzet, magyar', 'billentyűzet', 'Logitech', 6990, 20, 24),\n  (26, 'Vezeték nélküli egér', 'egér', 'Logitech', 5490, 26, 24),\n  (27, 'USB egér', 'egér', 'Genius', 2490, 35, 12),\n  (28, 'Gigabites switch, 8 portos', 'hálózat', 'TP-Link', 8990, 10, 36),\n  (29, 'Wi-Fi 6 router', 'hálózat', 'TP-Link', 27990, 6, 36),\n  (30, 'Wi-Fi 6 hozzáférési pont', 'hálózat', 'Ubiquiti', 45990, 2, 24),\n  (31, 'PCIe hálózati kártya', 'hálózat', 'TP-Link', 5990, 0, 36),\n  (32, 'Festékkazetta, fekete', 'nyomtató', 'HP', 28990, 8, NULL),\n  (33, 'Festékkazetta, színes készlet', 'nyomtató', 'HP', 84990, 2, NULL),\n  (34, 'Papírbehúzó görgő', 'nyomtató', 'Brother', 4990, 14, 6),\n  (35, 'Nyomtató fixálóegység', 'nyomtató', 'Brother', 39990, 0, 6),\n  (36, 'Processzorhűtő', 'hűtés', 'Arctic', 11990, 9, 72),\n  (37, 'Laptopventilátor', 'hűtés', 'Dell', 7990, 5, 12),\n  (38, 'Hővezető paszta 4 g', 'hűtés', 'Arctic', 2490, 30, NULL),\n  (39, 'UTP patch kábel 2 m', 'kábel', 'Legrand', 990, 60, NULL),\n  (40, 'HDMI kábel 2 m', 'kábel', 'Hama', 2990, 22, NULL);\n\nINSERT INTO felhasznalt_alkatreszek (hibajegy_id, alkatresz_id, mennyiseg) VALUES\n  (2, 13, 1),\n  (3, 21, 1),\n  (4, 16, 1),\n  (5, 8, 1),\n  (6, 28, 1),\n  (8, 19, 1),\n  (8, 18, 2),\n  (9, 34, 1),\n  (10, 35, 1),\n  (11, 24, 1),\n  (12, 13, 1),\n  (13, 30, 1),\n  (15, 22, 1),\n  (15, 26, 1),\n  (16, 24, 1),\n  (17, 32, 1),\n  (19, 38, 1),\n  (20, 32, 1),\n  (20, 39, 1),\n  (21, 23, 1),\n  (22, 36, 1),\n  (22, 38, 1),\n  (23, 29, 1),\n  (24, 30, 1),\n  (25, 5, 1),\n  (26, 24, 1),\n  (26, 38, 2),\n  (27, 8, 1),\n  (28, 24, 1),\n  (29, 8, 1),\n  (30, 21, 1),\n  (32, 37, 1),\n  (36, 8, 1),\n  (36, 25, 2),\n  (37, 22, 1),\n  (38, 37, 1),\n  (38, 38, 2),\n  (39, 7, 1),\n  (39, 18, 1),\n  (40, 13, 1),\n  (40, 25, 1),\n  (41, 35, 1),\n  (41, 39, 2),\n  (43, 13, 1),\n  (44, 30, 1),\n  (44, 39, 2),\n  (45, 6, 1),\n  (47, 18, 1),\n  (48, 13, 1),\n  (49, 24, 1),\n  (50, 32, 1),\n  (50, 39, 1);\n";
+  $('letolt').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([SQL], { type: 'application/sql' })); a.download = 'szerviz.sql'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+}
+
+</script>
+</body>
+</html>

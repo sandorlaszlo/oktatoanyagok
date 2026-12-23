@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adatbázis I. 1. rész: Adat, adatbázis, adatbázis-kezelő – jegyzet</title>
+<meta name="claude:search" content="Adatbázis I. jegyzet, 1. rész: adat és információ, miért nem elég egy Excel-táblázat (ismétlődés, ellentmondás), adatbázis és adatbázis-kezelő rendszer (DBMS), kliens–szerver működés, tábla, rekord, mező, adattípusok, NULL, elsődleges kulcs, idegen kulcs és kapcsolat, az SQL nyelv részei (DQL, DML, DDL, DCL), az informatikai szerviz példaadatbázis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre-wrap;max-width:none}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+/* gombok */
+.gomb{font:600 14px Inter,system-ui,sans-serif;border:1.5px solid var(--teal);background:var(--bg);color:var(--teal);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+.gomb:hover:not(:disabled){background:var(--ice)}
+.gomb.fo{background:light-dark(#0b6e8a,#12809f);color:#fff;border-color:transparent}
+.gomb.fo:hover:not(:disabled){background:light-dark(#095a71,#0f6f8a)}
+.gomb:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+/* szakmai dobozok */
+.szak{border:1px solid var(--line);border-radius:10px;padding:12px 16px 12px;margin:16px 0;max-width:78ch;background:var(--bg)}
+.szak>b:first-child{display:inline-block;font:700 12.5px Inter,sans-serif;padding:3px 10px;border-radius:20px;color:#06222e;margin-bottom:4px}
+.szak.dev>b:first-child{background:#c9bcff}.szak.sys>b:first-child{background:#ffd28a}.szak.py>b:first-child{background:#9fe0bb}
+.szak p{margin:4px 0}
+.szak .cb{margin:10px 0 6px}
+/* eredménytáblák */
+.er{width:fit-content;max-width:100%;overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin:0}
+.er table{font-size:14px;width:auto}
+.er th{position:sticky;top:0;font:600 13px "JetBrains Mono",monospace;padding:6px 12px;white-space:nowrap}
+.er td{padding:5px 12px;white-space:nowrap}
+.er td.n{text-align:right;font-variant-numeric:tabular-nums}
+.er td.nul{color:var(--mute);font-style:italic}
+.er tbody tr:last-child td{border-bottom:0}
+.erf{margin:0 0 16px}
+.er th.n{text-align:right}
+.erf figcaption,p.info{font-size:13.5px;color:var(--mute);margin:6px 0 0}
+/* SQL-futtató */
+.fut{border:1px solid var(--line);border-radius:12px;padding:12px;margin:14px 0 20px;background:var(--bg)}
+.fut .ed{position:relative;border-radius:8px;background:var(--code);overflow:hidden}
+.fut .ed pre,.fut .ed textarea{margin:0;padding:14px 16px;font:14.5px/1.55 "JetBrains Mono",Consolas,monospace!important;letter-spacing:0;white-space:pre;tab-size:2;border:0;width:100%}
+.fut .ed pre{pointer-events:none;color:#e6f1f4;background:none!important;min-height:52px;overflow:hidden;text-shadow:none}
+.fut .ed pre code{font:inherit!important;background:none;padding:0;overflow-wrap:normal;white-space:pre;text-shadow:none}
+.fut .ed textarea{position:absolute;inset:0;height:100%;background:transparent;color:transparent;caret-color:#fff;resize:none;outline:0;overflow:auto}
+.fut .ed textarea::selection{background:#5cc8e655}
+.fut .ed:focus-within{box-shadow:0 0 0 2px var(--teal)}
+.fut .gs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.fut .gs .gomb{min-height:36px;padding:6px 12px;font-size:13.5px}
+.fut .gs small{color:var(--mute);font-size:12.5px;margin-left:auto}
+.fut .hiba{border-left:4px solid var(--pink);background:light-dark(#ffeaf2,#3a1326);border-radius:0 8px 8px 0;padding:10px 14px;margin:8px 0 0}
+.fut .hiba code{background:none;padding:0;color:light-dark(#a3003f,#ff9dc1)}
+.fut .hiba p{margin:3px 0}
+.fut .kesz{border-left:4px solid var(--green);background:var(--ice);border-radius:0 8px 8px 0;padding:8px 14px;margin:8px 0 0}
+.fut .sema{margin:0 0 10px;font-size:13.5px;border:1px dashed var(--line);border-radius:8px;padding:8px 12px}
+.fut .sema div{margin:3px 0}.fut .sema b{font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.fut .sema code{font-size:12.5px}
+.fut .er+.er{margin-top:8px}
+/* megoldott példák, feladatok */
+.pl{border:1px solid var(--line);border-radius:12px;padding:14px 18px 6px;margin:16px 0}
+.pl>h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.pl>details{margin:8px 0 12px;max-width:none}
+.pl .fut{margin:10px 0 8px}
+.szint{font:700 11.5px Inter,sans-serif;border-radius:20px;padding:2px 9px;color:#06222e;margin-left:8px;vertical-align:2px;white-space:nowrap}
+.szint.a{background:#9fe0bb}.szint.b{background:#ffd28a}.szint.c{background:#ffb3cf}
+.ell{font-size:15px;margin:8px 0 10px;border-radius:8px;padding:9px 14px}
+.ell:empty{display:none}
+.ell.jo{background:light-dark(#d9f5e5,#0f3b27);color:light-dark(#0d5a31,#8ff0b8)}
+.ell.nem{background:light-dark(#ffeaf2,#3a1326);color:light-dark(#8d0037,#ffb3cf)}
+.halad{height:10px;border-radius:6px;background:var(--line);overflow:hidden;max-width:420px}
+.halad i{display:block;height:100%;width:0;background:var(--green);transition:width .3s}
+/* kvíz */
+.kv{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0;max-width:78ch}
+.kv>p{margin:0 0 8px;font-weight:600}
+.kv .val{display:flex;flex-direction:column;gap:6px}
+.kv .val button{text-align:left;font:15px/1.4 Inter,sans-serif;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:9px 12px;cursor:pointer;min-height:42px}
+.kv .val button:hover:not(:disabled){border-color:var(--teal)}
+.kv .val button.jo{border-color:var(--green);background:light-dark(#d9f5e5,#0f3b27)}
+.kv .val button.nem{border-color:var(--pink);background:light-dark(#ffeaf2,#3a1326)}
+.kv .mag{margin:8px 0 0;font-size:15px}
+.jobbra{overflow-x:auto}
+.vin{font:15px "JetBrains Mono",monospace;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:min(100%,280px)}
+.keszl{display:inline-flex;align-items:center;gap:8px;margin:6px 0 12px;font-weight:600;font-size:15px;min-height:32px;cursor:pointer}
+.keszl input{width:18px;height:18px;accent-color:var(--green)}
+.pl.kesz{border-color:var(--green);box-shadow:inset 5px 0 0 var(--green)}
+.seg button[aria-pressed=true],.presets [aria-pressed=true]{background:light-dark(#0b6e8a,#12809f);color:#fff;border-color:transparent}
+.seg{flex-wrap:wrap;max-width:100%}
+.feladat .fut .ed pre{min-height:97px}
+.fut .ed textarea::placeholder{color:#7fa6b3}
+.exT{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.exT>div{flex:1 1 340px;min-width:0}
+h5{font:600 14px "JetBrains Mono",monospace;color:var(--teal);margin:0 0 6px}
+.exc{font:inherit;color:inherit;background:none;border:1px dashed var(--teal);border-radius:5px;padding:3px 7px;cursor:pointer;min-height:28px}
+.exc:hover{background:var(--ice)}.exc.ok{background:light-dark(#d9f5e5,#0f3b27);border:1px solid var(--green)}
+.aiBox{display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;font-size:18px}
+.aiN{font:700 44px "Space Grotesk",sans-serif;color:var(--teal)}
+.selk{font:15px Inter,sans-serif;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px}
+.ks{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ks div{flex:1 1 170px;border:2px solid var(--line);border-radius:10px;padding:12px 14px;text-align:center;transition:.2s}
+.ks div b{display:block}.ks div span{font-size:13px;color:var(--mute)}
+.ks i{font-style:normal;font-size:24px;color:var(--line);transition:.2s}
+.ks div.on{border-color:var(--teal);background:var(--ice);box-shadow:0 0 0 3px #5cc8e633}.ks i.on{color:var(--pink)}
+.tbk td,.tbk th{cursor:pointer}
+.tbk td.ki,.kp tr.ki td{background:light-dark(#fff0c2,#4a3a0c)}.tbk th.ki{background:#ffd28a;color:#06222e}
+.kp{display:flex;flex-wrap:wrap;gap:14px}.kp>div{flex:1 1 280px;min-width:0}
+.kp .er td,.kp .er th{padding:5px 9px;font-size:13px}
+.kp tr.katt{cursor:pointer}.kp tr.katt:hover td{background:var(--ice)}.kp tr.ki.katt:hover td{background:light-dark(#fff0c2,#4a3a0c)}
+.kp td.fk{outline:2px solid var(--pink);outline-offset:-3px;font-weight:600}
+.st{font:600 13px "JetBrains Mono",monospace}.so{font:13px "JetBrains Mono",monospace;fill:var(--ink)}.sk{font:600 10.5px Inter,sans-serif;fill:var(--teal)}.sv{font:700 13px Inter,sans-serif;fill:var(--pink)}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Adat, adatbázis, adatbázis-kezelő</h1>
+    <p class="lead">Hol tárolja az adatait egy webáruház, egy iskola vagy egy szerviz, és miért nem egy Excel-fájlban? Ebben a részben az alapfogalmak következnek: tábla, rekord, mező, kulcs, kapcsolat, szerver és SQL. Programozni még nem kell, de szinte minden ábrára rá lehet kattintani.</p>
+    <p class="meta">Adatbázis I. · 1. rész · nulláról indulunk · példa: informatikai szerviz</p>
+
+<figure style="margin:0" id="exLab">
+<div class="btnrow" style="margin:0 0 10px"><div class="seg" role="group" aria-label="Tárolás módja"><button type="button" data-m="excel" aria-pressed="true">Egyetlen táblázat</button><button type="button" data-m="db" aria-pressed="false">Adatbázis: két tábla</button></div><button type="button" class="gomb" id="exUjra">Újrakezdés</button></div>
+<p style="margin:0 0 10px;font-size:15.5px"><b>Feladat:</b> Kovács Júlia új telefonszámot kapott. Kattints minden cellára, amelyet emiatt át kell írni!</p>
+<div id="exT" class="exT"></div>
+<div class="note" id="exOut" style="max-width:none;margin:12px 0 0;background:var(--bg)" role="status"><p></p></div>
+<figcaption class="sample">Ugyanaz az adat kétféleképpen tárolva. Próbáld ki mindkettőt!</figcaption>
+</figure>
+
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. rekord, kulcs, NULL, SQL)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#adat">2. Adat és információ</a><a href="#excel">3. Miért nem elég egy Excel?</a><a href="#dbms">4. Adatbázis és DBMS</a><a href="#tabla">5. A tábla felépítése</a><a href="#tipus">6. Adattípusok és a NULL</a><a href="#kulcs">7. Elsődleges kulcs</a><a href="#kapcsolat">8. Kapcsolat a táblák között</a><a href="#sql">9. Az SQL nyelv</a><a href="#szerviz">10. A példaadatbázis</a><a href="#peldak">11. Megoldott példák</a><a href="#fogalmak">12. Fogalomtár</a><a href="#kerdesek">13. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+
+
+<section class="sec" id="attekintes" data-toc="1. Áttekintés"><div class="wrap">
+<h2>1. Miről szól ez a tantárgy?</h2>
+<p class="point">Szinte minden program adatokkal dolgozik, és az adatok szinte mindig egy adatbázisban vannak. Ez a tantárgy arról szól, hogyan lehet onnan kiolvasni, amire szükség van, és hogyan lehet adatot felvinni, módosítani, biztonságban tartani.</p>
+<div class="two">
+<div class="card"><h4>Szoftverfejlesztőként</h4><p>A weboldal vagy az asztali program csak a felület. Amit megjelenít, azt egy adatbázisból kéri le. Ha a lekérdezés rossz, a szép felület rossz adatot mutat.</p></div>
+<div class="card"><h4>Rendszerüzemeltetőként</h4><p>Az adatbázis-szervert telepíteni, indítani, menteni és szükség esetén visszaállítani kell. Egy leállt adatbázis mellett a cég összes programja áll.</p></div>
+</div>
+<p>A közös rész mindkét szakmánál ugyanaz a nyelv: az <b>SQL</b>. A tananyag nagy része erről szól:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Blokk</th><th>Részek</th><th>Mire leszel képes a végén?</th></tr></thead><tbody>
+<tr><td><b>A) Bevezetés</b></td><td>1–2.</td><td>Érted az alapfogalmakat, és van egy működő adatbázisod a saját gépeden.</td></tr>
+<tr><td><b>B) Lekérdezés egy táblából</b></td><td>3–7.</td><td>Bármit kiolvasol egy táblából: szűrve, rendezve, összesítve.</td></tr>
+<tr><td><b>C) Több tábla</b></td><td>8–11.</td><td>Összekapcsolod a táblákat, és összetett kérdésekre is válaszolsz.</td></tr>
+<tr><td><b>D) Adatok és táblák kezelése</b></td><td>12–14.</td><td>Adatot viszel fel, módosítasz, törölsz, és saját táblákat hozol létre.</td></tr>
+<tr><td><b>E) Tervezés</b></td><td>15–16.</td><td>Egy leírásból jó szerkezetű adatbázist tervezel.</td></tr>
+<tr><td><b>F) Üzemeltetés, záró projekt</b></td><td>17–18.</td><td>Mented és visszaállítod az adatbázist, és végigviszel egy teljes projektet.</td></tr>
+</tbody></table></div>
+<div class="note"><p>Előismeretként elég egy kevés HTML (tudod, mi a <code>&lt;table&gt;</code>) és a Python alapjai (változó, lista, <code>for</code>, <code>if</code>). Mindkettőre fogunk hivatkozni.</p></div>
+</div></section>
+
+
+<section class="sec" id="adat" data-toc="2. Adat és információ"><div class="wrap">
+<h2>2. Adat és információ</h2>
+<p class="point">Az adat önmagában csak egy jel. Információ akkor lesz belőle, ha tudjuk, mit jelent.</p>
+<div class="lab" id="aiLab"><h4>Mit jelent az, hogy 38,6?</h4>
+<div class="ctl"><div class="seg" id="aiSeg" role="group" aria-label="Környezet"><button type="button" aria-pressed="true">nincs környezet</button><button type="button" aria-pressed="false">testhőmérséklet (°C)</button><button type="button" aria-pressed="false">cipőméret</button><button type="button" aria-pressed="false">futóverseny ideje (perc)</button></div></div>
+<div class="aiBox"><span class="aiN">38,6</span><span id="aiCim"></span></div><p id="aiSz" style="margin:10px 0 0"></p></div>
+<ul>
+<li><b>Adat:</b> rögzített tény, jel, érték: <code>38,6</code>, <code>Győr</code>, <code>2026-03-05</code>.</li>
+<li><b>Információ:</b> értelmezett adat, amely új ismeretet ad: „a betegnek láza van”.</li>
+</ul>
+<p>Az adatbázisban az értékek mellett ezért mindig ott van az is, hogy <b>mit jelentenek</b>: minden oszlopnak neve és típusa van. A <code>38.6</code> csak úgy hasznos, ha tudjuk, hogy a <code>meresek</code> tábla <code>homerseklet</code> oszlopában áll.</p>
+</div></section>
+
+
+<section class="sec" id="excel" data-toc="3. Miért nem elég egy Excel?"><div class="wrap">
+<h2>3. Miért nem elég egy Excel?</h2>
+<p class="point">Egy kis cég általában egyetlen nagy táblázattal kezdi. Ez egy ideig működik, aztán minden bővítéssel rosszabb lesz.</p>
+<p>A fejléc szemléltetőjében egy szerviz táblázata látszik: minden javításhoz odaírták az ügyfél nevét és telefonszámát is. Ebből szinte minden baj levezethető:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Probléma</th><th>Mit jelent?</th><th>Példa a szervizből</th></tr></thead><tbody>
+<tr><td><b>Ismétlődés</b> (redundancia)</td><td>Ugyanaz az adat több helyen is szerepel.</td><td>Kovács Júlia telefonszáma minden javításánál ott van.</td></tr>
+<tr><td><b>Ellentmondás</b> (inkonzisztencia)</td><td>Az ismétlődő adatot nem mindenhol írták át.</td><td>Két helyen az új, egy helyen a régi szám áll. Melyik a jó?</td></tr>
+<tr><td><b>Ellenőrizetlen adat</b></td><td>Bármelyik cellába bármi beírható.</td><td>Az ár oszlopban <code>kb. 5 ezer</code>, a dátumnál <code>múlt kedd</code>.</td></tr>
+<tr><td><b>Egyidejű használat</b></td><td>Egy megosztott mappában lévő fájlt egyszerre csak egy ember tud rendesen szerkeszteni.</td><td>A recepció nyitva tartja a fájlt, a technikus nem tud menteni.</td></tr>
+<tr><td><b>Méret és sebesség</b></td><td>Sok százezer sornál a fájl lassú.</td><td>Az Excel egy munkalapján legfeljebb 1 048 576 sor fér el.</td></tr>
+<tr><td><b>Jogosultság</b></td><td>Aki megnyitja a fájlt, általában mindent lát.</td><td>A technikusnak nem kellene látnia a pénzügyi adatokat.</td></tr>
+</tbody></table></div>
+<div class="szak py"><b>Python-párhuzam</b><p>Ha egy Python-program listában tárolja az adatokat, azok a program leállásakor elvesznek. Fájlba is mentheted őket, de a keresést, az ellenőrzést és az egyszerre író programok összehangolását neked kell megírnod. Az adatbázis-kezelő pontosan ezeket a feladatokat veszi át.</p></div>
+<div class="note"><p>Az Excel nem rossz program. Számoláshoz, gyors elemzéshez, egyszeri listához kiváló. Akkor kell helyette adatbázis, ha az adat <b>sokáig él</b>, <b>többen használják</b>, vagy <b>összetartozó dolgokról</b> szól (ügyfelek, eszközeik, javításaik).</p></div>
+</div></section>
+
+
+<section class="sec" id="dbms" data-toc="4. Adatbázis és DBMS"><div class="wrap">
+<h2>4. Adatbázis és adatbázis-kezelő rendszer</h2>
+<p class="point">Az adatbázis maga az adat. Az adatbázis-kezelő az a program, amely vigyáz rá.</p>
+<ul>
+<li><b>Adatbázis</b> (database): összetartozó adatok rendezett gyűjteménye, a szerkezetük leírásával együtt.</li>
+<li><b>Adatbázis-kezelő rendszer</b> (DBMS, Database Management System): az a szoftver, amely létrehozza, tárolja, módosítja és lekérdezi az adatokat, és ellenőrzi a szabályokat. Az adatokhoz csak rajta keresztül lehet hozzáférni.</li>
+</ul>
+<p>Olyan ez, mint egy könyvtár raktára: a polcok közé nem te mész be, hanem a könyvtárosnak mondod meg, mit kérsz. Ő tudja, hol van, kinek adhatja ki, és azt is, ha már elvitték.</p>
+<h3>Kliens és szerver</h3>
+<p>Az adatbázis-kezelő általában <b>szerverként</b> fut: folyamatosan várja a kéréseket, akár a saját gépeden, akár egy távoli gépen. A program, amely kér tőle valamit, a <b>kliens</b>. Lépj végig egy kérésen:</p>
+<div class="lab" id="ksLab"><h4>Egy kérés útja</h4>
+<div class="ctl"><label>Kliens: <select id="ksK" class="selk"><option>phpMyAdmin (böngészőben)</option><option>parancssori kliens</option><option>asztali program (C#)</option><option>weboldal (PHP)</option></select></label><button type="button" class="gomb fo" id="ksLep">Következő lépés</button></div>
+<div class="ks" id="ks"><div data-l="0 5"><b id="ksNev"></b><span>kliens</span></div><i data-l="1">→</i><div data-l="1 2 3 4"><b>MySQL / MariaDB</b><span>szerver, 3306-os port</span></div><i data-l="3">↔</i><div data-l="3"><b>adatfájlok</b><span>a szerver lemezén</span></div></div>
+<p id="ksSz" class="out" role="status"></p></div>
+<ul>
+<li>A kliens sosem nyúl közvetlenül az adatfájlokhoz, ezért a szerver minden kérést ellenőrizni tud.</li>
+<li>Egy szervert egyszerre sok kliens használhat, és egy szerveren sok adatbázis lehet.</li>
+<li>A <b>port</b> egy szám, amely megmondja, hogy a gépen belül melyik programnak szól a kérés. A MySQL alapértelmezett portja a <b>3306</b>.</li>
+</ul>
+<h3>Ismert adatbázis-kezelők</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Rendszer</th><th>Jellemzője</th><th>Hol találkozhatsz vele?</th></tr></thead><tbody>
+<tr><td><b>MySQL</b></td><td>Az egyik legelterjedtebb, van ingyenes változata.</td><td>Weboldalak, webáruházak, tárhelyszolgáltatók</td></tr>
+<tr><td><b>MariaDB</b></td><td>A MySQL-ből vált ki 2009-ben, teljesen nyílt forráskódú. Az alap SQL-ük közös.</td><td>XAMPP, sok Linux-rendszer. <b>Mi is ezt használjuk.</b></td></tr>
+<tr><td><b>PostgreSQL</b></td><td>Nyílt forráskódú, nagyon sokoldalú.</td><td>Modern webes rendszerek</td></tr>
+<tr><td><b>Microsoft SQL Server</b></td><td>A Microsoft terméke, jól illeszkedik a .NET-hez.</td><td>Vállalati rendszerek, ügyviteli programok</td></tr>
+<tr><td><b>Oracle Database</b></td><td>Nagyvállalati, fizetős rendszer.</td><td>Bankok, telekommunikáció</td></tr>
+<tr><td><b>SQLite</b></td><td>Nincs szerver, az adatbázis egyetlen fájl.</td><td>Telefonos alkalmazások, böngészők</td></tr>
+</tbody></table></div>
+<p>Ezek mind <b>relációs</b> adatbázis-kezelők: az adatokat táblákban tárolják, és SQL-lel kezelhetők. Aki az egyiket megtanulta, a többiben is hamar eligazodik. Léteznek nem relációs, úgynevezett <b>NoSQL</b> rendszerek is (pl. MongoDB, Redis), ezekkel itt nem foglalkozunk.</p>
+<div class="szak sys"><b>Üzemeltetőknek</b><p>A szerver neve, portja, a felhasználónév, a jelszó és az adatbázis neve: ez az öt adat kell minden kapcsolódáshoz. Ha egy program „nem éri el az adatbázist”, először ezeket kell végignézni, és azt, hogy fut-e egyáltalán a szerver.</p></div>
+</div></section>
+
+
+<section class="sec" id="tabla" data-toc="5. A tábla felépítése"><div class="wrap">
+<h2>5. A tábla felépítése</h2>
+<p class="point">A relációs adatbázisban minden adat táblákban van. Egy tábla egyféle dologról szól: külön tábla az ügyfeleknek, külön a technikusoknak.</p>
+<div class="lab" id="tbLab"><h4>Mi mi? Kattints a táblázatra!</h4>
+<div class="ctl"><div class="seg" id="tbSeg" role="group" aria-label="Kiemelés módja"><button type="button" data-m="sor" aria-pressed="true">rekord</button><button type="button" data-m="oszlop" aria-pressed="false">mező (oszlop)</button><button type="button" data-m="cella" aria-pressed="false">érték</button></div></div>
+<div class="er" id="tbT"></div><p class="out" id="tbOut" role="status"></p></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Fogalom</th><th>Más néven</th><th>Jelentése</th><th>HTML-ben</th><th>Pythonban</th></tr></thead><tbody>
+<tr><td><b>Tábla</b></td><td>reláció, table</td><td>Egyféle dolog adatai sorokban és oszlopokban</td><td><code>&lt;table&gt;</code></td><td>szótárak listája</td></tr>
+<tr><td><b>Rekord</b></td><td>sor, row</td><td>Egyetlen dolog összes adata (egy technikus)</td><td>egy <code>&lt;tr&gt;</code></td><td>egy szótár a listában</td></tr>
+<tr><td><b>Mező</b></td><td>oszlop, attribútum, column</td><td>Egy tulajdonság, amely minden rekordnál megvan (óradíj)</td><td>egy <code>&lt;th&gt;</code> és az alatta lévő cellák</td><td>egy kulcs, pl. <code>&quot;oradij&quot;</code></td></tr>
+<tr><td><b>Érték</b></td><td>cella, value</td><td>Egy rekord egy mezőjének tartalma</td><td>egy <code>&lt;td&gt;</code></td><td><code>technikusok[0][&quot;oradij&quot;]</code></td></tr>
+</tbody></table></div>
+<div class="szak py"><b>Python-párhuzam</b><p>Ugyanez a tábla Pythonban szótárak listájaként:</p>
+<div class="cb"><div class="fn">technikusok.py</div><pre><code class="language-python">technikusok = [
+    {&quot;id&quot;: 1, &quot;nev&quot;: &quot;Farkas Bence&quot;, &quot;szakterulet&quot;: &quot;laptop&quot;,  &quot;oradij&quot;: 9500},
+    {&quot;id&quot;: 2, &quot;nev&quot;: &quot;Balogh Nóra&quot;,  &quot;szakterulet&quot;: &quot;hálózat&quot;, &quot;oradij&quot;: 11000},
+]
+print(technikusok[1][&quot;nev&quot;])   # Balogh Nóra</code></pre></div></div>
+<h3>Amiben a tábla több, mint egy táblázat</h3>
+<ul>
+<li>A mezők <b>előre rögzítettek</b>: minden rekordnak ugyanazok a mezői vannak, és minden mezőnek van típusa.</li>
+<li>A <b>rekordok sorrendje nem számít</b>. Nincs „harmadik sor”: egy rekordot az adatai alapján keresünk, nem a helye alapján. Ha sorrend kell, azt a lekérdezésben kérjük.</li>
+<li>Egy cellában <b>egyetlen érték</b> van. Két telefonszám ugyanabban a cellában tervezési hiba.</li>
+</ul>
+</div></section>
+
+
+<section class="sec" id="tipus" data-toc="6. Adattípusok és a NULL"><div class="wrap">
+<h2>6. Adattípusok és a hiányzó érték</h2>
+<p class="point">Minden mezőnek van típusa, ahogy a Python-változóknak is. Az adatbázis-kezelő a típus alapján utasítja el a hibás adatot.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Mire való?</th><th>MySQL-típus</th><th>Pythonban</th><th>Példa</th></tr></thead><tbody>
+<tr><td>Egész szám</td><td><code>INT</code></td><td><code>int</code></td><td>darabszám, óradíj, azonosító: <code>9500</code></td></tr>
+<tr><td>Pontos tizedes tört</td><td><code>DECIMAL(4,1)</code></td><td><code>Decimal</code></td><td>munkaóra: <code>1.5</code> (összesen 4 számjegy, ebből 1 a tizedespont után)</td></tr>
+<tr><td>Szöveg</td><td><code>VARCHAR(80)</code></td><td><code>str</code></td><td>név: <code>&#x27;Kovács Júlia&#x27;</code> (legfeljebb 80 karakter)</td></tr>
+<tr><td>Dátum</td><td><code>DATE</code></td><td><code>date</code></td><td><code>&#x27;2026-03-05&#x27;</code> (mindig év-hónap-nap)</td></tr>
+<tr><td>Dátum és idő</td><td><code>DATETIME</code></td><td><code>datetime</code></td><td><code>&#x27;2026-03-05 08:25:00&#x27;</code></td></tr>
+</tbody></table></div>
+<div class="note warn"><p><b>Attól, hogy számjegyekből áll, még nem szám.</b> A telefonszámot, az irányítószámot, az adószámot szövegként tároljuk: nem számolunk velük, és számként elveszne az elején álló 0 vagy a + jel.</p></div>
+<h3>Melyik típus illik hozzá?</h3>
+<div class="kv"><p>Egy termék vonalkódja, pl. 0076950450479</p><div class="val"><button type="button" data-j="0">INT, mert csak számjegyekből áll</button><button type="button" data-j="1">VARCHAR, mert nem számolunk vele, és nullával is kezdődhet</button><button type="button" data-j="0">DATE</button></div><p class="mag" hidden>Számként tárolva az elején álló nullák eltűnnének, és ekkora szám az INT típusba nem is férne bele.</p></div>
+<div class="kv"><p>Egy javításra fordított munkaidő órában, fél órás pontossággal</p><div class="val"><button type="button" data-j="0">INT</button><button type="button" data-j="1">DECIMAL(4,1)</button><button type="button" data-j="0">VARCHAR(10)</button></div><p class="mag" hidden>Az INT nem tud 1,5 órát tárolni, a szöveggel pedig nem lehetne biztonságosan számolni.</p></div>
+<h3>NULL: amikor nincs adat</h3>
+<p>Ha egy mezőnek nincs értéke, oda <code>NULL</code> kerül. A NULL jelentése: <b>ismeretlen vagy hiányzik</b>. Nem azonos sem a nullával, sem az üres szöveggel.</p>
+<div class="two">
+<div class="card"><h4>munkaora = 0</h4><p>Tudjuk, hogy 0 óra munka volt vele.</p></div>
+<div class="card"><h4>munkaora = NULL</h4><p>Nem tudjuk, mennyi munka volt vele (például még nincs kész).</p></div>
+</div>
+<p>A Pythonban a <code>None</code> hasonlít rá a legjobban. A NULL-ról még sok szó lesz, mert a szűrésnél és a számolásnál is különlegesen viselkedik.</p>
+</div></section>
+
+
+<section class="sec" id="kulcs" data-toc="7. Elsődleges kulcs"><div class="wrap">
+<h2>7. Elsődleges kulcs</h2>
+<p class="point">Két Nagy Tamás is lehet az ügyfelek között. Hogyan mondod meg az adatbázisnak, hogy melyikre gondolsz?</p>
+<p>Az <b>elsődleges kulcs</b> (primary key) az a mező, amelynek értéke minden rekordot egyértelműen azonosít. Két szabálya van: <b>nem ismétlődhet</b>, és <b>nem lehet NULL</b>.</p>
+<div class="lab" id="klLab"><h4>Melyik oszlop lehet kulcs?</h4>
+<div class="presets" id="klGomb"></div><div class="er" id="klT"></div><p class="out" id="klOut" role="status"></p></div>
+<p>A gyakorlatban szinte mindig egy külön <code>id</code> mezőt használunk: egy sorszámot, amelyet az adatbázis-kezelő ad automatikusan minden új rekordnak (MySQL-ben <code>AUTO_INCREMENT</code>).</p>
+<div class="two">
+<div class="card"><h4>Természetes kulcs</h4><p>Egy valódi, eleve egyedi adat: rendszám, ISBN, adószám. Hátránya, hogy megváltozhat, hiányozhat, vagy érzékeny adat.</p></div>
+<div class="card"><h4>Mesterséges kulcs</h4><p>Csak azonosításra kitalált sorszám (<code>id</code>). Semmit nem jelent, ezért sosem kell megváltoztatni. Ezt használjuk a szervizben.</p></div>
+</div>
+<ul>
+<li>A kulcs <b>több mezőből is állhat</b> (összetett kulcs). A moziban a terem egymagában nem azonosít egy széket, de a <i>terem + sor + szék</i> együtt igen.</li>
+<li>A törölt rekord azonosítóját nem osztjuk ki újra, ezért a számozásban lehetnek lyukak. Ez nem hiba.</li>
+</ul>
+</div></section>
+
+
+<section class="sec" id="kapcsolat" data-toc="8. Kapcsolat a táblák között"><div class="wrap">
+<h2>8. Kapcsolat a táblák között</h2>
+<p class="point">Ha minden dologról külön tábla szól, valahogy jelezni kell, mi mihez tartozik. Erre való az idegen kulcs.</p>
+<p>Az eszközök táblájában nem szerepel a tulajdonos neve és telefonszáma, csak az <b>azonosítója</b>: az <code>ugyfel_id</code>. Ez az <b>idegen kulcs</b> (foreign key): egy másik tábla elsődleges kulcsára mutat.</p>
+<div class="lab" id="kpLab"><h4>Kattints egy hibajegyre, és kövesd a kulcsokat!</h4>
+<div class="kp"><div><h5>hibajegyek</h5><div class="er" id="kpH"></div></div><div><h5>eszkozok</h5><div class="er" id="kpE"></div></div><div><h5>ugyfelek</h5><div class="er" id="kpU"></div></div></div>
+<p class="out" id="kpOut" role="status"></p></div>
+<ul>
+<li>Kovács Júlia adatai <b>egyetlen helyen</b> vannak. Ha megváltozik a telefonszáma, egy cellát kell átírni.</li>
+<li>Egy ügyfélnek több eszköze lehet, egy eszközhöz több hibajegy is tartozhat. Ezt <b>egy a többhöz</b> (1:N) kapcsolatnak hívjuk.</li>
+<li>Az adatbázis-kezelő figyel arra is, hogy az idegen kulcs létező rekordra mutasson: nem vehető fel eszköz egy nem létező ügyfélhez.</li>
+</ul>
+<div class="note"><p>A táblák összekapcsolását (JOIN) a 8. résztől tanuljuk. Addig egy-egy táblával dolgozunk.</p></div>
+</div></section>
+
+
+<section class="sec" id="sql" data-toc="9. Az SQL nyelv"><div class="wrap">
+<h2>9. Az SQL nyelv</h2>
+<p class="point">Az SQL (Structured Query Language) az a nyelv, amelyen az adatbázis-kezelőhöz szólunk. A relációs modell elméletét Edgar F. Codd írta le 1970-ben, az SQL elődje néhány évvel később született az IBM-nél, és 1986 óta szabvány.</p>
+<p>Az SQL <b>deklaratív</b> nyelv: azt írjuk le, <b>mit</b> szeretnénk, nem azt, hogyan kell megkeresni. Hasonlítsd össze a Pythonnal! A kérdés: <i>kiknek magasabb az óradíja 9000 forintnál?</i></p>
+<div class="pair">
+<div class="cb"><div class="fn">Python: hogyan keresd meg</div><pre><code class="language-python">for t in technikusok:
+    if t[&quot;oradij&quot;] &gt; 9000:
+        print(t[&quot;nev&quot;], t[&quot;oradij&quot;])</code></pre></div>
+<div class="cb"><div class="fn">SQL: mit szeretnél</div><pre><code class="language-sql">SELECT nev, oradij
+FROM technikusok
+WHERE oradij &gt; 9000;</code></pre></div>
+</div>
+<figure class="erf"><div class="er" tabindex="0"><table><thead><tr><th>nev</th><th class=n>oradij</th></tr></thead><tbody><tr><td>Farkas Bence</td><td class=n>9500</td></tr><tr><td>Balogh Nóra</td><td class=n>11000</td></tr><tr><td>Fekete Zoltán</td><td class=n>12500</td></tr></tbody></table></div><figcaption>3 sor</figcaption></figure>
+<p>Az SQL majdnem angol mondat: <i>„válaszd ki a nevet és az óradíjat a technikusok közül, ahol az óradíj nagyobb, mint 9000”</i>. A bejárást az adatbázis-kezelő végzi el, és azt is ő dönti el, mi a leggyorsabb módja.</p>
+<h3>Az SQL részei</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Rész</th><th>Mire való?</th><th>Utasítások</th><th>Hányadik rész?</th></tr></thead><tbody>
+<tr><td><b>DQL</b> – lekérdezés</td><td>Adatok kiolvasása</td><td><code>SELECT</code></td><td>3–11.</td></tr>
+<tr><td><b>DML</b> – adatkezelés</td><td>Adatok felvitele, módosítása, törlése</td><td><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code></td><td>12.</td></tr>
+<tr><td><b>DDL</b> – adatdefiníció</td><td>Adatbázisok és táblák szerkezete</td><td><code>CREATE</code>, <code>ALTER</code>, <code>DROP</code></td><td>13–14.</td></tr>
+<tr><td><b>DCL</b> – jogosultság</td><td>Ki mihez férhet hozzá</td><td><code>GRANT</code>, <code>REVOKE</code></td><td>17.</td></tr>
+</tbody></table></div>
+<p class="sample">Egyes könyvek a SELECT-et is a DML-hez sorolják, ezért néhol csak három részről olvasni.</p>
+<h3>Melyik csoportba tartozik?</h3>
+<div class="kv"><p>Új technikus érkezett, fel kell venni a technikusok táblába.</p><div class="val"><button type="button" data-j="0">DDL</button><button type="button" data-j="1">DML</button><button type="button" data-j="0">DQL</button></div><p class="mag" hidden>Meglévő táblába kerül új adat: ez adatkezelés (INSERT). A tábla szerkezete nem változik.</p></div>
+<div class="kv"><p>Az ügyfelek táblába kell egy új „születésnap” oszlop.</p><div class="val"><button type="button" data-j="1">DDL</button><button type="button" data-j="0">DML</button><button type="button" data-j="0">DCL</button></div><p class="mag" hidden>Itt a tábla szerkezete változik: ez adatdefiníció (ALTER TABLE).</p></div>
+</div></section>
+
+
+<section class="sec" id="szerviz" data-toc="10. A példaadatbázis"><div class="wrap">
+<h2>10. A példaadatbázis: egy informatikai szerviz</h2>
+<p class="point">Az egész tananyag ugyanarra az adatbázisra épül. Hat táblából áll, az adatai kitaláltak.</p>
+<div class="dia"><svg viewBox="0 0 960 400" role="img" aria-label="A szerviz adatbázis hat táblája és a kapcsolataik" id="svgS"></svg></div>
+<p class="sample">A vonal „1” vége az elsődleges kulcsnál, a „több” (N) vége az idegen kulcsnál van. PK: elsődleges kulcs, FK: idegen kulcs.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tábla</th><th>Egy rekord jelentése</th><th>Rekordok</th></tr></thead><tbody>
+<tr><td><code>ugyfelek</code></td><td>Egy ügyfél: magánszemély, cég vagy intézmény</td><td>24</td></tr>
+<tr><td><code>eszkozok</code></td><td>Egy ügyfél egy eszköze (laptop, nyomtató, router…)</td><td>38</td></tr>
+<tr><td><code>hibajegyek</code></td><td>Egy bejelentett hiba egy eszközön</td><td>60</td></tr>
+<tr><td><code>technikusok</code></td><td>A szerviz egy dolgozója</td><td>6</td></tr>
+<tr><td><code>alkatreszek</code></td><td>Egy alkatrész a raktárban, árral és készlettel</td><td>40</td></tr>
+<tr><td><code>felhasznalt_alkatreszek</code></td><td>Melyik hibajegyhez melyik alkatrészből hány darab kellett</td><td>52</td></tr>
+</tbody></table></div>
+<p>A tábla- és oszlopnevek <b>ékezet és szóköz nélküli</b>, kisbetűs nevek (<code>szakterulet</code>, <code>garancia_honap</code>). Ez szokás, nem kényszer, de sok bosszúságtól megkímél: nem kell idézőjelezni őket, és minden programban, minden billentyűzeten működnek.</p>
+<h3>Így néz ki néhány tábla</h3>
+<figure class="erf"><div class="er" tabindex="0"><table><thead><tr><th class=n>id</th><th>nev</th><th>tipus</th><th>varos</th><th>email</th><th>telefon</th><th>regisztralt</th></tr></thead><tbody><tr><td class=n>1</td><td>Kovács Júlia</td><td>magánszemély</td><td>Győr</td><td>kovacs.julia@example.com</td><td>+36 30 555 0101</td><td>2024-02-12</td></tr><tr><td class=n>2</td><td>Rába Könyvelőiroda Kft.</td><td>cég</td><td>Győr</td><td>iroda@rabakonyvelo.example</td><td>+36 96 555 100</td><td>2023-05-03</td></tr><tr><td class=n>3</td><td>Őri Balázs</td><td>magánszemély</td><td>Mosonmagyaróvár</td><td>ori.balazs@example.com</td><td>+36 70 555 0102</td><td>2025-01-20</td></tr><tr><td class=n>4</td><td>Szent Márton Általános Iskola</td><td>intézmény</td><td>Pannonhalma</td><td>titkarsag@szentmarton.example</td><td>+36 96 555 210</td><td>2022-09-01</td></tr></tbody></table></div><figcaption>24 sor (itt az első 4 látszik)</figcaption></figure>
+<figure class="erf"><div class="er" tabindex="0"><table><thead><tr><th class=n>id</th><th>nev</th><th>kategoria</th><th>gyarto</th><th class=n>ar</th><th class=n>keszlet</th><th class=n>garancia_honap</th></tr></thead><tbody><tr><td class=n>1</td><td>8 GB DDR4 memória</td><td>memória</td><td>Kingston</td><td class=n>9990</td><td class=n>24</td><td class=n>60</td></tr><tr><td class=n>2</td><td>16 GB DDR4 memória</td><td>memória</td><td>Kingston</td><td class=n>17490</td><td class=n>18</td><td class=n>60</td></tr><tr><td class=n>3</td><td>16 GB DDR5 memória</td><td>memória</td><td>Corsair</td><td class=n>24990</td><td class=n>9</td><td class=n>60</td></tr><tr><td class=n>4</td><td>32 GB DDR5 memória</td><td>memória</td><td>Corsair</td><td class=n>44990</td><td class=n>4</td><td class=n>60</td></tr><tr><td class=n>5</td><td>8 GB DDR4 SODIMM memória</td><td>memória</td><td>Crucial</td><td class=n>10490</td><td class=n>15</td><td class=n>60</td></tr></tbody></table></div><figcaption>40 sor (itt az első 5 látszik)</figcaption></figure>
+</div></section>
+
+
+<section class="sec" id="peldak" data-toc="11. Megoldott példák"><div class="wrap">
+<h2>11. Megoldott példák</h2>
+<p class="point">Előbb próbáld megválaszolni, és csak utána nyisd ki a megoldást.</p>
+<div class="pl"><h4>1. Mi a baj ezzel a táblázattal?<span class="szint a">alap</span></h4><p>Egy edzőterem így tartja nyilván a tagjait. Keress legalább négy hibát!</p>
+<div class="er"><table><thead><tr><th>név</th><th>telefon</th><th>bérlet ára</th><th>edző</th><th>edző telefonja</th></tr></thead><tbody><tr><td>Kiss Dávid</td><td>30-555-0141, 70-555-0142</td><td>12 000 Ft</td><td>Tóth Réka</td><td>20-555-0160</td></tr><tr><td>Kiss Dávid</td><td>30-555-0177</td><td>diák</td><td>Tóth Réka</td><td>20-555-0160</td></tr><tr><td>Pál Lili</td><td></td><td>12000</td><td>Toth Réka</td><td>20-555-0161</td></tr></tbody></table></div><details><summary>Megoldás</summary><ul><li>Két Kiss Dávid van, és nincs mező, amely egyértelműen megkülönbözteti őket: <b>hiányzik az elsődleges kulcs</b>.</li><li>Az első sorban <b>két telefonszám van egy cellában</b>.</li><li>A bérlet ára oszlopban <b>keverednek a típusok</b>: „12 000 Ft”, „diák”, „12000”. Így nem lehet összegezni.</li><li>Az edző neve és telefonja <b>ismétlődik</b>, és már <b>ellentmondás</b> is van benne: „Tóth” és „Toth”, valamint két különböző telefonszám.</li></ul><p>A megoldás: külön <code>tagok</code> és <code>edzok</code> tábla, mindkettőben <code>id</code>; a tagoknál <code>edzo_id</code> idegen kulcs, a bérlet ára pedig szám.</p></details></div>
+<div class="pl"><h4>2. Mezők, rekordok, értékek<span class="szint a">alap</span></h4><p>Nézd meg fent az <code>ugyfelek</code> táblát! Hány mezője van? Melyik rekordban melyik mező értéke <code>NULL</code> az első négy sorból? Mi az értéke a 2. azonosítójú rekord <code>varos</code> mezőjének?</p><details><summary>Megoldás</summary><p>A táblának <b>7 mezője</b> van: id, nev, tipus, varos, email, telefon, regisztralt. Az első négy rekordban <b>nincs NULL</b> (az elsőt az 5. ügyfélnél találnád, az e-mail-címénél). A 2. azonosítójú rekord városa <b>Győr</b>.</p></details></div>
+<div class="pl"><h4>3. Mi lehet az elsődleges kulcs?<span class="szint b">közepes</span></h4><p>Egy autókölcsönző <code>autok</code> táblájában ezek a mezők vannak: rendszám, márka, szín, forgalomba helyezés dátuma, kilométeróra. Melyik mező lehet elsődleges kulcs? Miért érdemes mégis külön <code>id</code>-t felvenni?</p><details><summary>Megoldás</summary><p>Csak a <b>rendszám</b> egyedi: két autónak nem lehet azonos. A márka, a szín és a dátum ismétlődhet, a kilométeróra állása pedig folyton változik.</p><p>A rendszám azonban <b>megváltozhat</b> (például új rendszámot kap az autó), és ekkor minden táblában át kellene írni, amely hivatkozik rá. Az <code>id</code> sosem változik, ezért azt érdemes elsődleges kulcsnak választani, a rendszám pedig lehet egy sima, egyedi mező.</p></details></div>
+<div class="pl"><h4>4. Válaszd ki a típusokat!<span class="szint b">közepes</span></h4><p>Milyen típusú legyen egy mozi <code>filmek</code> táblájában: a film címe, a hossza percben, a bemutató napja, az értékelése (pl. 8,4), a korhatár?</p><details><summary>Megoldás</summary><ul><li>cím: <code>VARCHAR(100)</code></li><li>hossz percben: <code>INT</code></li><li>bemutató: <code>DATE</code></li><li>értékelés: <code>DECIMAL(3,1)</code> (a legnagyobb érték is, a 10,0, elfér: három számjegy, ebből egy tizedes)</li><li>korhatár: <code>INT</code>, ha 0, 6, 12, 16, 18 szerepel benne. Ha a jelölés szöveges („KN”, „X”), akkor <code>VARCHAR</code>.</li></ul></details></div>
+<div class="pl"><h4>5. Kövesd a kulcsokat!<span class="szint b">közepes</span></h4><p>Az alábbi részletek alapján: ki a tulajdonosa annak az eszköznek, amelyre a 21-es hibajegy szól?</p>
+<figure class="erf"><div class="er" tabindex="0"><table><thead><tr><th class=n>id</th><th class=n>eszkoz_id</th><th>hiba</th></tr></thead><tbody><tr><td class=n>21</td><td class=n>36</td><td>Repedt a kijelző</td></tr></tbody></table></div><figcaption>a hibajegyek tábla egy rekordja</figcaption></figure>
+<figure class="erf"><div class="er" tabindex="0"><table><thead><tr><th class=n>id</th><th class=n>ugyfel_id</th><th>tipus</th><th>modell</th></tr></thead><tbody><tr><td class=n>20</td><td class=n>10</td><td>nyomtató</td><td>DCP-L2540DN</td></tr><tr><td class=n>21</td><td class=n>11</td><td>laptop</td><td>Aspire 5</td></tr><tr><td class=n>36</td><td class=n>20</td><td>laptop</td><td>Inspiron 15</td></tr></tbody></table></div><figcaption>az eszkozok tábla három rekordja</figcaption></figure>
+<figure class="erf"><div class="er" tabindex="0"><table><thead><tr><th class=n>id</th><th>nev</th></tr></thead><tbody><tr><td class=n>11</td><td>Ökrös Petra</td></tr><tr><td class=n>20</td><td>Fertő Panzió Bt.</td></tr><tr><td class=n>21</td><td>Kiss Eszter</td></tr></tbody></table></div><figcaption>az ugyfelek tábla három rekordja</figcaption></figure><details><summary>Megoldás</summary><ol><li>A 21-es hibajegy <code>eszkoz_id</code> értéke <b>36</b>.</li><li>A 36-os azonosítójú eszköz egy Inspiron 15, az <code>ugyfel_id</code> értéke <b>20</b>.</li><li>A 20-as azonosítójú ügyfél: <b>Fertő Panzió Bt.</b></li></ol><p>Vigyázz: nem a 21-es eszközt és nem a 21-es ügyfelet kell nézni! Az idegen kulcs értékét mindig a másik tábla <b><code>id</code></b> oszlopában keressük.</p></details></div>
+<div class="pl"><h4>6. Egy vagy több tábla?<span class="szint c">nehezebb</span></h4><p>Egy iskola a következőket szeretné nyilvántartani: diákok neve és születési ideje, osztályok neve és terme, valamint hogy melyik diák melyik osztályba jár. Milyen táblák és mezők kellenek? Hol van az idegen kulcs?</p><details><summary>Megoldás</summary><ul><li><code>osztalyok</code>: <code>id</code> (PK), <code>nev</code>, <code>terem</code></li><li><code>diakok</code>: <code>id</code> (PK), <code>nev</code>, <code>szuletett</code>, <code>osztaly_id</code> (FK → <code>osztalyok.id</code>)</li></ul><p>Az idegen kulcs a <b>„több” oldalra</b> kerül: egy diák egy osztályba jár, tehát nála egyetlen érték elég. Fordítva, az osztálynál, egy cellában kellene felsorolni a harminc diákot.</p></details></div>
+</div></section>
+
+
+<section class="sec" id="fogalmak" data-toc="12. Fogalomtár"><div class="wrap">
+<h2>12. Fogalomtár</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Fogalom</th><th>Angolul</th><th>Röviden</th></tr></thead><tbody>
+<tr><td>Adatbázis</td><td>database</td><td>Összetartozó adatok rendezett gyűjteménye a szerkezetük leírásával</td></tr>
+<tr><td>Adatbázis-kezelő</td><td>DBMS</td><td>A szoftver, amely az adatbázist kezeli (MySQL, MariaDB…)</td></tr>
+<tr><td>Szerver / kliens</td><td>server / client</td><td>Aki kiszolgálja a kérést / aki kér</td></tr>
+<tr><td>Tábla</td><td>table</td><td>Egyféle dolog adatai</td></tr>
+<tr><td>Rekord (sor)</td><td>row, record</td><td>Egy dolog összes adata</td></tr>
+<tr><td>Mező (oszlop)</td><td>column, field</td><td>Egy tulajdonság</td></tr>
+<tr><td>Elsődleges kulcs</td><td>primary key (PK)</td><td>A rekord egyedi azonosítója; nem ismétlődhet, nem lehet NULL</td></tr>
+<tr><td>Idegen kulcs</td><td>foreign key (FK)</td><td>Másik tábla elsődleges kulcsára mutató mező</td></tr>
+<tr><td>NULL</td><td>null</td><td>Hiányzó vagy ismeretlen érték</td></tr>
+<tr><td>Redundancia</td><td>redundancy</td><td>Ugyanaz az adat fölöslegesen több helyen</td></tr>
+<tr><td>Lekérdezés</td><td>query</td><td>Kérés az adatbázishoz: SELECT</td></tr>
+</tbody></table></div>
+</div></section>
+
+
+<section class="sec" id="kerdesek" data-toc="13. Kérdések"><div class="wrap">
+<h2>13. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a különbség az adat és az információ között?</summary><p>Az adat egy rögzített érték, jelentés nélkül. Információ akkor lesz, ha értelmezzük, és új ismeretet ad.</p></details>
+<details><summary>Miért veszélyes az, ha egy ügyfél telefonszáma több helyen is szerepel?</summary><p>Mert változáskor mindenhol át kell írni. Ha egy hely kimarad, ellentmondás keletkezik, és utólag nem lehet tudni, melyik adat a jó.</p></details>
+<details><summary>Mi a különbség az adatbázis és az adatbázis-kezelő között?</summary><p>Az adatbázis maga az adat a szerkezetével együtt. Az adatbázis-kezelő az a program, amely tárolja, ellenőrzi és kiszolgálja. A MySQL tehát nem adatbázis, hanem adatbázis-kezelő.</p></details>
+<details><summary>Mi a kliens, és mi a szerver?</summary><p>A szerver folyamatosan fut és kiszolgálja a kéréseket (MariaDB). A kliens az a program, amelyik kér tőle valamit: phpMyAdmin, parancssori kliens, egy weboldal vagy asztali program.</p></details>
+<details><summary>Milyen két szabály vonatkozik az elsődleges kulcsra?</summary><p>Nem ismétlődhet, és nem lehet NULL.</p></details>
+<details><summary>Miért jobb kulcs egy sorszám, mint a név vagy a telefonszám?</summary><p>A név ismétlődhet, a telefonszám megváltozhat vagy hiányozhat. A sorszámnak nincs jelentése, ezért sosem kell átírni.</p></details>
+<details><summary>Mi a különbség a 0, az üres szöveg és a NULL között?</summary><p>A 0 egy ismert szám, az üres szöveg egy ismert, nulla hosszúságú szöveg. A NULL azt jelenti, hogy az érték hiányzik vagy nem ismert.</p></details>
+<details><summary>Mit jelent az, hogy az SQL deklaratív nyelv?</summary><p>Azt írjuk le, milyen eredményt szeretnénk, nem azt, milyen lépésekkel kell előállítani. A lépéseket az adatbázis-kezelő határozza meg.</p></details>
+</div></section>
+
+</main>
+<footer><div class="wrap"><p>Informatikai szerviz példa. Következő rész: A munkakörnyezet (XAMPP, phpMyAdmin, parancssor).</p><p>A sorozat eddig elkészült részei: <b>1. Adat, adatbázis, adatbázis-kezelő</b> · <a href="../02-munkakornyezet/jegyzet.html" style="color:var(--teal)">2. A munkakörnyezet</a> · <a href="../03-select-alapok/jegyzet.html" style="color:var(--teal)">3. SELECT alapok</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = s.querySelector('h2').textContent.toLowerCase().includes(term);
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree, .sqlf').forEach(b => {
+        if (((b.dataset.sql || '') + b.textContent).toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+  // kvízek
+  document.querySelectorAll('.kv').forEach(k => k.addEventListener('click', e => {
+    const b = e.target.closest('.val button'); if (!b || b.disabled) return;
+    b.classList.add(b.dataset.j === '1' ? 'jo' : 'nem');
+    if (b.dataset.j === '1') { k.querySelectorAll('.val button').forEach(x => { x.disabled = true; }); k.querySelector('.mag').hidden = false; k.dispatchEvent(new CustomEvent('kesz', { bubbles: true })); }
+    else b.disabled = true;
+  }));
+  // SQL-futtatók
+  if (typeof Futtato !== 'undefined') document.querySelectorAll('.sqlf:not([data-feladat])').forEach(d => Futtato.epit(d, { sql: d.dataset.sql, db: d.dataset.db, auto: !('nofut' in d.dataset) }));
+}
+
+
+const $ = id => document.getElementById(id);
+const nyom = (seg, b) => seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+const cella = (v, a = '') => v === null ? `<td class="nul" ${a}>NULL</td>` : `<td${typeof v === 'number' ? ' class="n"' : ''} ${a}>${v}</td>`;
+{ /* fejléc: Excel vs. adatbázis */
+  const REGI = '+36 30 555 0101', UJ = '+36 30 555 0199';
+  const jav = [['2026-06-15', 'Kovács Júlia', 'Lassú, állandóan tölt'], ['2026-06-19', 'Tóth Gábor', 'Villog a kép'], ['2026-06-22', 'Kovács Júlia', 'Repedt a kijelző'], ['2026-08-21', 'Éles Márton', 'Lassú, állandóan tölt'], ['2026-10-08', 'Kovács Júlia', 'Törött a kijelző (telefon)']];
+  const tel = { 'Kovács Júlia': REGI, 'Tóth Gábor': '+36 30 555 0107', 'Éles Márton': '+36 70 555 0113' }, az = { 'Kovács Júlia': 1, 'Tóth Gábor': 12, 'Éles Márton': 14 };
+  let mod = 'excel', kesz, rossz;
+  const ki = s => { $('exOut').innerHTML = `<p>${s}</p>`; };
+  function rajz() {
+    kesz = new Set(); rossz = 0;
+    const c = n => n === 'Kovács Júlia' ? `<td><button type="button" class="exc" data-k>${REGI}</button></td>` : `<td><button type="button" class="exc">${tel[n]}</button></td>`;
+    $('exT').innerHTML = mod === 'excel'
+      ? `<div class="er"><table><thead><tr><th>dátum</th><th>ügyfél</th><th>telefon</th><th>hiba</th></tr></thead><tbody>${jav.map(([d, n, h]) => `<tr><td>${d}</td><td>${n}</td>${c(n)}<td>${h}</td></tr>`).join('')}</tbody></table></div>`
+      : `<div><h5>ugyfelek</h5><div class="er"><table><thead><tr><th>id</th><th>nev</th><th>telefon</th></tr></thead><tbody>${Object.keys(tel).map(n => `<tr><td class="n">${az[n]}</td><td>${n}</td>${c(n)}</tr>`).join('')}</tbody></table></div></div><div><h5>javitasok</h5><div class="er"><table><thead><tr><th>datum</th><th>ugyfel_id</th><th>hiba</th></tr></thead><tbody>${jav.map(([d, n, h]) => `<tr><td>${d}</td><td class="n">${az[n]}</td><td>${h}</td></tr>`).join('')}</tbody></table></div></div>`;
+    ki(mod === 'excel' ? 'Egyetlen táblázat: az ügyfél telefonszáma minden javításánál ott van.' : 'Két tábla: a javításoknál csak az ügyfél azonosítója szerepel, a telefonszám egyetlen helyen van.');
+  }
+  $('exT').addEventListener('click', e => {
+    const b = e.target.closest('.exc'); if (!b) return; const ossz = $('exT').querySelectorAll('[data-k]').length;
+    if (!('k' in b.dataset)) { rossz++; ki('Ez nem Kovács Júlia száma. Egy nagy táblázatban ilyen elnézésből lesznek a hibás adatok.'); return; }
+    b.textContent = UJ; b.classList.add('ok'); kesz.add(b);
+    if (kesz.size < ossz) ki(`Átírva ${kesz.size} / ${ossz}. <b>Az adatok most ellentmondásosak:</b> ugyanannak az ügyfélnek két különböző száma van a táblázatban. Ha itt abbahagyod, később senki sem tudja, melyik a jó.`);
+    else ki(ossz > 1 ? `Kész, de ${ossz} helyen kellett átírni. Mi lenne, ha 200 javítása lett volna? Most nézd meg ugyanezt adatbázisban!` : 'Kész, egyetlen átírással. A javításokhoz hozzá sem kellett nyúlni: azok az 1-es azonosítón keresztül már az új számot látják.');
+  });
+  document.querySelector('#exLab .seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; nyom(b.parentNode, b); mod = b.dataset.m; rajz(); });
+  $('exUjra').addEventListener('click', rajz); rajz();
+}
+{ /* adat és információ */
+  const T = [['', 'Csak egy adat. Nem tudjuk, mit jelent, ezért semmire sem használható.'], ['°C, testhőmérséklet', 'Információ: a mért személynek láza van, pihennie kell.'], ['cipőméret', 'Gyanús adat: ilyen cipőméret nem létezik. A jelentés ismeretében már a hibát is észre lehet venni.'], ['perc, 5 km-es futóverseny', 'Információ: kényelmes tempó, átlagosan 7,72 perc kilométerenként.']];
+  const seg = $('aiSeg'), f = i => { $('aiCim').textContent = T[i][0]; $('aiSz').textContent = T[i][1]; };
+  seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { nyom(seg, b); f([...seg.children].indexOf(b)); } }); f(0);
+}
+{ /* kliens–szerver lépések */
+  const L = ['A felhasználó megad egy kérést a kliensprogramban, például: SELECT nev FROM technikusok;', 'A kliens elküldi az SQL-utasítást a szervernek (a megfelelő gépre, a 3306-os portra).', 'A szerver ellenőrzi: helyes-e az utasítás, létezik-e a tábla, van-e joga a felhasználónak olvasni.', 'A szerver kiolvassa a szükséges adatokat a saját fájljaiból (vagy a memóriából).', 'A szerver összeállítja az eredményt: egy új, ideiglenes táblát.', 'A kliens megkapja az eredményt, és megjeleníti. A szerver várja a következő kérést.'];
+  const N = ['phpMyAdmin', 'mysql parancs', 'C# program', 'PHP weboldal']; let i = 0;
+  const f = () => { $('ksNev').textContent = N[$('ksK').selectedIndex]; $('ks').querySelectorAll('[data-l]').forEach(x => x.classList.toggle('on', x.dataset.l.split(' ').includes(String(i)))); $('ksSz').textContent = `${i + 1}. ${L[i]}`; $('ksLep').textContent = i === 5 ? 'Elölről' : 'Következő lépés'; };
+  $('ksLep').addEventListener('click', () => { i = (i + 1) % 6; f(); }); $('ksK').addEventListener('change', f); f();
+}
+{ /* tábla részei */
+  const A = [["id", "nev", "szakterulet", "oradij", "belepett"], ["1", "Farkas Bence", "laptop", "9500", "2019-03-01"], ["2", "Balogh Nóra", "hálózat", "11000", "2017-09-15"], ["3", "Simon Dániel", "asztali gép", "8500", "2021-06-01"], ["4", "Lukács Réka", "nyomtató", "8000", "2022-02-14"], ["5", "Fekete Zoltán", "adatmentés", "12500", "2015-11-02"], ["6", "Papp Olivér", "laptop", "7000", "2026-09-01"]]; const [fej, ...S] = A; let mod = 'sor', y = 1, x = 3;
+  const f = () => {
+    $('tbT').innerHTML = `<table class="tbk"><thead><tr>${fej.map((h, j) => `<th class="${mod === 'oszlop' && j === x ? 'ki' : ''}" data-x="${j}">${h}</th>`).join('')}</tr></thead><tbody>${S.map((r, i) => `<tr>${r.map((v, j) => `<td data-y="${i}" data-x="${j}" class="${(mod === 'sor' && i === y) || (mod === 'oszlop' && j === x) || (mod === 'cella' && i === y && j === x) ? 'ki' : ''}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    $('tbOut').textContent = mod === 'sor' ? `Rekord: ${S[y][1]} összes adata. A táblában ${S.length} rekord van.` : mod === 'oszlop' ? `Mező: ${fej[x]}. Minden rekordnak van ilyen mezője. A táblában ${fej.length} mező van.` : `Érték: a(z) ${S[y][0]}. azonosítójú rekord ${fej[x]} mezőjének értéke: ${S[y][x]}`;
+  };
+  $('tbSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { nyom($('tbSeg'), b); mod = b.dataset.m; f(); } });
+  $('tbT').addEventListener('click', e => { const c = e.target.closest('[data-x]'); if (!c) return; x = +c.dataset.x; if (c.dataset.y) y = +c.dataset.y; f(); }); f();
+}
+{ /* kulcsjelöltek */
+  const O = ['id', 'nev', 'telefon', 'email', 'varos'], S = [[1, 'Nagy Tamás', '+36 20 555 0103', 'nagy.tamas@example.com', 'Csorna'], [2, 'Ács Dóra', '+36 30 555 0104', 'acs.dora@example.com', 'Győr'], [3, 'Nagy Tamás', '+36 70 555 0151', null, 'Sopron'], [4, 'Kiss Eszter', '+36 30 555 0104', null, 'Győr'], [5, 'Varga Zsófia', '+36 20 555 0109', 'varga.zsofia@example.com', 'Győr']];
+  const M = { id: 'Jó választás: nincs két egyforma, és mindenhol van érték. Ráadásul sosem kell megváltoztatni.', nev: 'Nem jó: két Nagy Tamás is van, ők két különböző ember.', telefon: 'Nem jó: Ács Dóra és Kiss Eszter közös számot adott meg. Ha véletlenül mind különbözne, akkor is megváltozhat.', email: 'Nem jó: két ügyfélnek nincs megadva. A kulcs nem lehet NULL.', varos: 'Nem jó: egy városból sok ügyfél jöhet.' };
+  const f = o => { const j = O.indexOf(o), v = S.map(r => r[j]); $('klGomb').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.textContent === o)); $('klT').innerHTML = `<table><thead><tr>${O.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${S.map(r => `<tr>${r.map((q, i) => { const rossz = i === j && (q === null || v.filter(z => z === q).length > 1); return cella(q, i === j ? `style="background:${rossz ? 'light-dark(#ffd3e2,#5a1a38)' : 'light-dark(#d9f5e5,#0f3b27)'}"` : ''); }).join('')}</tr>`).join('')}</tbody></table>`; $('klOut').textContent = `${o}: ${M[o]}`; };
+  $('klGomb').innerHTML = O.map(o => `<button type="button">${o}</button>`).join(''); $('klGomb').addEventListener('click', e => { const b = e.target.closest('button'); if (b) f(b.textContent); }); f('nev');
+}
+{ /* kapcsolatok */
+  const H = [["id", "eszkoz_id", "hiba"], ["21", "36", "Repedt a kijelző"], ["32", "12", "Túlmelegszik, magától kikapcsol"], ["33", "1", "Lassú, állandóan tölt"], ["34", "23", "Villog a kép"], ["35", "1", "Repedt a kijelző"]], E = [["id", "ugyfel_id", "tipus", "modell"], ["1", "1", "laptop", "IdeaPad 3"], ["12", "6", "laptop", "ProBook 450"], ["23", "12", "monitor", "S24F350"], ["36", "20", "laptop", "Inspiron 15"]], U = [["id", "nev", "telefon"], ["1", "Kovács Júlia", "+36 30 555 0101"], ["6", "Lajta Fogászat Bt.", "+36 96 555 320"], ["12", "Tóth Gábor", "+36 30 555 0107"], ["20", "Fertő Panzió Bt.", "+36 99 555 870"]];
+  const t = (A, kij, fk, katt) => `<table><thead><tr>${A[0].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${A.slice(1).map(r => `<tr class="${r[0] === kij ? 'ki' : ''}${katt ? ' katt' : ''}" ${katt ? `data-id="${r[0]}" tabindex="0"` : ''}>${r.map((v, j) => `<td${j === fk && r[0] === kij ? ' class="fk"' : ''}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const f = id => { const h = H.find(r => r[0] === id), e = E.find(r => r[0] === h[1]), u = U.find(r => r[0] === e[1]); $('kpH').innerHTML = t(H, h[0], 1, true); $('kpE').innerHTML = t(E, e[0], 1); $('kpU').innerHTML = t(U, u[0], -1); $('kpOut').textContent = `${h[0]}. hibajegy → eszkoz_id = ${h[1]} → ${e[3]} (${e[2]}) → ugyfel_id = ${e[1]} → ${u[1]}, telefon: ${u[2]}`; };
+  const k = e => { const r = e.target.closest('tr[data-id]'); if (r) f(r.dataset.id); }; $('kpH').addEventListener('click', k); $('kpH').addEventListener('keydown', e => { if (e.key === 'Enter') k(e); }); f('35');
+}
+{ /* táblák ábrája */
+  const B = { ugyfelek: [20, 20, ['id PK', 'nev', 'tipus', 'varos', 'email', 'telefon', 'regisztralt']], eszkozok: [270, 20, ['id PK', 'ugyfel_id FK', 'tipus', 'gyarto', 'modell', 'vasarolva']], hibajegyek: [520, 20, ['id PK', 'eszkoz_id FK', 'technikus_id FK', 'hiba', 'prioritas', 'allapot', 'bejelentve', 'lezarva', 'munkaora']], technikusok: [270, 242, ['id PK', 'nev', 'szakterulet', 'oradij', 'belepett']], felhasznalt_alkatreszek: [745, 20, ['hibajegy_id PK FK', 'alkatresz_id PK FK', 'mennyiseg']], alkatreszek: [745, 172, ['id PK', 'nev', 'kategoria', 'gyarto', 'ar', 'keszlet', 'garancia_honap']] };
+  const h = 21, szel = x => x === 745 ? 200 : 180, y = (t, i) => B[t][1] + 30 + i * h + 11;
+  let s = '';
+  const v = (d, x1, y1, x2, y2) => { s += `<path d="${d}" fill="none" stroke="var(--teal)" stroke-width="2"/><text x="${x1}" y="${y1}" class="sv">1</text><text x="${x2}" y="${y2}" class="sv">N</text>`; };
+  v(`M200 ${y('ugyfelek', 0)}H235V${y('eszkozok', 1)}H270`, 205, y('ugyfelek', 0) - 5, 255, y('eszkozok', 1) - 5);
+  v(`M450 ${y('eszkozok', 0)}H485V${y('hibajegyek', 1)}H520`, 455, y('eszkozok', 0) - 5, 505, y('hibajegyek', 1) - 5);
+  v(`M450 ${y('technikusok', 0)}H498V${y('hibajegyek', 2)}H520`, 455, y('technikusok', 0) - 5, 503, y('hibajegyek', 2) + 15);
+  v(`M700 ${y('hibajegyek', 0)}H745`, 705, y('hibajegyek', 0) - 5, 730, y('felhasznalt_alkatreszek', 0) - 5);
+  v(`M745 ${y('alkatreszek', 0)}H722V${y('felhasznalt_alkatreszek', 1)}H745`, 733, y('alkatreszek', 0) + 16, 730, y('felhasznalt_alkatreszek', 1) + 16);
+  for (const [n, [x, t, m]] of Object.entries(B)) {
+    const W = szel(x);
+    s += `<rect x="${x}" y="${t}" width="${W}" height="${30 + m.length * h + 6}" rx="8" fill="var(--bg)" stroke="var(--teal)" stroke-width="1.5"/><path d="M${x} ${t + 26}V${t + 8}a8 8 0 0 1 8-8H${x + W - 8}a8 8 0 0 1 8 8V${t + 26}Z" fill="light-dark(#0b6e8a,#12809f)"/><text x="${x + 10}" y="${t + 18}" fill="#fff" class="st">${n}</text>`;
+    m.forEach((o, i) => { const [nev, ...j] = o.split(' '); s += `<text x="${x + 10}" y="${t + 30 + i * h + 15}" class="so"${j.includes('PK') ? ' font-weight="600"' : ''}>${nev}</text>${j.length ? `<text x="${x + W - 8}" y="${t + 30 + i * h + 15}" text-anchor="end" class="sk">${j.join(' ')}</text>` : ''}`; });
+  }
+  $('svgS').innerHTML = s;
+}
+
+</script>
+</body>
+</html>

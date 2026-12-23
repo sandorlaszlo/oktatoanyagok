@@ -1,12 +1,22 @@
 # Oktatóanyagok
 
-Elméleti jegyzetek és mintaprojektek a szoftverfejlesztő és -tesztelő képzéshez.
+Elméleti jegyzetek és mintaprojektek a szoftverfejlesztő és -tesztelő, valamint az informatikai rendszerüzemeltető képzéshez.
 Minden jegyzet önálló HTML-oldal, a mintaprojektek a jegyzetek példáit tartalmazzák futtatható formában.
 
 > A jegyzeteket a GitHub forrásként mutatja. Megtekintéshez töltsd le a `jegyzet.html` fájlt, és nyisd meg böngészőben.
 > A `site/` mappában lévő weboldal hamarosan nyilvánosan is elérhető lesz (lásd: [docs/oldalterv.md](docs/oldalterv.md)).
 
 ## Kurzusok
+
+### Adatbázis I.
+
+Adatbázis-kezelés és SQL a nulláról, fejlesztőknek és üzemeltetőknek, egy informatikai szerviz példáján. A jegyzetekben a lekérdezések böngészőben futtathatók. A sorozat folyamatosan bővül.
+
+| # | Rész | Mintaprojekt |
+|---|---|---|
+| 1 | [Adat, adatbázis, adatbázis-kezelő](anyagok/adatbazis-1/01-adat-adatbazis/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
+| 2 | [A munkakörnyezet](anyagok/adatbazis-1/02-munkakornyezet/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
+| 3 | [SELECT alapok](anyagok/adatbazis-1/03-select-alapok/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
 
 ### Angular
 
@@ -135,6 +145,7 @@ Minden mintaprojekt mappájában van egy `README.md` a pontos lépésekkel. Röv
 
 - **Angular:** `npm install`, majd `npm start`
 - **Laravel:** `composer install`, `.env.example` → `.env`, `php artisan key:generate`, `php artisan serve`
+- **Adatbázis I.:** a `szerviz.sql` importálása phpMyAdminban vagy parancssorból
 - **C# WPF + MySQL:** `konyvtar.sql` importálása phpMyAdminban, majd a `.slnx` megnyitása Visual Studióban (a `konyvtar`, a `konyvtar-dapper` és a `konyvtar-ef` ugyanazt az adatbázist használja; a `konyvtar-ef-codefirst` induláskor maga hozza létre a sajátját)
 
 ## A weboldal
