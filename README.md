@@ -100,7 +100,7 @@ Ablakos alkalmazások C#-ban a nulláról: XAML, elrendezés, vezérlők, fájlb
 
 ### C# WPF és MySQL
 
-Adatkötés, DataGrid és szerkesztőablak WPF-ben, majd adatbázis-elérés MySQL-lel: lekérdezés, módosítás, tranzakció, végül ugyanez Dapperrel és Entity Framework Core-ral. Az 5. rész (értesítés a változásról) készül.
+Adatkötés, DataGrid és szerkesztőablak WPF-ben, majd adatbázis-elérés MySQL-lel: lekérdezés, módosítás, tranzakció, végül ugyanez Dapperrel és Entity Framework Core-ral.
 
 | # | Rész | Mintaprojekt |
 |---|---|---|
@@ -108,6 +108,7 @@ Adatkötés, DataGrid és szerkesztőablak WPF-ben, majd adatbázis-elérés MyS
 | 2 | [DataGrid saját oszlopokkal](anyagok/csharp-mysql/02-datagrid-oszlopok/jegyzet.html) | [konyvtar-datagrid](anyagok/csharp-mysql/mintaprojektek/konyvtar-datagrid/) |
 | 3 | [Szerkesztőablak adatkötéssel](anyagok/csharp-mysql/03-szerkesztoablak/jegyzet.html) | [konyvtar-szerkesztoablak](anyagok/csharp-mysql/mintaprojektek/konyvtar-szerkesztoablak/) |
 | 4 | [Teljes CRUD JSON-nal](anyagok/csharp-mysql/04-teljes-crud/jegyzet.html) | [konyvtar-crud](anyagok/csharp-mysql/mintaprojektek/konyvtar-crud/) |
+| 5 | [Értesítés a változásról](anyagok/csharp-mysql/05-ertesites/jegyzet.html) | [konyvtar-ertesites](anyagok/csharp-mysql/mintaprojektek/konyvtar-ertesites/) |
 | 6 | [Adatbázis-elérés](anyagok/csharp-mysql/06-adatbazis-eleres/jegyzet.html) | [konyvtar](anyagok/csharp-mysql/mintaprojektek/konyvtar/) |
 | 7 | [Dapper](anyagok/csharp-mysql/07-dapper/jegyzet.html) | [konyvtar-dapper](anyagok/csharp-mysql/mintaprojektek/konyvtar-dapper/) |
 | 8 | [Entity Framework Core alapok](anyagok/csharp-mysql/08-ef-core-alapok/jegyzet.html) | [konyvtar-ef](anyagok/csharp-mysql/mintaprojektek/konyvtar-ef/) |
