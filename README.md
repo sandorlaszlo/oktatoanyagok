@@ -98,16 +98,18 @@ Ablakos alkalmazások C#-ban a nulláról: XAML, elrendezés, vezérlők, fájlb
 | 16 | [Lekérdezések a felületen](anyagok/csharp-wpf/16-lekerdezesek-a-feluleten/jegyzet.html) | [konyvtar-katalogus](anyagok/csharp-wpf/mintaprojektek/konyvtar-katalogus/) |
 | 17 | [Stílusok és erőforrások](anyagok/csharp-wpf/17-stilusok-es-eroforrasok/jegyzet.html) | [konyvtar-stilusok](anyagok/csharp-wpf/mintaprojektek/konyvtar-stilusok/) |
 
-### C# és MySQL
+### C# WPF és MySQL
 
-Adatbázis-elérés C# WPF alkalmazásból MySQL-lel: lekérdezés, módosítás, tranzakció, majd ugyanez Dapperrel és Entity Framework Core-ral.
+Adatkötés, DataGrid és szerkesztőablak WPF-ben, majd adatbázis-elérés MySQL-lel: lekérdezés, módosítás, tranzakció, végül ugyanez Dapperrel és Entity Framework Core-ral. A 3–5. rész (szerkesztőablak adatkötéssel, teljes CRUD JSON-nal, értesítés a változásról) készül.
 
 | # | Rész | Mintaprojekt |
 |---|---|---|
-| 1 | [Adatbázis-elérés](anyagok/csharp-mysql/01-adatbazis-eleres/jegyzet.html) | [konyvtar](anyagok/csharp-mysql/mintaprojektek/konyvtar/) |
-| 2 | [Dapper](anyagok/csharp-mysql/02-dapper/jegyzet.html) | [konyvtar-dapper](anyagok/csharp-mysql/mintaprojektek/konyvtar-dapper/) |
-| 3 | [Entity Framework Core alapok](anyagok/csharp-mysql/03-ef-core-alapok/jegyzet.html) | [konyvtar-ef](anyagok/csharp-mysql/mintaprojektek/konyvtar-ef/) |
-| 4 | [Entity Framework Core haladó](anyagok/csharp-mysql/04-ef-core-halado/jegyzet.html) | [konyvtar-ef-codefirst](anyagok/csharp-mysql/mintaprojektek/konyvtar-ef-codefirst/) |
+| 1 | [Adatkötés alapjai](anyagok/csharp-mysql/01-adatkotes/jegyzet.html) | [konyvtar-adatkotes](anyagok/csharp-mysql/mintaprojektek/konyvtar-adatkotes/) |
+| 2 | [DataGrid saját oszlopokkal](anyagok/csharp-mysql/02-datagrid-oszlopok/jegyzet.html) | [konyvtar-datagrid](anyagok/csharp-mysql/mintaprojektek/konyvtar-datagrid/) |
+| 6 | [Adatbázis-elérés](anyagok/csharp-mysql/06-adatbazis-eleres/jegyzet.html) | [konyvtar](anyagok/csharp-mysql/mintaprojektek/konyvtar/) |
+| 7 | [Dapper](anyagok/csharp-mysql/07-dapper/jegyzet.html) | [konyvtar-dapper](anyagok/csharp-mysql/mintaprojektek/konyvtar-dapper/) |
+| 8 | [Entity Framework Core alapok](anyagok/csharp-mysql/08-ef-core-alapok/jegyzet.html) | [konyvtar-ef](anyagok/csharp-mysql/mintaprojektek/konyvtar-ef/) |
+| 9 | [Entity Framework Core haladó](anyagok/csharp-mysql/09-ef-core-halado/jegyzet.html) | [konyvtar-ef-codefirst](anyagok/csharp-mysql/mintaprojektek/konyvtar-ef-codefirst/) |
 
 ### Reguláris kifejezések
 
@@ -161,6 +163,7 @@ Minden mintaprojekt mappájában van egy `README.md` a pontos lépésekkel. Röv
 - **Angular:** `npm install`, majd `npm start`
 - **Laravel:** `composer install`, `.env.example` → `.env`, `php artisan key:generate`, `php artisan serve`
 - **Adatbázis I.:** a `szerviz.sql` importálása phpMyAdminban vagy parancssorból
+- **C# WPF:** a `.slnx` megnyitása Visual Studióban, majd F5; adatbázis nem kell hozzá
 - **C# WPF + MySQL:** `konyvtar.sql` importálása phpMyAdminban, majd a `.slnx` megnyitása Visual Studióban (a `konyvtar`, a `konyvtar-dapper` és a `konyvtar-ef` ugyanazt az adatbázist használja; a `konyvtar-ef-codefirst` induláskor maga hozza létre a sajátját)
 
 ## A weboldal

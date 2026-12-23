@@ -43,7 +43,7 @@ A parancsokat a `Konyvtar` mappában (a `.csproj` mellett) kell kiadni, futó XA
 - `Konyvtar.csproj`: új csomag, a **Microsoft.EntityFrameworkCore.Design 9.0.23** (a migrációkhoz).
 - `Adatbazis.cs`: új adatbázis, `konyvtar_ef`.
 - `KonyvtarContext.cs`: a teljes modell Fluent API-val, kezdő adatok, naplózás.
-- `Konyv.cs`: új `Isbn` tulajdonság; a 4. rész adatelérési mintái.
+- `Konyv.cs`: új `Isbn` tulajdonság; a 9. rész adatelérési mintái.
 - `Migrations` mappa: a két migráció és a modell-snapshot (az EF Core generálta).
 - `KonyvWindow.xaml(.cs)`: ISBN-mező; `MainWindow.xaml`: ISBN-oszlop; `MainWindow.xaml.cs`: `Database.Migrate()` induláskor.
 

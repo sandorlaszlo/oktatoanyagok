@@ -6,7 +6,7 @@ A „C# és MySQL: Entity Framework Core alapok” jegyzet teljes, futtatható p
 
 1. XAMPP vezérlőpult: a **MySQL** modul indítása.
 2. phpMyAdmin (http://localhost/phpmyadmin) → **Importálás** → `konyvtar.sql`.
-   (Ugyanaz az adatbázis, mint az 1–2. rész mintaprojektjéé; ha már importálva van, ez a lépés kihagyható.)
+   (Ugyanaz az adatbázis, mint a 6–7. rész mintaprojektjéé; ha már importálva van, ez a lépés kihagyható.)
 3. A `Konyvtar/Konyvtar.slnx` megnyitása Visual Studióban, majd futtatás (F5).
    A NuGet-csomagokat (**Pomelo.EntityFrameworkCore.MySql 9.0.0**, **Microsoft.EntityFrameworkCore.Relational 9.0.23**) a Visual Studio az első fordításkor letölti.
 

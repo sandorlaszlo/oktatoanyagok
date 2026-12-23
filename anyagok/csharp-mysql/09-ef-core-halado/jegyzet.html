@@ -109,7 +109,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:16px}
   <div class="wrap">
     <h1>C# és MySQL: Entity Framework Core haladó</h1>
     <p class="lead">Mit csinál a háttérben a változáskövető, hogyan látszik a generált SQL, és hogyan készül az adatbázis C#-kódból (Code First) migrációkkal. A Könyvtár alkalmazás új adatbázist kap, és egy ISBN-mezővel bővül.</p>
-    <p class="meta">13.A · C# CRUD · 4. rész · .NET 10 WPF · EF Core 9 · Pomelo 9 · MySQL / MariaDB (XAMPP) · példa: Könyvtár</p>
+    <p class="meta">13.A · C# CRUD · 9. rész · .NET 10 WPF · EF Core 9 · Pomelo 9 · MySQL / MariaDB (XAMPP) · példa: Könyvtár</p>
     <div class="req">
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Változáskövető: db.ChangeTracker.DebugView.LongView</span></div><pre>Konyv {Id: 4} <span class="t-x">Modified</span>
     Id: 4 PK
@@ -173,7 +173,7 @@ loss of data. Please review the migration for accuracy.</span>
     // Konyv {Id: 12} Deleted FK {MufajId: &lt;null&gt;}
 }</code></pre></div>
 <ul><li>A <code>DebugView.LongView</code> tulajdonságonként is megmutatja, mi változott, és mi volt az eredeti érték (a fenti fekete dobozban: <code>Ar: 3390 Modified Originally 3290.00</code>). Hibakereséskor a Visual Studio Watch ablakában is megnézhető.</li><li>Az <code>Added</code> könyv ideiglenes, negatív <code>Id</code>-t kap. A valódit a <code>SaveChanges</code> írja be.</li><li>A <code>db.ChangeTracker.Clear()</code> mindent elfelejt: utána a <code>SaveChanges</code> nem küld semmit. A példában a <code>Clear()</code> után az ár az adatbázisban 3290 maradt.</li></ul>
-<div class="note"><p>A 3. rész két jelensége innen érthető. A <code>Find</code> azért nem kérdez másodszor, mert a könyv már követve van. Az <code>Update</code> azért módosított más könyveket is, mert az egész elérhető objektumgráfot <code>Modified</code> állapotba tette.</p></div>
+<div class="note"><p>A 8. rész két jelensége innen érthető. A <code>Find</code> azért nem kérdez másodszor, mert a könyv már követve van. Az <code>Update</code> azért módosított más könyveket is, mert az egész elérhető objektumgráfot <code>Modified</code> állapotba tette.</p></div>
 </div></section>
 
 <section class="sec" id="naplo"><div class="wrap">
@@ -226,7 +226,7 @@ public static List&lt;Konyv&gt; Betoltes()
 
 <section class="sec" id="setvalues"><div class="wrap">
 <h2>4. Módosítás csak a változott oszlopokra: Find + SetValues</h2>
-<p class="point">A 3. rész <code>Update</code>-je helyett: betöltjük a tárolt változatot, rámásoljuk az új értékeket, és a változáskövető dönti el, mi változott. A navigációs tulajdonságot ez a módszer nem érinti.</p>
+<p class="point">A 8. rész <code>Update</code>-je helyett: betöltjük a tárolt változatot, rámásoljuk az új értékeket, és a változáskövető dönti el, mi változott. A navigációs tulajdonságot ez a módszer nem érinti.</p>
 <div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static Konyv Modositas(Konyv konyv)
 {
     using (var db = new KonyvtarContext())
@@ -248,7 +248,7 @@ public static List&lt;Konyv&gt; Betoltes()
 UPDATE `konyvek` SET `Isbn` = @p0, `MufajId` = @p1
 WHERE `Id` = @p2;
 SELECT ROW_COUNT();</code></pre></div>
-<ul><li>Ha a szerkesztőablakban semmit nem változtatnak, az állapot <code>Unchanged</code> marad, és a <code>SaveChanges</code> <code>0</code>-t ad vissza UPDATE nélkül.</li><li>A 3. rész csapdája itt nem jelentkezik. Ha a felület az eredeti, <code>Mufaj</code>-jal betöltött objektumot adná át átírt <code>MufajId</code>-val, a <code>SetValues</code> a <code>MufajId</code>-t másolja, a <code>Mufaj</code> navigációt figyelmen kívül hagyja. A más könyvek és a műfaj sem kapnak UPDATE-et.</li><li>Ára egy plusz SELECT (a <code>Find</code>). Cserébe a kiírt adat pontosan az, ami változott.</li></ul>
+<ul><li>Ha a szerkesztőablakban semmit nem változtatnak, az állapot <code>Unchanged</code> marad, és a <code>SaveChanges</code> <code>0</code>-t ad vissza UPDATE nélkül.</li><li>A 8. rész csapdája itt nem jelentkezik. Ha a felület az eredeti, <code>Mufaj</code>-jal betöltött objektumot adná át átírt <code>MufajId</code>-val, a <code>SetValues</code> a <code>MufajId</code>-t másolja, a <code>Mufaj</code> navigációt figyelmen kívül hagyja. A más könyvek és a műfaj sem kapnak UPDATE-et.</li><li>Ára egy plusz SELECT (a <code>Find</code>). Cserébe a kiírt adat pontosan az, ami változott.</li></ul>
 <div class="note"><p>Ha két felhasználó egyszerre szerkeszti ugyanazt a könyvet, az utolsó mentés nyer, de csak azokban az oszlopokban, amelyeket ő módosított. Az <code>Update</code>-tel az összes oszlop felülíródna a saját (esetleg régi) értékeivel.</p></div>
 </div></section>
 
@@ -286,14 +286,14 @@ FROM `konyvek` AS `k`
 WHERE `k`.`Id` = @__konyv_Id_0</code></pre></div><div class="cb"><div class="fn">ExecuteUpdate → SQL</div><pre><code class="language-sql">UPDATE `konyvek` AS `k`
 SET `k`.`Kolcsonozve` = FALSE
 WHERE `k`.`Id` = @__konyv_Id_0</code></pre></div></div>
-<ul><li>Mindkettő az érintett sorok számát adja vissza, mint a Dapper <code>Execute</code>-ja. A törlésnél ebből derül ki, ha a könyv már nincs meg: a 3. rész <code>DbUpdateConcurrencyException</code>-je helyett saját, érthető üzenetet adhatunk.</li><li>A <code>Where</code> több sorra is illeszkedhet: <code>db.Konyvek.Where(k =&gt; k.MufajId == 4).ExecuteDelete()</code> egy utasítással törli a műfaj összes könyvét.</li><li>A <code>SetProperty</code> több is lehet egymás után: <code>s =&gt; s.SetProperty(k =&gt; k.Ar, k =&gt; k.Ar * 1.1m).SetProperty(…)</code>.</li></ul>
+<ul><li>Mindkettő az érintett sorok számát adja vissza, mint a Dapper <code>Execute</code>-ja. A törlésnél ebből derül ki, ha a könyv már nincs meg: a 8. rész <code>DbUpdateConcurrencyException</code>-je helyett saját, érthető üzenetet adhatunk.</li><li>A <code>Where</code> több sorra is illeszkedhet: <code>db.Konyvek.Where(k =&gt; k.MufajId == 4).ExecuteDelete()</code> egy utasítással törli a műfaj összes könyvét.</li><li>A <code>SetProperty</code> több is lehet egymás után: <code>s =&gt; s.SetProperty(k =&gt; k.Ar, k =&gt; k.Ar * 1.1m).SetProperty(…)</code>.</li></ul>
 <div class="note warn"><p><b>Figyelem:</b> mivel ezek megkerülik a változáskövetőt, az ugyanabban a contextben már betöltött objektumok nem frissülnek. Ha a context egy könyvet követ, és <code>ExecuteUpdate</code>-tel átírjuk az adatbázisban, a memóriában lévő objektum a régi értéket mutatja. Rövid életű contextnél, mint a mintaprojektben, ez nem okoz gondot.</p></div>
 </div></section>
 
 <section class="sec" id="tranzakcio"><div class="wrap">
 <h2>6. Explicit tranzakció</h2>
 <p class="point">Ha több utasításnak kell egy egységet alkotnia, és nem egyetlen <code>SaveChanges</code>-ről van szó, a tranzakciót mi indítjuk: <code>db.Database.BeginTransaction()</code>, a végén <code>Commit</code> vagy <code>Rollback</code>.</p>
-<p>A 3. rész kölcsönzése először ellenőrzött, aztán mentett. A kettő között egy másik felhasználó kikölcsönözhette ugyanazt a könyvet. Az 1–2. rész ezt úgy zárta ki, hogy a feltétel az UPDATE része volt (<code>WHERE Id = @Id AND Kolcsonozve = FALSE</code>), és az érintett sorok számát vizsgálta. Ugyanez EF Core-ral:</p>
+<p>A 8. rész kölcsönzése először ellenőrzött, aztán mentett. A kettő között egy másik felhasználó kikölcsönözhette ugyanazt a könyvet. A 6–7. rész ezt úgy zárta ki, hogy a feltétel az UPDATE része volt (<code>WHERE Id = @Id AND Kolcsonozve = FALSE</code>), és az érintett sorok számát vizsgálta. Ugyanez EF Core-ral:</p>
 <div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static void Kolcsonzes(List&lt;Konyv&gt; konyvek)
 {
     using (var db = new KonyvtarContext())
@@ -318,7 +318,7 @@ WHERE `k`.`Id` = @__konyv_Id_0</code></pre></div></div>
 SET `k`.`Kolcsonozve` = TRUE
 WHERE (`k`.`Id` = @__konyv_Id_0) AND NOT (`k`.`Kolcsonozve`)</code></pre></div>
 <ul><li>A tranzakció a contexthez tartozik: minden ezen a contexten futó művelet (lekérdezés, <code>ExecuteUpdate</code>, <code>SaveChanges</code>) benne van. A Dapperrel ellentétben nem kell külön átadni.</li><li>Ha a <code>using</code> <code>Commit</code> nélkül ér véget (például kivétel miatt), a tranzakció automatikusan visszagörgetődik. A kifejezett <code>Rollback()</code> csak olvashatóbbá teszi a kódot.</li><li>Kipróbálva: „A Pál utcai fiúk”, a „Tüskevár” és a már kölcsönzött „Egri csillagok” együttes kölcsönzésekor az első kettő UPDATE-je már lefutott, de a <code>Rollback</code> után egyik sincs kölcsönözve.</li></ul>
-<div class="note"><p>Ha a módosításokat egyetlen <code>SaveChanges</code> írja ki, explicit tranzakció nem kell: a <code>SaveChanges</code> maga is tranzakcióban dolgozik (3. rész, 13. fejezet).</p></div>
+<div class="note"><p>Ha a módosításokat egyetlen <code>SaveChanges</code> írja ki, explicit tranzakció nem kell: a <code>SaveChanges</code> maga is tranzakcióban dolgozik (8. rész, 13. fejezet).</p></div>
 </div></section>
 
 <section class="sec" id="betoltes"><div class="wrap">
@@ -362,7 +362,7 @@ WHERE `k`.`Kolcsonozve`</code></pre></div>
 <tr><td><code>Restrict</code></td><td><code>ON DELETE RESTRICT</code>: tiltja</td><td><code>MufajId</code> = <code>NULL</code>, és a törlés sikerül</td></tr>
 <tr><td><code>ClientSetNull</code> (alapértelmezés nem kötelező kapcsolatnál)</td><td>nincs szabály, az adatbázis tiltja</td><td><code>MufajId</code> = <code>NULL</code>, és a törlés sikerül</td></tr>
 </tbody></table></div>
-<p>A 3. rész (meglévő adatbázis) ugyanígy viselkedett: ott a kapcsolat beállítás nélkül <code>ClientSetNull</code> volt, és a könyveivel együtt betöltött műfaj törlése a könyvek műfaját <code>NULL</code>-ra állította. Ha a műfajt ténylegesen védeni kell, a törlés előtt a programnak kell ellenőriznie: <code>if (db.Konyvek.Any(k =&gt; k.MufajId == id)) …</code>.</p>
+<p>A 8. rész (meglévő adatbázis) ugyanígy viselkedett: ott a kapcsolat beállítás nélkül <code>ClientSetNull</code> volt, és a könyveivel együtt betöltött műfaj törlése a könyvek műfaját <code>NULL</code>-ra állította. Ha a műfajt ténylegesen védeni kell, a törlés előtt a programnak kell ellenőriznie: <code>if (db.Konyvek.Any(k =&gt; k.MufajId == id)) …</code>.</p>
 </div></section>
 
 <section class="sec" id="codefirst"><div class="wrap">
@@ -371,7 +371,7 @@ WHERE `k`.`Kolcsonozve`</code></pre></div>
 <p>A mintaprojekt új adatbázist használ, hogy a régi <code>konyvtar</code> érintetlen maradjon:</p>
 <div class="cb"><div class="fn">Adatbazis.cs</div><pre><code class="language-csharp">// Code First: a konyvtar_ef adatbázist a migrációk hozzák létre, előre nem kell létezni.
 public const string ConnectionString = "Server=localhost; Database=konyvtar_ef; Uid=root; Pwd=; CharSet=utf8mb4;";</code></pre></div>
-<p>Az entitások ugyanazok, mint a 3. részben. Mivel most a modellből készül a tábla, mindent meg kell adni, amit a <code>konyvtar.sql</code> eddig tartalmazott: hosszakat, pontosságot, egyedi indexet, ellenőrző feltételeket, a törlési szabályt és a kezdő adatokat. Erre az <code>OnModelCreating</code> szolgál (Fluent API):</p>
+<p>Az entitások ugyanazok, mint a 8. részben. Mivel most a modellből készül a tábla, mindent meg kell adni, amit a <code>konyvtar.sql</code> eddig tartalmazott: hosszakat, pontosságot, egyedi indexet, ellenőrző feltételeket, a törlési szabályt és a kezdő adatokat. Erre az <code>OnModelCreating</code> szolgál (Fluent API):</p>
 <div class="cb"><div class="fn">KonyvtarContext.cs</div><pre><code class="language-csharp">protected override void OnModelCreating(ModelBuilder modelBuilder)
 {
     // Magyar ábécé szerinti rendezés és összehasonlítás (mint az eredeti konyvtar adatbázisban)
@@ -645,7 +645,7 @@ entity.Property(k =&gt; k.Isbn).HasMaxLength(17);   // pl. 978-963-07-1234-5</co
 </div></section>
 
 </main>
-<footer><div class="wrap">Könyvtár példa · .NET 10 · EF Core 9.0.23 · Pomelo.EntityFrameworkCore.MySql 9.0.0 · MySqlConnector 2.4 · a kódokat, a generált SQL-t, a migrációs fájlokat (az EF Core saját generátorával készítve) és a hibaüzeneteket MariaDB 10.11 szerveren futtatva ellenőriztük. Mintaprojekt: konyvtar-ef-codefirst.</div></footer>
+<footer><div class="wrap">Könyvtár példa · .NET 10 · EF Core 9.0.23 · Pomelo.EntityFrameworkCore.MySql 9.0.0 · MySqlConnector 2.4 · a kódokat, a generált SQL-t, a migrációs fájlokat (az EF Core saját generátorával készítve) és a hibaüzeneteket MariaDB 10.11 szerveren futtatva ellenőriztük. Mintaprojekt: konyvtar-ef-codefirst.<p>A sorozat eddig elkészült részei: <a href="../01-adatkotes/jegyzet.html" style="color:var(--teal)">1. Adatkötés alapjai</a> · <a href="../02-datagrid-oszlopok/jegyzet.html" style="color:var(--teal)">2. DataGrid saját oszlopokkal</a> · <a href="../06-adatbazis-eleres/jegyzet.html" style="color:var(--teal)">6. Adatbázis-elérés</a> · <a href="../07-dapper/jegyzet.html" style="color:var(--teal)">7. Dapper</a> · <a href="../08-ef-core-alapok/jegyzet.html" style="color:var(--teal)">8. Entity Framework Core alapok</a> · <b>9. Entity Framework Core haladó</b>.</p></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>

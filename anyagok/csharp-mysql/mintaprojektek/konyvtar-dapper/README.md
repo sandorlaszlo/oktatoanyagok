@@ -7,7 +7,7 @@ A „C# és MySQL: Dapper” jegyzet teljes, futtatható példája. Ugyanaz az a
 1. XAMPP vezérlőpult: a **MySQL** modul indítása.
 2. phpMyAdmin (http://localhost/phpmyadmin) → **Importálás** → `konyvtar.sql`.
    A szkript létrehozza a `konyvtar` adatbázist, a `mufajok` és a `konyvek` táblát, és feltölti őket.
-   (Ugyanaz az adatbázis, mint az 1. rész mintaprojektjéé; ha már importálva van, ez a lépés kihagyható.)
+   (Ugyanaz az adatbázis, mint a 6. rész mintaprojektjéé; ha már importálva van, ez a lépés kihagyható.)
 3. A `Konyvtar/Konyvtar.slnx` megnyitása Visual Studióban, majd futtatás (F5).
    A **Dapper** és a **MySql.Data** NuGet-csomagot a Visual Studio az első fordításkor letölti.
 
@@ -30,7 +30,7 @@ Ha nem helyi XAMPP-ot használunk, a kapcsolati sztringet az `Adatbazis.cs` fáj
 A tranzakció kipróbálása: jelöljön ki Ctrl + kattintással egy szabad és egy már kölcsönzött könyvet,
 majd „Kijelöltek kölcsönzése”. A program hibát jelez, és a szabad könyv sem lesz kölcsönözve.
 
-## Mi változott az 1. rész mintaprojektjéhez képest?
+## Mi változott a 6. rész mintaprojektjéhez képest?
 
 - `Konyvtar.csproj`: új csomag, a **Dapper** (a MySql.Data marad).
 - `Konyv.cs`, `Mufaj.cs`: a readert váró konstruktorok törölve; a metódusok Dapper-hívásokra cserélve. Az SQL-utasítások változatlanok.

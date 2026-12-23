@@ -55,7 +55,7 @@ namespace Konyvtar
         }
 
         // ----------------------------------------------------------------
-        // Adatbázis-műveletek (Entity Framework Core, 4. rész)
+        // Adatbázis-műveletek (Entity Framework Core, 9. rész)
         // ----------------------------------------------------------------
 
         // SELECT követés nélkül: a lista csak megjelenítésre kell, a változásfigyelés felesleges
@@ -149,7 +149,7 @@ namespace Konyvtar
         }
 
         // Explicit tranzakció: minden könyvnél feltételes UPDATE (csak ha még szabad),
-        // és ha bármelyik nem sikerül, Rollback. Ugyanaz a logika, mint az 1–2. részben.
+        // és ha bármelyik nem sikerül, Rollback. Ugyanaz a logika, mint a 6–7. részben.
         public static void Kolcsonzes(List<Konyv> konyvek)
         {
             using (var db = new KonyvtarContext())

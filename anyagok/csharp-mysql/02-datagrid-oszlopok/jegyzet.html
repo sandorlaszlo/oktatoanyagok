@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# WPF és MySQL 2. rész: DataGrid saját oszlopokkal – sablonoszlop, gombok a sorokban – jegyzet</title>
+<meta name="claude:search" content="C# WPF és MySQL jegyzet, 2. rész: DataGrid saját oszlopokkal (AutoGenerateColumns False, DataGridTextColumn, DataGridCheckBoxColumn, Width, StringFormat, ElementStyle, DataGridTemplateColumn, DataTemplate, gombok a sorokban Tag={Binding}-gel, Visibility számított tulajdonsággal, ikonok Resource-ként, DataTrigger és RowStyle, Items.Refresh). Könyvtár példa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* TryParse kipróbáló */
+.tp{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg)}
+.tp td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tp td:first-child{font:13.5px "JetBrains Mono",monospace;width:46%}
+.tp .y{color:#14804a;font-weight:600}.tp .n{color:#b3261e;font-weight:600}
+/* futó kód a kipróbálókban */
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+/* indulás lépései */
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.wt i.dis{color:#bbb}
+.chk-bg{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px}
+.swatch{width:180px;height:90px;border:1px solid #8a8f96;border-radius:6px}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.vbar{padding:9px;font:700 14px "Segoe UI",sans-serif;text-align:center}
+/* natív vezérlők a makettekben */
+.win input[type=checkbox],.win input[type=radio]{accent-color:#1f6fd1;width:15px;height:15px;margin:0 6px 0 0;vertical-align:-2px}
+.win select,.win input[type=date]{font:14px "Segoe UI",sans-serif;border:1px solid #adadad;background:#f0f0f0;padding:3px 4px;min-height:28px;color:#000}
+.win input[type=range]{accent-color:#1f6fd1;width:100%}
+.win label{display:inline-flex;align-items:center;margin:0 14px 4px 0;cursor:pointer}
+.frm{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+/* eseménynapló */
+.evlog{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:8px 12px;font:12.5px/1.6 "JetBrains Mono",monospace;min-height:150px}
+.evlog div{white-space:pre-wrap}
+.evlog div:first-child{color:#9fe0bb}
+.evlog .cm{color:#8fb3c0}
+/* lista makett */
+.lbx{background:#fff;border:1px solid #abadb3;min-height:150px;font:14px "Segoe UI",sans-serif;color:#000;user-select:none}
+.lbx div{padding:2px 6px;cursor:pointer;display:flex;gap:8px}
+.lbx div i{font-style:normal;color:#8a8f96;font:12px "JetBrains Mono",monospace;min-width:18px}
+.lbx div.sel{background:#cce8ff;outline:1px solid #99d1ff}
+.lbx div.del{background:#ffd6d6;text-decoration:line-through}
+.lbx div.skip{background:#fff3c4}
+.lbx div.cur{outline:2px solid #e0457b;outline-offset:-2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* DataGrid-makett (9. rész) */
+.dgr{background:#fff;border:1px solid #abadb3;font:13px "Segoe UI",Inter,sans-serif;color:#000;overflow:auto;max-height:280px}
+.dgr table{border-collapse:collapse;width:100%;margin:0}
+.dgr th{position:sticky;top:0;color:#000;background:#f3f3f3;border:0;border-right:1px solid #d5d5d5;border-bottom:1px solid #c8c8c8;padding:3px 8px;text-align:left;font-weight:400;cursor:pointer;white-space:nowrap;user-select:none}
+.dgr th:hover{background:#e5f1fb}
+.dgr th small{color:#555;margin-left:4px}
+.dgr td{border:0;border-right:1px solid #eee;border-bottom:1px solid #eee;padding:2px 8px;white-space:nowrap}
+.dgr td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dgr tr{cursor:default}
+.dgr tr.sel td{background:#0078d7;color:#fff}
+.dgr tr.uj td{color:#999;font-style:italic}
+.dgr td[contenteditable=true]{outline:0}
+.dgr td[contenteditable=true]:focus{background:#fffbe0;color:#000}
+.dgr input[type=checkbox]{accent-color:#1f6fd1;margin:0;vertical-align:-2px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* adatkötés */
+.dgr table{font-size:13px}.dgr td{vertical-align:middle}.dgr .wbtn{font:13px "Segoe UI",Inter,sans-serif}
+.bx{border:1.5px solid #e0402e!important;outline:0}
+.obj{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 14px;font:13px/1.65 "JetBrains Mono",monospace;white-space:pre;overflow-x:auto;margin:0}
+.obj b{color:#9fd3e6;font-weight:600}.obj .uj{background:#1f6375;border-radius:3px}
+.obj .cm{color:#8fb3c0}.obj .hb{color:#ff9dbf}
+.win input[type=text]{font:14px "Segoe UI",Inter,sans-serif;border:1px solid #abadb3;border-radius:0;background:#fff;color:#000;padding:3px 5px;min-height:26px;width:100%}
+.win input:focus-visible,.win select:focus-visible{outline:1.5px solid #3c7fb1}
+.cedula{background:#fffdf3;border:1px solid #d8c98a;border-radius:4px;padding:10px 14px;color:#000}
+.box3{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px 12px;margin:6px 0 0}
+.box3>b{font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.lab select{font:14px Inter,sans-serif;padding:7px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:38px;max-width:100%}
+.win select{border-radius:0;border:1px solid #adadad;background:#f0f0f0;color:#000;min-height:28px;padding:3px 4px}
+.wbtn[aria-pressed=true]{background:#bee6fd;border-color:#3c7fb1}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+<h1>DataGrid saját oszlopokkal</h1>
+    <p class="lead">A DataGrid eddig maga készített oszlopokat a tulajdonságokból. Most mi írjuk le őket: magyar fejléc, formázott ár, jobbra igazított számok, és a sorok végén gombok, amelyek pontosan tudják, melyik könyvhöz tartoznak.</p>
+    <p class="meta">C# WPF és MySQL · 2. rész · .NET 10 · DataGridTextColumn, DataGridTemplateColumn, DataTemplate, Tag, Visibility, DataTrigger · példa: Könyvtár</p>
+<figure style="margin:0" id="hsLab">
+<div class="win" style="max-width:none">
+<div class="wt"><b>Könyvtár – DataGrid saját oszlopokkal</b><i>—</i><i>☐</i><i>✕</i></div>
+<div class="wb" style="padding:12px;font-size:13.5px">
+<div class="dgr" id="hsRacs" style="max-height:430px"></div>
+<div id="hsOssz" style="margin-top:10px;font-weight:600"></div>
+</div></div>
+<figcaption class="sample">Kattints a Kölcsönzés, a Visszahozás vagy a kuka gombra, és rendezz a fejlécekkel. Melyik gomb látszik, és milyen színű a sor, azt a könyv <code>Kolcsonozve</code> tulajdonsága dönti el.</figcaption>
+</figure>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. DataTemplate, Tag, Visibility, ikon)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#oszlopok">1. Automatikus vagy saját</a><a href="#szoveg">2. Szöveg- és jelölőoszlop</a><a href="#sablon">3. Gombok a sorokban</a><a href="#lathato">4. Feltételes gomb</a><a href="#ikonok">5. Ikonok</a><a href="#szinezes">6. Sorok színezése</a><a href="#pelda">7. Teljes példa</a><a href="#hibak">8. Gyakori hibák</a><a href="#kerdesek">9. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="oszlopok" data-toc="1. Automatikus vagy saját"><div class="wrap">
+<h2>1. Automatikus vagy saját oszlopok?</h2>
+<p class="point">Az automatikus oszlopok gyorsan adnak eredményt, de a fejléc a tulajdonság neve, az ár formázatlan, és gombot nem lehet a sorokba tenni. Saját oszlopokkal mindez a XAML-ben dől el.</p>
+<div class="cb"><div class="fn">saját oszlopok</div><pre><code class="language-markup">&lt;DataGrid Name="dgrKonyvek" AutoGenerateColumns="False" IsReadOnly="True"&gt;
+    &lt;DataGrid.Columns&gt;
+        &lt;DataGridTextColumn Header="Cím" Binding="{Binding Cim}" Width="*"/&gt;
+        &lt;DataGridTextColumn Header="Szerző" Binding="{Binding Szerzo}"/&gt;
+        &lt;DataGridTextColumn Header="Ár" Binding="{Binding Ar, StringFormat={}{0:N0} Ft}"/&gt;
+        &lt;DataGridCheckBoxColumn Header="Kint van" Binding="{Binding Kolcsonozve}"/&gt;
+    &lt;/DataGrid.Columns&gt;
+&lt;/DataGrid&gt;</code></pre></div>
+<p>A feltöltés ugyanaz, mint eddig: <code>dgrKonyvek.ItemsSource = konyvek;</code>. Minden sor DataContextje a lista egy eleme, egy <code>Konyv</code>; az oszlopok kötései ennek a tulajdonságait keresik.</p>
+<div class="lab" id="auLab">
+<h4>Próbáld ki: mit mutat a rács?</h4>
+<div class="ctl"><span class="lbl" style="min-width:190px">AutoGenerateColumns</span><span class="seg sm" id="auGen"><button type="button" data-v="1" aria-pressed="true">True (alapérték)</button><button type="button" data-v="0" aria-pressed="false">False</button></span>
+<label><input type="checkbox" id="auSaj"> vannak saját oszlopok</label></div>
+<div class="dgr" id="auRacs"></div>
+<div class="out" id="auOut" style="white-space:pre-wrap"></div>
+</div>
+<div class="tbl"><table class="stack"><thead><tr><th>Beállítás</th><th>Mire jó?</th></tr></thead><tbody>
+<tr><td><code>AutoGenerateColumns="False"</code></td><td>csak a mi oszlopaink jelennek meg</td></tr>
+<tr><td><code>IsReadOnly="True"</code></td><td>a cellák nem írhatók át, és nincs üres „új sor” a rács alján; a sorok gombjai ettől még működnek</td></tr>
+<tr><td><code>SelectionMode="Single"</code></td><td>egyszerre csak egy sor jelölhető ki (alapból <code>Extended</code>: Ctrl és Shift is működik)</td></tr>
+<tr><td><code>CanUserSortColumns="False"</code></td><td>a fejlécre kattintva nem rendez</td></tr>
+<tr><td><code>GridLinesVisibility="Horizontal"</code></td><td>csak vízszintes rácsvonalak</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="szoveg" data-toc="2. Szöveg- és jelölőoszlop"><div class="wrap">
+<h2>2. Szöveg- és jelölőoszlopok</h2>
+<p class="point">Egy oszlophoz három dolog kell: fejléc, kötés, szélesség. A kötésben minden használható, amit az 1. részben láttunk: StringFormat, TargetNullValue, beágyazott útvonal.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Width</th><th>Az oszlop szélessége</th></tr></thead><tbody>
+<tr><td><code>Auto</code> (alapérték)</td><td>akkora, hogy a fejléc és a leghosszabb cella is elférjen</td></tr>
+<tr><td><code>*</code>, <code>2*</code></td><td>a maradék hely, arányosan elosztva, mint a Gridnél</td></tr>
+<tr><td><code>120</code></td><td>rögzített szélesség</td></tr>
+<tr><td><code>SizeToCells</code></td><td>csak a cellákhoz igazodik</td></tr>
+<tr><td><code>SizeToHeader</code></td><td>csak a fejléchez igazodik</td></tr>
+</tbody></table></div>
+<div class="lab" id="otLab">
+<h4>Próbáld ki: oszloptervező</h4>
+<div class="presets" id="otOszl"></div>
+<div class="ctl"><label>Header: <input type="text" id="otHead" style="width:150px"></label>
+<label>Width: <select id="otWid"><option value="">(nincs megadva)</option><option>*</option><option>2*</option><option>120</option><option>SizeToCells</option><option>SizeToHeader</option></select></label>
+<label><input type="checkbox" id="otForm"> formázva</label>
+<label><input type="checkbox" id="otJobb"> jobbra igazítva</label>
+<label><input type="checkbox" id="otLat"> szerepel</label></div>
+<div class="win" style="max-width:none"><div class="wb" style="overflow-x:auto"><div id="otRacs" style="min-width:620px"></div></div></div>
+<pre class="obj" id="otXaml" style="margin-top:12px"></pre>
+</div>
+<h3>Igazítás: ElementStyle</h3>
+<p>A szövegoszlop cellájában egy TextBlock van. Ennek kinézetét az <code>ElementStyle</code> adja meg, egy TextBlockra szóló stílussal. Számoknál a jobbra igazítás a szokás, mert így az azonos helyi értékek egymás alá kerülnek:</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;Window.Resources&gt;
+    &lt;Style x:Key="Szam" TargetType="TextBlock"&gt;
+        &lt;Setter Property="HorizontalAlignment" Value="Right"/&gt;
+        &lt;Setter Property="Margin" Value="6,0"/&gt;
+    &lt;/Style&gt;
+&lt;/Window.Resources&gt;
+…
+&lt;DataGridTextColumn Header="Kiadás éve" Binding="{Binding KiadasEve}"
+                    ElementStyle="{StaticResource Szam}"/&gt;</code></pre></div>
+<p>A saját <code>ElementStyle</code> a gyárit <b>helyettesíti</b>, nem kiegészíti; ezért kell bele margó is, különben a szöveg a cella széléhez ér.</p>
+<h3>Rendezés és beágyazott útvonal</h3>
+<ul>
+<li>A fejlécre kattintva a rács az <b>adat</b> szerint rendez, nem a kiírt szöveg szerint: a „990 Ft” a „3 490 Ft” elé kerül, a dátumok időrendbe.</li>
+<li>A rendezés csak a rácsban történik, a <code>konyvek</code> lista sorrendje nem változik.</li>
+<li>Az útvonal több lépéses is lehet. Ha a <code>Merkozes</code> osztálynak <code>Csapat1</code> tulajdonsága van, a neve így írható ki: <code>Binding="{Binding Csapat1.Nev}"</code>.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="sablon" data-toc="3. Gombok a sorokban"><div class="wrap">
+<h2>3. Sablonoszlop: gombok a sorokban</h2>
+<p class="point">Szövegen és jelölőnégyzeten kívül bármi más a DataGridTemplateColumnba való. A DataTemplate egy minta: a rács minden sorhoz készít belőle egy példányt.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;DataGridTemplateColumn Header="Műveletek"&gt;
+    &lt;DataGridTemplateColumn.CellTemplate&gt;
+        &lt;DataTemplate&gt;
+            &lt;StackPanel Orientation="Horizontal"&gt;
+                &lt;Button Content="Törlés" Tag="{Binding}" Click="btnTorles_Click"/&gt;
+            &lt;/StackPanel&gt;
+        &lt;/DataTemplate&gt;
+    &lt;/DataGridTemplateColumn.CellTemplate&gt;
+&lt;/DataGridTemplateColumn&gt;</code></pre></div>
+<p>Tizenkét sorhoz tizenkét gomb készül, de kezelő csak egy van. Honnan tudja a kezelő, hogy melyik könyvet kell törölni? A <code>Tag="{Binding}"</code> miatt: a <code>{Binding}</code> útvonal nélkül magát a DataContextet jelenti, ami itt a sor könyve. Minden gomb a saját könyvét viszi magával.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void btnTorles_Click(object sender, RoutedEventArgs e)
+{
+    Konyv konyv = (Konyv)((Button)sender).Tag;
+    // …
+}</code></pre></div>
+<p>A sor két átalakítás: a <code>sender</code> típusa <code>object</code>, ebből <code>Button</code> lesz, a <code>Tag</code> típusa szintén <code>object</code>, abból <code>Konyv</code>.</p>
+<div class="lab" id="gbLab">
+<h4>Próbáld ki: Tag vagy SelectedItem?</h4>
+<div class="ctl"><span class="lbl">Kattintás</span><span class="seg sm" id="gbMod"><button type="button" data-v="0" aria-pressed="true">sima</button><button type="button" data-v="1" aria-pressed="false">Ctrl lenyomva</button></span></div>
+<div class="lab-row"><div class="dgr" id="gbRacs" style="align-self:flex-start"></div>
+<pre class="obj" id="gbKod"></pre></div>
+<div class="out" id="gbOut" style="white-space:pre-wrap"></div>
+</div>
+<div class="tbl"><table class="stack"><thead><tr><th>Megoldás</th><th>Értékelés</th></tr></thead><tbody>
+<tr><td><code>(Konyv)((Button)sender).Tag</code></td><td>mindig a megnyomott gomb sora, a kijelöléstől függetlenül; a sorozat ezt használja</td></tr>
+<tr><td><code>(Konyv)((Button)sender).DataContext</code></td><td>ugyanazt adja, <code>Tag</code> nélkül is; hátránya, hogy a XAML-ből nem látszik a szándék</td></tr>
+<tr><td><code>(Konyv)dgrKonyvek.SelectedItem</code></td><td>sima kattintásnál működik, mert a kattintás a sort is kijelöli. Ctrl+kattintás a kijelölt sor gombján megszünteti a kijelölést, ekkor az értéke <code>null</code>; több kijelölt sornál pedig nem biztos, hogy a megnyomott gomb sora.</td></tr>
+</tbody></table></div>
+<div class="note"><p><b>Name a sablonban:</b> adhatunk nevet a sablonban lévő gombnak, de a code-behindból nem érhető el (<code>btnTorles.IsEnabled</code> le sem fordul), mert nem egy gomb van belőle, hanem soronként egy.</p></div>
+<details><summary>DataTemplate a ListBoxban: ItemTemplate</summary>
+<p>Ugyanez a minta egy lista elemeire is használható. A <code>DisplayMemberPath</code> helyére az <code>ItemTemplate</code> kerül:</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;ListBox Name="lbxKonyvek"&gt;
+    &lt;ListBox.ItemTemplate&gt;
+        &lt;DataTemplate&gt;
+            &lt;StackPanel Margin="4"&gt;
+                &lt;TextBlock Text="{Binding Cim}" FontWeight="Bold"/&gt;
+                &lt;TextBlock Text="{Binding Szerzo}" Foreground="DimGray"/&gt;
+            &lt;/StackPanel&gt;
+        &lt;/DataTemplate&gt;
+    &lt;/ListBox.ItemTemplate&gt;
+&lt;/ListBox&gt;</code></pre></div>
+</details>
+</div></section>
+
+<section class="sec" id="lathato" data-toc="4. Feltételes gomb"><div class="wrap">
+<h2>4. Gomb, amely csak néha látszik</h2>
+<p class="point">Visszahozni csak azt a könyvet lehet, amelyik kint van. A gomb Visibility tulajdonságát egy számított tulajdonsághoz kötjük, amely a Kolcsonozve értékéből adódik.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">[JsonIgnore]
+public Visibility VisszahozasLathato
+{
+    get
+    {
+        return Kolcsonozve ? Visibility.Visible : Visibility.Collapsed;
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml (a sablonban)</div><pre><code class="language-markup">&lt;Button Content="Visszahozás" Tag="{Binding}" Click="btnVisszahozas_Click"
+        Visibility="{Binding VisszahozasLathato}"/&gt;</code></pre></div>
+<ul>
+<li>A <code>Visibility</code> a <code>System.Windows</code> névtérben van, a modellosztályban is kell a <code>using System.Windows;</code>.</li>
+<li>A <code>[JsonIgnore]</code> nélkül a számított tulajdonság is bekerülne a <code>konyvek.json</code>-ba.</li>
+<li><code>Collapsed</code>: a gomb helyet sem foglal, a többi odacsúszik. <code>Hidden</code>: nem látszik, de a helye üresen marad.</li>
+</ul>
+<div class="lab" id="viLab">
+<h4>Próbáld ki: Collapsed vagy Hidden?</h4>
+<div class="ctl"><span class="lbl" style="min-width:150px">Ha nem látszik</span><span class="seg sm" id="viMod"><button type="button" data-v="Collapsed" aria-pressed="true">Collapsed</button><button type="button" data-v="Hidden" aria-pressed="false">Hidden</button></span>
+<label><input type="checkbox" id="viRef" checked> Items.Refresh() a kezelő végén</label></div>
+<div class="dgr" id="viRacs"></div>
+<pre class="obj" id="viObj" style="margin-top:12px"></pre>
+<div class="out" id="viOut" style="white-space:pre-wrap"></div>
+</div>
+<p>A kezelő kódból írja át a könyvet, erről a rács nem értesül (1. rész, 8. szakasz). Az <code>Items.Refresh()</code> újra felépíti a sorokat, és ezzel minden kötést újra kiolvastat, a számított tulajdonságokat is:</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void btnVisszahozas_Click(object sender, RoutedEventArgs e)
+{
+    Konyv konyv = (Konyv)((Button)sender).Tag;
+    konyv.Kolcsonozve = false;
+    MentesEsFrissites();
+}</code></pre></div>
+</div></section>
+
+<section class="sec" id="ikonok" data-toc="5. Ikonok"><div class="wrap">
+<h2>5. Ikonok a gombokon</h2>
+<p class="point">Egy gomb tartalma bármilyen elem lehet, kép is. A képet a projekt részévé tesszük, így a lefordított programba kerül, és nem kell mellé másolni.</p>
+<ol class="steps">
+<li>A projektben hozz létre egy <code>Icons</code> mappát, és húzd bele a képeket (pl. 32×32 képpontos PNG-ket).</li>
+<li>Jelöld ki a képeket, és a Properties ablakban állítsd a <b>Build Action</b> értékét <b>Resource</b>-ra.</li>
+<li>A XAML-ben a projekt gyökeréhez képest hivatkozz rájuk, <code>/</code> jellel kezdve.</li>
+</ol>
+<div class="pair">
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;!-- csak ikon: a ToolTip mondja meg, mire való --&gt;
+&lt;Button Tag="{Binding}" ToolTip="Törlés"
+        Click="btnTorles_Click"&gt;
+    &lt;Image Source="/Icons/torles.png" Height="16"/&gt;
+&lt;/Button&gt;
+
+&lt;!-- ikon és felirat --&gt;
+&lt;Button Tag="{Binding}" Click="btnKolcsonzes_Click"&gt;
+    &lt;StackPanel Orientation="Horizontal"&gt;
+        &lt;Image Source="/Icons/kolcsonzes.png"
+               Height="16" Margin="0,0,6,0"/&gt;
+        &lt;TextBlock Text="Kölcsönzés"/&gt;
+    &lt;/StackPanel&gt;
+&lt;/Button&gt;</code></pre></div>
+<div class="cb"><div class="fn">Konyvtar.csproj (a 2. lépés eredménye)</div><pre><code class="language-markup">&lt;ItemGroup&gt;
+  &lt;Resource Include="Icons\kolcsonzes.png" /&gt;
+  &lt;Resource Include="Icons\visszahozas.png" /&gt;
+  &lt;Resource Include="Icons\torles.png" /&gt;
+&lt;/ItemGroup&gt;</code></pre></div>
+</div>
+<p>Gomb nélkül, magára a képre is tehető eseménykezelő (<code>&lt;Image … MouseLeftButtonDown="…"/&gt;</code>), ilyenkor a kezelőben <code>(Image)sender</code> kell. A gomb viszont billentyűzettel is elérhető, látszik rajta a lenyomás, és letiltható, ezért művelethez a gomb a jobb választás.</p>
+</div></section>
+
+<section class="sec" id="szinezes" data-toc="6. Sorok színezése"><div class="wrap">
+<h2>6. Sorok színezése adat szerint</h2>
+<p class="point">A 17. rész triggerei egy vezérlő állapotát figyelték (IsMouseOver). A DataTrigger az adatot figyeli egy kötésen keresztül, és ha az érték egyezik, beállítja a megadott tulajdonságokat.</p>
+<div class="cb"><div class="fn">MainWindow.xaml</div><pre><code class="language-markup">&lt;DataGrid.RowStyle&gt;
+    &lt;Style TargetType="DataGridRow"&gt;
+        &lt;Style.Triggers&gt;
+            &lt;DataTrigger Binding="{Binding Kolcsonozve}" Value="True"&gt;
+                &lt;Setter Property="Background" Value="MistyRose"/&gt;
+            &lt;/DataTrigger&gt;
+        &lt;/Style.Triggers&gt;
+    &lt;/Style&gt;
+&lt;/DataGrid.RowStyle&gt;</code></pre></div>
+<div class="lab" id="trLab">
+<h4>Próbáld ki: mit figyeljen a trigger?</h4>
+<div class="presets" id="trVal"></div>
+<div class="lab-row"><div class="dgr" id="trRacs" style="max-height:300px"></div><pre class="obj" id="trXaml"></pre></div>
+<div class="out" id="trOut" style="white-space:pre-wrap"></div>
+</div>
+<p>A DataTrigger csak <b>egyenlőséget</b> vizsgál. A „kisebb, mint” típusú feltétel egy számított <code>bool</code> tulajdonságba kerül, és a trigger azt figyeli:</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">[JsonIgnore]
+public bool Regi
+{
+    get
+    {
+        return KiadasEve &lt; 1900;
+    }
+}</code></pre></div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="7. Teljes példa"><div class="wrap">
+<h2>7. Teljes példa: Könyvtár, gombokkal a sorokban</h2>
+<p class="point">A fejlécben látható ablak teljes kódja. A lista minden változás után a konyvek.json fájlba is mentődik.</p>
+<div class="cb"><div class="fn">MainWindow.xaml (a DataGrid)</div><pre><code class="language-markup">&lt;DataGrid Name="dgrKonyvek" AutoGenerateColumns="False" IsReadOnly="True"
+          GridLinesVisibility="Horizontal"
+          HorizontalGridLinesBrush="#E3E7EC"&gt;
+    &lt;DataGrid.RowStyle&gt;
+        &lt;!-- A sor adata egy Konyv: a trigger annak Kolcsonozve tulajdonságát figyeli --&gt;
+        &lt;Style TargetType="DataGridRow"&gt;
+            &lt;Style.Triggers&gt;
+                &lt;DataTrigger Binding="{Binding Kolcsonozve}" Value="True"&gt;
+                    &lt;Setter Property="Background" Value="MistyRose"/&gt;
+                &lt;/DataTrigger&gt;
+            &lt;/Style.Triggers&gt;
+        &lt;/Style&gt;
+    &lt;/DataGrid.RowStyle&gt;
+    &lt;DataGrid.Columns&gt;
+        &lt;DataGridTextColumn Header="Cím" Binding="{Binding Cim}" Width="*" MinWidth="160"
+                            ElementStyle="{StaticResource Szoveg}"/&gt;
+        &lt;DataGridTextColumn Header="Szerző" Binding="{Binding Szerzo}"
+                            ElementStyle="{StaticResource Szoveg}"/&gt;
+        &lt;DataGridTextColumn Header="Műfaj" Binding="{Binding Mufaj, TargetNullValue='–'}"
+                            ElementStyle="{StaticResource Szoveg}"/&gt;
+        &lt;DataGridTextColumn Header="Kiadás éve" Binding="{Binding KiadasEve}"
+                            ElementStyle="{StaticResource Szam}"/&gt;
+        &lt;DataGridTextColumn Header="Ár" Binding="{Binding Ar, StringFormat={}{0:N0} Ft}"
+                            ElementStyle="{StaticResource Szam}"/&gt;
+        &lt;DataGridTextColumn Header="Beszerezve" Binding="{Binding Beszerezve, StringFormat=yyyy.MM.dd.}"
+                            ElementStyle="{StaticResource Szoveg}"/&gt;
+        &lt;DataGridCheckBoxColumn Header="Kint van" Binding="{Binding Kolcsonozve}"
+                                ElementStyle="{StaticResource Pipa}"/&gt;
+
+        &lt;!-- Sablonoszlop: minden sorba egy példány kerül a DataTemplate tartalmából.
+             A Tag="{Binding}" magát a sor könyvét teszi a gombra. --&gt;
+        &lt;DataGridTemplateColumn Header="Műveletek"&gt;
+            &lt;DataGridTemplateColumn.CellTemplate&gt;
+                &lt;DataTemplate&gt;
+                    &lt;StackPanel Orientation="Horizontal"&gt;
+                        &lt;Button Tag="{Binding}" Width="120" Margin="2" Click="btnKolcsonzes_Click"
+                                Visibility="{Binding KolcsonzesLathato}"&gt;
+                            &lt;StackPanel Orientation="Horizontal"&gt;
+                                &lt;Image Source="/Icons/kolcsonzes.png" Height="16" Margin="0,0,6,0"/&gt;
+                                &lt;TextBlock Text="Kölcsönzés"/&gt;
+                            &lt;/StackPanel&gt;
+                        &lt;/Button&gt;
+                        &lt;Button Tag="{Binding}" Width="120" Margin="2" Click="btnVisszahozas_Click"
+                                Visibility="{Binding VisszahozasLathato}"&gt;
+                            &lt;StackPanel Orientation="Horizontal"&gt;
+                                &lt;Image Source="/Icons/visszahozas.png" Height="16" Margin="0,0,6,0"/&gt;
+                                &lt;TextBlock Text="Visszahozás"/&gt;
+                            &lt;/StackPanel&gt;
+                        &lt;/Button&gt;
+                        &lt;Button Tag="{Binding}" Margin="2" Padding="6,2" ToolTip="Törlés"
+                                Click="btnTorles_Click"&gt;
+                            &lt;Image Source="/Icons/torles.png" Height="16"/&gt;
+                        &lt;/Button&gt;
+                    &lt;/StackPanel&gt;
+                &lt;/DataTemplate&gt;
+            &lt;/DataGridTemplateColumn.CellTemplate&gt;
+        &lt;/DataGridTemplateColumn&gt;
+    &lt;/DataGrid.Columns&gt;
+&lt;/DataGrid&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Konyvtar
+{
+    public partial class MainWindow : Window
+    {
+        private const string Fajlnev = "konyvek.json";
+
+        private List&lt;Konyv&gt; konyvek = new List&lt;Konyv&gt;();
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                konyvek = Konyv.Betoltes(Fajlnev);
+            }
+            catch (Exception ex) when (ex is IOException or JsonException)
+            {
+                MessageBox.Show($"A(z) {Fajlnev} nem olvasható be:\n{ex.Message}", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            dgrKonyvek.ItemsSource = konyvek;
+            Frissites();
+        }
+
+        // ---------- A sorok gombjai: a Tag-ben az a könyv van, amelyiknek a sorában a gomb áll ----------
+
+        private void btnKolcsonzes_Click(object sender, RoutedEventArgs e)
+        {
+            Konyv konyv = (Konyv)((Button)sender).Tag;
+            konyv.Kolcsonozve = true;
+            MentesEsFrissites();
+        }
+
+        private void btnVisszahozas_Click(object sender, RoutedEventArgs e)
+        {
+            Konyv konyv = (Konyv)((Button)sender).Tag;
+            konyv.Kolcsonozve = false;
+            MentesEsFrissites();
+        }
+
+        private void btnTorles_Click(object sender, RoutedEventArgs e)
+        {
+            Konyv konyv = (Konyv)((Button)sender).Tag;
+            if (konyv.Kolcsonozve)
+            {
+                MessageBox.Show($"A(z) „{konyv.Cim}” kölcsönözve van, ezért nem törölhető.", "Törlés",
+                                MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (MessageBox.Show($"Biztosan törlöd: {konyv.Szerzo}: {konyv.Cim}?", "Törlés",
+                                MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            {
+                konyvek.Remove(konyv);
+                MentesEsFrissites();
+            }
+        }
+
+        // ---------- Frissítés ----------
+
+        private void MentesEsFrissites()
+        {
+            try
+            {
+                Konyv.Mentes(Fajlnev, konyvek);
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show($"A mentés nem sikerült:\n{ex.Message}", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            Frissites();
+        }
+
+        // A könyvet kódból írtuk át, erről a DataGrid nem értesül: a sorokat újra ki kell rajzoltatni.
+        private void Frissites()
+        {
+            dgrKonyvek.Items.Refresh();
+            int kint = konyvek.Count(k =&gt; k.Kolcsonozve);
+            tbkOsszesites.Text = $"{konyvek.Count} könyv · {kint} kint van · összérték: {konyvek.Sum(k =&gt; k.Ar):N0} Ft";
+        }
+    }
+}</code></pre></div>
+<ul>
+<li>A <code>MentesEsFrissites()</code> egy helyre gyűjti, ami minden változás után kell: mentés, a rács újrarajzolása, az összesítő sor. A 4. részben ez bővül szűréssel, a MySQL-nél pedig a mentés helyére egy <code>UPDATE</code> vagy <code>DELETE</code> kerül.</li>
+<li>A kölcsönzött könyv nem törölhető, ezt a kezelő ellenőrzi.</li>
+<li>Módosítás gomb még nincs: ahhoz szerkesztőablak kell, ez a 3. rész.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="8. Gyakori hibák"><div class="wrap">
+<h2>8. Gyakori hibák</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>Minden adat kétszer látszik</td><td>vannak saját oszlopok, de az automatikusak is bekapcsolva maradtak</td><td><code>AutoGenerateColumns="False"</code></td></tr>
+<tr><td>Üres oszlop, a többi jó</td><td>elírt név az oszlop kötésében</td><td>XAML Binding Failures panel (1. rész, 2. szakasz)</td></tr>
+<tr><td><code>NullReferenceException</code> a gomb kezelőjében</td><td>hiányzik a <code>Tag="{Binding}"</code>, vagy <code>SelectedItem</code>-et használ, és nincs kijelölés</td><td><code>Tag="{Binding}"</code> és <code>((Button)sender).Tag</code></td></tr>
+<tr><td><code>InvalidCastException</code> a kezelőben</td><td>a <code>sender</code> nem Button, hanem pl. Image; vagy a Tag nem az, amire átalakítjuk</td><td>a típus egyezzen azzal, amire a XAML-ben a kezelőt tettük</td></tr>
+<tr><td>A gomb megnyomása után nem változik a sor</td><td>kódból átírt érték, a rács nem értesült</td><td><code>dgrKonyvek.Items.Refresh()</code></td></tr>
+<tr><td>Nem látszik az ikon</td><td>a kép Build Action értéke nem Resource, vagy rossz az útvonal</td><td>Resource; <code>/Icons/nev.png</code></td></tr>
+<tr><td>A cím oszlop levágja a szöveget</td><td>túl sok <code>Auto</code> oszlop mellett a <code>*</code> oszlopnak alig marad hely</td><td><code>MinWidth</code>, vagy szélesebb ablak</td></tr>
+<tr><td>A JSON-ban megjelent a <code>visszahozasLathato</code></td><td>a számított tulajdonság is mentődik</td><td><code>[JsonIgnore]</code></td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="9. Kérdések"><div class="wrap">
+<h2>9. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi történik, ha saját oszlopokat írunk, de az <code>AutoGenerateColumns</code> True marad?</summary><p>A saját oszlopok után az összes automatikus oszlop is megjelenik, vagyis az adatok kétszer látszanak.</p></details>
+<details><summary>Mi egy sor DataContextje a DataGridben?</summary><p>Az <code>ItemsSource</code> lista megfelelő eleme, itt egy <code>Konyv</code>. Az oszlopok kötései ennek tulajdonságait keresik.</p></details>
+<details><summary>Mit tesz a <code>Tag="{Binding}"</code> a sablonban lévő gombra?</summary><p>A sor teljes objektumát. A kezelő így a <code>((Button)sender).Tag</code>-ből megkapja a könyvet.</p></details>
+<details><summary>Miért nem megbízható a <code>SelectedItem</code> a sorgomb kezelőjében?</summary><p>Mert a kijelöléstől függ. Ctrl+kattintásnál a kijelölés megszűnhet (<code>null</code>), több kijelölt sornál pedig nem biztos, hogy a megnyomott gomb sorát adja.</p></details>
+<details><summary>Mi a különbség a <code>Collapsed</code> és a <code>Hidden</code> között?</summary><p>Mindkettőnél láthatatlan az elem. <code>Collapsed</code> esetén helyet sem foglal, <code>Hidden</code> esetén a helye üresen marad.</p></details>
+<details><summary>Miért kell <code>Items.Refresh()</code> a <code>konyv.Kolcsonozve = true;</code> után?</summary><p>Mert kódból írtuk át az értéket, és a <code>Konyv</code> nem értesíti a kötéseket. A Refresh újraépíti a sorokat, és újra kiolvassa az értékeket.</p></details>
+<details><summary>Hogyan színezhetők ki az 1900 előtti könyvek sorai?</summary><p>Számított <code>bool</code> tulajdonsággal (<code>Regi</code>) és egy <code>DataTrigger</code>-rel, amely a <code>True</code> értéket figyeli, mert a trigger csak egyenlőséget tud vizsgálni.</p></details>
+<details><summary>Miért rendez jól a rács az „990 Ft” és „3 490 Ft” értékeket mutató oszlop szerint?</summary><p>Mert az <code>Ar</code> tulajdonság értéke szerint rendez, nem a <code>StringFormat</code>-tal kiírt szöveg szerint.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Könyvtár példa · .NET 10 · Visual Studio 2026. Előző rész: Adatkötés alapjai. Következő rész: Szerkesztőablak adatkötéssel (készül).</p><p>A sorozat eddig elkészült részei: <a href="../01-adatkotes/jegyzet.html" style="color:var(--teal)">1. Adatkötés alapjai</a> · <b>2. DataGrid saját oszlopokkal</b> · <a href="../06-adatbazis-eleres/jegyzet.html" style="color:var(--teal)">6. Adatbázis-elérés</a> · <a href="../07-dapper/jegyzet.html" style="color:var(--teal)">7. Dapper</a> · <a href="../08-ef-core-alapok/jegyzet.html" style="color:var(--teal)">8. Entity Framework Core alapok</a> · <a href="../09-ef-core-halado/jegyzet.html" style="color:var(--teal)">9. Entity Framework Core haladó</a>.</p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+const K=[{"Id": 1, "Cim": "Egri csillagok", "Szerzo": "Gárdonyi Géza", "Mufaj": "Regény", "KiadasEve": 1899, "Ar": 3490, "Beszerezve": "2024-09-02", "Kolcsonozve": true, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 2, "Cim": "A Pál utcai fiúk", "Szerzo": "Molnár Ferenc", "Mufaj": "Ifjúsági", "KiadasEve": 1906, "Ar": 2990, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 3, "Cim": "Abigél", "Szerzo": "Szabó Magda", "Mufaj": "Ifjúsági", "KiadasEve": 1970, "Ar": 3990, "Beszerezve": "2025-02-14", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 4, "Cim": "Tüskevár", "Szerzo": "Fekete István", "Mufaj": "Ifjúsági", "KiadasEve": 1957, "Ar": 3290, "Beszerezve": "2024-11-20", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 5, "Cim": "A kőszívű ember fiai", "Szerzo": "Jókai Mór", "Mufaj": "Regény", "KiadasEve": 1869, "Ar": 4290, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Két kötetben"}, {"Id": 6, "Cim": "Az arany ember", "Szerzo": "Jókai Mór", "Mufaj": "Regény", "KiadasEve": 1872, "Ar": 3890, "Beszerezve": "2025-05-06", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 7, "Cim": "Légy jó mindhalálig", "Szerzo": "Móricz Zsigmond", "Mufaj": "Regény", "KiadasEve": 1920, "Ar": 2790, "Beszerezve": "2024-09-02", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 8, "Cim": "A hobbit", "Szerzo": "J. R. R. Tolkien", "Mufaj": "Fantasy", "KiadasEve": 1937, "Ar": 4490, "Beszerezve": "2026-01-12", "Kolcsonozve": false, "Megjegyzes": "Illusztrált kiadás"}, {"Id": 9, "Cim": "Harry Potter és a bölcsek köve", "Szerzo": "J. K. Rowling", "Mufaj": "Fantasy", "KiadasEve": 1997, "Ar": 4990, "Beszerezve": "2026-01-12", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 10, "Cim": "Gyilkosság az Orient expresszen", "Szerzo": "Agatha Christie", "Mufaj": "Krimi", "KiadasEve": 1934, "Ar": 3590, "Beszerezve": "2025-10-09", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 11, "Cim": "Toldi", "Szerzo": "Arany János", "Mufaj": "Verses epika", "KiadasEve": 1846, "Ar": 1990, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 12, "Cim": "A kis herceg", "Szerzo": "Antoine de Saint-Exupéry", "Mufaj": null, "KiadasEve": 1943, "Ar": 2490, "Beszerezve": "2026-06-01", "Kolcsonozve": false, "Megjegyzes": "Még nincs besorolva"}];
+const IK={"kolcsonzes": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAACvklEQVR4nO2aP2/TQBiHf+9BWaqmCxILClEX1AGXZgRFYkOBD9GhAxtK1rBnTYCpQ0fEF0AqsKCogpG0YahYohBVTF3SqhOqfwxJwDh24j9J7MP3TMm99t29j+zLm9MBBoPBYDAYDBlF/AL5amdDbO6K8KZXnEQOkLujb99FcB5lAqScUcl+v2F1o9wfF08Bo+S/Alhf0jwGVFJMQoLyahSbu0tMHgDWR2MuHW8BPo/9IkliTPgJyBLXQ1x7IsLD4Ucpkdh0BkVwAozj0yGlBPx7f1IEFiDCw17z/jMAKFSO9gBxJfA3PotC5WiPdN+fDJl/BYyApCeQNGEWwVQxrlQBIE4lqeUT4KhUawBqYqOdr7QfRulLSwGTlSpzQnUQRYKWAnxYiyJBSwFUsg+I17/P0BK0FNBvWF1QylMkfChU2o+C9KWlAAD48erelykSVkn1LogEbQVgThK0FoA5SNBeAGJKSF0lOGsv0p8rAOoTIWWQN1zBVdjqY6FyvNNrbr11BlIlwLkXSfru106B/hHBCihvblc7P08bVmvcnqpXYPF7kZRrtl13tqRKQBKkSsCwwsNgcSMIr5SqOVtStQb0G1Y3X+0Uoy2CAKBu0bafQGTFHRHiF8id05dbLWd7qgRgXOYCL8Led+f5twcQ+71X8gAuQXnae2213IFUvQJR+ZM8sOYRvhTbO3n8DwLiJA/dBcRNHjoLmEfy0FVAvtrZgPDAJ/kLiv04SPJI469AEEYVY84jdEGxy/3m9uegfWn5BPgQOnnoKmCyYpTzKMlDVwH9htWlkiKAOoA6FbajJA9d1wDEqBjdaPkEzBMjIOkJJE3gNYCU0vBkCABIafIKZ3x2XyHmuFDCLIKb0461DM8MpePYSxgy/wp4CiDlbNkTSWJM+ApY+N7cBIPRmEsn84elDQaDwWAwGDLLbyx3P+9d8L4IAAAAAElFTkSuQmCC", "visszahozas": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAAC7UlEQVR4nO2av28SYRjHv89x6NBIF/8CFkMCBR3bEHWsVScDyNrBwQmNDLgznEFmhm7+oNXFxMROxqbRsVYxaVwcO3WhxonjHgcgpccd3AHH3dt7Pxv33Pvj+XD35uHlBSQSiUQikUhCCtkFUvVinDr6JoGuWsWZEANwrf/xNzFOp5kAg084qm61Sm/+TNN+ViwFpOrFOOndAwDLC5pHm9XIDT8kKFYXqaNvjk2eHV5zznJ/zIVjLcDmsR+6wdk1F0wc0yMsBYQJ1cW9R8TYR+9pz4KQOBdlHBF68UkwIQuY2vuEYwHE2P9R3n4EAGkt32BTAoSz+CTSWr7BZoE+EfpXQArwewJ+42YRDCSDihUApqkohX4CMlpuDXr3O4gqIKqQ3j1I1YtxN30IKyCj5dYMok8ExIYuu64ohRQwSB7AlVn7Em4NGJc8A6eIqltu+hNKQLJWWDUMtvvm/4GN+63S9sVcBJO1wqpi8K5d8szGRqv8bs9tv0II8Cp5iCDAy+QRdAFeJ48gL4Ir9cID6PwawKXRKOtgfFagFNNavuikP7u9x0AKSL18eJP17g6BbPaZSAXhnrtdOALp3cepevHc3mMwX4GOUbVPfiZGKsVgClggwRQQVSoMnm2f2Zo2myrFQK4BrSdv91bqhRzrxisCXR69g3Vi2gVw7LRPoRZBAPhZar5P1grHMNj8iw8AqUy4rYDuHj5rfpllnGC+An1+PW1+Y4XWGZZ/uy0Z4I+ZF4Vbs4wRaAFYgITAC4DHEoQQAA8lCCMAfQkR5jsA/lqEl7rgDxd+T/CwvPNVYV63kkBALBR7guMkuEVIARiSYFoTRiq9SQgrAH0JUCPXwVwFc3WaUyaBrQSd0k/4+bTthX4C5oEU4PcE/MbxGsCEbFrLNzA4ImOO4yzupC+X8/QMN4tgYuyxFkLCfGxGBEL/ClgKYPDJ2FbzPyg5eUyPsBbQq6batq3mf1DSdQU3L0J/WFoikUgkEokktPwHqnZSZY76+FkAAAAASUVORK5CYII=", "torles": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAADoUlEQVR4nO1bzU4UQRD+akY0XkQRjHrkgJKVCweTTXbjevNK4htw8OYD8AC8gwceQeMjrO5G4oWYbAiiCR5J+IngybBMlwcmsMz0Mk131WzMzpeQDLU9X/d+01Xd38wsUKFChQoVKowtSIu401iYTUyyDKbpICLigziK15rd3o7Y4AbpNUg7jYXZJDEbACaFKI/jOFrUECGSJgSAxCTLgl8eACZTTnGoCBA87cviVBPgP8KNEvvaAtBxbNsEMK88HqBkATqt9c03Lg3b9dq7sgQY+xRwXgat6zrTHZB5cnYcbYP4T/qJbQqHpsDF+cP7vfa+wUkAhXVdG877BqcUUFjXteG8bxj7GuAkQBzFawCO9YcjhuN0zIUIKYLzabG6AOMQhPdnx1cUKhcMP/81gKnL34I+g/n72bFCEbShXX+2BPCHTHi3tb752JfTrd/aLoCHgzGGWXq5vvXRh8+7BhjmPUt4mhUtdsp9PxuPENvG4gRvASZMsm8LdxsLd305i7Ber90DMJH7wD4WJ/ivAjcn7J2e9Ge8OQvwN4qt3Ob2LW8BvL1Ao9s7+lSv9bNXpH82yB+DsfMCmq4owwpUUTs6TWYsl6zfan/zXqG8ZwABDOAgR0j0YPD/810k0wqYVpLEbHQaC7PZ81zaZblT7Kdj8ULYRoiRKz5EfGmaWnaR1l2aUzsythTwLoAIFoAon3uGLg/SdifHM2aI8gIQvPMf4VthznVuMjNAEmQs3DxCAdgy/Qiw5akQ8jWARpkCEVtSAJZpKgQi5LjZOgZ3hKVAlE8BsF4KMPICWMdwDYSlgE190kyBPDezGZ0AZfoBDR+AUAHK9AMaPgDBNaBEP6DhAxAqQKPbOwLQz8b7QwYbAjpNbJxBPgChArj6AQlo+ACI3BR18AMiUPABEBHAxQ8IQMMHQOa2eDl+QMMHQEKA8vyAvA+AhABl+QENHwCRFCjyA8S5VcInpuEDIJICBX7A8lTJ+tTGoZ24D4CEAEV+oNnt7cRxtAjiVRCvDntqe1U7LR8AidfkOs+fziVxvJ2Nx3E01ez2fofyA8CXem3qBDjMxsmYuRdft36GcIfXgBL8gJYPgIQAZfgBLR8ACQHK8ANaPgBib4kx9kB4lAm+bddrr2Toec4SDJ7+EBOAaN9yMVrpnw6i8F0g5F6RCd+QXL/LfNr5QEYA4l8iPCPoU0SAEbxD5PwOUBHE7t6K/UCiCMo/oKhQoUKFChXGCP8A06m9FYJ9v+AAAAAASUVORK5CYII="};
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const ezres=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0'), dat=d=>d.replace(/-/g,'.')+'.', pipa=b=>`<input type="checkbox" ${b?'checked':''} disabled aria-label="${b?'igen':'nem'}">`;
+const seg=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));f(b.dataset.v)});
+const ik=(n)=>`<img src="${IK[n]}" alt="" width="16" height="16" style="flex:none">`;
+{ /* fejléc */
+  let L=K.map(k=>({...k})),rend=null,ir=1,msg='';
+  const O=[['Cím','Cim'],['Szerző','Szerzo'],['Műfaj','Mufaj'],['Kiadás éve','KiadasEve'],['Ár','Ar'],['Beszerezve','Beszerezve'],['Kint van','Kolcsonozve'],['Műveletek',null]];
+  const rajz=()=>{const S=rend?[...L].sort((a,b)=>{const x=a[rend],y=b[rend];return ir*(x===y?0:x===null?-1:y===null?1:typeof x==='string'?x.localeCompare(y,'hu'):x-y)}):L;
+    $('hsRacs').innerHTML=`<table><thead><tr>${O.map(o=>`<th ${o[1]?`data-r="${o[1]}"`:'style="cursor:default"'}>${o[0]}${rend&&o[1]===rend?`<small>${ir>0?'▲':'▼'}</small>`:''}</th>`).join('')}</tr></thead><tbody>${S.map(k=>`<tr style="background:${k.Kolcsonozve?'#ffe4e1':'#fff'}"><td>${esc(k.Cim)}</td><td>${esc(k.Szerzo)}</td><td>${esc(k.Mufaj??'–')}</td><td class="num">${k.KiadasEve}</td><td class="num">${ezres(k.Ar)} Ft</td><td>${dat(k.Beszerezve)}</td><td style="text-align:center">${pipa(k.Kolcsonozve)}</td><td><span style="display:flex;gap:4px"><button type="button" class="wbtn" data-m="k" data-i="${k.Id}" style="width:118px;gap:6px;justify-content:flex-start">${k.Kolcsonozve?ik('visszahozas')+'Visszahozás':ik('kolcsonzes')+'Kölcsönzés'}</button><button type="button" class="wbtn" data-m="t" data-i="${k.Id}" title="Törlés" aria-label="Törlés">${ik('torles')}</button></span></td></tr>`).join('')}</tbody></table>`;
+    $('hsOssz').textContent=`${L.length} könyv · ${L.filter(k=>k.Kolcsonozve).length} kint van · összérték: ${ezres(L.reduce((s,k)=>s+k.Ar,0))} Ft${msg}`};
+  $('hsRacs').addEventListener('click',e=>{const b=e.target.closest('button'),t=e.target.closest('th[data-r]');msg='';
+    if(t){ir=rend===t.dataset.r?-ir:1;rend=t.dataset.r;rajz()}
+    if(b){const k=L.find(x=>x.Id===+b.dataset.i);if(b.dataset.m==='k')k.Kolcsonozve=!k.Kolcsonozve;else if(k.Kolcsonozve)msg=`  ·  „${k.Cim}” kölcsönözve van, nem törölhető`;else{L=L.filter(x=>x!==k);msg=`  ·  törölve: ${k.Cim}`}rajz()}});
+  rajz();
+}
+{ /* automatikus vagy saját */
+  let g=true;const B=K.slice(0,3),A=['Id','Cim','Szerzo','Mufaj','KiadasEve','Ar','Beszerezve','Kolcsonozve','Megjegyzes'];
+  const ac=(k,p)=>p==='Kolcsonozve'?pipa(k[p]):p==='Beszerezve'?(([y,m,d])=>`${+m}/${+d}/${y} 12:00:00 AM`)(k[p].split('-')):esc(k[p]??'');
+  const S=[['Cím',k=>esc(k.Cim)],['Szerző',k=>esc(k.Szerzo)],['Ár',k=>`${ezres(k.Ar)} Ft`],['Kint van',k=>pipa(k.Kolcsonozve)]];
+  const fut=()=>{const s=$('auSaj').checked,h=[...(s?S.map(x=>x[0]):[]),...(g?A:[])];
+    $('auRacs').innerHTML=h.length?`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${B.map(k=>`<tr>${s?S.map(x=>`<td>${x[1](k)}</td>`).join(''):''}${g?A.map(p=>`<td>${ac(k,p)}</td>`).join(''):''}</tr>`).join('')}</tbody></table>`:'<div style="height:60px"></div>';
+    $('auOut').textContent=g&&s?'Elöl a saját oszlopok, mögöttük az összes automatikus: minden adat kétszer.':g?'Kilenc oszlop a tulajdonságok nevével, a dátum angolul, időponttal.':s?'Csak a saját oszlopok, a megadott fejléccel és formátummal.':'Nincs egyetlen oszlop sem: a rács üresnek látszik, pedig az ItemsSource-ban ott a 12 könyv.'};
+  seg('auGen',v=>{g=v==='1';fut()});$('auSaj').addEventListener('change',fut);fut();
+}
+{ /* oszloptervező */
+  const C=[['Cim','Cím','*'],['Szerzo','Szerző',''],['Mufaj','Műfaj',''],['KiadasEve','Kiadás éve',''],['Ar','Ár',''],['Beszerezve','Beszerezve','']].map(([p,h,w],i)=>({p,h,w,f:p==='Ar',j:p==='Ar',l:i!==2}));let a=C[4];const B=K.slice(0,5);
+  const F={Ar:['StringFormat={}{0:N0} Ft',k=>`${ezres(k.Ar)} Ft`],Beszerezve:['StringFormat=yyyy.MM.dd.',k=>dat(k.Beszerezve)],Mufaj:["TargetNullValue='–'",k=>k.Mufaj??'–']};
+  const nyers=(k,p)=>p==='Beszerezve'?(([y,m,d])=>`${y}. ${m}. ${d}. 0:00:00`)(k.Beszerezve.split('-')):k[p]??'';
+  const mezo=()=>{$('otHead').value=a.h;$('otWid').value=a.w;$('otForm').checked=a.f;$('otForm').disabled=!F[a.p];$('otJobb').checked=a.j;$('otLat').checked=a.l};
+  const fut=()=>{const V=C.filter(c=>c.l);
+    const cell=(c,t,fej)=>{const rejt=(fej&&c.w==='SizeToCells')||(!fej&&c.w==='SizeToHeader');return `<div style="padding:3px 8px;border-right:1px solid ${fej?'#d5d5d5':'#eee'};border-bottom:1px solid ${fej?'#c8c8c8':'#eee'};background:${fej?'#f3f3f3':'#fff'};${!fej&&c.j?'text-align:right;':''}white-space:nowrap;overflow:hidden;${rejt?'width:0;min-width:100%;':''}">${esc(t)||'&nbsp;'}</div>`};
+    $('otRacs').innerHTML=`<div style="display:grid;justify-content:start;font:13px 'Segoe UI',Inter,sans-serif;color:#000;grid-template-columns:${V.map(c=>c.w==='*'?'minmax(0,1fr)':c.w==='2*'?'minmax(0,2fr)':c.w==='120'?'120px':'max-content').join(' ')||'1fr'}">${V.map(c=>cell(c,c.h,1)).join('')}${B.map(k=>V.map(c=>cell(c,c.f&&F[c.p]?F[c.p][1](k):nyers(k,c.p),0)).join('')).join('')}</div>`;
+    $('otXaml').innerHTML=esc('<DataGrid.Columns>')+'\n'+V.map(c=>{const s=esc(`    <DataGridTextColumn Header="${c.h}" Binding="{Binding ${c.p}${c.f&&F[c.p]?', '+F[c.p][0]:''}}"${c.w?` Width="${c.w}"`:''}${c.j?`\n                        ElementStyle="{StaticResource Szam}"`:''}/>`);return c===a?`<span class="uj">${s}</span>`:s}).join('\n')+'\n'+esc('</DataGrid.Columns>')};
+  $('otOszl').innerHTML=C.map((c,i)=>`<button type="button" data-v="${i}" aria-pressed="${c===a}">${c.p}</button>`).join('');
+  seg('otOszl',i=>{a=C[+i];mezo();fut()});
+  $('otHead').addEventListener('input',e=>{a.h=e.target.value;fut()});$('otWid').addEventListener('change',e=>{a.w=e.target.value;fut()});
+  [['otForm','f'],['otJobb','j'],['otLat','l']].forEach(([i,p])=>$(i).addEventListener('change',e=>{a[p]=e.target.checked;fut()}));mezo();fut();
+}
+{ /* Tag vagy SelectedItem */
+  const B=[K[0],K[3],K[9],K[10]];let sel=new Set(),ctrl=false;
+  const rajz=()=>$('gbRacs').innerHTML=`<table><thead><tr><th>Cím</th><th>Műveletek</th></tr></thead><tbody>${B.map((k,i)=>`<tr data-i="${i}" class="${sel.has(i)?'sel':''}"><td>${esc(k.Cim)}</td><td><button type="button" class="wbtn" data-b="1">Törlés</button></td></tr>`).join('')}</tbody></table>`;
+  const kod=(k,s)=>$('gbKod').innerHTML=`<span class="cm">// btnTorles_Click(object sender, …)</span>\n<b>sender</b>                  → Button "Törlés"\n<b>((Button)sender).Tag</b>    → ${k?`Konyv: ${esc(k.Cim)}`:'?'}\n<b>dgrKonyvek.SelectedItem</b> → ${k?(s===null?'<span class="hb">null</span>':`Konyv: ${esc(s.Cim)}`):'?'}`;
+  $('gbRacs').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const i=+tr.dataset.i,b=e.target.closest('button'),c=ctrl||e.ctrlKey;
+    if(c){sel.has(i)?sel.delete(i):sel.add(i)}else sel=new Set([i]);rajz();if(!b)return;const s=sel.size?B[[...sel][0]]:null;kod(B[i],s);
+    $('gbOut').textContent=s===null?'A Ctrl+kattintás megszüntette a sor kijelölését: a SelectedItem null, a (Konyv)dgrKonyvek.SelectedItem utáni sor NullReferenceException-t dobna. A Tag most is jó.':s!==B[i]?`Több sor van kijelölve: a SelectedItem az elsőként kijelölt sort adja (${s.Cim}), nem azt, amelyiknek a gombját megnyomtad.`:c?'Most egyeznek. Nyomd meg ugyanazt a gombot még egyszer Ctrl-lal.':'Sima kattintásnál a kettő megegyezik, mert a kattintás a sort is kijelöli. Próbáld Ctrl-lal, kétszer ugyanott.'});
+  seg('gbMod',v=>ctrl=v==='1');rajz();kod();$('gbOut').textContent='Nyomd meg valamelyik Törlés gombot.';
+}
+{ /* Collapsed / Hidden */
+  const B=[{...K[0]},{...K[1]},{...K[2]}];let mod='Collapsed',kep=B.map(k=>k.Kolcsonozve);
+  const gomb=(f,lat,i)=>lat?`<button type="button" class="wbtn" data-i="${i}">${f}</button>`:mod==='Hidden'?`<span class="wbtn" style="visibility:hidden">${f}</span>`:'';
+  const rajz=u=>{$('viRacs').innerHTML=`<table><thead><tr><th>Cím</th><th>Kint van</th><th>Műveletek</th></tr></thead><tbody>${B.map((k,i)=>`<tr><td>${esc(k.Cim)}</td><td style="text-align:center">${pipa(kep[i])}</td><td><span style="display:flex;gap:4px">${gomb('Kölcsönzés',!kep[i],i)}${gomb('Visszahozás',kep[i],i)}<span class="wbtn">Törlés</span></span></td></tr>`).join('')}</tbody></table>`;
+    $('viObj').innerHTML='<span class="cm">// a memóriában</span>\n'+B.map((k,i)=>`<span class="${i===u?'uj':''}"><b>${esc(k.Cim.padEnd(18))}</b>Kolcsonozve = ${String(k.Kolcsonozve).padEnd(5)}  VisszahozasLathato = ${k.Kolcsonozve?'Visible':mod}</span>`).join('\n')};
+  $('viRacs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,v=b.textContent==='Visszahozás';B[i].Kolcsonozve=!v;const r=$('viRef').checked;if(r)kep=B.map(k=>k.Kolcsonozve);rajz(i);
+    $('viOut').textContent=r?`konyv.Kolcsonozve = ${!v}; majd Items.Refresh(): a másik gomb jelent meg.`:`konyv.Kolcsonozve = ${!v}; az objektum megváltozott, a rács a régi állapotot mutatja.`});
+  $('viRef').addEventListener('change',e=>{if(e.target.checked){kep=B.map(k=>k.Kolcsonozve);rajz()}});
+  seg('viMod',v=>{mod=v;rajz()});rajz();$('viOut').textContent='Nyomd meg a gombokat, aztán kapcsold ki az Items.Refresh() sort.';
+}
+{ /* DataTrigger */
+  const T=[['Kolcsonozve = True','Kolcsonozve','True','MistyRose','#ffe4e1',k=>k.Kolcsonozve,'A kölcsönzött könyvek sorai.'],['Mufaj = Regény','Mufaj','Regény','LightCyan','#e0ffff',k=>k.Mufaj==='Regény','Szöveggel is működik; a kis- és nagybetű számít.'],['Mufaj = null','Mufaj','{x:Null}','LightYellow','#ffffe0',k=>k.Mufaj===null,'A null jelölése a XAML-ben {x:Null}. Egyetlen besorolatlan könyv van.'],['Regi = True','Regi','True','Lavender','#e6e6fa',k=>k.KiadasEve<1900,'A Regi számított tulajdonság: KiadasEve < 1900.']];
+  const fut=i=>{const t=T[+i];$('trRacs').innerHTML=`<table><thead><tr><th>Cím</th><th>Műfaj</th><th>Kiadás éve</th><th>Kint van</th></tr></thead><tbody>${K.map(k=>`<tr style="background:${t[5](k)?t[4]:'#fff'}"><td>${esc(k.Cim)}</td><td>${esc(k.Mufaj??'')}</td><td class="num">${k.KiadasEve}</td><td style="text-align:center">${pipa(k.Kolcsonozve)}</td></tr>`).join('')}</tbody></table>`;
+    $('trXaml').textContent=`<DataTrigger Binding="{Binding ${t[1]}}"\n             Value="${t[2]}">\n    <Setter Property="Background"\n            Value="${t[3]}"/>\n</DataTrigger>`;$('trOut').textContent=`${t[6]} Kiemelve: ${K.filter(t[5]).length} sor.`};
+  $('trVal').innerHTML=T.map((t,i)=>`<button type="button" data-v="${i}" aria-pressed="${!i}">${t[0]}</button>`).join('');seg('trVal',fut);fut(0);
+}
+</script>
+</body>
+</html>

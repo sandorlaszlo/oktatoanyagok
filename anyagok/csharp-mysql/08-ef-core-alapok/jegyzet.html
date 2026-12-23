@@ -109,7 +109,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:16px}
   <div class="wrap">
     <h1>C# és MySQL: Entity Framework Core alapok</h1>
     <p class="lead">A Könyvtár alkalmazás harmadszor: most már SQL-t sem írunk. A lekérdezéseket C#-ban (LINQ) fogalmazzuk meg, az SQL-t az Entity Framework Core készíti el és futtatja le.</p>
-    <p class="meta">13.A · C# CRUD · 3. rész · .NET 10 WPF · EF Core 9 · Pomelo 9 · MySQL / MariaDB (XAMPP) · példa: Könyvtár</p>
+    <p class="meta">13.A · C# CRUD · 8. rész · .NET 10 WPF · EF Core 9 · Pomelo 9 · MySQL / MariaDB (XAMPP) · példa: Könyvtár</p>
     <div class="req">
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>C#: ezt írjuk</span></div><pre>db.Konyvek
   .Include(k =&gt; k.Mufaj)
@@ -137,12 +137,12 @@ footer .wrap{border-top:1px solid var(--line);padding-top:16px}
 <h2>1. Mi az Entity Framework Core?</h2>
 <p class="point">Az EF Core egy teljes ORM (objektum-relációs leképező): a táblákat C#-osztályokként, a sorokat objektumokként kezeli, a lekérdezéseket LINQ-ból fordítja SQL-re, és figyeli, mit módosítottunk az objektumokon.</p>
 <p>A sorozat három részében ugyanaz a Könyvtár alkalmazás három különböző szinten éri el az adatbázist:</p>
-<div class="tbl"><table class=stack><thead><tr><th></th><th>1. rész: MySql.Data</th><th>2. rész: Dapper</th><th>3. rész: EF Core</th></tr></thead><tbody>
+<div class="tbl"><table class=stack><thead><tr><th></th><th>6. rész: MySql.Data</th><th>7. rész: Dapper</th><th>8. rész: EF Core</th></tr></thead><tbody>
 <tr><td>Ki írja az SQL-t?</td><td>mi</td><td>mi</td><td><b>az EF Core</b>, LINQ-ból</td></tr>
 <tr><td>Sor → objektum</td><td>kézzel (reader)</td><td>automatikus</td><td>automatikus</td></tr>
 <tr><td>Kapcsolódó rekord (műfaj)</td><td>JOIN + álnév</td><td>JOIN + álnév</td><td><b>navigációs tulajdonság</b> + <code>Include</code></td></tr>
 <tr><td>Módosítás figyelése</td><td>nincs</td><td>nincs</td><td><b>van</b>: a <code>SaveChanges</code> tudja, mi változott</td></tr>
-<tr><td>Adatbázis szerkezete</td><td><code>.sql</code> fájl</td><td><code>.sql</code> fájl</td><td><code>.sql</code> fájl vagy C#-ból, migrációval (4. rész)</td></tr>
+<tr><td>Adatbázis szerkezete</td><td><code>.sql</code> fájl</td><td><code>.sql</code> fájl</td><td><code>.sql</code> fájl vagy C#-ból, migrációval (9. rész)</td></tr>
 </tbody></table></div>
 <h3>A fő szereplők</h3>
 <div class="tbl"><table class=stack><thead><tr><th>Fogalom</th><th>Mi ez a Könyvtárban?</th></tr></thead><tbody>
@@ -153,7 +153,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:16px}
 <tr><td><b>Szolgáltató (provider)</b></td><td>Az EF Core adatbázis-specifikus része, amely MySQL/MariaDB-nyelvű SQL-t készít: <b>Pomelo.EntityFrameworkCore.MySql</b>.</td></tr>
 </tbody></table></div>
 <h3>Miért a Pomelo és az EF Core 9?</h3>
-<p>MySQL-hez két szolgáltató terjedt el: az Oracle-é (<code>MySql.EntityFrameworkCore</code>) és a közösségi <b>Pomelo</b>. Az iskolai XAMPP MariaDB-t tartalmaz, és a Pomelo ezt hivatalosan támogatja. Az Oracle-szolgáltató MariaDB-n hibát ad a migrációk futtatásakor (4. rész), ezért a sorozat a Pomelót használja.</p>
+<p>MySQL-hez két szolgáltató terjedt el: az Oracle-é (<code>MySql.EntityFrameworkCore</code>) és a közösségi <b>Pomelo</b>. Az iskolai XAMPP MariaDB-t tartalmaz, és a Pomelo ezt hivatalosan támogatja. Az Oracle-szolgáltató MariaDB-n hibát ad a migrációk futtatásakor (9. rész), ezért a sorozat a Pomelót használja.</p>
 <p>A Pomelo legfrissebb kiadása (9.0.0) az <b>EF Core 9</b>-hez készült, ezért minden EF Core csomagból a 9-es változat kell. Az EF Core 9 hivatalos támogatása 2026 novemberében lejárt, de a .NET 10-es WPF-alkalmazásban gond nélkül működik, és a tananyag szempontjából az EF Core 10 sem tudna lényegesen mást.</p>
 <div class="note"><p>A Dapperhez hasonlóan az EF Core is ADO.NET-meghajtóra épül. A Pomelo a <b>MySqlConnector</b> meghajtót használja (nem a MySql.Data-t), ezért az adatbázis hibáit most a <code>MySqlConnector.MySqlException</code> osztály jelzi (14. fejezet). A kódban ezt csak a hibakezelésnél vesszük észre.</p></div>
 </div></section>
@@ -259,7 +259,7 @@ public class KonyvtarContext : DbContext
 }</code></pre></div>
 <ul><li>A kapcsolati sztring ugyanaz, mint eddig (<code>Adatbazis.ConnectionString</code>).</li><li>A Pomelónak meg kell adni a szerver típusát és verzióját, mert a MariaDB és a MySQL egyes SQL-utasításai eltérnek (10. fejezet). A <code>ServerVersion.AutoDetect</code> rákérdez a szerverre. Mivel ehhez kapcsolódnia kell, a <code>??=</code> csak az első alkalommal hívja meg, utána a megjegyzett értéket használjuk.</li><li>A <code>ToTable</code> azért kell, mert konvenció szerint a tábla neve a DbSet neve lenne (<code>Konyvek</code>). Windowson a MySQL a táblanevekben nem különbözteti meg a kis- és nagybetűt, Linux-szerveren viszont igen. A pontos név így mindenhol működik.</li><li>A <code>HasPrecision(10, 2)</code> az ár tizedesjegyeit rögzíti. A meglévő adatbázisnál ez csak tájékoztatás az EF Core-nak, a táblán nem változtat.</li></ul>
 <h3>Rövid életű context</h3>
-<p>Minden adatbázis-művelet saját contextet hoz létre, és a <code>using</code> végén felszabadítja. Ez ugyanaz a minta, mint az 1–2. részben a kapcsolatnál:</p>
+<p>Minden adatbázis-művelet saját contextet hoz létre, és a <code>using</code> végén felszabadítja. Ez ugyanaz a minta, mint a 6–7. részben a kapcsolatnál:</p>
 <div class="cb"><div class="fn">Mufaj.cs</div><pre><code class="language-csharp">public static List&lt;Mufaj&gt; Betoltes()
 {
     using (var db = new KonyvtarContext())
@@ -267,7 +267,7 @@ public class KonyvtarContext : DbContext
         return db.Mufajok.OrderBy(m =&gt; m.Nev).ToList();
     }
 }</code></pre></div>
-<div class="note"><p>A context nem egyetlen kapcsolat: a lekérdezésekhez maga nyit és zár kapcsolatot. Létrehozni olcsó, ezért nem kell az egész programra egyet megtartani. A hosszú életű context veszélyeiről a 4. rész szól.</p></div>
+<div class="note"><p>A context nem egyetlen kapcsolat: a lekérdezésekhez maga nyit és zár kapcsolatot. Létrehozni olcsó, ezért nem kell az egész programra egyet megtartani. A hosszú életű context veszélyeiről a 9. rész szól.</p></div>
 </div></section>
 
 <section class="sec" id="scaffold"><div class="wrap">
@@ -355,13 +355,13 @@ modelBuilder.Entity&lt;Konyvek&gt;(entity =&gt;
 
 // konyv.Mufaj.Nev → "Regény"
 // konyv.MufajNev  → "Regény"</code></pre></div></div>
-<p>A generált SQL a 2. részben kézzel írt JOIN-nal egyezik:</p>
+<p>A generált SQL a 7. részben kézzel írt JOIN-nal egyezik:</p>
 <div class="cb"><div class="fn">generált SQL</div><pre><code class="language-sql">SELECT `k`.`Id`, `k`.`Ar`, `k`.`Cim`, `k`.`KiadasEve`, `k`.`Kolcsonozve`, `k`.`Megjegyzes`, `k`.`MufajId`, `k`.`Szerzo`, `m`.`Id`, `m`.`Nev`
 FROM `konyvek` AS `k`
 LEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`
 ORDER BY `k`.`Cim`</code></pre></div>
 <ul><li>Azért LEFT JOIN, mert a <code>MufajId</code> nullable: a műfaj nélküli „A kis herceg” is benne marad, a <code>Mufaj</code> tulajdonsága <code>null</code>.</li><li>Az Include a betöltött objektumokat össze is köti. Az ugyanahhoz a műfajhoz tartozó könyvek <b>ugyanazt</b> a <code>Mufaj</code> objektumot kapják, és ennek a <code>Konyvek</code> listájában ott vannak a betöltött könyvek. Ennek a 11. fejezetben lesz jelentősége.</li></ul>
-<div class="note"><p>Az EF Core magától nem tölt be kapcsolódó adatot (nincs „lusta betöltés”). Ha a <code>Mufaj</code> <code>null</code>, és nem kellene annak lennie, a hiányzó <code>Include</code> az első gyanúsított. A betöltés további módjait (explicit betöltés, <code>Select</code>) a 4. rész mutatja be.</p></div>
+<div class="note"><p>Az EF Core magától nem tölt be kapcsolódó adatot (nincs „lusta betöltés”). Ha a <code>Mufaj</code> <code>null</code>, és nem kellene annak lennie, a hiányzó <code>Include</code> az első gyanúsított. A betöltés további módjait (explicit betöltés, <code>Select</code>) a 9. rész mutatja be.</p></div>
 </div></section>
 
 <section class="sec" id="kereses"><div class="wrap">
@@ -386,7 +386,7 @@ ORDER BY `k`.`Cim`</code></pre></div>
         return lekerdezes.OrderBy(k =&gt; k.Cim).ToList();
     }
 }</code></pre></div>
-<ul><li>Ez ugyanaz a gondolat, mint az 1. részben a <code>"WHERE 1 = 1 "</code> + <code>"AND …"</code> szövegépítés, csak SQL-szöveg helyett lekérdezést építünk. A <code>Where</code>-ek közé az EF Core <code>AND</code>-et tesz.</li><li>A lekérdezés csak a végén, a <code>ToList()</code>-nál fut le, egyetlen SQL-utasításként.</li><li>A változók értékét az EF Core paraméterként küldi, így az SQL injection ellen itt is védve vagyunk.</li></ul>
+<ul><li>Ez ugyanaz a gondolat, mint a 6. részben a <code>"WHERE 1 = 1 "</code> + <code>"AND …"</code> szövegépítés, csak SQL-szöveg helyett lekérdezést építünk. A <code>Where</code>-ek közé az EF Core <code>AND</code>-et tesz.</li><li>A lekérdezés csak a végén, a <code>ToList()</code>-nál fut le, egyetlen SQL-utasításként.</li><li>A változók értékét az EF Core paraméterként küldi, így az SQL injection ellen itt is védve vagyunk.</li></ul>
 <p>A generált SQL (az EF Core naplójából, a paraméter értékével):</p>
 <div class="cb"><div class="fn">generált SQL</div><pre><code class="language-sql">-- Parameters=[@__s_0_contains='%jokai%']
 SELECT COUNT(*)
@@ -397,7 +397,7 @@ WHERE `k`.`Szerzo` LIKE @__s_0_contains</code></pre></div>
 <tr><td><code>Kereses("", 2)</code></td><td>A Pál utcai fiúk, Abigél, Tüskevár</td></tr>
 <tr><td><code>Kereses("%", null)</code></td><td>0 találat: a <code>Contains</code> a <code>%</code> jelet közönséges karakterként keresi</td></tr>
 </tbody></table></div>
-<div class="note"><p><b>Eltérés az 1–2. résztől:</b> ott a felhasználó által beírt <code>%</code> joker volt (minden könyvet megtalált), itt nem. Ha joker kell, az <code>EF.Functions.Like(k.Cim, minta)</code> pontosan a megadott mintával futtat <code>LIKE</code>-ot: <code>string minta = "%" + szoveg + "%";</code>.</p></div>
+<div class="note"><p><b>Eltérés a 6–7. résztől:</b> ott a felhasználó által beírt <code>%</code> joker volt (minden könyvet megtalált), itt nem. Ha joker kell, az <code>EF.Functions.Like(k.Cim, minta)</code> pontosan a megadott mintával futtat <code>LIKE</code>-ot: <code>string minta = "%" + szoveg + "%";</code>.</p></div>
 </div></section>
 
 <section class="sec" id="osszesites"><div class="wrap">
@@ -445,7 +445,7 @@ public static decimal Osszertek()
     WHERE `m`.`Id` = `k`.`MufajId`) AS `Darab`
 FROM `mufajok` AS `m`
 ORDER BY `m`.`Nev`</code></pre></div>
-<p>Eredmény: <code>Fantasy: 2 db,  Ifjúsági: 3 db,  Ismeretterjesztő: 0 db,  Krimi: 1 db,  Regény: 4 db,  Verses epika: 1 db</code>. A <code>MufajDarab</code> osztály ugyanaz, mint a 2. részben. Mivel nincs hozzá DbSet, az EF Core nem tekinti táblának.</p>
+<p>Eredmény: <code>Fantasy: 2 db,  Ifjúsági: 3 db,  Ismeretterjesztő: 0 db,  Krimi: 1 db,  Regény: 4 db,  Verses epika: 1 db</code>. A <code>MufajDarab</code> osztály ugyanaz, mint a 7. részben. Mivel nincs hozzá DbSet, az EF Core nem tekinti táblának.</p>
 </div></section>
 
 <section class="sec" id="beszuras"><div class="wrap">
@@ -484,7 +484,7 @@ VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6);
 SELECT `Id`
 FROM `konyvek`
 WHERE ROW_COUNT() = 1 AND `Id` = LAST_INSERT_ID();</code></pre></div></div>
-<ul><li>A <code>LAST_INSERT_ID()</code>-t, amit a 2. részben kézzel írtunk, most az EF Core teszi az INSERT után, és az eredményt beírja a <code>konyv.Id</code>-ba.</li><li>A <code>null</code> értékű <code>Megjegyzes</code> és <code>MufajId</code> <code>NULL</code>-ként kerül az adatbázisba.</li></ul>
+<ul><li>A <code>LAST_INSERT_ID()</code>-t, amit a 7. részben kézzel írtunk, most az EF Core teszi az INSERT után, és az eredményt beírja a <code>konyv.Id</code>-ba.</li><li>A <code>null</code> értékű <code>Megjegyzes</code> és <code>MufajId</code> <code>NULL</code>-ként kerül az adatbázisba.</li></ul>
 <h3>Miért kell visszaolvasni?</h3>
 <p>Kipróbálva: <code>Ar = 1234.567m</code> beszúrása után a <code>konyv.Ar</code> továbbra is <code>1234.567</code>, a visszaolvasott könyvé viszont <code>1234.57</code>, mert az adatbázis két tizedesjegyre kerekített. A <code>SaveChanges</code> csak az <code>Id</code>-t írja vissza az objektumba, a többi értéket nem. A műfaj nevét (<code>MufajNev</code>) is csak egy új lekérdezés adja meg az Include-dal.</p>
 </div></section>
@@ -528,7 +528,7 @@ public Konyv Masolat()
         MufajId = MufajId
     };
 }</code></pre></div>
-<p>Így az <code>Update</code> egyetlen UPDATE-et küld, a ComboBoxban választott <code>MufajId</code>-val. A 4. rész egy biztonságosabb módosítási mintát is bemutat (<code>Find</code> + <code>SetValues</code>), amely csak a ténylegesen megváltozott oszlopokat írja.</p>
+<p>Így az <code>Update</code> egyetlen UPDATE-et küld, a ComboBoxban választott <code>MufajId</code>-val. A 9. rész egy biztonságosabb módosítási mintát is bemutat (<code>Find</code> + <code>SetValues</code>), amely csak a ténylegesen megváltozott oszlopokat írja.</p>
 </div></section>
 
 <section class="sec" id="torles"><div class="wrap">
@@ -571,7 +571,7 @@ LIMIT 1
 UPDATE `konyvek` SET `Kolcsonozve` = @p0
 WHERE `Id` = @p1;
 SELECT ROW_COUNT();</code></pre></div>
-<ul><li>Ez a <b>változáskövetés</b>: az EF Core a betöltéskor megjegyzi az eredeti értékeket, a <code>SaveChanges</code> pedig összehasonlítja őket a jelenlegiekkel. Ami nem változott, azt nem küldi el. Ha semmi nem változott, UPDATE sem lesz. Részletesen a 4. rész foglalkozik vele.</li><li>A <code>Find</code> először a contextben már követett objektumok között keres. Ugyanabban a contextben a második <code>Find(3)</code> már nem fordul az adatbázishoz (kipróbálva: csak egy SELECT futott le).</li></ul>
+<ul><li>Ez a <b>változáskövetés</b>: az EF Core a betöltéskor megjegyzi az eredeti értékeket, a <code>SaveChanges</code> pedig összehasonlítja őket a jelenlegiekkel. Ami nem változott, azt nem küldi el. Ha semmi nem változott, UPDATE sem lesz. Részletesen a 9. rész foglalkozik vele.</li><li>A <code>Find</code> először a contextben már követett objektumok között keres. Ugyanabban a contextben a második <code>Find(3)</code> már nem fordul az adatbázishoz (kipróbálva: csak egy SELECT futott le).</li></ul>
 </div></section>
 
 <section class="sec" id="tranzakcio"><div class="wrap">
@@ -607,7 +607,7 @@ SELECT ROW_COUNT();
 UPDATE `konyvek` SET `Kolcsonozve` = @p2
 WHERE `Id` = @p3;
 SELECT ROW_COUNT();</code></pre></div>
-<div class="note warn"><p><b>Egy szépséghiba:</b> az ellenőrzés (betöltés) és a mentés között egy másik felhasználó éppen kikölcsönözheti ugyanazt a könyvet. Az 1–2. rész megoldása ezt kizárta, mert ott a feltétel (<code>WHERE … AND Kolcsonozve = FALSE</code>) maga az UPDATE része volt. Az EF Core-os megfelelője (explicit tranzakció + <code>ExecuteUpdate</code>) a 4. részben szerepel.</p></div>
+<div class="note warn"><p><b>Egy szépséghiba:</b> az ellenőrzés (betöltés) és a mentés között egy másik felhasználó éppen kikölcsönözheti ugyanazt a könyvet. A 6–7. rész megoldása ezt kizárta, mert ott a feltétel (<code>WHERE … AND Kolcsonozve = FALSE</code>) maga az UPDATE része volt. Az EF Core-os megfelelője (explicit tranzakció + <code>ExecuteUpdate</code>) a 9. részben szerepel.</p></div>
 </div></section>
 
 <section class="sec" id="hibakezeles"><div class="wrap">
@@ -625,7 +625,7 @@ SELECT ROW_COUNT();</code></pre></div>
 <tr><td>SQL-re nem fordítható feltétel</td><td><code>InvalidOperationException: The LINQ expression … could not be translated.</code></td></tr>
 <tr><td>Lekérdezés futtatása a <code>using</code> után</td><td><code>ObjectDisposedException: Cannot access a disposed context instance.</code></td></tr>
 </tbody></table></div>
-<ul><li>A szerver hibaüzenetei ugyanazok, mint az 1. részben, csak egy szinttel mélyebben (<code>InnerException</code>) vannak.</li><li>A <code>MySqlException</code> most a <code>MySqlConnector</code> névtérben van. Ha valaki név szerint kapja el, a <code>using MySqlConnector;</code> kell, nem a <code>using MySql.Data.MySqlClient;</code>.</li><li>A <code>Kolcsonzes</code> saját <code>InvalidOperationException</code>-je a felületen ugyanúgy kezelhető, mint eddig.</li></ul>
+<ul><li>A szerver hibaüzenetei ugyanazok, mint a 6. részben, csak egy szinttel mélyebben (<code>InnerException</code>) vannak.</li><li>A <code>MySqlException</code> most a <code>MySqlConnector</code> névtérben van. Ha valaki név szerint kapja el, a <code>using MySqlConnector;</code> kell, nem a <code>using MySql.Data.MySqlClient;</code>.</li><li>A <code>Kolcsonzes</code> saját <code>InvalidOperationException</code>-je a felületen ugyanúgy kezelhető, mint eddig.</li></ul>
 </div></section>
 
 <section class="sec" id="hibak"><div class="wrap">
@@ -636,7 +636,7 @@ SELECT ROW_COUNT();</code></pre></div>
 <tr><td><b>Hiányzó <code>Include</code></b></td><td>A <code>Mufaj</code> <code>null</code>, a műfaj oszlop üres.</td><td><code>.Include(k =&gt; k.Mufaj)</code>.</td></tr>
 <tr><td><b>Hiányzó <code>SaveChanges</code></b></td><td>Az <code>Add</code>, <code>Remove</code>, átírás nem kerül az adatbázisba, hibaüzenet nélkül.</td><td><code>db.SaveChanges()</code> a módosítások után.</td></tr>
 <tr><td><b>Lekérdezés visszaadása <code>ToList</code> nélkül</b></td><td><code>Cannot access a disposed context instance</code>.</td><td><code>ToList()</code> a <code>using</code>-on belül.</td></tr>
-<tr><td><b><code>Update</code> navigációval kitöltött objektumra</b></td><td>A <code>MufajId</code> módosítása elvész, és más sorok is UPDATE-et kapnak.</td><td>Másolat <code>Mufaj</code> nélkül (vagy <code>Find</code> + <code>SetValues</code>, 4. rész).</td></tr>
+<tr><td><b><code>Update</code> navigációval kitöltött objektumra</b></td><td>A <code>MufajId</code> módosítása elvész, és más sorok is UPDATE-et kapnak.</td><td>Másolat <code>Mufaj</code> nélkül (vagy <code>Find</code> + <code>SetValues</code>, 9. rész).</td></tr>
 <tr><td><b>Saját metódus a <code>Where</code>-ben</b></td><td><code>could not be translated</code>.</td><td>SQL-re fordítható feltétel.</td></tr>
 <tr><td><b>Ugyanaz az objektum kétszer a contextben</b></td><td><code>cannot be tracked because another instance …</code></td><td>Egy művelet, egy rövid életű context.</td></tr>
 <tr><td><b>Hiányzó <code>ToTable</code></b></td><td>Windowson működik, kis- és nagybetűre érzékeny (Linux) szerveren a tábla nem található.</td><td><code>entity.ToTable("konyvek")</code>.</td></tr>
@@ -647,9 +647,9 @@ SELECT ROW_COUNT();</code></pre></div>
 
 <section class="sec" id="recept"><div class="wrap">
 <h2>16. Recept: átállás Dapperről EF Core-ra</h2>
-<p class="point">A 2. rész Dapperes osztályainak átírása lépésenként. A felület kódja és az adatbázis nem változik.</p>
+<p class="point">A 7. rész Dapperes osztályainak átírása lépésenként. A felület kódja és az adatbázis nem változik.</p>
 <ol class="steps"><li><b>NuGet</b>: a Dapper és a MySql.Data helyett <b>Pomelo.<wbr>EntityFrameworkCore.<wbr>MySql 9.0.0</b> és <b>Microsoft.<wbr>EntityFrameworkCore.<wbr>Relational 9.0.23</b>.</li><li><b>Entitások</b>: navigációs tulajdonságok felvétele (<code>Konyv.Mufaj</code>, <code>Mufaj.Konyvek</code>). A <code>MufajNev</code> legyen számított tulajdonság (<code>Mufaj?.Nev</code>) <code>[NotMapped]</code> jelöléssel.</li><li><b>DbContext</b>: <code>KonyvtarContext</code> a DbSet-ekkel, <code>UseMySql</code>, <code>ToTable</code> és <code>HasPrecision</code>.</li><li><b>Lekérdezések</b>: a <code>SELECT_ALAP</code> + <code>Query&lt;T&gt;</code> helyett <code>db.Konyvek.Include(k =&gt; k.Mufaj)…ToList()</code>.</li><li><b>Keresés</b>: a <code>DynamicParameters</code> helyett lépésenként felépített <code>IQueryable</code>, a <code>LIKE</code> helyett <code>Contains</code>.</li><li><b>Beszúrás</b>: az INSERT és a <code>LAST_INSERT_ID()</code> helyett <code>Add</code> + <code>SaveChanges</code>.</li><li><b>Módosítás</b>: az UPDATE helyett <code>Update</code> + <code>SaveChanges</code>; a <code>Masolat()</code> ne másolja a <code>Mufaj</code>-t.</li><li><b>Törlés</b>: <code>Remove</code> + <code>SaveChanges</code>; egy oszlop: <code>Find</code>, átírás, <code>SaveChanges</code>.</li><li><b>Tranzakció</b>: módosítások a memóriában, egy <code>SaveChanges</code> a végén.</li><li><b>Összesítők</b>: <code>Count</code>, <code>Sum</code>, <code>Select</code>.</li></ol>
-<div class="tbl"><table class=stack><thead><tr><th>2. rész (Dapper)</th><th>3. rész (EF Core)</th></tr></thead><tbody>
+<div class="tbl"><table class=stack><thead><tr><th>7. rész (Dapper)</th><th>8. rész (EF Core)</th></tr></thead><tbody>
 <tr><td><code>new MySqlConnection(cs)</code></td><td><code>new KonyvtarContext()</code></td></tr>
 <tr><td><code>conn.Query&lt;Konyv&gt;(SELECT_ALAP + "ORDER BY k.Cim")</code></td><td><code>db.Konyvek.Include(k =&gt; k.Mufaj).OrderBy(k =&gt; k.Cim).ToList()</code></td></tr>
 <tr><td><code>"… LEFT JOIN mufajok m …", m.Nev AS MufajNev</code></td><td><code>.Include(k =&gt; k.Mufaj)</code>, <code>MufajNev =&gt; Mufaj?.Nev</code></td></tr>
@@ -659,7 +659,7 @@ SELECT ROW_COUNT();</code></pre></div>
 <tr><td><code>conn.Execute("DELETE …", new { konyv.Id })</code></td><td><code>db.Konyvek.Remove(konyv); db.SaveChanges();</code></td></tr>
 <tr><td><code>ExecuteScalar&lt;int&gt;("SELECT COUNT(*) …")</code></td><td><code>db.Konyvek.Count()</code></td></tr>
 <tr><td><code>DynamicParameters</code> + <code>LIKE @Szoveg</code></td><td><code>lekerdezes.Where(k =&gt; k.Cim.Contains(s))</code></td></tr>
-<tr><td><code>BeginTransaction</code> … <code>Commit</code> / <code>Rollback</code></td><td>egy <code>SaveChanges</code> (vagy explicit tranzakció, 4. rész)</td></tr>
+<tr><td><code>BeginTransaction</code> … <code>Commit</code> / <code>Rollback</code></td><td>egy <code>SaveChanges</code> (vagy explicit tranzakció, 9. rész)</td></tr>
 </tbody></table></div>
 </div></section>
 
@@ -684,7 +684,7 @@ SELECT ROW_COUNT();</code></pre></div>
 </div></section>
 
 </main>
-<footer><div class="wrap">Könyvtár példa · .NET 10 · EF Core 9.0.23 · Pomelo.EntityFrameworkCore.MySql 9.0.0 · MySqlConnector 2.4 · a kódokat, a generált SQL-t, a scaffolding kimenetét és a hibaüzeneteket MariaDB 10.11 szerveren futtatva ellenőriztük. Mintaprojekt: konyvtar-ef.</div></footer>
+<footer><div class="wrap">Könyvtár példa · .NET 10 · EF Core 9.0.23 · Pomelo.EntityFrameworkCore.MySql 9.0.0 · MySqlConnector 2.4 · a kódokat, a generált SQL-t, a scaffolding kimenetét és a hibaüzeneteket MariaDB 10.11 szerveren futtatva ellenőriztük. Mintaprojekt: konyvtar-ef.<p>A sorozat eddig elkészült részei: <a href="../01-adatkotes/jegyzet.html" style="color:var(--teal)">1. Adatkötés alapjai</a> · <a href="../02-datagrid-oszlopok/jegyzet.html" style="color:var(--teal)">2. DataGrid saját oszlopokkal</a> · <a href="../06-adatbazis-eleres/jegyzet.html" style="color:var(--teal)">6. Adatbázis-elérés</a> · <a href="../07-dapper/jegyzet.html" style="color:var(--teal)">7. Dapper</a> · <b>8. Entity Framework Core alapok</b> · <a href="../09-ef-core-halado/jegyzet.html" style="color:var(--teal)">9. Entity Framework Core haladó</a>.</p></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
