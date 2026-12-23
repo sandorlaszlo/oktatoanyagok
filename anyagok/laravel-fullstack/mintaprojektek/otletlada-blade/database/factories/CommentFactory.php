@@ -13,7 +13,7 @@ class CommentFactory extends Factory
         return [
             'idea_id' => Idea::factory(),
             'user_id' => User::factory(),
-            'body' => fake()->realText(80),
+            'body' => fake()->sentence(),
         ];
     }
 }

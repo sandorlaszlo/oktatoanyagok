@@ -15,7 +15,7 @@ class IdeaFactory extends Factory
             'user_id' => User::factory(),
             'category_id' => Category::factory(),
             'title' => fake()->sentence(4),
-            'body' => fake()->realText(200),
+            'body' => fake()->paragraph(),
             'status' => fake()->randomElement(IdeaStatus::cases()),
         ];
     }
