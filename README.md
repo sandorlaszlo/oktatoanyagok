@@ -25,6 +25,11 @@ Adatbázis-kezelés és SQL a nulláról, fejlesztőknek és üzemeltetőknek, e
 | 9 | [INNER JOIN](anyagok/adatbazis-1/09-inner-join/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
 | 10 | [LEFT és RIGHT JOIN](anyagok/adatbazis-1/10-left-join/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
 | 11 | [JOIN és GROUP BY együtt](anyagok/adatbazis-1/11-join-group-by/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
+| 12 | [INSERT, UPDATE, DELETE](anyagok/adatbazis-1/12-insert-update-delete/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
+| 13 | [CREATE TABLE](anyagok/adatbazis-1/13-create-table/jegyzet.html) | – |
+| 14 | [ALTER, DROP, FOREIGN KEY](anyagok/adatbazis-1/14-alter-foreign-key/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
+| 15 | [ER-modell](anyagok/adatbazis-1/15-er-modell/jegyzet.html) | – |
+| 16 | [Normalizálás](anyagok/adatbazis-1/16-normalizalas/jegyzet.html) | – |
 
 ### Angular
 
