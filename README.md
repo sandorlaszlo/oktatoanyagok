@@ -21,6 +21,8 @@ Adatbázis-kezelés és SQL a nulláról, fejlesztőknek és üzemeltetőknek, e
 | 5 | [Függvények](anyagok/adatbazis-1/05-fuggvenyek/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
 | 6 | [Összesítés: GROUP BY](anyagok/adatbazis-1/06-osszesites-group-by/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
 | 7 | [HAVING és a végrehajtási sorrend](anyagok/adatbazis-1/07-having/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
+| 8 | [Kapcsolatok a táblák között](anyagok/adatbazis-1/08-kapcsolatok/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
+| 9 | [INNER JOIN](anyagok/adatbazis-1/09-inner-join/jegyzet.html) | [szerviz-adatbazis](anyagok/adatbazis-1/mintaprojektek/szerviz-adatbazis/) |
 
 ### Angular
 

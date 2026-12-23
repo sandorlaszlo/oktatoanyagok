@@ -560,7 +560,7 @@ WHERE kategoria = &#x27;SSD&#x27;;"></div>
 </div></section>
 
 </main>
-<footer><div class="wrap"><p>Informatikai szerviz példa, minden lekérdezés MariaDB 10.11 szerveren ellenőrizve. Előző rész: SELECT alapok. Következő rész: Függvények.</p><p>A sorozat eddig elkészült részei: <a href="../01-adat-adatbazis/jegyzet.html" style="color:var(--teal)">1. Adat, adatbázis, adatbázis-kezelő</a> · <a href="../02-munkakornyezet/jegyzet.html" style="color:var(--teal)">2. A munkakörnyezet</a> · <a href="../03-select-alapok/jegyzet.html" style="color:var(--teal)">3. SELECT alapok</a> · <b>4. Szűrés: WHERE</b> · <a href="../05-fuggvenyek/jegyzet.html" style="color:var(--teal)">5. Függvények</a> · <a href="../06-osszesites-group-by/jegyzet.html" style="color:var(--teal)">6. Összesítés: GROUP BY</a> · <a href="../07-having/jegyzet.html" style="color:var(--teal)">7. HAVING és a végrehajtási sorrend</a></p><p>A böngészős SQL-futtató az <a href="https://github.com/sql-js/sql.js" style="color:var(--teal)">sql.js</a> (SQLite, MIT licenc) programmal működik, MySQL-szerű kiegészítésekkel.</p></div></footer>
+<footer><div class="wrap"><p>Informatikai szerviz példa, minden lekérdezés MariaDB 10.11 szerveren ellenőrizve. Előző rész: SELECT alapok. Következő rész: Függvények.</p><p>A sorozat eddig elkészült részei: <a href="../01-adat-adatbazis/jegyzet.html" style="color:var(--teal)">1. Adat, adatbázis, adatbázis-kezelő</a> · <a href="../02-munkakornyezet/jegyzet.html" style="color:var(--teal)">2. A munkakörnyezet</a> · <a href="../03-select-alapok/jegyzet.html" style="color:var(--teal)">3. SELECT alapok</a> · <b>4. Szűrés: WHERE</b> · <a href="../05-fuggvenyek/jegyzet.html" style="color:var(--teal)">5. Függvények</a> · <a href="../06-osszesites-group-by/jegyzet.html" style="color:var(--teal)">6. Összesítés: GROUP BY</a> · <a href="../07-having/jegyzet.html" style="color:var(--teal)">7. HAVING és a végrehajtási sorrend</a> · <a href="../08-kapcsolatok/jegyzet.html" style="color:var(--teal)">8. Kapcsolatok a táblák között</a> · <a href="../09-inner-join/jegyzet.html" style="color:var(--teal)">9. INNER JOIN</a></p><p>A böngészős SQL-futtató az <a href="https://github.com/sql-js/sql.js" style="color:var(--teal)">sql.js</a> (SQLite, MIT licenc) programmal működik, MySQL-szerű kiegészítésekkel.</p></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
@@ -785,7 +785,7 @@ else if (typeof exports === 'object'){
    Amit pótol: "…" szövegként, #-megjegyzés, / törtként, tizedesjegyek, magyar rendezés,
    YEAR/LEFT/CONCAT/…, SHOW TABLES, DESCRIBE, MySQL-hibakódok magyar magyarázattal. */
 const Futtato = (() => {
-  const KULCS = new Set('SELECT DISTINCT ALL FROM WHERE GROUP HAVING ORDER BY LIMIT OFFSET AS AND OR NOT IN IS NULL LIKE BETWEEN ASC DESC DIV MOD JOIN INNER LEFT RIGHT ON CASE WHEN THEN ELSE END UNION XOR INTERVAL REGEXP RLIKE TRUE FALSE'.split(' '));
+  const KULCS = new Set('SELECT DISTINCT ALL FROM WHERE GROUP HAVING ORDER BY LIMIT OFFSET AS AND OR NOT IN IS NULL LIKE BETWEEN ASC DESC DIV MOD JOIN INNER LEFT RIGHT ON CASE WHEN THEN ELSE END UNION XOR INTERVAL REGEXP RLIKE TRUE FALSE CROSS OUTER NATURAL USING STRAIGHT_JOIN'.split(' '));
   const dbk = {}, nyit = {};
   let motor;
 
@@ -926,9 +926,27 @@ const Futtato = (() => {
       if (K === 'CURRENT_DATE' || K === 'CURRENT_TIMESTAMP') { i++; return { q: `f_${K}()`, t: DAT }; }
       if (K && KULCS.has(K)) baj(a[i - 1] ? `A(z) „${a[i - 1].v}” után érték vagy oszlopnév hiányzik, mert rögtön a(z) ${K} következik.` : undefined);
       i++; let n = csupasz(x), q = x.v;
-      if (o('.')) { i++; if (!a[i]) baj(); n = csupasz(a[i]); q += '.' + a[i].v; i++; }
-      if (ctx.hol === 'having' && !belul) { const al = ctx.alias.find(z => z && z.toLowerCase() === n.toLowerCase()); if (al) return { q: `(${ctx.aliasQ[al]})`, t: ctx.aliasTip[al] || M }; if (oszl[n.toLowerCase()] && !ctx.lathato.has(n.toLowerCase())) { ismeretlen ??= new SqlHiba(1054, `Unknown column '${n}' in 'HAVING'`, `A HAVING-ben a „${n}” oszlop már nem látszik: itt csak a csoportosító oszlopok, a SELECT oszlopai és az összesítő függvények használhatók. Ha a sorokra vonatkozik a feltétel, a WHERE-be való.`); return { q, t: M }; } }
-      const ty = oszl[n.toLowerCase()];
+      let elo = null; if (o('.')) { i++; if (!a[i]) baj(); elo = n; n = csupasz(a[i]); q += '.' + a[i].v; i++; }
+      let sajat = null; // melyik táblából jön az oszlop
+      if (ctx.forr) {
+        const HOL = { where: 'WHERE', order: 'ORDER BY', having: 'HAVING', on: 'ON', group: 'GROUP BY' }[ctx.hol] || 'SELECT', N = n.toLowerCase();
+        if (elo) {
+          sajat = ctx.forr.find(f => f.alias.toLowerCase() === elo.toLowerCase());
+          if (!sajat) { const t = ctx.forr.find(f => f.tabla === elo.toLowerCase()), kes = (ctx.osszes || []).some(f => f.alias.toLowerCase() === elo.toLowerCase()); throw new SqlHiba(1054, `Unknown column '${elo}.${n}' in '${HOL}'`, t ? `A(z) ${t.tabla} tábla ebben a lekérdezésben a(z) „${t.alias}” nevet kapta, ezért csak így hivatkozhatsz rá: ${t.alias}.${n}.` : kes ? `A(z) „${elo}” tábla csak később kerül be a lekérdezésbe. Az ON-ban csak a már felsorolt táblák használhatók: cseréld meg a JOIN-ok sorrendjét.` : ctx.tablak.includes(elo.toLowerCase()) ? `A(z) ${elo} tábla nem szerepel a FROM részben. Előbb be kell kapcsolni: JOIN ${elo} ON …` : `Nincs „${elo}” nevű tábla vagy álnév a lekérdezésben.`); }
+          if (!sajat.tip[N]) throw new SqlHiba(1054, `Unknown column '${elo}.${n}' in '${HOL}'`, `A(z) ${sajat.tabla} táblában nincs „${n}” oszlop.${(() => { const m = ctx.forr.filter(f => f.tip[N]).map(f => f.alias); return m.length ? ` Ilyen itt van: ${m.map(x => `${x}.${n}`).join(', ')}.` : ''; })()}`);
+        } else {
+          const m = ctx.forr.filter(f => f.tip[N]);
+          if (m.length > 1 && !ctx.kozosO.has(N)) {
+            const z = ctx.hol === 'order' || ctx.hol === 'having' ? ctx.tetel.filter(y => !y.csillag && y.fej.toLowerCase() === N) : [];
+            if (z.length === 1 && z[0].q) return { q: z[0].q, t: z[0].tip };
+            throw new SqlHiba(1052, `Column '${n}' in ${HOL} is ambiguous`, `Több táblában is van „${n}” oszlop, a gép nem tudja, melyik kell. Írd elé a tábla nevét: ${m.map(f => `${f.alias}.${n}`).join(' vagy ')}.`);
+          }
+          if (m.length === 1) sajat = m[0];
+        }
+        if (sajat) q = '`' + sajat.alias + '`.`' + n + '`';
+      }
+      if (ctx.hol === 'having' && !belul) { const al = !elo && ctx.alias.find(z => z && z.toLowerCase() === n.toLowerCase()); if (al) return { q: `(${ctx.aliasQ[al]})`, t: ctx.aliasTip[al] || M }; if (oszl[n.toLowerCase()] && !ctx.lathato.has(n.toLowerCase())) { ismeretlen ??= new SqlHiba(1054, `Unknown column '${n}' in 'HAVING'`, `A HAVING-ben a „${n}” oszlop már nem látszik: itt csak a csoportosító oszlopok, a SELECT oszlopai és az összesítő függvények használhatók. Ha a sorokra vonatkozik a feltétel, a WHERE-be való.`); return { q, t: M }; } }
+      const ty = sajat ? sajat.tip[n.toLowerCase()] : oszl[n.toLowerCase()];
       if (!ty && van) {
         const al = (ctx.alias || []).find(z => z && z.toLowerCase() === n.toLowerCase());
         if (al && ctx.hol !== 'where') return { q: `(${ctx.aliasQ[al]})`, t: ctx.aliasTip[al] || M };
@@ -944,6 +962,7 @@ const Futtato = (() => {
       const nev = a[i].v, D = FV[F]; i += 2; const arg = [];
       if (OSSZ.includes(F)) {
         if (ctx.hol === 'where') throw new SqlHiba(1111, 'Invalid use of group function', `A WHERE-ben nem állhat összesítő függvény (${F}), mert a WHERE még a csoportosítás előtt, soronként fut le. A csoportokra vonatkozó feltétel a HAVING-be kerül.`);
+        if (ctx.hol === 'on') throw new SqlHiba(1111, 'Invalid use of group function', `Az ON-ban nem állhat összesítő függvény (${F}): itt a táblák sorait párosítjuk.`);
         if (ctx.hol === 'group') throw new SqlHiba(1056, `Can't group on '${F}(…)'`, `Összesítő függvény (${F}) szerint nem lehet csoportosítani.`);
         if (belul) throw new SqlHiba(1111, 'Invalid use of group function', 'Összesítő függvény nem állhat másik összesítő függvényben (pl. MAX(COUNT(*))). Rendezd csökkenő sorrendbe a csoportokat, és vedd az elsőt: ORDER BY … DESC LIMIT 1.');
         if (ctx.agg) ctx.agg.van = true; belul++;
@@ -984,6 +1003,51 @@ const Futtato = (() => {
   /* fordítás; amit a fordító nem ismer (CASE, allekérdezés), az változatlanul megy tovább */
   const ford = (ts, ctx) => NEHEZ(ts) ? { q: atir(ts).trim(), t: M } : fordit(ts, ctx);
 
+  /* FROM: táblák, álnevek, JOIN … ON. null: olyan szerkezet, amelyet az SQLite kap meg változatlanul (allekérdezés) */
+  function forrasok(ts, b, eredeti, eltol) {
+    if (ts.some(x => kw(x, 'SELECT')) || ts.some(x => kw(x, 'NATURAL'))) return null;
+    const a = ts.filter(lenyeg), forr = [], par = [], kozosO = new Set(); let i = 0, q = '', nincsOn = false; const k = s => kw(a[i], s), op = v => a[i] && a[i].t === 'op' && a[i].v === v, tablak = Object.keys(b.tip);
+    const baj = m => { throw szintaxis(a[i] ? eredeti.slice(a[i].p - eltol).trim().slice(0, 60) : '', m); };
+    const JK = ['JOIN', 'INNER', 'CROSS', 'LEFT', 'RIGHT', 'STRAIGHT_JOIN'];
+    const tabla = hol => {
+      if (!a[i] || !['id', 'bt'].includes(a[i].t) || (a[i].t === 'id' && KULCS.has(a[i].v.toUpperCase()))) baj(`A(z) ${hol} után egy tábla nevének kell állnia.`);
+      let n = csupasz(a[i]); i++; if (op('.')) { i++; if (!a[i]) baj(); n = csupasz(a[i]); i++; }
+      const t = n.toLowerCase(); if (!b.tip[t]) throw new SqlHiba(1146, `Table '${aktDb}.${n}' doesn't exist`, `Nincs „${n}” nevű tábla ebben az adatbázisban. A „Táblák” gomb megmutatja a neveket.`);
+      let al = n; if (k('AS')) { i++; if (!a[i]) baj('Az AS után hiányzik az álnév.'); al = csupasz(a[i]); i++; } else if (a[i] && (a[i].t === 'bt' || a[i].t === 'id' && !KULCS.has(a[i].v.toUpperCase()))) { al = csupasz(a[i]); i++; }
+      if (forr.some(f => f.alias.toLowerCase() === al.toLowerCase())) throw new SqlHiba(1066, `Not unique table/alias: '${al}'`, `A(z) „${al}” név kétszer szerepel a FROM részben. Ha ugyanarra a táblára kétszer van szükség, adj nekik különböző álnevet.`);
+      const tip = {}; for (const o in b.tip[t]) tip[o.toLowerCase()] = b.tip[t][o][0]; const pk = Object.entries(b.tip[t]).filter(([, y]) => y[2] === 'PRI').map(([o]) => o);
+      const f = { alias: al, tabla: t, tip, nev: Object.keys(b.tip[t]), pk: pk.length === 1 ? pk[0].toLowerCase() : null }; forr.push(f); return t + ' AS `' + al + '`';
+    };
+    if (!a.length) baj('A FROM után hiányzik a tábla neve.');
+    q = tabla('FROM');
+    while (i < a.length) {
+      if (op(',')) { i++; q += ' CROSS JOIN ' + tabla('vessző'); continue; }
+      const K = a[i].t === 'id' ? a[i].v.toUpperCase() : '';
+      if (K === 'ON') baj(forr.length > 1 ? 'Egy JOIN-hoz egyetlen ON tartozik. Több feltételt AND köt össze.' : 'Az ON előtt hiányzik a JOIN és a második tábla neve.');
+      if (!JK.includes(K)) baj(`A(z) „${a[i - 1].v}” és a(z) „${a[i].v}” között hiányzik valami: a táblák közé JOIN kell.`);
+      let fajta = 'JOIN'; i++;
+      if (K === 'LEFT' || K === 'RIGHT') { fajta = K + ' JOIN'; if (k('OUTER')) i++; }
+      if (K !== 'JOIN' && K !== 'STRAIGHT_JOIN') { if (!k('JOIN')) baj(`Az ${K} után JOIN áll: ${K} JOIN tábla ON feltétel.`.replace('Az L', 'A L').replace('Az R', 'A R').replace('Az C', 'A C')); i++; }
+      const elozo = forr.length, tq = tabla('JOIN'), uj = forr[elozo];
+      if (k('ON')) {
+        i++; const e = []; let m = 0;
+        while (i < a.length) { const x = a[i], X = x.t === 'id' ? x.v.toUpperCase() : ''; if (m === 0 && (x.v === ',' || (JK.includes(X) && !(a[i + 1] && a[i + 1].v === '(')) || X === 'ON')) break; if (x.v === '(') m++; if (x.v === ')') m--; e.push(x); i++; }
+        if (!e.length) baj('Az ON után hiányzik a feltétel: ON egyik.oszlop = másik.oszlop.');
+        const f = ford(e, { oszl: Object.assign({}, ...forr.map(z => z.tip)), forr, osszes: { some: g => { const r = a.slice(i).filter(z => z.t === 'id' || z.t === 'bt'); return r.some((z, j) => j > 0 && !KULCS.has(z.v.toUpperCase()) && (kw(r[j - 1], 'JOIN') || kw(r[j - 1], 'AS') || (j > 1 && kw(r[j - 2], 'JOIN'))) && g({ alias: csupasz(z) })); } }, tablak, kozosO, hol: 'on', eredeti, eltol });
+        q += ` ${fajta === 'JOIN' ? 'JOIN' : fajta} ${tq} ON ${f.q}`; for (const z of f.q.matchAll(/\(`([^`]+)`\.`([^`]+)` = `([^`]+)`\.`([^`]+)`\)/g)) par.push([[z[1], z[2]], [z[3], z[4]]]);
+      } else if (k('USING')) {
+        i++; if (!op('(')) baj('A USING után zárójelben áll a közös oszlop neve.'); i++; const c = [];
+        while (a[i] && !op(')')) { if (!op(',')) c.push(csupasz(a[i])); i++; } if (!a[i]) baj('Hiányzik egy záró zárójel.'); i++;
+        c.forEach(o => { if (!uj.tip[o.toLowerCase()] || !forr.slice(0, elozo).some(z => z.tip[o.toLowerCase()])) throw new SqlHiba(1054, `Unknown column '${o}' in 'ON'`, `A USING csak akkor használható, ha a(z) „${o}” oszlop mindkét táblában megvan, ugyanezen a néven.`); kozosO.add(o.toLowerCase()); });
+        q += ` ${fajta} ${tq} USING (${c.map(o => '`' + o + '`').join(', ')})`;
+      } else {
+        if (fajta !== 'JOIN') baj(`A ${fajta} után kötelező az ON feltétel.`);
+        if (K !== 'CROSS') nincsOn = true; q += ' CROSS JOIN ' + tq;
+      }
+    }
+    return { forr, q, par, kozosO, tablak, nincsOn };
+  }
+
   const nevelo = k => ({ ORDER: 'az ORDER BY', GROUP: 'a GROUP BY' }[k] || 'a ' + k);
   function select(ts, b) {
     const nagy = ['FROM', 'WHERE', 'GROUP', 'HAVING', 'ORDER', 'LIMIT']; const r = { SELECT: [] }; let akt = 'SELECT', m = 0;
@@ -995,7 +1059,10 @@ const Futtato = (() => {
       r[akt].push(x);
     });
     // oszloptípusok a FROM tábláiból
-    const oszl = {};
+    ['WHERE', 'GROUP', 'HAVING', 'ORDER', 'LIMIT'].forEach(K => { let m = 0; (r[K] || []).forEach((x, j) => { if (x.v === '(') m++; if (x.v === ')') m--; if (m === 0 && (kw(x, 'JOIN') || kw(x, 'INNER'))) throw szintaxis(szoveg(r[K].slice(j)).slice(0, 60), `A JOIN a FROM részhez tartozik: minden JOIN … ON … a(z) ${K === 'GROUP' || K === 'ORDER' ? K + ' BY' : K} elé kerül.`); }); });
+    if (r.SELECT.some(x => kw(x, 'JOIN'))) throw szintaxis('JOIN …', 'A JOIN csak a FROM és az első tábla neve után állhat.');
+    const F = r.FROM ? forrasok(r.FROM, b, b.eredeti, ts[0].p) : null;
+    const oszl = {}; if (F) [...F.forr].reverse().forEach(f => Object.assign(oszl, f.tip)); else
     (r.FROM || []).filter(lenyeg).forEach(x => { const t = b.tip[csupasz(x).toLowerCase()]; if (t) for (const o in t) oszl[o.toLowerCase()] = t[o][0]; });
     // kifejezéslista
     let lista = r.SELECT, elol = ''; const els = lista.findIndex(lenyeg);
@@ -1014,7 +1081,8 @@ const Futtato = (() => {
       if (!fej) fej = kl.length === 1 && kl[0].t !== 'str' && kl[0].t !== 'num' || kl.length === 3 && kl[1].v === '.' ? csupasz(kl[kl.length - 1]) : kl.length === 1 && kl[0].t === 'str' ? csupasz(kl[0]) : szoveg(k);
       return { nev, fej, k };
     });
-    const ctx = { oszl, eredeti: b.eredeti, eltol: ts[0].p, alias: tetel.map(x => x.nev), aliasTip: {}, aliasQ: {}, agg: { van: false }, jel: true, lathato: new Set() };
+    const ctx = { oszl, eredeti: b.eredeti, eltol: ts[0].p, alias: tetel.map(x => x.nev), aliasTip: {}, aliasQ: {}, agg: { van: false }, jel: true, lathato: new Set(), forr: F && F.forr, tablak: F && F.tablak, kozosO: F && F.kozosO, tetel };
+    if (F) tetel.forEach(x => { if (x.tabla && !F.forr.some(f => f.alias.toLowerCase() === x.tabla.toLowerCase())) throw new SqlHiba(1051, `Unknown table '${x.tabla}'`, `Nincs „${x.tabla}” nevű tábla vagy álnév a FROM részben.`); });
     tetel.forEach(x => { if (x.csillag) return; const f = ford(x.k, { ...ctx, alias: [], hol: 'select' }); x.q = f.q; x.tip = f.t; if (x.nev) { ctx.aliasTip[x.nev] = f.t; ctx.aliasQ[x.nev] = f.q; } });
     let where = '', having = '', order = ''; const csop = [];
     if (r.WHERE) { if (!r.WHERE.some(lenyeg)) throw szintaxis('', 'A WHERE után hiányzik a feltétel.'); where = ford(r.WHERE, { ...ctx, jel: false, hol: 'where' }).q; }
@@ -1051,23 +1119,28 @@ const Futtato = (() => {
       }).join(', ');
     }
     // csoportosított lekérdezésnél a nem csoportosított oszlop a csoport első sorából jön (mint a MariaDB-ben), figyelmeztetéssel
-    const tiszta = q => q.replace(/[\u0001\u0002]/g, ''), csoportos = csop.length > 0 || ctx.agg.van, kulcsos = csop.some(g => { const m = g.q.match(/^\u0001(?:.*\.)?([^.]+)\u0002$/); return m && Object.values(b.tip).some(t => t[m[1]] && t[m[1]][2] === 'PRI' && Object.keys(t).every(o => oszl[o])); }), kint = new Set();
+    const tiszta = q => q.replace(/[\u0001\u0002]/g, ''), csoportos = csop.length > 0 || ctx.agg.van, kint = new Set(), megvan = new Set();
+    if (F) { // amelyik tábla sorát a csoport egyértelműen meghatározza, annak minden oszlopa kiírható
+      const kesz = new Set(csop.map(g => { const m = g.q.match(/^\u0001`([^`]+)`\.`([^`]+)`\u0002$/); return m ? m[1] + '.' + m[2].toLowerCase() : ''; })); let valt = true;
+      const van = ([al, o]) => megvan.has(al) || kesz.has(al + '.' + o.toLowerCase());
+      while (valt) { valt = false; F.forr.forEach(f => { if (!megvan.has(f.alias) && f.pk && (kesz.has(f.alias + '.' + f.pk) || F.par.some(([x, y]) => (x[0] === f.alias && x[1].toLowerCase() === f.pk && van(y)) || (y[0] === f.alias && y[1].toLowerCase() === f.pk && van(x))))) { megvan.add(f.alias); valt = true; } }); }
+    }
     const veg = q => {
       if (!csoportos) return tiszta(q);
       for (const g of [...csop].sort((x, y) => y.q.length - x.q.length)) if (g.q.includes('\u0001')) q = q.split(g.q).join(szamE(g.t) || g.t.k === 'date' ? tiszta(g.q) : `hu_elso(${tiszta(g.q)})`);
-      return q.replace(/\u0001([^\u0001\u0002]*)\u0002/g, (_, c) => { if (!kulcsos) kint.add(c.replace(/`/g, '')); return `hu_elso(${c})`; });
+      return q.replace(/\u0001([^\u0001\u0002]*)\u0002/g, (_, c) => { const m = c.match(/^`([^`]+)`\.`([^`]+)`$/); if (!m || !megvan.has(m[1])) kint.add(m && F.forr.length === 1 ? m[2] : c.replace(/`/g, '')); return `hu_elso(${c})`; });
     };
-    if (csoportos && tetel.some(x => x.csillag)) { const uj = tetel.flatMap(x => x.csillag ? Object.keys(oszl).map(o => ({ nev: null, fej: o, q: `\u0001${o}\u0002`, tip: fordit([{ t: 'bt', v: '`' + o + '`', p: 0 }], { oszl }).t })) : [x]); tetel.length = 0; tetel.push(...uj); }
-    let q = 'SELECT ' + elol + tetel.map(x => x.csillag ? (x.tabla ? x.tabla + '.*' : '*') : veg(x.q) + ' AS "' + x.fej.replace(/"/g, '""') + '"').join(', ');
-    if (r.FROM) q += ' FROM ' + atir(r.FROM);
+    if (csoportos && tetel.some(x => x.csillag)) { const uj = tetel.flatMap(x => x.csillag ? F.forr.filter(f => !x.tabla || f.alias.toLowerCase() === x.tabla.toLowerCase()).flatMap(f => f.nev.map(o => ({ nev: null, fej: o, q: `\u0001\`${f.alias}\`.\`${o}\`\u0002`, tip: fordit([{ t: 'bt', v: '`' + o + '`', p: 0 }], { oszl: f.tip }).t }))) : [x]); tetel.length = 0; tetel.push(...uj); }
+    let q = 'SELECT ' + elol + tetel.map(x => x.csillag ? (x.tabla ? '`' + x.tabla + '`.*' : '*') : veg(x.q) + ' AS "' + x.fej.replace(/"/g, '""') + '"').join(', ');
+    if (r.FROM) q += ' FROM ' + (F ? F.q : atir(r.FROM));
     if (having && !csoportos) { where = where ? `(${where}) AND (${tiszta(having)})` : tiszta(having); having = ''; }
     if (where) q += ' WHERE ' + where;
     if (csop.length) q += ' GROUP BY ' + csop.map(g => szamE(g.t) || g.t.k === 'date' ? tiszta(g.q) : `hu_rend(${tiszta(g.q)})`).join(', ');
     if (having) q += ' HAVING ' + veg(having);
     if (order) q += ' ORDER BY ' + veg(order);
     if (r.LIMIT) { const e = r.LIMIT.filter(lenyeg)[0]; if (!e || e.t !== 'num' || e.v.includes('.')) throw szintaxis(szoveg(r.LIMIT), 'A LIMIT után egész szám áll (kifejezés vagy szöveg nem lehet).'); q += ' LIMIT ' + atir(r.LIMIT); }
-    const figyelem = kint.size ? `Figyelem: ${[...kint].map(x => `„${x}”`).join(', ')} ${csop.length ? 'nincs a GROUP BY-ban, és összesítő függvényben sem. Csoportonként egy tetszőleges sor értéke jelent meg' : 'mellett összesítő függvény áll, GROUP BY nélkül. Egy tetszőleges sor értéke jelent meg'}, ami félrevezető. A MariaDB (XAMPP) ezt szó nélkül lefuttatja, a MySQL 8 viszont #${csop.length ? 1055 : 1140}-${csop.length ? 'ö' : 'e'}s hibát ad.` : '';
-    return { q, tetel, oszl, distinct: /DISTINCT/i.test(elol) && !r.LIMIT, figyelem };
+    const figyelem = kint.size ? `Figyelem: ${[...kint].map(x => `„${x}”`).join(', ')} ${csop.length ? 'nincs a GROUP BY-ban, és összesítő függvényben sem. Csoportonként egy tetszőleges sor értéke jelent meg' : 'mellett összesítő függvény áll, GROUP BY nélkül. Egy tetszőleges sor értéke jelent meg'}, ami félrevezető. A MariaDB (XAMPP) ezt szó nélkül lefuttatja, a MySQL 8 viszont #${csop.length ? 1055 : 1140}-${csop.length ? 'ö' : 'e'}s hibát ad.` : F && F.nincsOn ? 'Figyelem: a JOIN után nincs ON feltétel, ezért minden sor minden sorral párosult (Descartes-szorzat).' : '';
+    return { q, tetel, oszl, F, distinct: /DISTINCT/i.test(elol) && !r.LIMIT, figyelem };
   }
 
   /* magyar rendezési kulcs – a utf8mb4_hungarian_ci megfelelője */
@@ -1141,7 +1214,7 @@ const Futtato = (() => {
   async function db(nev) {
     motor ??= initSqlJs();
     const S = await motor;
-    if (!nyit[nev]) { const d = new S.Database(); d.exec(dbk[nev].sql); fuggvenyek(d); nyit[nev] = d; }
+    if (!nyit[nev]) { const d = new S.Database(); d.exec(dbk[nev].sql); d.exec('PRAGMA foreign_keys = ON'); fuggvenyek(d); nyit[nev] = d; }
     return nyit[nev];
   }
   const vissza = nev => { if (nyit[nev]) { nyit[nev].close(); delete nyit[nev]; } };
@@ -1156,6 +1229,9 @@ const Futtato = (() => {
     if (/incomplete input/.test(u)) return szintaxis('', 'Az utasítás befejezetlen: valami hiányzik a végéről (pl. oszlopnév, táblanév vagy egy záró zárójel).');
     if ((m = u.match(/unrecognized token: "([\s\S]*)"/))) return szintaxis(m[1].slice(0, 40), 'A gép nem érti ezt a jelet. Gyakori ok: lezáratlan aposztróf.');
     if ((m = u.match(/ambiguous column name: (.+)/))) return new SqlHiba(1052, `Column '${m[1]}' is ambiguous`, `Több táblában is van „${m[1]}” oszlop: írd elé a tábla nevét.`);
+    if (/FOREIGN KEY constraint failed/.test(u)) return /^\s*(DELETE|DROP)/i.test(eredeti) ? new SqlHiba(1451, 'Cannot delete or update a parent row: a foreign key constraint fails', 'Ezt a sort nem lehet törölni, mert egy másik tábla sora hivatkozik rá. Előbb a hivatkozó sorokat kellene törölni vagy átírni.') : new SqlHiba(1452, 'Cannot add or update a child row: a foreign key constraint fails', 'Az idegen kulcs olyan sorra mutatna, amelyik nem létezik a másik táblában.');
+    if ((m = u.match(/UNIQUE constraint failed: (.+)/))) return new SqlHiba(1062, `Duplicate entry for key '${m[1].includes(',') || /\.id$/.test(m[1]) ? 'PRIMARY' : m[1]}'`, `Ilyen értékű sor már van (${m[1]}), és itt minden értéknek egyedinek kell lennie.`);
+    if ((m = u.match(/NOT NULL constraint failed: \w+\.(.+)/))) return new SqlHiba(1364, `Field '${m[1]}' doesn't have a default value`, `A(z) „${m[1]}” oszlopot kötelező kitölteni (NOT NULL).`);
     return new SqlHiba('?', u, 'A böngészős futtató ezt az utasítást nem tudta végrehajtani.');
   }
   const formaz = (v, t) => v === null ? null : typeof v === 'number' ? (t && t.k === 'dec' ? v.toFixed(t.s) : t && t.k === 'float' ? String(+v.toPrecision(17)) : t && t.k === 'int' ? String(Math.round(v)) : String(+v.toPrecision(15))) : String(v);
@@ -1172,7 +1248,8 @@ const Futtato = (() => {
         if (W === 'SELECT') {
           b.eredeti = eredeti; const s = select(ts, b), st = d.prepare(s.q); const sorok = []; while (st.step()) sorok.push(st.get()); if (s.distinct) { const v = new Set(), n = sorok.filter(r => { const k = r.map(x => kulcs(x)).join('\u0001') + r.map(x => x === null ? 1 : 0).join(''); return v.has(k) ? false : v.add(k); }); sorok.length = 0; sorok.push(...n); } const fej = st.getColumnNames(); st.free();
           const cs = fej.length - s.tetel.filter(x => !x.csillag).length; const tip = [];
-          s.tetel.forEach(x => { if (x.csillag) for (let i = 0; i < cs; i++) tip.push(fordit([{ t: 'bt', v: '`' + fej[i] + '`', p: 0 }], { oszl: s.oszl }).t); else tip.push(x.tip); });
+          const tt = (o, oszl) => fordit([{ t: 'bt', v: '`' + o + '`', p: 0 }], { oszl }).t, volt = new Set();
+          s.tetel.forEach(x => { if (!x.csillag) tip.push(x.tip); else if (s.F) s.F.forr.filter(f => !x.tabla || f.alias.toLowerCase() === x.tabla.toLowerCase()).forEach(f => f.nev.forEach(o => { const O = o.toLowerCase(); if (!x.tabla && s.F.kozosO.has(O)) { if (volt.has(O)) return; volt.add(O); } tip.push(tt(o, f.tip)); })); else for (let i = 0; i < cs; i++) tip.push(tt(fej[i], s.oszl)); });
           ki.push({ oszlopok: fej, sorok, kep: sorok.map(r => r.map((v, i) => formaz(v, tip[i]))), figyelem: s.figyelem });
         } else if (W === 'SHOW') {
           const m = l.slice(1).map(x => csupasz(x).toUpperCase());
@@ -1198,7 +1275,7 @@ const Futtato = (() => {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function tabla(e) {
     const szam = e.oszlopok.map((_, i) => e.sorok.some(r => typeof r[i] === 'number'));
-    return `<div class="er" tabindex="0"><table><thead><tr>${e.oszlopok.map((o, i) => `<th${szam[i] ? ' class="n"' : ''}>${esc(o)}</th>`).join('')}</tr></thead><tbody>${e.kep.map(r => `<tr>${r.map((v, i) => v === null ? `<td class="nul${szam[i] ? ' n' : ''}">NULL</td>` : `<td${szam[i] ? ' class="n"' : ''}>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="info">${e.sorok.length} sor, ${e.oszlopok.length} oszlop</p>`;
+    return `<div class="er" tabindex="0"><table><thead><tr>${e.oszlopok.map((o, i) => `<th${szam[i] ? ' class="n"' : ''}>${esc(o)}</th>`).join('')}</tr></thead><tbody>${e.kep.slice(0, 1000).map(r => `<tr>${r.map((v, i) => v === null ? `<td class="nul${szam[i] ? ' n' : ''}">NULL</td>` : `<td${szam[i] ? ' class="n"' : ''}>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="info">${e.sorok.length} sor, ${e.oszlopok.length} oszlop${e.sorok.length > 1000 ? ' (az első 1000 látszik)' : ''}</p>`;
   }
   const hibaHtml = h => `<div class="hiba" role="alert"><p><b>Hiba.</b> ${esc(h.magyar || '')}</p><p><code>#${h.kod} - ${esc(h.message)}</code></p></div>`;
   const kiir = (cel, ki) => { cel.innerHTML = ki.map(e => e.uzenet ? `<div class="kesz">${esc(e.uzenet)}</div>` : (e.sorok.length ? tabla(e) : `<div class="kesz">Az eredmény üres: 0 sor. (${e.oszlopok.map(esc).join(', ')})</div>`) + (e.figyelem ? `<div class="figy">${esc(e.figyelem)}</div>` : '')).join(''); };
@@ -1237,7 +1314,7 @@ const Futtato = (() => {
   /* két eredmény összehasonlítása: null, ha egyezik, különben magyar visszajelzés */
   function osszevet(kap, var_, o = {}) {
     if (kap.uzenet !== undefined || !kap.oszlopok) return 'Lekérdezést (SELECT) várunk.';
-    if (kap.figyelem) return 'Olyan oszlopot is kiírtál, amely nincs csoportosítva: olvasd el a figyelmeztetést lent!';
+    if (kap.figyelem) return /JOIN/.test(kap.figyelem) ? 'Hiányzik az ON feltétel: olvasd el a figyelmeztetést lent!' : 'Olyan oszlopot is kiírtál, amely nincs csoportosítva: olvasd el a figyelmeztetést lent!';
     if (kap.oszlopok.length !== var_.oszlopok.length) return `Az eredményben ${kap.oszlopok.length} oszlop van, de ${var_.oszlopok.length} kell.`;
     const n = v => v === null ? '\u0000' : typeof v === 'number' ? String(+v.toFixed(6)) : String(v);
     const A = kap.sorok.map(r => r.map(n).join('\u0001')), B = var_.sorok.map(r => r.map(n).join('\u0001'));
