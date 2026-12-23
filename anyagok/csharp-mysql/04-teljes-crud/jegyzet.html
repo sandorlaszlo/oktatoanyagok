@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# WPF és MySQL 4. rész: Teljes CRUD JSON-nal – szűrés, összesítők, képek – jegyzet</title>
+<meta name="claude:search" content="C# WPF és MySQL jegyzet, 4. rész: teljes CRUD alkalmazás JSON-fájllal (Frissites és MentesEsFrissites, élő szűrés és keresés, teljes és látható lista, műfajlista újraépítése, összesítők, üres lista, borítókép Base64-ként, BitmapImage, OpenFileDialog, recept nyilvántartó programhoz, átállás MySQL-re). Könyvtár példa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* TryParse kipróbáló */
+.tp{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg)}
+.tp td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tp td:first-child{font:13.5px "JetBrains Mono",monospace;width:46%}
+.tp .y{color:#14804a;font-weight:600}.tp .n{color:#b3261e;font-weight:600}
+/* futó kód a kipróbálókban */
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+/* indulás lépései */
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.wt i.dis{color:#bbb}
+.chk-bg{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px}
+.swatch{width:180px;height:90px;border:1px solid #8a8f96;border-radius:6px}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.vbar{padding:9px;font:700 14px "Segoe UI",sans-serif;text-align:center}
+/* natív vezérlők a makettekben */
+.win input[type=checkbox],.win input[type=radio]{accent-color:#1f6fd1;width:15px;height:15px;margin:0 6px 0 0;vertical-align:-2px}
+.win select,.win input[type=date]{font:14px "Segoe UI",sans-serif;border:1px solid #adadad;background:#f0f0f0;padding:3px 4px;min-height:28px;color:#000}
+.win input[type=range]{accent-color:#1f6fd1;width:100%}
+.win label{display:inline-flex;align-items:center;margin:0 14px 4px 0;cursor:pointer}
+.frm{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+/* eseménynapló */
+.evlog{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:8px 12px;font:12.5px/1.6 "JetBrains Mono",monospace;min-height:150px}
+.evlog div{white-space:pre-wrap}
+.evlog div:first-child{color:#9fe0bb}
+.evlog .cm{color:#8fb3c0}
+/* lista makett */
+.lbx{background:#fff;border:1px solid #abadb3;min-height:150px;font:14px "Segoe UI",sans-serif;color:#000;user-select:none}
+.lbx div{padding:2px 6px;cursor:pointer;display:flex;gap:8px}
+.lbx div i{font-style:normal;color:#8a8f96;font:12px "JetBrains Mono",monospace;min-width:18px}
+.lbx div.sel{background:#cce8ff;outline:1px solid #99d1ff}
+.lbx div.del{background:#ffd6d6;text-decoration:line-through}
+.lbx div.skip{background:#fff3c4}
+.lbx div.cur{outline:2px solid #e0457b;outline-offset:-2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* DataGrid-makett (9. rész) */
+.dgr{background:#fff;border:1px solid #abadb3;font:13px "Segoe UI",Inter,sans-serif;color:#000;overflow:auto;max-height:280px}
+.dgr table{border-collapse:collapse;width:100%;margin:0}
+.dgr th{position:sticky;top:0;color:#000;background:#f3f3f3;border:0;border-right:1px solid #d5d5d5;border-bottom:1px solid #c8c8c8;padding:3px 8px;text-align:left;font-weight:400;cursor:pointer;white-space:nowrap;user-select:none}
+.dgr th:hover{background:#e5f1fb}
+.dgr th small{color:#555;margin-left:4px}
+.dgr td{border:0;border-right:1px solid #eee;border-bottom:1px solid #eee;padding:2px 8px;white-space:nowrap}
+.dgr td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dgr tr{cursor:default}
+.dgr tr.sel td{background:#0078d7;color:#fff}
+.dgr tr.uj td{color:#999;font-style:italic}
+.dgr td[contenteditable=true]{outline:0}
+.dgr td[contenteditable=true]:focus{background:#fffbe0;color:#000}
+.dgr input[type=checkbox]{accent-color:#1f6fd1;margin:0;vertical-align:-2px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* adatkötés */
+.dgr table{font-size:13px}.dgr td{vertical-align:middle}.dgr .wbtn{font:13px "Segoe UI",Inter,sans-serif}
+.bx{border:1.5px solid #e0402e!important;outline:0}
+.obj{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 14px;font:13px/1.65 "JetBrains Mono",monospace;white-space:pre;overflow-x:auto;margin:0}
+.obj b{color:#9fd3e6;font-weight:600}.obj .uj{background:#1f6375;border-radius:3px}
+.obj .cm{color:#8fb3c0}.obj .hb{color:#ff9dbf}
+.win input[type=text]{font:14px "Segoe UI",Inter,sans-serif;border:1px solid #abadb3;border-radius:0;background:#fff;color:#000;padding:3px 5px;min-height:26px;width:100%}
+.win input:focus-visible,.win select:focus-visible{outline:1.5px solid #3c7fb1}
+.cedula{background:#fffdf3;border:1px solid #d8c98a;border-radius:4px;padding:10px 14px;color:#000}
+.box3{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px 12px;margin:6px 0 0}
+.box3>b{font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.lab select{font:14px Inter,sans-serif;padding:7px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:38px;max-width:100%}
+.win select{border-radius:0;border:1px solid #adadad;background:#f0f0f0;color:#000;min-height:28px;padding:3px 4px}
+.wbtn[aria-pressed=true]{background:#bee6fd;border-color:#3c7fb1}
+.ovl{position:absolute;inset:0;background:#0003;display:none;align-items:center;justify-content:center;padding:10px;z-index:3}
+.ovl.on{display:flex}
+.hibak{color:#b22222;white-space:pre-line;font-size:13px;margin-top:8px}
+.obj .on{background:#1f6375;border-radius:3px}
+.icb{padding:3px 6px}
+.flow div,.flow code{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+<h1>Teljes CRUD JSON-nal</h1>
+    <p class="lead">Az első három rész eszközeiből most egy kész nyilvántartó program lesz: keresés és szűrés, felvétel, módosítás, törlés, összesítők és borítóképek. Minden változás azonnal a fájlba kerül. Ebből a programból indul a MySQL-es változat is.</p>
+    <p class="meta">C# WPF és MySQL · 4. rész · .NET 10 · Frissites, MentesEsFrissites, összesítők, OpenFileDialog, Base64, BitmapImage · példa: Könyvtár</p>
+<figure style="margin:0" id="hsLab">
+<div class="win" style="max-width:none">
+<div class="wt"><b>Könyvtár – nyilvántartás</b><i>—</i><i>☐</i><i>✕</i></div>
+<div class="wb" style="padding:12px;font-size:13.5px">
+<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:10px">
+<label style="margin:0">Keresés:&nbsp;<input type="text" id="hsKer" style="width:170px" aria-label="Keresés"></label>
+<label style="margin:0">Műfaj:&nbsp;<select id="hsMuf" aria-label="Műfaj"></select></label>
+<label style="margin:0"><input type="checkbox" id="hsKint"> csak ami kint van</label></div>
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<div class="dgr" id="hsRacs" style="flex:1 1 600px;max-height:390px;align-self:flex-start"></div>
+<div id="hsResz" style="flex:0 1 190px;border:1px solid #d5dfe5;padding:12px;min-height:300px"></div></div>
+<div id="hsLat" style="margin-top:10px"></div><div id="hsOssz" style="font-weight:600"></div>
+</div></div>
+<figcaption class="sample">Keress (pl. „jókai”), szűrj, kölcsönözz, törölj. A „Látható” sor a szűrést követi, az „Állomány” sor mindig az összes könyvről szól. A borítók a jegyzethez rajzolt minták.</figcaption>
+</figure>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. Frissites, Average, Base64, OpenFileDialog)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#felepites">1. Felépítés</a><a href="#frissites">2. Frissítés és szűrés</a><a href="#mentes">3. Mentés</a><a href="#osszesitok">4. Összesítők</a><a href="#kepek">5. Képek</a><a href="#recept">6. Recept</a><a href="#pelda">7. Teljes példa</a><a href="#hibak">8. Gyakori hibák</a><a href="#kerdesek">9. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="felepites" data-toc="1. Felépítés"><div class="wrap">
+<h2>1. A program felépítése</h2>
+<p class="point">Egy nyilvántartó programban sok gomb van, de mindegyik ugyanazt a két dolgot teszi: átírja a listát, aztán elvégzi, ami minden változás után kell. Ha ez a második rész egy helyen van, nem lehet kifelejteni.</p>
+<div class="flow"><div><b>konyvek</b>a teljes állomány, <code>List&lt;Konyv&gt;</code></div><i>→</i><div><b>Frissites()</b>szűrés, rendezés, összesítés</div><i>→</i><div><b>DataGrid</b>csak a szűrt lista</div></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Metódus</th><th>Mikor fut?</th><th>Mit csinál?</th></tr></thead><tbody>
+<tr><td><code>Frissites(Konyv?)</code></td><td>induláskor, szűréskor, változás után</td><td>a <code>konyvek</code> listából előállítja a látható listát és az összesítőket</td></tr>
+<tr><td><code>MentesEsFrissites(Konyv?)</code></td><td>minden felvétel, módosítás, törlés, kölcsönzés után</td><td>fájlba ír, frissíti a műfajlistát, majd meghívja a <code>Frissites</code>-t</td></tr>
+<tr><td><code>Szuro_Valtozott</code></td><td>gépelés, választás, pipa</td><td>csak <code>Frissites</code>; menteni nincs mit</td></tr>
+</tbody></table></div>
+<div class="lab" id="fuLab">
+<h4>Próbáld ki: mi fut le egy művelet után?</h4>
+<div class="presets" id="fuVal"></div>
+<div class="steps-run" id="fuLep"></div>
+<div class="out" id="fuOut" style="white-space:pre-wrap"></div>
+</div>
+</div></section>
+
+<section class="sec" id="frissites" data-toc="2. Frissítés és szűrés"><div class="wrap">
+<h2>2. Szűrés és rendezés egy metódusban</h2>
+<p class="point">A szűrőlánc a WPF 16. részéből ismerős. Új, hogy a DataGrid sosem a teljes listát kapja, hanem mindig egy frissen készült, szűrt és rendezett másolatot.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void Frissites(Konyv? kijelolendo)
+{
+    IEnumerable&lt;Konyv&gt; talalat = konyvek;
+
+    string keresett = txtKereses.Text.Trim();
+    if (keresett != "")
+    {
+        talalat = talalat.Where(k =&gt; k.Cim.Contains(keresett, StringComparison.CurrentCultureIgnoreCase)
+                                  || k.Szerzo.Contains(keresett, StringComparison.CurrentCultureIgnoreCase));
+    }
+    if (cboMufaj.SelectedItem is string mufaj &amp;&amp; mufaj != Mind)
+    {
+        talalat = talalat.Where(k =&gt; k.Mufaj == mufaj);
+    }
+    if (chkKint.IsChecked == true)
+    {
+        talalat = talalat.Where(k =&gt; k.Kolcsonozve);
+    }
+
+    List&lt;Konyv&gt; lathato = talalat.OrderBy(k =&gt; k.Cim).ToList();
+    dgrKonyvek.ItemsSource = lathato;          // új lista: Items.Refresh() nem kell
+    dgrKonyvek.SelectedItem = kijelolendo;
+    if (kijelolendo != null &amp;&amp; lathato.Contains(kijelolendo))
+    {
+        dgrKonyvek.ScrollIntoView(kijelolendo);
+    }
+
+    tbkLathato.Text = lathato.Count == 0 ? "Nincs a szűrésnek megfelelő könyv."
+                                         : $"Látható: {lathato.Count} könyv";
+    // Az összesítő mindig a teljes állományról szól, nem a szűrtről
+    tbkOsszesites.Text = $"Állomány: {konyvek.Count} könyv · kint van: {konyvek.Count(k =&gt; k.Kolcsonozve)} · " +
+                         $"összérték: {konyvek.Sum(k =&gt; k.Ar):N0} Ft";
+}</code></pre></div>
+<ul>
+<li>A <code>ToList()</code> minden híváskor új listát ad. Az <code>ItemsSource</code> új értéket kap, ezért itt <code>Items.Refresh()</code> nem kell.</li>
+<li>A <code>CurrentCultureIgnoreCase</code> nem tesz különbséget kis- és nagybetű között: a „jókai” megtalálja a Jókai Mórt.</li>
+<li>A rács új listát kapott, ezért a fejlécre kattintva beállított rendezés elvész, és újra a <code>Cim</code> szerinti sorrend érvényes.</li>
+</ul>
+<h3>Mindig a teljes listát módosítjuk</h3>
+<p>Két lista van, de az adatok gazdája a <code>konyvek</code>. A látható lista eldobható: a következő szűréskor úgyis új készül. Ha a gomb a látható listából töröl, a könyv csak a képernyőről tűnik el.</p>
+<div class="lab" id="tlLab">
+<h4>Próbáld ki: melyik listából töröljünk?</h4>
+<div class="ctl"><label><input type="checkbox" id="tlSz" checked> szűrő: Jókai Mór könyvei</label></div>
+<div class="lab-row"><div><b>lathato</b> (a rácsban)<div class="lbx" id="tlL" style="min-height:96px;margin-top:4px"></div></div><div><b>konyvek</b> (a teljes lista, ez kerül a fájlba)<div class="lbx" id="tlK" style="min-height:96px;margin-top:4px"></div></div></div>
+<div class="btnrow"><button type="button" class="wbtn" id="tl1">lathato.Remove(k); Items.Refresh();</button><button type="button" class="wbtn" id="tl2">konyvek.Remove(k); Frissites(null);</button><button type="button" class="wbtn" id="tl0">Elölről</button></div>
+<div class="out" id="tlOut" style="white-space:pre-wrap"></div>
+</div>
+<h3>A műfajlista is adat</h3>
+<p>Új könyvvel új műfaj is bekerülhet, törléssel meg is szűnhet egy. Ezért a szűrő listáját minden változás után újraépítjük, és visszaállítjuk az előző választást, ha még létezik:</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void MufajokFrissitese()
+{
+    string valasztott = cboMufaj.SelectedItem as string ?? Mind;
+    List&lt;string&gt; mufajok = new List&lt;string&gt; { Mind };
+    mufajok.AddRange(konyvek.Where(k =&gt; k.Mufaj != null).Select(k =&gt; k.Mufaj!).Distinct().OrderBy(m =&gt; m));
+    cboMufaj.ItemsSource = mufajok;
+    cboMufaj.SelectedItem = mufajok.Contains(valasztott) ? valasztott : Mind;
+}</code></pre></div>
+</div></section>
+
+<section class="sec" id="mentes" data-toc="3. Mentés"><div class="wrap">
+<h2>3. Mentés minden változás után</h2>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void MentesEsFrissites(Konyv? kijelolendo)
+{
+    try
+    {
+        Konyv.Mentes(Fajlnev, konyvek);
+    }
+    catch (IOException ex)
+    {
+        MessageBox.Show($"A mentés nem sikerült:\n{ex.Message}", "Hiba",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+    MufajokFrissitese();
+    Frissites(kijelolendo);
+}</code></pre></div>
+<p>Így néz ki a négy művelet kezelőinek vége. A különbség csak az, melyik könyv legyen kijelölve utána:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Művelet</th><th>A lista változása</th><th>Utána</th></tr></thead><tbody>
+<tr><td>felvétel (Create)</td><td><code>konyvek.Add(uj);</code></td><td><code>MentesEsFrissites(uj);</code></td></tr>
+<tr><td>megjelenítés (Read)</td><td>–</td><td><code>Frissites(…);</code></td></tr>
+<tr><td>módosítás (Update)</td><td><code>konyvek[konyvek.IndexOf(eredeti)] = masolat;</code></td><td><code>MentesEsFrissites(masolat);</code></td></tr>
+<tr><td>törlés (Delete)</td><td><code>konyvek.Remove(konyv);</code></td><td><code>MentesEsFrissites(null);</code></td></tr>
+</tbody></table></div>
+<ul>
+<li>A kölcsönzés és a visszahozás egyetlen <code>bool</code> átírása, ehhez nem kell szerkesztőablak, így másolat sem.</li>
+<li>Ha a felvett vagy módosított könyv nem felel meg a szűrőnek, nem jelenik meg a rácsban. Az adat megvan, csak a szűrő rejti el.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="osszesitok" data-toc="4. Összesítők"><div class="wrap">
+<h2>4. Összesítők: miről szólnak?</h2>
+<p class="point">Egy összesítő sornál mindig el kell dönteni, hogy a teljes állományról vagy a látható sorokról szól. Ha a feladat „mindig a teljes állományra” kéri, a konyvek listából kell számolni.</p>
+<div class="lab" id="osLab">
+<h4>Próbáld ki: ugyanaz a képlet két listán</h4>
+<div class="ctl"><label>szűrő: <select id="osSz" aria-label="Szűrő"></select></label></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Képlet</th><th>konyvek (teljes)</th><th>lathato (szűrt)</th></tr></thead><tbody id="osTab"></tbody></table></div>
+</div>
+<p>Üres listán a <code>Count</code> és a <code>Sum</code> 0-t ad, az <code>Average</code>, a <code>Max</code> és a <code>Min</code> viszont kivételt dob: <code>InvalidOperationException: Sequence contains no elements</code>. Egy szűrés bármikor adhat üres listát, ezért ezek elé feltétel kell:</p>
+<div class="cb"><div class="fn">átlag üres listára is</div><pre><code class="language-csharp">string atlag = lathato.Count == 0 ? "–" : $"{lathato.Average(k =&gt; k.Ar):N0} Ft";</code></pre></div>
+</div></section>
+
+<section class="sec" id="kepek" data-toc="5. Képek"><div class="wrap">
+<h2>5. Borítókép a JSON-ban</h2>
+<p class="point">A JSON csak szöveget tud tárolni, egy kép viszont bájtok sorozata. A Base64 kódolás a bájtokat betűkké és számjegyekké alakítja, így a kép egy hosszú szövegként belefér a fájlba.</p>
+<div class="flow"><div><b>byte[]</b>File.ReadAllBytes</div><i>→</i><div><b>string</b>Convert.ToBase64String</div><i>→</i><div><b>"borito": "iVBOR…"</b>a JSON-fájlban</div><i>→</i><div><b>byte[]</b>Convert.FromBase64String</div><i>→</i><div><b>BitmapImage</b>az Image Source-a</div></div>
+<div class="lab" id="b6Lab">
+<h4>Próbáld ki: kép szövegként</h4>
+<div class="presets" id="b6Val"></div>
+<div class="ctl"><label>saját kép: <input type="file" id="b6File" accept="image/*"></label></div>
+<div class="lab-row"><div style="flex:0 0 150px"><img id="b6Kep" alt="a kiválasztott kép" style="max-width:140px;max-height:200px;border:1px solid #c5cdd5"></div><pre class="obj" id="b6Obj"></pre></div>
+<p class="sample">A saját képed nem kerül fel sehová, a böngésződben marad.</p>
+</div>
+<ul>
+<li>A Base64 szöveg harmadával hosszabb, mint maga a kép: 3 bájtból 4 karakter lesz.</li>
+<li>A <code>File.WriteAllText</code> minden mentéskor az összes képet újra kiírja. Pár száz kilobájtos fényképekkel a mentés lassú lesz, ezért a program 200 kB-ban korlátozza a méretet.</li>
+<li>Nagyobb képeknél a szokásos megoldás: a kép külön fájlban, a JSON-ban vagy az adatbázisban csak a neve.</li>
+</ul>
+<h3>A modellben: szöveg tárolva, kép számítva</h3>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public string? Borito { get; set; }             // a kép bájtjai Base64 szövegként
+
+[JsonIgnore]
+public BitmapImage? BoritoKep
+{
+    get
+    {
+        if (string.IsNullOrEmpty(Borito))
+        {
+            return null;
+        }
+        return KepBetoltes(Convert.FromBase64String(Borito));
+    }
+}
+
+public static BitmapImage KepBetoltes(byte[] adat)
+{
+    BitmapImage kep = new BitmapImage();
+    kep.BeginInit();
+    kep.CacheOption = BitmapCacheOption.OnLoad;
+    kep.StreamSource = new MemoryStream(adat);
+    kep.EndInit();
+    return kep;
+}</code></pre></div>
+<p>A <code>CacheOption = OnLoad</code> miatt a kép az <code>EndInit()</code>-nél teljesen betöltődik. A megjelenítés egy kötés: <code>&lt;Image Source="{Binding BoritoKep}"/&gt;</code>. A <code>null</code> egyszerűen üres képet jelent.</p>
+<h3>Kép kiválasztása</h3>
+<div class="cb"><div class="fn">KonyvWindow.xaml.cs</div><pre><code class="language-csharp">private void btnBorito_Click(object sender, RoutedEventArgs e)
+{
+    OpenFileDialog dialogus = new OpenFileDialog
+    {
+        Title = "Borítókép kiválasztása",
+        Filter = "Képek|*.png;*.jpg;*.jpeg|Minden fájl|*.*"
+    };
+    if (dialogus.ShowDialog(this) != true)
+    {
+        return;
+    }
+    try
+    {
+        if (new FileInfo(dialogus.FileName).Length &gt; MaxMeret)
+        {
+            MessageBox.Show($"A kép legfeljebb {MaxMeret / 1024} kB lehet.", "Borító",
+                            MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        byte[] adat = File.ReadAllBytes(dialogus.FileName);
+        Konyv.KepBetoltes(adat);                       // ha nem kép, itt kivétel keletkezik
+        konyv.Borito = Convert.ToBase64String(adat);
+        BoritoFrissites();
+    }
+    catch (Exception ex) when (ex is IOException or NotSupportedException or FormatException)
+    {
+        MessageBox.Show($"A kép nem tölthető be:\n{ex.Message}", "Borító",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}</code></pre></div>
+<ul>
+<li>A <code>Filter</code> párokból áll: felirat, majd <code>|</code> után a minta.</li>
+<li>A „Minden fájl” miatt bármi kiválasztható. A <code>KepBetoltes</code> hívása próba: ha a fájl nem kép, itt keletkezik a kivétel, nem később, a főablakban.</li>
+<li>A <code>konyv.Borito</code>-t kódból írjuk, erről a kötés nem értesülne. Ezért az előnézet nincs kötve, a <code>BoritoFrissites()</code> állítja be az <code>imgBorito.Source</code>-ot.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="recept" data-toc="6. Recept"><div class="wrap">
+<h2>6. Recept: nyilvántartó program lépésről lépésre</h2>
+<p class="point">Egy ilyen feladatot érdemes mindig ugyanabban a sorrendben felépíteni. Minden lépés után futtatható a program.</p>
+<ol class="steps">
+<li><b>Modell:</b> osztály a fájl mezőivel, <code>Betoltes</code> és <code>Mentes</code>. Az adatfájl: Copy if newer.</li>
+<li><b>Megjelenítés:</b> <code>Loaded</code>-ben betöltés, DataGrid saját oszlopokkal, <code>Frissites()</code> rendezéssel.</li>
+<li><b>Törlés:</b> <code>Tag="{Binding}"</code>, megerősítés, <code>MentesEsFrissites</code>. Ez a legrövidebb művelet, jó próba a mentésre.</li>
+<li><b>Szerkesztőablak:</b> kötött mezők, Mentés és Mégsem, ellenőrzés nélkül.</li>
+<li><b>Új</b> felvétele, aztán <b>módosítás</b> másolattal.</li>
+<li><b>Ellenőrzés:</b> hibalista, <code>GetHasError</code>, Regex.</li>
+<li><b>Szűrők:</b> a <code>Frissites()</code> bővül, a műveletek kódja nem változik.</li>
+<li><b>Összesítők, feltételes gombok, színezés.</b></li>
+</ol>
+<h3>Innen tovább: adatbázis</h3>
+<p>A 6. részben a fájl helyére MySQL-adatbázis kerül. A felület és a <code>Frissites()</code> marad, csak a mentés változik:</p>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>JSON-fájl</th><th>MySQL</th></tr></thead><tbody>
+<tr><td>felvétel</td><td>a teljes lista kiírása</td><td><code>INSERT</code> egy sorra</td></tr>
+<tr><td>módosítás, kölcsönzés</td><td>a teljes lista kiírása</td><td><code>UPDATE</code> egy sorra</td></tr>
+<tr><td>törlés</td><td>a teljes lista kiírása</td><td><code>DELETE</code> egy sorra</td></tr>
+<tr><td>új azonosító</td><td><code>Max + 1</code></td><td>az adatbázis adja</td></tr>
+<tr><td>két felhasználó egyszerre</td><td>az utolsó mentés felülírja a másikét</td><td>mindkettő módosítása megmarad</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="7. Teljes példa"><div class="wrap">
+<h2>7. Teljes példa: Könyvtár-nyilvántartás</h2>
+<p class="point">A mintaprojekt a fejlécben látható program, szerkesztőablakkal és borítóválasztással. A boritok mappában két kép van, amelyeket az Abigélhez és Az arany emberhez lehet hozzáadni.</p>
+<div class="cb"><div class="fn">MainWindow.xaml (szűrők és a kijelölt könyv)</div><pre><code class="language-markup">&lt;!-- Szűrők: mindhárom ugyanazt a kezelőt hívja --&gt;
+&lt;DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="False"&gt;
+    &lt;Label Content="Keresés:" VerticalAlignment="Center"/&gt;
+    &lt;TextBox Name="txtKereses" Width="200" VerticalAlignment="Center" TextChanged="Szuro_Valtozott"/&gt;
+    &lt;Label Content="Műfaj:" Margin="12,0,0,0" VerticalAlignment="Center"/&gt;
+    &lt;ComboBox Name="cboMufaj" Width="150" VerticalAlignment="Center" SelectionChanged="Szuro_Valtozott"/&gt;
+    &lt;CheckBox Name="chkKint" Content="csak ami kint van" Margin="14,0,0,0" VerticalAlignment="Center"
+              Checked="Szuro_Valtozott" Unchecked="Szuro_Valtozott"/&gt;
+    &lt;Button Name="btnUj" DockPanel.Dock="Right" Content="Új könyv…" Padding="16,4" Click="btnUj_Click"/&gt;
+&lt;/DockPanel&gt;
+
+&lt;StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0"&gt;
+    &lt;TextBlock Name="tbkLathato"/&gt;
+    &lt;TextBlock Name="tbkOsszesites" FontWeight="SemiBold" Margin="0,2,0,0"/&gt;
+&lt;/StackPanel&gt;
+
+&lt;!-- A kijelölt könyv: kötéssel, code-behind nélkül --&gt;
+&lt;Border DockPanel.Dock="Right" Width="210" Margin="12,0,0,0" Padding="12" BorderBrush="#D5DFE5" BorderThickness="1"
+        DataContext="{Binding ElementName=dgrKonyvek, Path=SelectedItem}"&gt;
+    &lt;StackPanel&gt;
+        &lt;Image Source="{Binding BoritoKep}" Height="200" Stretch="Uniform"/&gt;
+        &lt;TextBlock Text="{Binding Cim}" FontWeight="Bold" FontSize="16" TextWrapping="Wrap" Margin="0,10,0,0"/&gt;
+        &lt;TextBlock Text="{Binding Szerzo}" Foreground="DimGray" TextWrapping="Wrap"/&gt;
+        &lt;TextBlock Text="{Binding Beszerezve, StringFormat='Beszerezve: {0:yyyy.MM.dd.}'}" Margin="0,8,0,0"/&gt;
+        &lt;TextBlock Text="{Binding Megjegyzes}" FontStyle="Italic" TextWrapping="Wrap" Margin="0,8,0,0"/&gt;
+    &lt;/StackPanel&gt;
+&lt;/Border&gt;</code></pre></div>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Konyvtar
+{
+    public partial class MainWindow : Window
+    {
+        private const string Fajlnev = "konyvek.json";
+        private const string Mind = "(mind)";
+
+        // A teljes állomány. A DataGridbe ennek mindig egy szűrt, rendezett másolata kerül.
+        private List&lt;Konyv&gt; konyvek = new List&lt;Konyv&gt;();
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                konyvek = Konyv.Betoltes(Fajlnev);
+            }
+            catch (Exception ex) when (ex is IOException or JsonException)
+            {
+                MessageBox.Show($"A(z) {Fajlnev} nem olvasható be:\n{ex.Message}", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            MufajokFrissitese();
+            Frissites(null);
+        }
+
+        // ---------- Megjelenítés: szűrés + rendezés + összesítők, egy helyen ----------
+
+        private void Frissites(Konyv? kijelolendo)
+        {
+            IEnumerable&lt;Konyv&gt; talalat = konyvek;
+
+            string keresett = txtKereses.Text.Trim();
+            if (keresett != "")
+            {
+                talalat = talalat.Where(k =&gt; k.Cim.Contains(keresett, StringComparison.CurrentCultureIgnoreCase)
+                                          || k.Szerzo.Contains(keresett, StringComparison.CurrentCultureIgnoreCase));
+            }
+            if (cboMufaj.SelectedItem is string mufaj &amp;&amp; mufaj != Mind)
+            {
+                talalat = talalat.Where(k =&gt; k.Mufaj == mufaj);
+            }
+            if (chkKint.IsChecked == true)
+            {
+                talalat = talalat.Where(k =&gt; k.Kolcsonozve);
+            }
+
+            List&lt;Konyv&gt; lathato = talalat.OrderBy(k =&gt; k.Cim).ToList();
+            dgrKonyvek.ItemsSource = lathato;          // új lista: Items.Refresh() nem kell
+            dgrKonyvek.SelectedItem = kijelolendo;
+            if (kijelolendo != null &amp;&amp; lathato.Contains(kijelolendo))
+            {
+                dgrKonyvek.ScrollIntoView(kijelolendo);
+            }
+
+            tbkLathato.Text = lathato.Count == 0 ? "Nincs a szűrésnek megfelelő könyv."
+                                                 : $"Látható: {lathato.Count} könyv";
+            // Az összesítő mindig a teljes állományról szól, nem a szűrtről
+            tbkOsszesites.Text = $"Állomány: {konyvek.Count} könyv · kint van: {konyvek.Count(k =&gt; k.Kolcsonozve)} · " +
+                                 $"összérték: {konyvek.Sum(k =&gt; k.Ar):N0} Ft";
+        }
+
+        private void Szuro_Valtozott(object sender, RoutedEventArgs e)
+        {
+            if (!IsLoaded)
+            {
+                return;
+            }
+            Frissites(dgrKonyvek.SelectedItem as Konyv);
+        }
+
+        // A műfajlista is az adatokból készül; a választás megmarad, ha a műfaj még létezik
+        private void MufajokFrissitese()
+        {
+            string valasztott = cboMufaj.SelectedItem as string ?? Mind;
+            List&lt;string&gt; mufajok = new List&lt;string&gt; { Mind };
+            mufajok.AddRange(konyvek.Where(k =&gt; k.Mufaj != null).Select(k =&gt; k.Mufaj!).Distinct().OrderBy(m =&gt; m));
+            cboMufaj.ItemsSource = mufajok;
+            cboMufaj.SelectedItem = mufajok.Contains(valasztott) ? valasztott : Mind;
+        }
+
+        // ---------- Minden változás után: fájl, műfajlista, képernyő ----------
+
+        private void MentesEsFrissites(Konyv? kijelolendo)
+        {
+            try
+            {
+                Konyv.Mentes(Fajlnev, konyvek);
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show($"A mentés nem sikerült:\n{ex.Message}", "Hiba",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            MufajokFrissitese();
+            Frissites(kijelolendo);
+        }
+
+        // ---------- Új könyv: üres objektum, csak Mentés után kerül a listába ----------
+
+        private void btnUj_Click(object sender, RoutedEventArgs e)
+        {
+            Konyv uj = new Konyv();
+            KonyvWindow ablak = new KonyvWindow(uj, konyvek) { Owner = this };
+            if (ablak.ShowDialog() == true)
+            {
+                uj.Id = konyvek.Count == 0 ? 1 : konyvek.Max(k =&gt; k.Id) + 1;
+                konyvek.Add(uj);
+                MentesEsFrissites(uj);
+            }
+        }
+
+        // ---------- Módosítás: másolatot szerkesztünk, Mentés után az kerül az eredeti helyére ----------
+
+        private void btnModositas_Click(object sender, RoutedEventArgs e)
+        {
+            Konyv eredeti = (Konyv)((Button)sender).Tag;
+            Konyv masolat = eredeti.Masolat();
+            KonyvWindow ablak = new KonyvWindow(masolat, konyvek) { Owner = this };
+            if (ablak.ShowDialog() == true)
+            {
+                konyvek[konyvek.IndexOf(eredeti)] = masolat;
+                MentesEsFrissites(masolat);
+            }
+        }
+
+        private void btnTorles_Click(object sender, RoutedEventArgs e)
+        {
+            Konyv konyv = (Konyv)((Button)sender).Tag;
+            if (konyv.Kolcsonozve)
+            {
+                MessageBox.Show($"A(z) „{konyv.Cim}” kölcsönözve van, ezért nem törölhető.", "Törlés",
+                                MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (MessageBox.Show($"Biztosan törlöd: {konyv.Szerzo}: {konyv.Cim}?", "Törlés",
+                                MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            {
+                konyvek.Remove(konyv);
+                MentesEsFrissites(null);
+            }
+        }
+
+        // ---------- Egy adat átírása: itt nem kell ablak és másolat ----------
+
+        private void btnKolcsonzes_Click(object sender, RoutedEventArgs e)
+        {
+            Konyv konyv = (Konyv)((Button)sender).Tag;
+            konyv.Kolcsonozve = true;
+            MentesEsFrissites(konyv);
+        }
+
+        private void btnVisszahozas_Click(object sender, RoutedEventArgs e)
+        {
+            Konyv konyv = (Konyv)((Button)sender).Tag;
+            konyv.Kolcsonozve = false;
+            MentesEsFrissites(konyv);
+        }
+    }
+}</code></pre></div>
+<p>A jobb oldali panel DataContextje az <code>ElementName</code>-mel elért <code>SelectedItem</code> (1. rész, 3. szakasz), ezért nincs hozzá <code>SelectionChanged</code> kezelő.</p>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="8. Gyakori hibák"><div class="wrap">
+<h2>8. Gyakori hibák</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>A törölt elem szűréskor újra megjelenik</td><td>a szűrt listából töröltük</td><td><code>konyvek.Remove(…)</code>, majd <code>Frissites</code></td></tr>
+<tr><td>Mentés után csak a szűrt sorok maradtak a fájlban</td><td>a látható lista lett kiírva</td><td>mindig a <code>konyvek</code>-et mentsd</td></tr>
+<tr><td><code>NullReferenceException</code> az <code>InitializeComponent</code> közben</td><td>a szűrő eseménye a betöltés előtt lefut</td><td><code>if (!IsLoaded) return;</code></td></tr>
+<tr><td>Az összesítő a szűréssel együtt változik</td><td>a <code>lathato</code> listából számol</td><td>a <code>konyvek</code>-ből, ha a feladat a teljes állományt kéri</td></tr>
+<tr><td><code>Sequence contains no elements</code></td><td><code>Average</code>, <code>Max</code> vagy <code>Min</code> üres listán</td><td>előtte <code>Count == 0</code> vizsgálat</td></tr>
+<tr><td>Újraindítás után az eredeti adatok vannak ott</td><td>a program a kimeneti mappába ment; a Copy always ezt minden fordításkor felülírja</td><td>Copy if newer</td></tr>
+<tr><td><code>FormatException</code>: not a valid Base-64 string</td><td>a tárolt szöveg sérült vagy nem kép</td><td>csak <code>ToBase64String</code> eredményét tárold</td></tr>
+<tr><td>A kép kiválasztása után nem változik az előnézet</td><td>kódból írt tulajdonság, a kötés nem értesül</td><td><code>imgBorito.Source = konyv.BoritoKep;</code></td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="9. Kérdések"><div class="wrap">
+<h2>9. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Miért kap a DataGrid mindig új listát, és nem a <code>konyvek</code>-et?</summary><p>Mert a rácsban csak a szűrt, rendezett könyvek kellenek, a teljes listának viszont érintetlenül meg kell maradnia a mentéshez és a következő szűréshez.</p></details>
+<details><summary>Miért nem kell <code>Items.Refresh()</code> ebben a programban?</summary><p>Mert a <code>ToList()</code> új listát ad, és az <code>ItemsSource</code> új értékénél a rács magától újraépül.</p></details>
+<details><summary>Egy frissen felvett könyv nem látszik a rácsban. Elveszett?</summary><p>Nem feltétlenül: lehet, hogy a bekapcsolt szűrő rejti el. A teljes listában és a fájlban ott van.</p></details>
+<details><summary>Mit ad üres listára a <code>Sum</code> és mit az <code>Average</code>?</summary><p>A <code>Sum</code> 0-t, az <code>Average</code> pedig <code>InvalidOperationException</code>-t dob.</p></details>
+<details><summary>Miért kell Base64 a képhez?</summary><p>A JSON szöveges formátum, bájtokat nem tud közvetlenül tárolni. A Base64 a bájtokat szöveggé alakítja, körülbelül harmadával hosszabbra.</p></details>
+<details><summary>Miért hívjuk meg a <code>KepBetoltes</code>-t már a kiválasztáskor?</summary><p>Hogy kiderüljön, valóban kép-e a fájl. Ha nem, a kivétel ott keletkezik, ahol még szólni tudunk a felhasználónak.</p></details>
+<details><summary>Mi változik, ha a JSON helyére adatbázis kerül?</summary><p>A betöltés és a mentés: a teljes lista kiírása helyett egy-egy <code>INSERT</code>, <code>UPDATE</code> vagy <code>DELETE</code>. A felület és a <code>Frissites()</code> marad.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Könyvtár példa · .NET 10 · Visual Studio 2026. Előző rész: Szerkesztőablak adatkötéssel. Következő rész: Értesítés a változásról (készül).</p><p>A sorozat eddig elkészült részei: <a href="../01-adatkotes/jegyzet.html" style="color:var(--teal)">1. Adatkötés alapjai</a> · <a href="../02-datagrid-oszlopok/jegyzet.html" style="color:var(--teal)">2. DataGrid saját oszlopokkal</a> · <a href="../03-szerkesztoablak/jegyzet.html" style="color:var(--teal)">3. Szerkesztőablak adatkötéssel</a> · <b>4. Teljes CRUD JSON-nal</b> · <a href="../06-adatbazis-eleres/jegyzet.html" style="color:var(--teal)">6. Adatbázis-elérés</a> · <a href="../07-dapper/jegyzet.html" style="color:var(--teal)">7. Dapper</a> · <a href="../08-ef-core-alapok/jegyzet.html" style="color:var(--teal)">8. Entity Framework Core alapok</a> · <a href="../09-ef-core-halado/jegyzet.html" style="color:var(--teal)">9. Entity Framework Core haladó</a>.</p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+const K=[{"Id": 1, "Cim": "Egri csillagok", "Szerzo": "Gárdonyi Géza", "Mufaj": "Regény", "KiadasEve": 1899, "Ar": 3490, "Beszerezve": "2024-09-02", "Kolcsonozve": true, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 2, "Cim": "A Pál utcai fiúk", "Szerzo": "Molnár Ferenc", "Mufaj": "Ifjúsági", "KiadasEve": 1906, "Ar": 2990, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 3, "Cim": "Abigél", "Szerzo": "Szabó Magda", "Mufaj": "Ifjúsági", "KiadasEve": 1970, "Ar": 3990, "Beszerezve": "2025-02-14", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 4, "Cim": "Tüskevár", "Szerzo": "Fekete István", "Mufaj": "Ifjúsági", "KiadasEve": 1957, "Ar": 3290, "Beszerezve": "2024-11-20", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 5, "Cim": "A kőszívű ember fiai", "Szerzo": "Jókai Mór", "Mufaj": "Regény", "KiadasEve": 1869, "Ar": 4290, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Két kötetben"}, {"Id": 6, "Cim": "Az arany ember", "Szerzo": "Jókai Mór", "Mufaj": "Regény", "KiadasEve": 1872, "Ar": 3890, "Beszerezve": "2025-05-06", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 7, "Cim": "Légy jó mindhalálig", "Szerzo": "Móricz Zsigmond", "Mufaj": "Regény", "KiadasEve": 1920, "Ar": 2790, "Beszerezve": "2024-09-02", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 8, "Cim": "A hobbit", "Szerzo": "J. R. R. Tolkien", "Mufaj": "Fantasy", "KiadasEve": 1937, "Ar": 4490, "Beszerezve": "2026-01-12", "Kolcsonozve": false, "Megjegyzes": "Illusztrált kiadás"}, {"Id": 9, "Cim": "Harry Potter és a bölcsek köve", "Szerzo": "J. K. Rowling", "Mufaj": "Fantasy", "KiadasEve": 1997, "Ar": 4990, "Beszerezve": "2026-01-12", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 10, "Cim": "Gyilkosság az Orient expresszen", "Szerzo": "Agatha Christie", "Mufaj": "Krimi", "KiadasEve": 1934, "Ar": 3590, "Beszerezve": "2025-10-09", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 11, "Cim": "Toldi", "Szerzo": "Arany János", "Mufaj": "Verses epika", "KiadasEve": 1846, "Ar": 1990, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 12, "Cim": "A kis herceg", "Szerzo": "Antoine de Saint-Exupéry", "Mufaj": null, "KiadasEve": 1943, "Ar": 2490, "Beszerezve": "2026-06-01", "Kolcsonozve": false, "Megjegyzes": "Még nincs besorolva"}];
+K.forEach(k=>k.LeltariSzam='K-'+String(k.Id).padStart(4,'0'));
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const ezres=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0'), huSz=n=>String(n).replace('.',','), dat=d=>d.replace(/-/g,'.')+'.', pipa=b=>`<input type="checkbox" ${b?'checked':''} disabled aria-label="${b?'igen':'nem'}">`;
+function parseNet(s,egesz){let t=s.trim().replace(/\s*Ft$/,'');if(!/^[+-]?\d[\d\s\u00a0]*(,\d*)?$/.test(t))return null;const n=Number(t.replace(/[\s\u00a0]/g,'').replace(',','.'));return egesz&&(!Number.isInteger(n)||Math.abs(n)>2147483647)?null:n}
+const seg=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));f(b.dataset.v)});
+const hu=(a,b)=>a.localeCompare(b,'hu'), MA=new Date().toISOString().slice(0,10), EV=+MA.slice(0,4);
+
+const IK={"modositas": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAADz0lEQVR4nO2awUtcRxzHv79ZTYKpMcecViOBHIoGrwqNuYhr4i059VAht4bIWvpnBCoVcgt4K70WcU0vpoHk0ItFESKliRoKvQTqylrB3fn2EBfX3Xlv5703u/s2mQ94cGbn9973O7/5zby3C3g8Ho/H4/F8pkinb6AZ2YXNYdF8CABU8mz/h9G3LuOn2oBsfmNCmFkFeOVjixQplZn9xbFXrq6RWgMG57fGIXoNQH9dV0lE39tdHHvh4jqpNCBEfBVnJqTOgI9prwoh4qscUnQu6XJQSQa7ZnB+a9xSPAD0C9XzofzGZJJrpsaA7HebDyB6PUD84elfPZdJ9Us2vzER97qpMCCb374vZfwM4IKhuyRaZkE1DUjR0J8oEzpeA04L3rpRPHEslOndpdHfzj7Lwtm2eI5YhbGjGVBT7U0zDwJaZyrl6v97P468BiUXkAmXSbUSNRM6ZoDFVgcR9AlVoXaNuzahI0sgwlZXpSG9w2NIkQpjNsfmtmdA2I2TOCKkZBjWMLP7i2OvKDpn3h14pfr80Iy2GtBk5g+h9JRQplyu8Wa0bQk0E197qrOp9ho4cbEE2mJAk4JXEi13q1vd+TGBJvwHkID02cYLouUGxBF/fmygCSYiiUera0AS8Tjd8iiVmYBjcOR4JlqWAUnF15LNb0xAy68ixpSPHK+WlmSAS/EAILqHIVN1Elc8WmGAa/HVeGIqeBSKxjdxxcO1Aa0SHxDvRMivd5du/ZTknp3VgDaLj73m63FiQLeKhwsDulk8khrQ7eKRxIBPQTziGjD07fY19pbfABgwdEd+XR3lQck1sbZB9pa//xTEI8E54J6hrevEI44B2YXNYQA3GzqEc90mHgB6og4QImdoLsm/A6u2MQbnt8ZBHSS+JFpm95ZaLx6xloDZgPXd5evHNsM7Ve2DiGTAjcd/XgR429BVsBmfNvGIakBZlSYBfFHfrrV63mxsGsUj8hIQMaX/zvulkb/ChqVVPKIWQRLTDW0h6T809+4Srx7MgHo5rNq3q+CZsDYgu7A5DM2G7S+jWaj/nGhOAzJDFO+Aga+x2rbVhWFtQMD2d8QMf7/++I+pipKcALkzkxgWLhXiEWkJmA1QpPqbCn0RHipSIx62D0NDc+8ucaD4AUBQOttyQNF30yIethkg/Qdf0fwtjC07AFbkpOfJ3tMv/0kQxzlWBlREJiM+Nx8Bsg5wlUrWXP+60yV2GSDhFe2UHQKFjGaBhwMvbY/GncbKACp5JpqP6t4BdM0sh2Gd2dUfLZOQDPmim2bZ4/F4PB6Px2Pgfyy9irCr73JgAAAAAElFTkSuQmCC", "torles": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAADoUlEQVR4nO1bzU4UQRD+akY0XkQRjHrkgJKVCweTTXbjevNK4htw8OYD8AC8gwceQeMjrO5G4oWYbAiiCR5J+IngybBMlwcmsMz0Mk131WzMzpeQDLU9X/d+01Xd38wsUKFChQoVKowtSIu401iYTUyyDKbpICLigziK15rd3o7Y4AbpNUg7jYXZJDEbACaFKI/jOFrUECGSJgSAxCTLgl8eACZTTnGoCBA87cviVBPgP8KNEvvaAtBxbNsEMK88HqBkATqt9c03Lg3b9dq7sgQY+xRwXgat6zrTHZB5cnYcbYP4T/qJbQqHpsDF+cP7vfa+wUkAhXVdG877BqcUUFjXteG8bxj7GuAkQBzFawCO9YcjhuN0zIUIKYLzabG6AOMQhPdnx1cUKhcMP/81gKnL34I+g/n72bFCEbShXX+2BPCHTHi3tb752JfTrd/aLoCHgzGGWXq5vvXRh8+7BhjmPUt4mhUtdsp9PxuPENvG4gRvASZMsm8LdxsLd305i7Ber90DMJH7wD4WJ/ivAjcn7J2e9Ge8OQvwN4qt3Ob2LW8BvL1Ao9s7+lSv9bNXpH82yB+DsfMCmq4owwpUUTs6TWYsl6zfan/zXqG8ZwABDOAgR0j0YPD/810k0wqYVpLEbHQaC7PZ81zaZblT7Kdj8ULYRoiRKz5EfGmaWnaR1l2aUzsythTwLoAIFoAon3uGLg/SdifHM2aI8gIQvPMf4VthznVuMjNAEmQs3DxCAdgy/Qiw5akQ8jWARpkCEVtSAJZpKgQi5LjZOgZ3hKVAlE8BsF4KMPICWMdwDYSlgE190kyBPDezGZ0AZfoBDR+AUAHK9AMaPgDBNaBEP6DhAxAqQKPbOwLQz8b7QwYbAjpNbJxBPgChArj6AQlo+ACI3BR18AMiUPABEBHAxQ8IQMMHQOa2eDl+QMMHQEKA8vyAvA+AhABl+QENHwCRFCjyA8S5VcInpuEDIJICBX7A8lTJ+tTGoZ24D4CEAEV+oNnt7cRxtAjiVRCvDntqe1U7LR8AidfkOs+fziVxvJ2Nx3E01ez2fofyA8CXem3qBDjMxsmYuRdft36GcIfXgBL8gJYPgIQAZfgBLR8ACQHK8ANaPgBib4kx9kB4lAm+bddrr2Toec4SDJ7+EBOAaN9yMVrpnw6i8F0g5F6RCd+QXL/LfNr5QEYA4l8iPCPoU0SAEbxD5PwOUBHE7t6K/UCiCMo/oKhQoUKFChXGCP8A06m9FYJ9v+AAAAAASUVORK5CYII=", "kolcsonzes": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAACvklEQVR4nO2aP2/TQBiHf+9BWaqmCxILClEX1AGXZgRFYkOBD9GhAxtK1rBnTYCpQ0fEF0AqsKCogpG0YahYohBVTF3SqhOqfwxJwDh24j9J7MP3TMm99t29j+zLm9MBBoPBYDAYDBlF/AL5amdDbO6K8KZXnEQOkLujb99FcB5lAqScUcl+v2F1o9wfF08Bo+S/Alhf0jwGVFJMQoLyahSbu0tMHgDWR2MuHW8BPo/9IkliTPgJyBLXQ1x7IsLD4Ucpkdh0BkVwAozj0yGlBPx7f1IEFiDCw17z/jMAKFSO9gBxJfA3PotC5WiPdN+fDJl/BYyApCeQNGEWwVQxrlQBIE4lqeUT4KhUawBqYqOdr7QfRulLSwGTlSpzQnUQRYKWAnxYiyJBSwFUsg+I17/P0BK0FNBvWF1QylMkfChU2o+C9KWlAAD48erelykSVkn1LogEbQVgThK0FoA5SNBeAGJKSF0lOGsv0p8rAOoTIWWQN1zBVdjqY6FyvNNrbr11BlIlwLkXSfru106B/hHBCihvblc7P08bVmvcnqpXYPF7kZRrtl13tqRKQBKkSsCwwsNgcSMIr5SqOVtStQb0G1Y3X+0Uoy2CAKBu0bafQGTFHRHiF8id05dbLWd7qgRgXOYCL8Led+f5twcQ+71X8gAuQXnae2213IFUvQJR+ZM8sOYRvhTbO3n8DwLiJA/dBcRNHjoLmEfy0FVAvtrZgPDAJ/kLiv04SPJI469AEEYVY84jdEGxy/3m9uegfWn5BPgQOnnoKmCyYpTzKMlDVwH9htWlkiKAOoA6FbajJA9d1wDEqBjdaPkEzBMjIOkJJE3gNYCU0vBkCABIafIKZ3x2XyHmuFDCLIKb0461DM8MpePYSxgy/wp4CiDlbNkTSWJM+ApY+N7cBIPRmEsn84elDQaDwWAwGDLLbyx3P+9d8L4IAAAAAElFTkSuQmCC", "visszahozas": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAAC7UlEQVR4nO2av28SYRjHv89x6NBIF/8CFkMCBR3bEHWsVScDyNrBwQmNDLgznEFmhm7+oNXFxMROxqbRsVYxaVwcO3WhxonjHgcgpccd3AHH3dt7Pxv33Pvj+XD35uHlBSQSiUQikUhCCtkFUvVinDr6JoGuWsWZEANwrf/xNzFOp5kAg084qm61Sm/+TNN+ViwFpOrFOOndAwDLC5pHm9XIDT8kKFYXqaNvjk2eHV5zznJ/zIVjLcDmsR+6wdk1F0wc0yMsBYQJ1cW9R8TYR+9pz4KQOBdlHBF68UkwIQuY2vuEYwHE2P9R3n4EAGkt32BTAoSz+CTSWr7BZoE+EfpXQArwewJ+42YRDCSDihUApqkohX4CMlpuDXr3O4gqIKqQ3j1I1YtxN30IKyCj5dYMok8ExIYuu64ohRQwSB7AlVn7Em4NGJc8A6eIqltu+hNKQLJWWDUMtvvm/4GN+63S9sVcBJO1wqpi8K5d8szGRqv8bs9tv0II8Cp5iCDAy+QRdAFeJ48gL4Ir9cID6PwawKXRKOtgfFagFNNavuikP7u9x0AKSL18eJP17g6BbPaZSAXhnrtdOALp3cepevHc3mMwX4GOUbVPfiZGKsVgClggwRQQVSoMnm2f2Zo2myrFQK4BrSdv91bqhRzrxisCXR69g3Vi2gVw7LRPoRZBAPhZar5P1grHMNj8iw8AqUy4rYDuHj5rfpllnGC+An1+PW1+Y4XWGZZ/uy0Z4I+ZF4Vbs4wRaAFYgITAC4DHEoQQAA8lCCMAfQkR5jsA/lqEl7rgDxd+T/CwvPNVYV63kkBALBR7guMkuEVIARiSYFoTRiq9SQgrAH0JUCPXwVwFc3WaUyaBrQSd0k/4+bTthX4C5oEU4PcE/MbxGsCEbFrLNzA4ImOO4yzupC+X8/QMN4tgYuyxFkLCfGxGBEL/ClgKYPDJ2FbzPyg5eUyPsBbQq6batq3mf1DSdQU3L0J/WFoikUgkEokktPwHqnZSZY76+FkAAAAASUVORK5CYII="};
+const ik=n=>`<img src="${IK[n]}" alt="" width="16" height="16" style="flex:none">`;
+const BOR={"1": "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", "2": "iVBORw0KGgoAAAANSUhEUgAAAHgAAACqCAMAAABRTHvEAAAASFBMVEX////y9fTf5uTQ29jAzsqzxL+wwbyPwammurSNu6WIuqOCs52Cqpp+m5NtnYlvj4VWfHFLdmlGdGVGcGQ9a106ZlkyX1IvXVAz2Z/oAAAEQUlEQVR4Xu2a23qrIBCFh4MGEwlalHn/N93f4AnUpGlD2bngvykRwnIW6AAN4H8C/pNuEc5HGeNsFKuzUax+iNFpRyG2umsas/avm6ZpzTh91owqBN+qJwY7nN3QseGeWFgA8LUFB4J1dKH3ushgH7cEdSbMDw2fCvek5IUIDsJoBgLR9Z3pI2FrHTpr3SChthYRbde5oKG1s1MPiSJWIIIIOFSIChiSEQBiDCIGMGgBeu8Kw45a8LOGLwk7Dq0G5taIq7Hn1J/SxnBoToRbDkI1IwPetnSbh4YvCRsAOzJY5s80xvRx1I0SIE+EpzE2AH4kThq+JFwBaxpOAvMYMylVhzhwYMIP9jq56H56kvPCmsaDpvix4SvCI5tChPkB8WNMePurSJjuwMe5ROyn5EnDV4Q1gDHGMGiXiGdhA9A2EAkL4IqRsAJWtY4Da5Q8a/iKsB9FxGp5lNeInQQQccQdA9aSsBUMJFpJ0/6s4SvCT7DT3Alwffygup6e5pOGjyjZKRsfaHWn/XT5K8KIneJcLqnUMsp33+fV3xIKt/QymFOpEz7PHhNwKgLhoQJpR59Kl3Trhd33yfUXBMI+69Zea0m39MHVwP9gtANhzYErcxCugJ8uq94kHOPKZ4VdxNwvPdLzWNinW8qUTXpVjI8itojXdMugXtNkWs4jXtMtA03ZOK2m51x4Tbdz6Il3EXvhgH26Tc8HJok/pkScjWJ1Nj7b6vWQICFBxCNtSc2SBPvtbGO9hjgqpdK8uANhy2paViIinQn0fqvoTwfmnTqVLe86O1/2f+bjA//HLWcJrxAKC+k6xdFVUnQk3MlKaBykFD12UpIXVlCnSgozXZlL1A6VlPvDqCdEwlrXPUejqH8SFujIgMHU2HEfjmVSGqPQCX9lLvl2pn4l0JVIeJQSObYakXvhigpWKCV9eYm4FVUlR7qylaav/YBIGBuDPuIhENYaTSxs/Lwj4a3kv/YTYmE6VkMnK2G2iHte17Ew1rKe/NhKfmpUvxvjjSGanu64vB3XlfZWQhx/sg7+7DfXX1AizkaxOhvF6mwUq7NRrM5GsTobxepsFKuzUazORrE6G8XqbBSrs1GszkaxOhvF6mwUq7NRrMav++16vd2/TjxPWrWzemgvM+3+J02Jq2Lhr+uie7lc46BTV0XCQ6B7uVzDmJNXRcKrzxPhPwuTV4XCX5vPE5vZyasi4fte+L5O7eRVkfBtL3xbhZNXRcLR1CKuq3Dyqki42Ue8/VovedVnWJ18Bj3p8DMep/1bIvxx4u4F8n7VZ7wy40wQ/9I3ShIJqvZpUS+PlD6kxbRVh6VPf79dm/Z0IZC0qqy5slGszkaxOhsHq5PuU4gHHZYtTEDZwkS8u7spW5iYsoUJeHcj+RmTK/m2/0mHT89A3t+nPNn4lC1M2n0K4sMOyxYmG2V5m41idTaK1dkoVmfjH65idYhB2+KLAAAAAElFTkSuQmCC", "4": "iVBORw0KGgoAAAANSUhEUgAAAHgAAACqCAMAAABRTHvEAAAASFBMVEX////x9fa+ztZ/t9F+t9CBtc57sMp6qL5upcBmnrljlq9ZkaxUh6BIgJxGepQ9dZE3bYkzaYQrYn4lXHkiWXYhV3QgVnQfVnNmg+q7AAAD80lEQVR4Xu2b23brKgxFhXZsbIK5e+v///QMgZM6SZOT22C/aD5R4rKsBcgidYH+EfCPdEW4HzLH3RCruyFWN0paU37adWPWp689s7NabxgiDVHhbjBU9v7Q5tGHd9kJK2ggkdNZ76UUmLsj+Ld098LGGAVojKUYM5UYC1GwLhJV4TXGRLQGG4gocZuvK8HWDm4ny9c+yeWqRg6XCMBSBPAFNwcUmBVBRXLcg5GG6gtAaldkvrfhkS83PBS2oKzVukaMrJcVoOW78wCpqg/GGgX1EkB8sBKueSjsQA2GjVSgABORATBGsyiCLgosZaOH6pNqZj3NXeEA4Gk4Ww0cFelt/TkygBbUmhQorJov+czTeXGL2xzzIIaFKbsanwKsflqAmFKKpZoOmgyo3H7rK8IIalAA3qE2A0DhUS3HzHJGI5vKqyrynWhdd+BXhK0CpQG8562tTBuV55cC66mB6pJGIl73+IWIT5SwJczkeTfvyeGyJ9Zd/DrydOqGWN0Nsbobn1vt36j0Lp9OaRiGrbTynI0bye1MSPxsvOy0W9er7CKO6Fwg4gBce6hz09fmFlXkH8qps7Ld6sthXwjzQAOiYWGtW3NQ6FqLKzokj4i1U1vKmBDR175XA98LK0RrBypIDgdNrckRt1YT5hKsdjokMxAly5ev7fMXuI5YIyJmp3DdmqzROptwRNRr9R8ThojDwMJEnwrbuqwcalxbM7SIG22O0XEnaY2kDdWIPxdeObhqI5baLIiudW5Wc/DcSRFMnd2PhTcynxEaP81958VxYffBa3yeQN5EhLshVndDrO6GWN0NsbobYnU3xOpuiNXdEKu7IVZ3Q6zuhljdDbG6G2J1N8TqbojV3RCruyFWd0Os7oZY3Y1rq0uKwXvvvPchpvzyn/6f5iy8RmfNNP655DDOxi43b5N9gSpcgp0OV5JXNzDN1l2/zPYBJQGlZd6JHsZpnk1lnq4NOExmOb1U9wllGWc4q47GuptRSwrOHue9H4fpuISrF/leIi88ocCWHqajf/w69Rq9NTt5Vn/P+XSs62iE6TAvz77Dvcbl+JF63qZ1XArEZ1VPlHCj/ty8x9Nimpby9n//5LDsnf8zzsclpLu7ni/fdurBhL8cwye5+lr9tOs58+T8t+ScYnDLbm3upvXjzJXZ+eu88yujcT+vmHwrcyX/UL5ugurwma9mLt71y7FmnnE8HMZxmmZz/C3jSua6i2Sun+dZfWY8lf0kc13ycs0lmUsy1y1Scz2L1Fy7Mmc7aUnNVY8qUnPJafEhclr8yR1yWvwNOS3K91y/IqdFOS02pOY6IzWXfEP/f0jNJTXXY6TmkpqrU831HxwDQHR6JdszAAAAAElFTkSuQmCC", "5": "iVBORw0KGgoAAAANSUhEUgAAAHgAAACqCAMAAABRTHvEAAAASFBMVEX////7+/z08/bv7fLo5uzb2OLT0NvKxtS+ucq3scSspbugmLGmkNGZkKuOhaOGfJx6b5JqXoViVX9eUXtaTXhSRHJMPW1KO2uQEMRvAAAERUlEQVR4Xu1Y25ajIBAsFVFwBbxA//+f7mmM0eyYmUwu7kvXSxIbKLroCwb0n4D/xCvE50HO+DSI1KdBpD7G5KIbjkzeb0+jm314+KhupQ5dt02t1XXV1jgVD9bsy912Oh32P3/ALXENqOuECu7yfVCTOvJlqHa8UY16nfAAbogHoMB1LSZO0xSJ0hjGxIuNIUzEDxlE8xRnttM05YFpmvKwR3BDbKEbmHVaBZcM1ERDDaAeKDUAYCjwB0riERYNUUAxFwg0Ydv2T9gTJ4XeoVw3XcG1qGeKFbTTUClABd91NFprS9SZeEAxk0FLrxAHYI4F1pCqoKAjkQdmGoEQUFo3siuLEvkwNPpUIbxE3KLqOsXaZVQAOiLqWdUEeDJFlppo4c3EDtpDpUw8Pid15GUB1u5CbAr02eOJ4y4QxaEDIllU2XEmjiU076+E45GH2X6E3Rk7FCGEUDLZZdnAzFGh7hRUGpreWxTJA7ptzUJMZtmqhjLlc8R6EbnlsFn98YCjUQNoRhpY/MpRv4tqYi14XihRds8Rf4M4LnVrHu4narqMeRDSnU6DSH2AXV/+imRr1d4O+Xb8FQ9IvfXlA/Qo245UsbuJ3Py4ixti7rs5Xac4h5nSMHCnquDi8nxnjyEX1rlFM0WewMbr7Pt8hx7nvqtnrrtticJrQCcm5lpoaLPnJ/m2wTUNJovCk3M3+1ahI+JYwYSG61+J0taAtrlHVig7A4TNXgGNyXchV6O2PnNZF7zidvFrYo/C+46bbwlLjntSvSxkiWqYzV6hXXfe5q+5TbnO1rztXxMvtZ/r/NLiSlbSXhZq0Wz23dJX4lmhqivoJ4g9imme5yl9Ic4e281+ROxQRWqfIo4K2vVtvTb1zePCtsCw2Y+IPYquK54ippFvkaX5SmwVim5nPyJOLVA/5zERxfG436ZxuQ7ds2dMOdcfxQOV6zMQ4tMgUp8GkZqWV/+7+MH8OHZSR35ZG/imYa/zx/w12oHI8ysrm9+DHfGkicgnomFp8+x6yvV3qgyR5r9l2HwxvYhb4tQ2OjBx38Wm1QON2cNJN3GwajU37SbJ07gl9obmmobWsqxzMBfnJ+28GdRqrh/+a+cb3BJ3jkjRUOlEkzamuRLHpiG1mq8Xrlfwj8eWInvcm9Q7ChsxWU+KVvMrhCv+OeOmXc7YtUO995iHK7qa34AdsWdP4vX80tH7wGZ+FRuxb351dXkVUqtPg0h9GkTq0yBSnwaR+jSI1KdBpD4NIvVpEKk/gD87bMufILUQLxCpPwAJLgmuj0GCS4LrDTgOoxOCS4gXiNQfyGMJLgmuP596k5DgkuB6Q3D9Joze2iSE+Lv4Falf6scSXBJc++Io6STp9CucUEBep3gyqoX498VRpH6wgEhwSXD93HklnSSd7uCEAvIpih+jWojfVRxF6i8FRIJLguvZzivpJOkkBUQKyJsLyF/jgmW54m1OyAAAAABJRU5ErkJggg==", "8": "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", "10": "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", "11": "iVBORw0KGgoAAAANSUhEUgAAAHgAAACqCAMAAABRTHvEAAAASFBMVEX6+Pbdy77gsHrfsHnfrnnaqXTRonPQnWnJl2bEj1y8jGK4g1aweUmtdUambUCgZjmcYTSWWi6RUyeOUCSMTiGLTSCLSyCKSx8Ni1a4AAADQUlEQVR4Xu2b63KjMAyFpSYYsI1vkNX7v+mODAkmSTcNpe6P1TeZDvYwnOhYKApxgX4J+CVdEa6HrHE1xOpqiNXVKKxWC3oVR5gHEcDdBsdQCMMCrleGVXi4DY6hENZaA6DWhugSbLgQzVrRhggwUAzpGM3MNqtxDtchAKCbhTUAfLDwNfxjeCacOHAEGFmLBwrrCGuASB7AsLDhga0jrACIRnYWgNedKNQR1gCBHIBdIg5k6giPvKwAMLHwdVAjucjnrA5zVlsAUD8d8Y3k13t2LI6PQz6dqiFWV0OsrsabVjvuSw5hI2yKPu+epIjI8J9j2AgjjnzVKb+YIr7ATdHyxvL0fMpy4vuUwgMqTQ5RRUT0fIQdKUMjXoiFy+kLIlryiEVP+halMJqA5FiFoslHI5JH0mxwjnid1vw+SO23vhAeQSkIDlmEI+EjfgWMs3A5zW0/sAdqZ7qVfTVqfVYs12nKEWdhPbsZcDOtPzhioom74D0UwnyJBCzHS3cTnsAswuX0hIiGOkTc2eU/v4/H4mopLzov6maaIid04lXYxXPhAoc5YI1+1/U/5aXwTyHC1RCrqyFWV0OsroZYXQ2xuhpidTXE6mqI1dUQq6shVldDrK6GWF0NsboaYnU1xOpqiNXVEKurIVZXQ6yeUvDeZXyIafcWgJfcrJ6iM33bfGw5N11vBhfypoVDycKjN935TvIO1RsXjot/SkBpKEXPTdv1M12r7gw4qd4eEfw0qA660xKb6q172F07xeCs6dvCj1P7TfVx4Hggy7bmxYbAKTpbyp/bftjnfDTZxgbaczd8dX/BFIatunlTPQ1dDrSxE8Svql55UO+Hr+2fjHZJpnYYd//3zxhsr4rEbzoz+PTpXhQ+fUnUcz/vcvhOyRy97dtrbjL5rre58qREU0oxeGdNp64nndZlvRd+u3JxMA915ylNXybTQZUrett392VvJd8EfzaV79DKtdz1XHma5uPcNKpl733eJLNBKtenSOVaPzQ4YaVySeWSyiU910uk51qRnusZ0nPJt8WnSM8lPdeMfFu8Id8W5TnXK6Tnkp7r30jPJT2X9FwPzz/vfx+Q51zyhJ7bT3lC/z/+tvgXh5pDhB+y1uEAAAAASUVORK5CYII="};
+const MU=[...new Set(K.map(k=>k.Mufaj).filter(Boolean))].sort(hu), rend=l=>[...l].sort((a,b)=>hu(a.Cim,b.Cim));
+{ /* fejléc */
+  let L=K.map(k=>({...k})),sel=L[0],msg='';
+  const mufajok=()=>{const v=$('hsMuf').value||'(mind)',m=['(mind)',...[...new Set(L.map(k=>k.Mufaj).filter(Boolean))].sort(hu)];$('hsMuf').innerHTML=m.map(x=>`<option>${x}</option>`).join('');$('hsMuf').value=m.includes(v)?v:'(mind)'};
+  const fut=()=>{const q=$('hsKer').value.trim().toLowerCase(),m=$('hsMuf').value;let t=L;if(q)t=t.filter(k=>k.Cim.toLowerCase().includes(q)||k.Szerzo.toLowerCase().includes(q));if(m!=='(mind)')t=t.filter(k=>k.Mufaj===m);if($('hsKint').checked)t=t.filter(k=>k.Kolcsonozve);t=rend(t);if(!t.includes(sel))sel=null;
+    $('hsRacs').innerHTML=`<table><thead><tr>${['Leltári szám','Cím','Szerző','Műfaj','Ár','Kint van','Műveletek'].map(x=>`<th style="cursor:default">${x}</th>`).join('')}</tr></thead><tbody>${t.map(k=>`<tr data-i="${k.Id}" class="${k===sel?'sel':''}" style="cursor:pointer;background:${k.Kolcsonozve?'#ffe4e1':'#fff'}"><td>${k.LeltariSzam}</td><td>${esc(k.Cim)}</td><td>${esc(k.Szerzo)}</td><td>${esc(k.Mufaj??'–')}</td><td class="num">${ezres(k.Ar)} Ft</td><td style="text-align:center">${pipa(k.Kolcsonozve)}</td><td><span style="display:flex;gap:4px"><button type="button" class="wbtn icb" data-m="t" title="Törlés" aria-label="Törlés">${ik('torles')}</button><button type="button" class="wbtn icb" data-m="k" title="${k.Kolcsonozve?'Visszahozás':'Kölcsönzés'}" aria-label="${k.Kolcsonozve?'Visszahozás':'Kölcsönzés'}">${ik(k.Kolcsonozve?'visszahozas':'kolcsonzes')}</button></span></td></tr>`).join('')}</tbody></table>`;
+    $('hsResz').innerHTML=sel?`${BOR[sel.Id]?`<img src="data:image/png;base64,${BOR[sel.Id]}" alt="borító" style="display:block;margin:0 auto;height:170px">`:'<div style="height:170px"></div>'}<b style="display:block;margin-top:8px;font-size:15px">${esc(sel.Cim)}</b><span style="color:#696969">${esc(sel.Szerzo)}</span><div style="margin-top:6px">Beszerezve: ${dat(sel.Beszerezve)}</div><i>${esc(sel.Megjegyzes??'')}</i>`:'';
+    $('hsLat').textContent=(t.length?`Látható: ${t.length} könyv`:'Nincs a szűrésnek megfelelő könyv.')+msg;$('hsOssz').textContent=`Állomány: ${L.length} könyv · kint van: ${L.filter(k=>k.Kolcsonozve).length} · összérték: ${ezres(L.reduce((s,k)=>s+k.Ar,0))} Ft`;msg=''};
+  $('hsRacs').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const k=L.find(x=>x.Id===+tr.dataset.i),b=e.target.closest('button');sel=k;if(b){if(b.dataset.m==='k')k.Kolcsonozve=!k.Kolcsonozve;else if(k.Kolcsonozve)msg=`  ·  „${k.Cim}” kölcsönözve van, nem törölhető`;else{L=L.filter(x=>x!==k);sel=null}mufajok()}fut()});
+  $('hsKer').addEventListener('input',fut);$('hsMuf').addEventListener('change',fut);$('hsKint').addEventListener('change',fut);mufajok();fut();
+}
+{ /* mi fut le */
+  const L=['konyvek módosul','Konyv.Mentes','MufajokFrissitese','Frissites: szűrés, rendezés','ItemsSource = lathato','összesítők'];
+  const V={'Törlés gomb':[[0,1,2,3,4,5],'btnTorles_Click: konyvek.Remove(konyv); MentesEsFrissites(null);'],'Szerkesztőablak, Mentés':[[0,1,2,3,4,5],'btnModositas_Click: csere a listában, majd MentesEsFrissites(masolat);'],'Szerkesztőablak, Mégsem':[[],'A ShowDialog nem true: semmi nem fut le, a lista és a képernyő változatlan.'],'Kölcsönzés gomb':[[0,1,2,3,4,5],'btnKolcsonzes_Click: konyv.Kolcsonozve = true; MentesEsFrissites(konyv);'],'Gépelés a keresőbe':[[3,4,5],'Szuro_Valtozott: csak Frissites(…). Az adat nem változott, menteni nincs mit.'],'Fejléc a rácsban':[[],'A rács maga rendez át, a programunk egyik metódusa sem fut le. A következő Frissites() ezt a sorrendet eldobja.']};
+  const fut=v=>{$('fuLep').innerHTML=L.map((x,i)=>`<div class="${V[v][0].includes(i)?'on':''}" style="${V[v][0].includes(i)?'color:#06222e':'opacity:.45'}"><b>${i+1}.</b>${x}</div>`).join('');$('fuOut').textContent=V[v][1]};
+  $('fuVal').innerHTML=Object.keys(V).map((x,i)=>`<button type="button" data-v="${x}" aria-pressed="${!i}">${x}</button>`).join('');seg('fuVal',fut);fut('Törlés gomb');
+}
+{ /* melyik lista */
+  let T,V;const id=[4,5,6,11],sz=()=>$('tlSz').checked,cel=()=>'Az arany ember';
+  const szur=()=>V=rend(T.filter(k=>!sz()||k.Szerzo==='Jókai Mór'));
+  const ki=()=>{const f=l=>l.map(k=>`<div class="${k.Cim===cel()?'sel':''}">${esc(k.Cim)}</div>`).join('');$('tlL').innerHTML=f(V);$('tlK').innerHTML=f(T)};
+  const alap=()=>{T=K.filter(k=>id.includes(k.Id));szur();ki();$('tlOut').textContent='A kijelölt könyvet (Az arany ember) töröljük. Próbáld ki mindkét gombot, és utána kapcsold ki a szűrőt.'};
+  $('tl1').addEventListener('click',()=>{V=V.filter(k=>k.Cim!==cel());ki();$('tlOut').textContent=T.some(k=>k.Cim===cel())?'A rácsból eltűnt, de a teljes listában ott maradt. Most kapcsold ki a szűrőt.':'Már nincs meg egyik listában sem.'});
+  $('tl2').addEventListener('click',()=>{T=T.filter(k=>k.Cim!==cel());szur();ki();$('tlOut').textContent='A teljes listából töröltük, a látható lista ebből készült újra. A szűrő kikapcsolása után sem jön vissza.'});
+  $('tlSz').addEventListener('change',()=>{const v=V.some(k=>k.Cim===cel());szur();ki();if(!v&&V.some(k=>k.Cim===cel()))$('tlOut').textContent='A „törölt” könyv visszajött: a Frissites() a teljes listából dolgozik, és abban még megvan.'});
+  $('tl0').addEventListener('click',()=>{$('tlSz').checked=true;alap()});alap();
+}
+{ /* összesítők */
+  const S=[['(nincs szűrő)',()=>true],['Regény',k=>k.Mufaj==='Regény'],['csak ami kint van',k=>k.Kolcsonozve],['keresés: „xyz” (üres)',()=>false]];$('osSz').innerHTML=S.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('');
+  const ures='<span class="n" style="color:#b3261e">InvalidOperationException</span>',F=[['x.Count',l=>l.length],['x.Sum(k => k.Ar)',l=>ezres(l.reduce((s,k)=>s+k.Ar,0))],['x.Count(k => k.Kolcsonozve)',l=>l.filter(k=>k.Kolcsonozve).length],['x.Average(k => k.Ar)',l=>l.length?huSz(Math.round(l.reduce((s,k)=>s+k.Ar,0)/l.length*100)/100):ures],['x.Max(k => k.KiadasEve)',l=>l.length?Math.max(...l.map(k=>k.KiadasEve)):ures]];
+  const fut=()=>{const l=K.filter(S[+$('osSz').value][1]);$('osTab').innerHTML=F.map(f=>`<tr><td data-l="Képlet"><code>${esc(f[0])}</code></td><td data-l="konyvek">${f[1](K)}</td><td data-l="lathato">${f[1](l)}</td></tr>`).join('')};$('osSz').addEventListener('change',fut);$('osSz').value='1';fut();
+}
+{ /* Base64 */
+  const ki=(b64,n)=>{const m=b64.length*3/4-(b64.endsWith('==')?2:b64.endsWith('=')?1:0),h=[...atob(b64.slice(0,16))].map(c=>c.charCodeAt(0).toString(16).padStart(2,'0').toUpperCase());$('b6Obj').innerHTML=`<span class="cm">// File.ReadAllBytes("${esc(n)}")</span>\n<b>adat.Length</b>    ${ezres(m)} bájt\n<b>első bájtok</b>    ${h.slice(0,8).join(' ')} …\n\n<span class="cm">// Convert.ToBase64String(adat)</span>\n<b>Borito.Length</b>  ${ezres(b64.length)} karakter (${Math.round(b64.length/m*100)}%)\n"${b64.slice(0,44)}…"${m>204800?'\n\n<span class="hb">200 kB felett a program nem fogadja el.</span>':''}`};
+  const N={1:'egri-csillagok.png',4:'tuskevar.png',10:'orient-expressz.png'};
+  $('b6Val').innerHTML=Object.keys(N).map((i,j)=>`<button type="button" data-v="${i}" aria-pressed="${!j}">${N[i]}</button>`).join('');const be=i=>{$('b6Kep').src='data:image/png;base64,'+BOR[i];ki(BOR[i],N[i])};seg('b6Val',be);be(1);
+  $('b6File').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('b6Kep').src=r.result;ki(r.result.split(',')[1],f.name)};r.readAsDataURL(f)});
+}
+</script>
+</body>
+</html>
