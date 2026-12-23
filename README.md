@@ -74,6 +74,16 @@ Backend fejlesztés Laravellel: adatbázistól az éles üzemig, egy Jegyzetfüz
 | 13 | [Adatbázis élesben](anyagok/laravel-api/13-adatbazis-elesben/jegyzet.html) | [jegyzetfuzet-api-eles](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-eles/) |
 | 14 | [Telepítés és üzemeltetés](anyagok/laravel-api/14-telepites-es-uzemeltetes/jegyzet.html) | [jegyzetfuzet-api-eles](anyagok/laravel-api/mintaprojektek/jegyzetfuzet-api-eles/) |
 
+### Laravel fullstack
+
+Weboldalak Laravellel: a megoldások áttekintésétől a Blade-en át az Inertia + Vue párosig, egy Ötletláda példán. A Laravel REST API sorozatra épül. A sorozat folyamatosan bővül.
+
+| # | Rész | Mintaprojekt |
+|---|---|---|
+| 1 | [Fullstack megoldások térképe](anyagok/laravel-fullstack/01-megoldasok-terkepe/jegyzet.html) | [szavazogomb](anyagok/laravel-fullstack/mintaprojektek/szavazogomb/) |
+| 2 | [JSON helyett HTML](anyagok/laravel-fullstack/02-json-helyett-html/jegyzet.html) | [otletlada-blade](anyagok/laravel-fullstack/mintaprojektek/otletlada-blade/) |
+| 3 | [Blade-sablonok és komponensek](anyagok/laravel-fullstack/03-blade-sablonok/jegyzet.html) | [otletlada-blade](anyagok/laravel-fullstack/mintaprojektek/otletlada-blade/) |
+
 ### C# WPF
 
 Ablakos alkalmazások C#-ban a nulláról: XAML, elrendezés, vezérlők, fájlból beolvasott adatok és LINQ, az adatbázis előtti lépésig. A sorozat folyamatosan bővül.
@@ -166,6 +176,7 @@ Minden mintaprojekt mappájában van egy `README.md` a pontos lépésekkel. Röv
 
 - **Angular:** `npm install`, majd `npm start`
 - **Laravel:** `composer install`, `.env.example` → `.env`, `php artisan key:generate`, `php artisan serve`
+- **Laravel fullstack:** ugyanez, és a `serve` előtt `npm install`, majd `npm run build`
 - **Adatbázis I.:** a `szerviz.sql` importálása phpMyAdminban vagy parancssorból
 - **C# WPF:** a `.slnx` megnyitása Visual Studióban, majd F5; adatbázis nem kell hozzá
 - **C# WPF + MySQL:** `konyvtar.sql` importálása phpMyAdminban, majd a `.slnx` megnyitása Visual Studióban (a `konyvtar`, a `konyvtar-dapper` és a `konyvtar-ef` ugyanazt az adatbázist használja; a `konyvtar-ef-codefirst` induláskor maga hozza létre a sajátját)

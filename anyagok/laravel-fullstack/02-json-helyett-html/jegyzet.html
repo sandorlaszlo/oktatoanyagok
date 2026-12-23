@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel fullstack 2. rész: JSON helyett HTML: az első weboldal</title>
+<meta name="claude:search" content="Laravel fullstack jegyzet, 2. rész: JSON helyett HTML (routes/web.php, Route::resource, Route::view, route(), névvel ellátott útvonalak, view(), web middleware, session, Vite, Tailwind, 404 oldal, enum cast). Ötletláda példa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* böngésző-makett */
+.brw{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#f1f5f9;color:#1e293b;box-shadow:0 6px 22px #06222e1f}
+.brw .bh{display:flex;align-items:center;gap:6px;background:#06222e;padding:8px 12px}
+.brw .bh i{width:10px;height:10px;border-radius:50%;background:#1d4b5c}
+.brw .bh span{margin-left:8px;flex:1;color:#cfe3ea;font:12.5px "JetBrains Mono",monospace;background:#0b3343;padding:3px 12px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brw iframe{display:block;width:100%;border:0;background:#f1f5f9}
+.btn{font:600 14px Inter,system-ui,sans-serif;border:1.5px solid var(--teal);background:var(--teal);color:light-dark(#fff,#06222e);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}.btn.alt{background:transparent;color:var(--teal)}.btn:focus-visible,.seg button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.seg button[aria-pressed=true]{color:light-dark(#fff,#06222e)}
+.seg{flex-wrap:wrap}.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+/* szerkeszthető kód */
+.ed{display:block;width:100%;font:13.5px/1.55 "JetBrains Mono",Consolas,monospace;background:var(--code);color:#e6f1f4;border:1.5px solid transparent;border-radius:8px;padding:12px 14px;resize:vertical;white-space:pre;overflow:auto;tab-size:4}
+.ed:focus{outline:none;border-color:var(--teal)}
+.lab select,.lab input[type=number]{font:15px Inter,sans-serif;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;max-width:100%}
+.lab .out{overflow-wrap:anywhere}
+.outw{white-space:pre-wrap!important}
+.errbox{border-left:4px solid var(--pink);background:var(--ice);border-radius:0 8px 8px 0;padding:10px 14px;font:13.5px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
+.cap{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 6px}
+.toc a{white-space:nowrap}
+main a,footer a,.hero a{color:var(--teal)}
+.brw a{color:#0f766e}
+.api{display:inline-block;font:600 12px Inter,sans-serif;border:1px solid var(--teal);color:var(--teal);border-radius:20px;padding:2px 9px;margin-right:6px}
+.ref{border:1px dashed var(--teal);border-radius:10px;padding:12px 16px;margin:16px 0;max-width:78ch}
+.ref p{margin:4px 0}
+.token.blade-echo{color:#ffd28a}.token.blade-dir{color:#ff9cc2}.token.blade-comment{color:#8fb3c0}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 14px;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 320px;min-width:0}
+.lab .out{font:13.5px/1.5 "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.pair .cb pre{padding:46px 16px 16px}
+.pair>.cb{margin-bottom:12px}
+.path{display:grid;gap:8px;margin:12px 0}.path>div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14.5px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:baseline}
+.path>div>b{color:var(--mute);font-size:13px}.path>div.no{opacity:.35}.path>div.bad{border-color:var(--pink)}.path code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.urlrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.urlrow input[type=text]{flex:1 1 220px}
+.rt{width:100%;font-size:14px}.rt tr.on td{background:var(--ice);box-shadow:inset 0 2px 0 var(--teal),inset 0 -2px 0 var(--teal)}.rt td{white-space:nowrap}
+.presets button{min-height:36px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>JSON helyett HTML: az első weboldal</h1>
+    <p class="lead">A REST API sorozatban JSON volt a válasz, most kész weboldal lesz. Az adatbázis és a lekérdezések nem változnak, az útvonalak és a controller utolsó sora viszont igen.</p>
+    <p class="meta">Laravel fullstack · 2. rész · routes/web.php, Route::resource, route(), view(), Vite, Tailwind CSS 4 · példa: Ötletláda</p>
+    <figure style="margin:0" id="h2">
+<div class="ctl" style="display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px"><span class="seg" id="h2T"><button type="button" data-v="html" aria-pressed="true">GET /ideas (fullstack)</button><button type="button" data-v="json" aria-pressed="false">GET /api/ideas (REST API)</button></span></div>
+<div class="brw"><div class="bh"><i></i><i></i><i></i><span id="h2U"></span></div><iframe id="h2F" title="Az Ötletláda listája" sandbox="allow-same-origin" style="height:380px"></iframe><pre id="h2J" class="lc" style="display:none;height:380px;overflow:auto;border-radius:0"></pre></div>
+<figcaption class="sample">Ugyanaz a lekérdezés, ugyanaz az adat. A különbség a controller utolsó sora: <code>return view(…)</code> vagy <code>return IdeaResource::collection(…)</code>.</figcaption>
+</figure>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. route(), view, npm run dev, 404)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#valtozas">1. Mi változik?</a><a href="#projekt">2. Az Ötletláda</a><a href="#utvonalak">3. Útvonalak</a><a href="#nevek">4. Nevek és linkek</a><a href="#controller">5. Controller és nézet</a><a href="#kerelut">6. Egy kérés útja</a><a href="#webcsoport">7. A web csoport</a><a href="#vite">8. Vite és Tailwind</a><a href="#elsooldal">9. Az első oldal</a><a href="#hibak">10. Gyakori hibák</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="valtozas"><div class="wrap">
+<h2>1. Mi változik a REST API-hoz képest?</h2>
+<p class="point">Az adatbázis, a modellek és a lekérdezések maradnak. Az útvonalak és a válasz formája lesz más, mert most nem egy program, hanem egy ember nézi az eredményt.</p>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>REST API</th><th>Fullstack weboldal</th></tr></thead><tbody><tr><td><b>Útvonalak</b></td><td><code>routes/api.php</code>, <code>/api</code> előtaggal</td><td><code>routes/web.php</code>, előtag nélkül</td></tr><tr><td><b>Sikeres válasz</b></td><td>Resource → JSON</td><td><code>view()</code> → HTML</td></tr><tr><td><b>Mentés után</b></td><td>201 vagy 204</td><td>átirányítás egy másik oldalra (302)</td></tr><tr><td><b>Hibás adat</b></td><td>422 és JSON-hibalista</td><td>vissza az űrlapra, a hibák a mezők mellett</td></tr><tr><td><b>Ki van bejelentkezve?</b></td><td>token a fejlécben</td><td>session, süti alapján</td></tr><tr><td><b>Útvonalcsomag</b></td><td><code>apiResource</code>: 5 végpont</td><td><code>resource</code>: 7, mert két űrlapoldal is kell</td></tr></tbody></table></div>
+<p>Az átirányításról és a hibákról a 4. részben, a sessionről a 6. részben lesz szó. Most az első két sor a téma: hogyan lesz egy URL-ből kész weboldal.</p>
+<div class="pair"><div class="cb"><div class="fn">REST API</div><pre><code class="language-php">public function index()
+{
+    $ideas = Idea::with(['category', 'user'])
+        -&gt;withCount(['voters', 'comments'])
+        -&gt;orderByDesc('voters_count')
+        -&gt;get();
+
+    return IdeaResource::collection($ideas);
+}</code></pre></div><div class="cb"><div class="fn">fullstack</div><pre><code class="language-php">public function index()
+{
+    $ideas = Idea::with(['category', 'user'])
+        -&gt;withCount(['voters', 'comments'])
+        -&gt;orderByDesc('voters_count')
+        -&gt;get();
+
+    return view('ideas.index', ['ideas' =&gt; $ideas]);
+}</code></pre></div></div>
+</div></section>
+<section class="sec" id="projekt"><div class="wrap">
+<h2>2. Az Ötletláda indítása</h2>
+<p class="point">Az új projekthez nem kell kezdőcsomag: mindent magunk teszünk bele, hogy látszódjon, mi mire való.</p>
+<div class="cb"><div class="fn">terminál</div><pre><code class="language-bash">laravel new otletlada
+# a kérdéseknél: kezdőcsomag: nincs (None), tesztkeret: Pest, adatbázis: SQLite
+
+cd otletlada
+npm install</code></pre></div>
+<div class="cb"><div class="fn">.env (részlet)</div><pre><code class="language-bash">APP_NAME="Ötletláda"
+APP_LOCALE=hu
+APP_FAKER_LOCALE=hu_HU
+DB_CONNECTION=sqlite</code></pre></div>
+<h3>Az adatbázis</h3>
+<div class="dia"><svg viewBox="0 0 960 300" role="img" aria-label="Az Ötletláda táblái: users, categories, ideas, votes, comments" font-family="JetBrains Mono,monospace" font-size="13">
+<g id="t"><g fill="var(--bg)" stroke="var(--teal)" stroke-width="1.5"><rect x="20" y="20" width="200" height="110" rx="8"/><rect x="20" y="190" width="200" height="80" rx="8"/><rect x="370" y="60" width="220" height="180" rx="8"/><rect x="740" y="20" width="200" height="100" rx="8"/><rect x="740" y="160" width="200" height="120" rx="8"/></g>
+<g fill="var(--teal)"><path d="M20 48V28a8 8 0 0 1 8-8h184a8 8 0 0 1 8 8v20zM20 218v-20a8 8 0 0 1 8-8h184a8 8 0 0 1 8 8v20zM370 88V68a8 8 0 0 1 8-8h204a8 8 0 0 1 8 8v20zM740 48V28a8 8 0 0 1 8-8h184a8 8 0 0 1 8 8v20zM740 188v-20a8 8 0 0 1 8-8h184a8 8 0 0 1 8 8v20z"/></g>
+<g fill="var(--bg)" font-weight="700"><text x="32" y="39">users</text><text x="32" y="209">categories</text><text x="382" y="79">ideas</text><text x="752" y="39">votes</text><text x="752" y="179">comments</text></g>
+<g fill="currentColor"><text x="32" y="70">id</text><text x="32" y="90">name</text><text x="32" y="110">email, password</text><text x="32" y="240">id</text><text x="32" y="260">name</text>
+<text x="382" y="110">id</text><text x="382" y="130">user_id</text><text x="382" y="150">category_id</text><text x="382" y="170">title</text><text x="382" y="190">body</text><text x="382" y="210">status</text>
+<text x="752" y="70">idea_id</text><text x="752" y="90">user_id</text><text x="752" y="110" opacity=".7">(együtt: kulcs)</text><text x="752" y="210">id</text><text x="752" y="230">idea_id</text><text x="752" y="250">user_id</text><text x="752" y="270">body</text></g>
+<g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M220 66H300V126H370M220 236H300V146H370M590 106H660V66H740M590 120H680V226H740"/></g>
+<g fill="currentColor" font-size="12"><text x="226" y="60">1</text><text x="352" y="120">N</text><text x="226" y="230">1</text><text x="352" y="160">N</text><text x="596" y="100">1</text><text x="722" y="60">N</text><text x="596" y="136">1</text><text x="722" y="220">N</text></g></g></svg></div>
+<p>Egy ötlet egy kategóriába tartozik, és egy felhasználó küldi be. A <code>votes</code> kapcsolótábla: melyik felhasználó melyik ötletre szavazott (N:M). A <code>votes</code> és a <code>comments</code> is a felhasználóra mutat, ezeket a vonalakat az ábra elhagyja.</p>
+<div class="ref"><p><b>A Laravel REST API sorozatban:</b> <a href="../../laravel-api/01-adatbazis/jegyzet.html#migracio">migráció</a>, <a href="../../laravel-api/01-adatbazis/jegyzet.html#tobb-tobb">N:M kapcsolat</a>, <a href="../../laravel-api/01-adatbazis/jegyzet.html#seeder">factory és seeder</a>. A kész fájlok a mintaprojekt <code>database</code> mappájában vannak.</p></div>
+<h3>Ami új: állapot enummal</h3>
+<p>Az ötletnek öt lehetséges állapota van. Sima szövegként könnyű elírni, ezért PHP-enum írja le őket. Az adatbázisba a rövid érték kerül, a felületre a <code>label()</code> magyar szövege.</p>
+<div class="pair"><div class="cb"><div class="fn">app/Enums/IdeaStatus.php</div><pre><code class="language-php">// Egy ötlet lehetséges állapotai. Az adatbázisban az érték (pl. "planned") van,
+// a felületen a label() magyar szövege.
+enum IdeaStatus: string
+{
+    case New = 'new';
+    case Reviewing = 'reviewing';
+    case Planned = 'planned';
+    case Done = 'done';
+    case Rejected = 'rejected';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::New =&gt; 'beérkezett',
+            self::Reviewing =&gt; 'vizsgáljuk',
+            self::Planned =&gt; 'tervezzük',
+            self::Done =&gt; 'elkészült',
+            self::Rejected =&gt; 'elutasítva',
+        };
+    }
+}</code></pre></div><div class="cb"><div class="fn">app/Models/Idea.php (részlet)</div><pre><code class="language-php">protected $attributes = [
+    'status' =&gt; 'new',
+];
+
+protected function casts(): array
+{
+    return [
+        // Az adatbázisban szöveg, a kódban IdeaStatus objektum
+        'status' =&gt; IdeaStatus::class,
+    ];
+}</code></pre></div></div>
+<p>A <code>casts()</code> miatt az <code>$idea->status</code> nem szöveg, hanem <code>IdeaStatus</code> objektum: <code>$idea->status->label()</code> → <code>"vizsgáljuk"</code>, <code>$idea->status->value</code> → <code>"reviewing"</code>.</p>
+</div></section>
+<section class="sec" id="utvonalak"><div class="wrap">
+<h2>3. Útvonalak: routes/web.php</h2>
+<p class="point">A böngésző kérései a web.php-ban leírt útvonalakhoz jutnak el. Egy tartalom teljes kezeléséhez hét útvonal tartozik, ezeket a Route::resource egy sorban létrehozza.</p>
+<div class="cb"><div class="fn">routes/web.php</div><pre><code class="language-php">// A kezdőlap az ötletek listájára visz
+Route::redirect('/', '/ideas');
+
+// Egyszerű oldal, amelyhez nem kell controller
+Route::view('/about', 'about')-&gt;name('about');
+
+// Egyelőre csak a lista és a részletek; az űrlapok a 4. részben jönnek
+Route::resource('ideas', IdeaController::class)-&gt;only(['index', 'show']);</code></pre></div>
+<ul>
+<li><code>Route::view</code>: egy nézet közvetlenül, controller nélkül. Állandó tartalmú oldalakhoz való.</li>
+<li><code>Route::redirect</code>: egyik címről a másikra küld (302).</li>
+<li><code>->only([…])</code>: a hét útvonalból csak ezek jönnek létre. A többit akkor vesszük fel, amikor elkészül hozzájuk a kód.</li>
+</ul>
+<p>Az <code>apiResource</code>-hoz képest két új útvonal van, a <code>create</code> és az <code>edit</code>. Mindkettő egy űrlapot mutat meg. Egy API-nak erre nincs szüksége, mert az űrlapot a kliens rajzolja.</p>
+<div class="lab" id="rl"><h4>Próbáld ki: melyik metódus fut le? <span style="font-weight:400">(teljes resource)</span></h4>
+<div class="urlrow"><select id="rlM" aria-label="HTTP-metódus"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select><input type="text" id="rlU" value="/ideas/create" aria-label="Cím" spellcheck="false"></div>
+<div class="presets" id="rlP" style="margin:0 0 10px"></div>
+<div class="tbl" style="margin:0"><table class="rt" id="rlT"></table></div>
+<label style="display:block;margin:10px 0 0;font-size:15px"><input type="checkbox" id="rlC"> a saját <code>/ideas/popular</code> útvonal a <code>resource</code> sor <b>elé</b> kerül</label>
+<div class="out outw" id="rlO"></div></div>
+<div class="note"><p>A Laravel felülről lefelé keres, és az első illeszkedő útvonalat választja. Ezért a saját, rögzített szövegű útvonalak (<code>/ideas/popular</code>) mindig a <code>resource</code> elé kerüljenek, különben a <code>{idea}</code> elkapja őket.</p></div>
+</div></section>
+<section class="sec" id="nevek"><div class="wrap">
+<h2>4. Névvel ellátott útvonalak</h2>
+<p class="point">Egy weboldal tele van linkekkel. Ha a címeket kézzel írjuk be, egy átnevezés után mindet meg kell keresni. A route() a név alapján állítja elő a címet.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Kód</th><th>Eredmény</th></tr></thead><tbody><tr><td><code>route('ideas.index')</code></td><td><code>http://localhost:8000/ideas</code></td></tr><tr><td><code>route('ideas.show', $idea)</code></td><td><code>http://localhost:8000/ideas/9</code> (a modellből az <code>id</code>-t veszi ki)</td></tr><tr><td><code>route('ideas.show', ['idea' => 9, 'page' => 2])</code></td><td><code>http://localhost:8000/ideas/9?page=2</code> (ami nem útvonal-paraméter, az a kérdőjel mögé kerül)</td></tr><tr><td><code>request()->routeIs('ideas.*')</code></td><td>igaz, ha az aktuális oldal neve <code>ideas.</code> kezdetű; a menüpont kiemeléséhez jó</td></tr></tbody></table></div>
+<p>A <code>resource</code> útvonalai maguktól kapnak nevet: <code>ideas.index</code>, <code>ideas.create</code>, <code>ideas.show</code> és így tovább. A többinek a <code>->name('about')</code> ad nevet.</p>
+<div class="lab" id="nl"><h4>Próbáld ki: route()</h4>
+<div class="urlrow"><span>route('</span><select id="nlN" aria-label="Útvonal neve"><option>ideas.index</option><option selected>ideas.show</option><option>about</option><option>ideas.shw</option></select><span>'</span><select id="nlP" aria-label="Paraméter"><option value="">nincs paraméter</option><option value="m" selected>, $idea</option><option value="7">, 7</option></select><span>)</span></div>
+<div class="out outw" id="nlO"></div></div>
+<div class="cb"><div class="fn">az összes saját útvonal, névvel együtt</div><pre><code class="language-bash">php artisan route:list --except-vendor</code></pre></div>
+</div></section>
+<section class="sec" id="controller"><div class="wrap">
+<h2>5. A controller és a view()</h2>
+<p class="point">A controller összeszedi az adatot, és átadja egy nézetnek. A nézet egy Blade-fájl a resources/views mappában; a benne használt változókat a view() második paramétere adja.</p>
+<div class="cb"><div class="fn">app/Http/Controllers/IdeaController.php</div><pre><code class="language-php">class IdeaController extends Controller
+{
+    // GET /ideas – az ötletek listája, a legnépszerűbb elöl
+    public function index()
+    {
+        $ideas = Idea::with(['category', 'user'])
+            -&gt;withCount(['voters', 'comments'])
+            -&gt;orderByDesc('voters_count')
+            -&gt;get();
+
+        return view('ideas.index', ['ideas' =&gt; $ideas]);
+    }
+
+    // GET /ideas/{idea} – egy ötlet a hozzászólásaival
+    public function show(Idea $idea)
+    {
+        $idea-&gt;load(['category', 'user', 'comments.user'])
+            -&gt;loadCount('voters');
+
+        return view('ideas.show', ['idea' =&gt; $idea]);
+    }
+}</code></pre></div>
+<ul>
+<li>A tömb kulcsa lesz a változó neve a nézetben: <code>['ideas' => $ideas]</code> → <code>$ideas</code>.</li>
+<li>Ugyanez rövidebben: <code>view('ideas.index', compact('ideas'))</code>. Mindkettő gyakori, a jegyzet az elsőt használja.</li>
+<li>A <code>show(Idea $idea)</code> itt is route model binding: ha nincs ilyen ötlet, 404-es oldal jön (<a href="../../laravel-api/02-vegpontok-es-resource/jegyzet.html#controller">REST API sorozat, 2. rész</a>).</li>
+<li>A <code>with()</code> és a <code>withCount()</code> itt is kell, mert a nézet is okozhat N+1 lekérdezést: elég hozzá egy <code>$idea->category->name</code> a ciklusban (<a href="../../laravel-api/02-vegpontok-es-resource/jegyzet.html#n-plus-1">előtöltés</a>).</li>
+</ul>
+<h3>Névből fájl</h3>
+<div class="lab" id="vl"><h4>Próbáld ki: melyik fájlt keresi a Laravel?</h4>
+<div class="urlrow"><span>view('</span><input type="text" id="vlN" value="ideas.index" aria-label="A nézet neve" spellcheck="false"><span>')</span></div>
+<div class="presets" id="vlP" style="margin:0 0 8px"><button type="button">ideas.show</button><button type="button">about</button><button type="button">idea.index</button><button type="button">ideas/index</button><button type="button">ideas.index.blade.php</button></div>
+<div class="out outw" id="vlO"></div></div>
+<p>A pont mappát jelent, a <code>.blade.php</code> végződést nem kell kiírni. A szokásos elrendezés: erőforrásonként egy mappa, benne metódusonként egy fájl (<code>ideas/index</code>, <code>ideas/show</code>, később <code>ideas/create</code>, <code>ideas/edit</code>).</p>
+<div class="cb"><div class="fn">nézet létrehozása</div><pre><code class="language-bash">php artisan make:view ideas.index</code></pre></div>
+</div></section>
+<section class="sec" id="kerelut"><div class="wrap">
+<h2>6. Egy kérés útja a címsortól a képernyőig</h2>
+<p class="point">Itt minden összeér: cím, útvonal, controller, nézet. Az alábbi böngésző az Ötletláda valódi nézeteit rajzolja ki.</p>
+<div class="lab" id="ku"><h4>Próbáld ki: böngéssz az Ötletládában</h4>
+<div class="lab-row"><div style="flex:3 1 460px"><div class="urlrow"><button type="button" class="btn alt" id="kuV" aria-label="Vissza">←</button><input type="text" id="kuU" value="/ideas" aria-label="Címsor" spellcheck="false"><button type="button" class="btn" id="kuM">Megnyitás</button></div>
+<div class="brw"><div class="bh"><i></i><i></i><i></i><span id="kuC"></span></div><iframe id="kuF" title="Az Ötletláda" sandbox="allow-same-origin" style="height:430px"></iframe></div><p class="sample">A linkek is működnek. Próbáld ki ezt is: <code>/ideas/99</code> és <code>/idea</code>.</p></div>
+<div style="flex:2 1 290px"><div class="path" id="kuP" style="margin-top:0"></div></div></div></div>
+<h3>Saját 404-es oldal</h3>
+<p>Ha létezik a <code>resources/views/errors/404.blade.php</code> fájl, a Laravel azt mutatja meg minden 404-es hibánál. Külön útvonal vagy beállítás nem kell hozzá. Ugyanígy működik a <code>403</code>, a <code>419</code> és az <code>500</code> is.</p>
+<div class="note warn"><p>A hibaoldal is a közös keretet használja. Ha abban hiba van (például egy nem létező útvonalnév a menüben), a 404-es oldal helyett is hibát kapunk.</p></div>
+</div></section>
+<section class="sec" id="webcsoport"><div class="wrap">
+<h2>7. Amit a web.php még ad: süti és session</h2>
+<p class="point">A web.php útvonalai egy köztes réteg-csoporton (web middleware) mennek át. Ettől tud az oldal emlékezni a látogatóra két kérés között.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Mit csinál?</th><th>web</th><th>api</th></tr></thead><tbody><tr><td>sütik titkosítása és visszaolvasása</td><td>igen</td><td>nem</td></tr><tr><td>session indítása (<code>StartSession</code>)</td><td>igen</td><td>nem</td></tr><tr><td>a validálási hibák átadása a nézeteknek (<code>$errors</code>)</td><td>igen</td><td>nem</td></tr><tr><td>védelem a más oldalról küldött űrlapok ellen (<code>PreventRequestForgery</code>, CSRF)</td><td>igen</td><td>nem</td></tr><tr><td>route model binding (<code>SubstituteBindings</code>)</td><td>igen</td><td>igen</td></tr></tbody></table></div>
+<p>Az API minden kérése önálló: a kliens a tokennel igazolja magát. A weboldalnál a böngésző kap egy sütit, és minden további kéréssel visszaküldi. A süti csak egy azonosító, maguk az adatok a szerveren vannak, alapból a <code>sessions</code> táblában.</p>
+<div class="cb"><div class="fn">GET /ideas válaszfejlécei (rövidítve)</div><pre><code class="language-bash">HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Set-Cookie: XSRF-TOKEN=eyJpdiI6…; Max-Age=7200; path=/; samesite=lax
+Set-Cookie: otletlada-session=eyJpdiI6…; Max-Age=7200; path=/; httponly; samesite=lax</code></pre></div>
+<div class="note"><p>A CSRF-védelmet végző osztály neve a Laravel 13-ban <code>PreventRequestForgery</code>. Régebbi leírásokban <code>VerifyCsrfToken</code> vagy <code>ValidateCsrfToken</code> néven szerepel.</p></div>
+</div></section>
+<section class="sec" id="vite"><div class="wrap">
+<h2>8. Vite és Tailwind: honnan jön a stílus?</h2>
+<p class="point">Az API-nak nem volt szüksége CSS-re és JavaScriptre. A weboldalnak kell, és ezeket a Vite készíti elő: fejlesztés közben azonnal, élesben egy kicsi, összecsomagolt fájlként.</p>
+<div class="pair"><div class="cb"><div class="fn">vite.config.js (részlet)</div><pre><code class="language-javascript">plugins: [
+    laravel({
+        input: ['resources/css/app.css', 'resources/js/app.js'],
+        refresh: true,
+    }),
+    tailwindcss(),
+],</code></pre></div><div class="cb"><div class="fn">resources/css/app.css</div><pre><code class="language-css">@import 'tailwindcss';</code></pre></div></div>
+<p>A nézet <code>&lt;head&gt;</code> részébe egyetlen sor kerül:</p>
+<div class="cb"><pre><code class="language-blade">@vite(['resources/css/app.css', 'resources/js/app.js'])</code></pre></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Parancs</th><th>Mikor?</th><th>Mit csinál?</th></tr></thead><tbody><tr><td><code>npm run dev</code></td><td>fejlesztéskor, végig fut</td><td>a mentett változás azonnal megjelenik a böngészőben</td></tr><tr><td><code>npm run build</code></td><td>élesítés előtt, egyszer</td><td>elkészíti a <code>public/build</code> mappát</td></tr><tr><td><code>php artisan serve</code></td><td>fejlesztéskor</td><td>elindítja a Laravelt: <code>http://localhost:8000</code></td></tr><tr><td><code>php artisan dev</code></td><td>fejlesztéskor, az előzőek helyett</td><td>egyszerre indítja a szervert, a Vite-ot és a háttérfeladatok futtatóját</td></tr></tbody></table></div>
+<div class="lab" id="wl"><h4>Próbáld ki: mi lesz a @vite sorból?</h4>
+<div class="ctl"><label><input type="checkbox" id="wlD"> fut az <code>npm run dev</code></label><label><input type="checkbox" id="wlB" checked> létezik a <code>public/build</code> mappa</label></div>
+<div class="lab-row"><div><p class="cap">Ez kerül a HTML-be</p><pre class="lc" id="wlH" style="white-space:pre-wrap;overflow-wrap:anywhere;min-height:120px"></pre></div><div><p class="cap">Így néz ki az oldal</p><div class="brw"><div class="bh"><i></i><i></i><i></i><span>localhost:8000/ideas</span></div><iframe id="wlF" title="Az oldal képe" sandbox style="height:230px"></iframe></div></div></div>
+<div class="out outw" id="wlO"></div></div>
+<h3>Tailwind röviden</h3>
+<p>A Tailwindben nem saját CSS-osztályokat írunk, hanem kész, apró osztályokat rakunk össze a HTML-ben. A Tailwind átnézi a projekt fájljait, és csak azoknak az osztályoknak a CSS-ét készíti el, amelyeket megtalál. Az Ötletláda teljes stíluslapja ezért csak 11 kB.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Osztály</th><th>Jelentése</th></tr></thead><tbody><tr><td><code>p-4</code>, <code>px-4</code>, <code>mt-2</code>, <code>gap-6</code></td><td>belső, külső margó és térköz; 1 egység = 0,25rem (4 px)</td></tr><tr><td><code>text-2xl</code>, <code>font-bold</code>, <code>text-slate-500</code></td><td>betűméret, vastagság, szín</td></tr><tr><td><code>bg-white</code>, <code>rounded-xl</code>, <code>shadow-sm</code></td><td>háttér, lekerekítés, árnyék</td></tr><tr><td><code>flex</code>, <code>items-center</code>, <code>justify-between</code>, <code>grow</code></td><td>egymás mellé rendezés</td></tr><tr><td><code>mx-auto max-w-4xl</code></td><td>középre igazított, korlátozott szélességű tartalom</td></tr><tr><td><code>hover:underline</code>, <code>md:flex</code></td><td>csak rámutatáskor, illetve csak 768 px fölött</td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="elsooldal"><div class="wrap">
+<h2>9. Az első oldal egyben</h2>
+<p class="point">Egy teljes HTML-oldal, benne egy ciklussal. A Blade-ről a következő rész szól, de ennyi már most is érthető: @foreach ismétel, a {{ }} kiír.</p>
+<div class="cb"><div class="fn">resources/views/ideas/index.blade.php (első változat)</div><pre><code class="language-blade">&lt;!DOCTYPE html&gt;
+&lt;html lang="hu"&gt;
+&lt;head&gt;
+    &lt;meta charset="utf-8"&gt;
+    &lt;title&gt;Ötletek – Ötletláda&lt;/title&gt;
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+&lt;/head&gt;
+&lt;body class="mx-auto max-w-3xl bg-slate-100 p-6 text-slate-800"&gt;
+    &lt;h1 class="mb-4 text-2xl font-bold"&gt;Ötletek&lt;/h1&gt;
+
+    @foreach ($ideas as $idea)
+        &lt;div class="mb-3 rounded-xl bg-white p-4 shadow-sm"&gt;
+            &lt;a href="{{ route('ideas.show', $idea) }}" class="font-semibold text-teal-700"&gt;{{ $idea-&gt;title }}&lt;/a&gt;
+            &lt;p&gt;{{ $idea-&gt;category-&gt;name }} · {{ $idea-&gt;voters_count }} szavazat&lt;/p&gt;
+        &lt;/div&gt;
+    @endforeach
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div>
+<div class="lab" id="eo"><h4>Próbáld ki: írd át a sablont</h4>
+<div class="presets" id="eoP" style="margin:0 0 8px"><button type="button" data-p="0">eredeti</button><button type="button" data-p="1">a beküldő neve is</button><button type="button" data-p="2">két oszlop</button><button type="button" data-p="3">elrontva</button></div>
+<div class="lab-row"><textarea class="ed" id="eoT" rows="17" spellcheck="false" aria-label="Blade-sablon"></textarea><div><div class="brw"><div class="bh"><i></i><i></i><i></i><span>localhost:8000/ideas</span></div><iframe id="eoF" title="Eredmény" sandbox style="height:340px"></iframe></div><div class="errbox" id="eoE" hidden></div></div></div>
+<p class="sample">A sablont a jegyzet saját, böngészőben futó Blade-megjelenítője dolgozza fel, az Ötletláda kész stíluslapjával. A stíluslap előre elkészült, ezért csak a jegyzet példáiban szereplő Tailwind-osztályok működnek.</p></div>
+<p>Ha minden oldalra kimásoljuk a <code>&lt;head&gt;</code> részt és a menüt, minden módosítást sok helyen kell elvégezni. Erre való a layout és a komponens: ez a következő rész témája.</p>
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>10. Gyakori hibák</h2>
+<p class="point">A Laravel hibaoldala megmutatja a hibás fájlt és sort. Az üzenet elejét érdemes figyelmesen elolvasni.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Hibaüzenet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody><tr><td><code>View [idea.index] not found.</code></td><td>elírt nézetnév vagy rossz mappa</td><td>a fájl: <code>resources/views/ideas/index.blade.php</code></td></tr><tr><td><code>Undefined variable $ideas</code></td><td>a controller nem adta át</td><td><code>view('ideas.index', ['ideas' => $ideas])</code></td></tr><tr><td><code>Route [ideas.shw] not defined.</code></td><td>elírt útvonalnév</td><td><code>php artisan route:list</code></td></tr><tr><td><code>Missing required parameter for [Route: ideas.show]</code></td><td>a <code>route()</code> nem kapta meg az ötletet</td><td><code>route('ideas.show', $idea)</code></td></tr><tr><td><code>Vite manifest not found at: …/public/build/manifest.json</code></td><td>nem fut a Vite, és build sem készült</td><td><code>npm run dev</code> vagy <code>npm run build</code></td></tr><tr><td>a stílus nem változik</td><td>csak a régi build van meg</td><td>fusson az <code>npm run dev</code></td></tr><tr><td>404 a saját útvonalon</td><td>a <code>{idea}</code> kapta el</td><td>a saját útvonal a <code>resource</code> elé</td></tr><tr><td>405: <code>The POST method is not supported for route …</code></td><td>a cím jó, de a metódus nem</td><td>űrlap <code>method</code>-ja, útvonal metódusa</td></tr><tr><td><code>Attempted to lazy load [category] on model [App\Models\Idea]</code></td><td>hiányzó előtöltés (szigorú mód)</td><td><code>with(['category'])</code> a controllerben</td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a különbség a web.php és az api.php útvonalai között?</summary><p>A web.php útvonalaihoz session, süti és CSRF-védelem tartozik, és nincs előtagjuk. Az api.php útvonalai /api előtagot kapnak, és nem emlékeznek a kliensre két kérés között.</p></details><details><summary>Melyik két útvonallal több a resource, mint az apiResource?</summary><p>create (új elem űrlapja) és edit (módosítás űrlapja). Az API-nak nem kell, mert ott a kliens rajzolja az űrlapot.</p></details><details><summary>Melyik fájlt keresi a view('ideas.show')?</summary><p>resources/views/ideas/show.blade.php. A pont mappát jelent.</p></details><details><summary>Miért jobb a route('ideas.show', $idea), mint a "/ideas/9"?</summary><p>Ha a cím megváltozik, csak az útvonalat kell átírni, a linkek maguktól követik. Az elírt név pedig azonnal hibát ad, nem egy halott linket.</p></details><details><summary>Mikor kell az npm run dev, és mikor az npm run build?</summary><p>Fejlesztés közben a dev fut, és azonnal mutatja a változást. A build az éles, összecsomagolt fájlokat készíti el.</p></details><details><summary>Miért kerüljön az /ideas/popular a resource elé?</summary><p>A Laravel az első illeszkedő útvonalat választja. Ha a resource van elöl, a "popular" szót ötlet-azonosítónak veszi, és 404-et ad.</p></details><details><summary>Mi van a session-sütiben?</summary><p>Csak egy titkosított azonosító. Az adatok a szerveren maradnak, alapból a sessions táblában.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Laravel 13 · a kódok és a válaszok futó projektekből valók. Előző rész: Fullstack megoldások térképe. Következő rész: Blade-sablonok és komponensek.</p><p>A sorozat részei: <a href="../01-megoldasok-terkepe/jegyzet.html" style="color:var(--teal)">1. Fullstack megoldások térképe</a> · <b>2. JSON helyett HTML</b> · <a href="../03-blade-sablonok/jegyzet.html" style="color:var(--teal)">3. Blade-sablonok és komponensek</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+// Blade-kiemelés: HTML + {{ }}, @direktívák és PHP-blokkok
+if (window.Prism) {
+  Prism.languages.blade = Prism.languages.extend('markup', {});
+  const echo = { pattern: /\{\{(?!--)[\s\S]*?\}\}|\{!![\s\S]*?!!\}/, greedy: true, alias: 'blade-echo' };
+  Prism.languages.insertBefore('blade', 'comment', {
+    'php-block': { pattern: /<\?php[\s\S]*?\?>/, greedy: true, inside: Prism.languages.php ? { rest: Prism.languages.php } : null },
+    'blade-comment': { pattern: /\{\{--[\s\S]*?--\}\}/, greedy: true },
+  });
+  Prism.languages.insertBefore('blade', 'tag', { 'blade-echo': echo });
+  Prism.languages.blade['blade-dir'] = /@(?:end)?(?:if|elseif|else|unless|isset|empty|foreach|forelse|for|php|class|selected|checked|disabled|props|csrf|method|vite|include|extends|section|yield|push|stack|error|auth|guest|can|continue|break|once|click)\b/;
+  // Egy tagon belül is állhat {{ … }} és @class([… => …]): a bennük lévő > nem zárja le a taget
+  const tag = Prism.languages.blade.tag, dir = { pattern: /@\w+(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?/, inside: { 'blade-dir': /^@\w+/, rest: Prism.languages.php } };
+  tag.pattern = /<\/?(?!\d)[^\s>\/=$<%]+(?:\s(?:\{\{[\s\S]*?\}\}|@\w+\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|"[^"]*"|'[^']*'|[^>"'{]|\{(?!\{))*)?\/?>/;
+  if (tag.inside['attr-value']) tag.inside['attr-value'].inside['blade-echo'] = echo;
+  tag.inside = { 'attr-value': tag.inside['attr-value'], 'blade-echo': echo, 'blade-attr': dir, ...tag.inside };
+}
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree, .lab').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// Kapcsolócsoport: a kiválasztott gomb data-v értékével hívja az f-et
+function seg(id, f) {
+  const g = $(id);
+  g.addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    f(b.dataset.v);
+  });
+  return g.querySelector('[aria-pressed=true]').dataset.v;
+}
+/* Mini-Blade: a Blade gyakran használt részének böngészős megvalósítása a szemléltetőkhöz.
+   Nem fordít PHP-t: a kifejezéseket saját értelmező értékeli ki, így biztonságos. */
+const Blade = (() => {
+  class Hiba extends Error {}
+  class Arr { constructor(e = []) { this.e = e } get(k) { const x = this.e.find(p => p[0] == k); return x ? x[1] : undefined } has(k) { return this.e.some(p => p[0] == k) } get length() { return this.e.length } values() { return this.e.map(p => p[1]) } }
+  class Html { constructor(s) { this.s = s } toString() { return this.s } isEmpty() { return this.s === '' } isNotEmpty() { return this.s !== '' } }
+  const lista = a => new Arr(a.map((v, i) => [i, v]));
+  class Coll {
+    constructor(a) { this.a = a }
+    count() { return this.a.length } isEmpty() { return !this.a.length } isNotEmpty() { return !!this.a.length }
+    first() { return this.a[0] ?? null } last() { return this.a.at(-1) ?? null } take(n) { return new Coll(this.a.slice(0, n)) }
+    sum(k) { return this.a.reduce((s, x) => s + (typeof k === 'function' ? k(x) : x[k]), 0) }
+    avg(k) { return this.a.length ? this.sum(k) / this.a.length : null } max(k) { return this.a.length ? Math.max(...this.a.map(x => x[k])) : null }
+    pluck(k) { return new Coll(this.a.map(x => x[k])) } filter(f) { return new Coll(this.a.filter(x => igaz(f(x)))) }
+    where(k, v) { return new Coll(this.a.filter(x => x[k] == v)) } map(f) { return new Coll(this.a.map(x => f(x))) }
+    sortBy(k) { return new Coll([...this.a].sort((p, q) => typeof p[k] === 'string' ? p[k].localeCompare(q[k], 'hu') : p[k] - q[k])) } sortByDesc(k) { return new Coll(this.sortBy(k).a.reverse()) }
+    implode(k, g) { return g === undefined ? this.a.map(szov).join(k) : this.a.map(x => szov(x[k])).join(g) }
+  }
+  const igaz = v => v instanceof Arr ? v.length > 0 : !(v === null || v === undefined || v === false || v === 0 || v === '' || v === '0');
+  const szov = v => {
+    if (v === null || v === undefined || v === false) return ''; if (v === true) return '1';
+    if (v instanceof Arr) throw new Hiba('htmlspecialchars(): Argument #1 ($string) must be of type string, array given');
+    if (v instanceof Html || v instanceof Attr) return v.toString(); if (v instanceof Coll) return JSON.stringify(v.a);
+    if (typeof v === 'object') { if (v.__enum) throw new Hiba(`Object of class ${v.__enum} could not be converted to string`); return JSON.stringify(v) } return String(v);
+  };
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  const e = v => v?.__enum ? esc(String(v.value)) : v instanceof Html || v instanceof Attr ? v.toString() : esc(szov(v));
+  const osztaly = v => { if (!(v instanceof Arr)) return szov(v); return v.e.filter(([k, x]) => typeof k === 'number' ? igaz(x) : igaz(x)).map(([k, x]) => typeof k === 'number' ? x : k).join(' ') };
+  class Attr {
+    constructor(a = []) { this.a = a }
+    get(k, d = null) { const x = this.a.find(p => p[0] === k); return x ? x[1] : d } has(k) { return this.a.some(p => p[0] === k) }
+    class(c) { return this.merge(new Arr([['class', osztaly(c)]])) }
+    merge(d) { const ki = d.e.map(([k, v]) => k === 'class' ? [k, [szov(v), this.get('class')].filter(Boolean).join(' ')] : [k, this.has(k) ? this.get(k) : v]); this.a.forEach(([k, v]) => { if (!d.has(k)) ki.push([k, v]) }); return new Attr(ki) }
+    toString() { return this.a.filter(([, v]) => v !== false && v !== null && v !== undefined).map(([k, v]) => `${k}="${v === true ? k : esc(szov(v))}"`).join(' ') }
+  }
+  /* ---------- PHP-kifejezések ---------- */
+  const SZ = /\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|(\d+(?:\.\d+)?)|('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|(\$[A-Za-z_]\w*)|([A-Za-z_\\][\w\\]*)|(\?->|->|=>|===|!==|<=>|==|!=|<=|>=|&&|\|\||\?\?|\?:|::|\.\.\.|[-+*\/%.!<>?:,()\[\]{}=;])/y;
+  function tok(src) { const t = []; SZ.lastIndex = 0; let i = 0; while (i < src.length) { SZ.lastIndex = i; const m = SZ.exec(src); if (!m) throw new Hiba(`syntax error, unexpected "${src[i]}"`); i = SZ.lastIndex; if (m[1]) t.push(['n', +m[1]]); else if (m[2]) t.push(['s', m[2]]); else if (m[3]) t.push(['v', m[3].slice(1)]); else if (m[4]) t.push(['i', m[4]]); else if (m[5]) t.push(['o', m[5]]) } return t }
+  const BP = { '?': 2, '?:': 2, '??': 3, '||': 4, '&&': 5, '==': 6, '!=': 6, '===': 6, '!==': 6, '<=>': 6, '<': 7, '>': 7, '<=': 7, '>=': 7, '.': 8, '+': 9, '-': 9, '*': 10, '/': 10, '%': 10 };
+  function elemez(src) {
+    const t = tok(src); let p = 0;
+    const van = o => t[p] && t[p][0] === 'o' && t[p][1] === o, eszik = o => van(o) && ++p, kell = o => { if (!eszik(o)) throw new Hiba(`syntax error, unexpected ${t[p] ? `"${t[p][1]}"` : 'end of file'}, expecting "${o}"`) };
+    const lst = z => { const a = []; while (!van(z)) { let k = kif(0); if (eszik('=>')) a.push([k, kif(0)]); else a.push([null, k]); if (!eszik(',')) break } kell(z); return a };
+    function prim() {
+      const x = t[p++]; if (!x) throw new Hiba('syntax error, unexpected end of file'); const [f, v] = x;
+      if (f === 'n') return { t: 'k', v };
+      if (f === 's') { const b = v.slice(1, -1); if (v[0] === "'") return { t: 'k', v: b.replace(/\\(['\\])/g, '$1') };
+        const r = []; let u = 0; b.replace(/\{(\$[^}]+)\}|(\$[A-Za-z_]\w*(?:->\w+)?)/g, (m, a, c, i) => { r.push({ t: 'k', v: b.slice(u, i) }, elemez(a || c)); u = i + m.length; return m }); r.push({ t: 'k', v: b.slice(u) }); return { t: 'ossz', r } }
+      if (f === 'v') return { t: 'v', n: v };
+      if (f === 'o') {
+        if (v === '(') { const k = kif(0); kell(')'); return k } if (v === '[') return { t: 'a', a: lst(']') };
+        if (v === '!') return { t: '!', a: kif(11) }; if (v === '-') return { t: 'neg', a: kif(11) };
+        throw new Hiba(`syntax error, unexpected token "${v}"`) }
+      const l = v.toLowerCase(); if (l === 'true' || l === 'false' || l === 'null') return { t: 'k', v: { true: true, false: false, null: null }[l] };
+      if (l === 'fn') { kell('('); const a = []; while (!van(')')) { a.push(t[p++][1]); eszik(',') } kell(')'); kell('=>'); return { t: 'fn', a, b: kif(0) } }
+      if (l === 'match') { kell('('); const c = kif(0); kell(')'); kell('{'); const ag = []; while (!van('}')) { const f = []; if (t[p][0] === 'i' && t[p][1] === 'default') { p++; f.push(null) } else do { if (van('=>')) break; f.push(kif(0)) } while (eszik(',')); kell('=>'); ag.push([f, kif(0)]); if (!eszik(',')) break } kell('}'); return { t: 'match', c, ag } }
+      if (l === 'isset') { kell('('); const a = lst(')'); return { t: 'isset', a: a.map(z => z[1]) } } if (l === 'empty') { kell('('); const a = lst(')'); return { t: '!', a: { t: 'csend', a: a[0][1] } } }
+      if (eszik('(')) return { t: 'hiv', n: v, a: lst(')') };
+      if (eszik('::')) { const n = t[p++][1]; if (eszik('(')) return { t: 'st', o: v.split('\\').pop(), n, a: lst(')') }; return { t: 'co', o: v.split('\\').pop(), n } }
+      throw new Hiba(`Undefined constant "${v}"`);
+    }
+    function kif(min) {
+      let b = prim();
+      for (;;) {
+        if (van('->') || van('?->')) { const q = t[p++][1] === '?->', n = t[p++]; if (!n) throw new Hiba('syntax error, unexpected end of file'); if (eszik('(')) b = { t: 'm', o: b, n: n[1], a: lst(')'), q }; else b = { t: 'p', o: b, n: n[1], q }; continue }
+        if (van('[')) { p++; const k = kif(0); kell(']'); b = { t: 'ix', o: b, k }; continue }
+        const x = t[p]; if (!x || x[0] !== 'o' || !(x[1] in BP) || BP[x[1]] < min) return b; p++;
+        if (x[1] === '?') { if (eszik(':')) b = { t: '?:', a: b, b: kif(3) }; else { const i = kif(0); kell(':'); b = { t: '?', c: b, i, h: kif(3) } } }
+        else if (x[1] === '??') b = { t: '??', a: b, b: kif(3) }; else b = { t: 'b', o: x[1], a: b, b: kif(BP[x[1]] + 1) };
+      }
+    }
+    const k = kif(0); if (p < t.length && !(van(';') && p === t.length - 1)) throw new Hiba(`syntax error, unexpected "${t[p][1]}"`); return k;
+  }
+  const FN = {
+    count: a => a instanceof Arr ? a.length : a.count(), strtoupper: s => s.toUpperCase(), mb_strtoupper: s => s.toUpperCase(), ucfirst: s => s[0].toUpperCase() + s.slice(1), strlen: s => new TextEncoder().encode(s).length, mb_strlen: s => [...s].length,
+    number_format: (n, d = 0, t = '.', h = ',') => { const [a, b] = Math.abs(+n).toFixed(d).split('.'); return (n < 0 ? '-' : '') + a.replace(/\B(?=(\d{3})+$)/g, h) + (b ? t + b : '') }, round: (n, d = 0) => Math.round(n * 10 ** d) / 10 ** d,
+    implode: (g, a) => (a instanceof Coll ? a.a : a.values()).map(szov).join(g), in_array: (x, a) => a.values().includes(x), nl2br: s => szov(s).replace(/\n/g, '<br />\n'), e: s => new Html(e(s)), min: Math.min, max: Math.max,
+  };
+  const ST = { Str: { limit: (s, n = 100, v = '...') => [...s].length <= n ? s : [...s].slice(0, n).join('').trimEnd() + v, upper: s => s.toUpperCase(), lower: s => s.toLowerCase(), ucfirst: FN.ucfirst, words: (s, n = 100, v = '...') => { const w = s.split(/\s+/); return w.length <= n ? s : w.slice(0, n).join(' ') + v } } };
+  function ert(k, s, env) {
+    const r = x => ert(x, s, env), args = a => a.flatMap(x => [r(x[1])]);
+    switch (k.t) {
+      case 'k': return k.v; case 'ossz': return k.r.map(x => szov(r(x))).join('');
+      case 'v': if (!(k.n in s)) throw new Hiba(`Undefined variable $${k.n}`); return s[k.n];
+      case 'a': { let i = 0; const ki = new Arr(); k.a.forEach(([a, b]) => { const kk = a ? r(a) : i++; ki.e.push([kk, r(b)]) }); return ki }
+      case '!': return !igaz(r(k.a)); case 'neg': return -r(k.a); case 'csend': try { return r(k.a) } catch (x) { return null }
+      case 'isset': return k.a.every(x => { try { const v = r(x); return v !== null && v !== undefined } catch (z) { return false } });
+      case '??': { let v = null; try { v = r(k.a) } catch (z) { if (!/^Undefined|property|array key/.test(z.message)) throw z } return v ?? r(k.b) }
+      case '?:': { const v = r(k.a); return igaz(v) ? v : r(k.b) } case '?': return igaz(r(k.c)) ? r(k.i) : r(k.h);
+      case 'fn': return (...a) => ert(k.b, { ...s, ...Object.fromEntries(k.a.map((n, i) => [n, a[i]])) }, env);
+      case 'match': { const c = r(k.c); for (const [f, b] of k.ag) if (f.some(x => x === null || r(x) === c)) return r(b); throw new Hiba(`Unhandled match case ${typeof c === 'string' ? `'${c}'` : szov(c)}`) }
+      case 'p': { const o = r(k.o); if (o === null || o === undefined) { if (k.q) return null; throw new Hiba(`Attempt to read property "${k.n}" on null`) } if (typeof o !== 'object') throw new Hiba(`Attempt to read property "${k.n}" on ${typeof o === 'string' ? 'string' : 'int'}`); if (o instanceof Arr) throw new Hiba(`Attempt to read property "${k.n}" on array`); const v = o[k.n]; if (typeof v === 'function' || v === undefined) { if (o instanceof Coll) throw new Hiba(`Property [${k.n}] does not exist on this collection instance.`); return null } return v }
+      case 'm': { const o = r(k.o); if (o === null || o === undefined) { if (k.q) return null; throw new Hiba(`Call to a member function ${k.n}() on null`) } if (typeof o[k.n] !== 'function') throw new Hiba(`Call to undefined method ${k.n}()`); return o[k.n](...args(k.a)) }
+      case 'ix': { const o = r(k.o), i = r(k.k); if (o instanceof Arr) { if (!o.has(i)) throw new Hiba(`Undefined array key ${typeof i === 'string' ? `"${i}"` : i}`); return o.get(i) } if (o instanceof Coll) return o.a[i]; return o?.[i] }
+      case 'hiv': { const f = env.fn[k.n] || FN[k.n]; if (!f) throw new Hiba(`Call to undefined function ${k.n}() (ezt a szemléltető nem ismeri)`); return f(...args(k.a)) }
+      case 'st': { const f = ST[k.o]?.[k.n]; if (!f) throw new Hiba(`Call to undefined method ${k.o}::${k.n}() (ezt a szemléltető nem ismeri)`); return f(...args(k.a)) }
+      case 'co': { const f = env.enums?.[k.o]?.[k.n]; if (!f) throw new Hiba(`Undefined constant ${k.o}::${k.n}`); return f }
+      case 'b': {
+        const a = r(k.a); if (k.o === '&&') return igaz(a) && igaz(r(k.b)); if (k.o === '||') return igaz(a) || igaz(r(k.b)); const b = r(k.b);
+        switch (k.o) { case '.': return szov(a) + szov(b); case '+': return +a + +b; case '-': return a - b; case '*': return a * b; case '/': if (+b === 0) throw new Hiba('Division by zero'); return a / b; case '%': return a % b; case '===': return a === b; case '!==': return a !== b; case '==': return a == b; case '!=': return a != b; case '<': return a < b; case '>': return a > b; case '<=': return a <= b; case '>=': return a >= b; case '<=>': return a < b ? -1 : a > b ? 1 : 0 } }
+    }
+  }
+  /* ---------- sablon ---------- */
+  const zar = (s, i, ny, z) => { let m = 0, q = null; for (; i < s.length; i++) { const c = s[i]; if (q) { if (c === '\\') i++; else if (c === q) q = null } else if (c === '"' || c === "'") q = c; else if (c === ny) m++; else if (c === z && --m === 0) return i } return -1 };
+  const BLOKK = { if: 'endif', unless: 'endunless', isset: 'endisset', empty: 'endempty', foreach: 'endforeach', forelse: 'endforelse', php: 'endphp', auth: 'endauth', guest: 'endguest' };
+  const ISMERT = new Set([...Object.keys(BLOKK), ...Object.values(BLOKK), 'elseif', 'else', 'class', 'checked', 'selected', 'disabled', 'readonly', 'required', 'props', 'csrf', 'method', 'vite', 'include', 'continue', 'break', 'style']);
+  function darabol(s) {
+    const d = []; let i = 0, sz = ''; const ki = () => { if (sz) d.push({ t: 'sz', v: sz }); sz = '' };
+    while (i < s.length) {
+      if (s.startsWith('{{--', i)) { const j = s.indexOf('--}}', i); i = j < 0 ? s.length : j + 4; continue }
+      if (s.startsWith('@{{', i)) { const j = s.indexOf('}}', i); const v = s.slice(i + 1, j < 0 ? s.length : j + 2); sz += v; i += v.length + 1; continue }
+      if (s.startsWith('{!!', i)) { const j = s.indexOf('!!}', i); if (j < 0) throw new Hiba('Nincs lezárva: {!!'); ki(); d.push({ t: 'ny', v: s.slice(i + 3, j) }); i = j + 3; continue }
+      if (s.startsWith('{{', i)) { const j = s.indexOf('}}', i); if (j < 0) throw new Hiba('Nincs lezárva: {{'); ki(); d.push({ t: 'e', v: s.slice(i + 2, j) }); i = j + 2; continue }
+      let m;
+      if (s[i] === '@' && s[i + 1] === '@') { sz += '@'; i += 2; while (/\w/.test(s[i] || '')) sz += s[i++]; continue }
+      if (s[i] === '@' && !/\w/.test(s[i - 1] || '') && (m = /^@(\w+)([ \t]*)/.exec(s.slice(i, i + 40))) && ISMERT.has(m[1])) {
+        ki(); let j = i + 1 + m[1].length, a = null; const z = j + m[2].length;
+        if (s[z] === '(') { const v = zar(s, z, '(', ')'); if (v < 0) throw new Hiba(`Nincs lezárva a zárójel: @${m[1]}(`); a = s.slice(z + 1, v); j = v + 1 }
+        if (m[1] === 'php' && a === null) { const v = s.indexOf('@endphp', j); if (v < 0) throw new Hiba('Hiányzik: @endphp'); d.push({ t: 'php', v: s.slice(j, v) }); i = v + 7; continue }
+        d.push({ t: 'd', n: m[1], a }); i = j; continue }
+      if ((m = /^<\/x-([\w.:-]+)\s*>/.exec(s.slice(i, i + 80)))) { ki(); d.push({ t: 'cz', n: m[1] }); i += m[0].length; continue }
+      if ((m = /^<x-([\w.:-]+)/.exec(s.slice(i, i + 80)))) {
+        ki(); let j = i + m[0].length; const at = [];
+        for (;;) {
+          const w = /^\s+/.exec(s.slice(j)); if (w) j += w[0].length;
+          if (s[j] === '>') { d.push({ t: 'cn', n: m[1], at }); j++; break } if (s.startsWith('/>', j)) { d.push({ t: 'cn', n: m[1], at, on: true }); j += 2; break }
+          const x = /^(:?\$?[\w:.@-]+)(?:=("[^"]*"|'[^']*'))?/.exec(s.slice(j)); if (!x) throw new Hiba(`Hibás tag: <x-${m[1]}`);
+          at.push([x[1], x[2] === undefined ? null : x[2].slice(1, -1)]); j += x[0].length }
+        i = j; continue }
+      sz += s[i++];
+    }
+    ki(); return d;
+  }
+  function fa(d) {
+    let i = 0;
+    function blokk(veg) {
+      const ki = [];
+      while (i < d.length) {
+        const x = d[i];
+        if (veg && veg(x)) return ki; i++;
+        if (x.t === 'd' && BLOKK[x.n] && !(x.n === 'empty' && x.a === null)) {
+          const z = BLOKK[x.n], ag = [{ n: x.n, a: x.a, b: null }];
+          for (;;) {
+            ag.at(-1).b = blokk(y => y.t === 'd' && (y.n === z || (y.n === 'else' || y.n === 'elseif' || (x.n === 'forelse' && y.n === 'empty' && y.a === null))));
+            const y = d[i++]; if (!y) throw new Hiba(x.n === 'if' ? 'syntax error, unexpected end of file, expecting "elseif" or "else" or "endif"' : `syntax error, unexpected end of file (hiányzik: @${z})`); if (y.n === z) break; ag.push({ n: y.n, a: y.a, b: null }) }
+          ki.push({ t: 'bl', n: x.n, ag }); continue }
+        if (x.t === 'd' && (Object.values(BLOKK).includes(x.n) || x.n === 'else' || x.n === 'elseif')) throw new Hiba(`syntax error, unexpected token "${x.n}" (nincs hozzá nyitó direktíva)`);
+        if (x.t === 'cn' && !x.on) { const b = blokk(y => y.t === 'cz'); const y = d[i++]; if (!y) throw new Hiba(`Nincs lezárva: <x-${x.n}>`); if (y.n !== x.n && !(x.n.startsWith('slot') && y.n.startsWith('slot'))) throw new Hiba(`Rossz sorrendben lezárva: <x-${x.n}> … </x-${y.n}>`); ki.push({ ...x, b }); continue }
+        if (x.t === 'cz') throw new Hiba(`Nincs nyitó párja: </x-${x.n}>`);
+        ki.push(x);
+      } return ki }
+    return blokk(null);
+  }
+  const camel = s => s.replace(/-(\w)/g, (m, c) => c.toUpperCase());
+  function rajzol(ag, s, env) {
+    let ki = '';
+    const K = src => ert(elemez(src), s, env), be = v => ki += v, igazE = src => igaz(K(src));
+    const korlat = () => { if (++env.db > 4000) throw new Hiba('Túl sok lépés (végtelen ismétlődés?)') };
+    for (const x of ag) {
+      korlat();
+      if (x.t === 'sz') be(x.v); else if (x.t === 'e') be(e(K(x.v))); else if (x.t === 'ny') be(szov(K(x.v)));
+      else if (x.t === 'php') { const src = x.v.replace(/\/\/[^\n]*/g, ''); let r = src; while (r.trim()) { const m = /^\s*\$(\w+)\s*=(?!=)/.exec(r); if (!m) throw new Hiba('A szemléltető @php blokkjában csak értékadás lehet: $nev = …;'); const u = r.slice(m[0].length); let q = null, z = 0, j = 0; for (; j < u.length; j++) { const c = u[j]; if (q) { if (c === '\\') j++; else if (c === q) q = null } else if (c === "'" || c === '"') q = c; else if ('([{'.includes(c)) z++; else if (')]}'.includes(c)) z--; else if (c === ';' && !z) break } s[m[1]] = K(u.slice(0, j)); r = u.slice(j + 1) } }
+      else if (x.t === 'd') {
+        if (x.n === 'class') be(`class="${esc(osztaly(K(x.a)))}"`); else if (['checked', 'selected', 'disabled', 'readonly', 'required'].includes(x.n)) { if (igazE(x.a)) be(x.n) }
+        else if (x.n === 'csrf') be('<input type="hidden" name="_token" value="X3k…" autocomplete="off">'); else if (x.n === 'method') be(`<input type="hidden" name="_method" value="${e(K(x.a))}">`);
+        else if (x.n === 'vite') be('<link rel="stylesheet" href="/build/assets/app.css">');
+        else if (x.n === 'include') { const a = elemez(`[${x.a}]`), v = ert(a, s, env).values(); be(nezet(szov(v[0]), { ...s, ...Object.fromEntries(v[1]?.e || []) }, env)) }
+        else if (x.n === 'break' || x.n === 'continue') { if (x.a === null || igazE(x.a)) { const z = new Error(x.n); z.ki = ki; z.ugras = x.n; throw z } }
+        else if (x.n === 'props') {
+          const p = K(x.a); const bag = s.attributes; const uj = [];
+          for (const [k, v] of p.e) { const nev = typeof k === 'number' ? v : k; const c = camel(nev); const h = bag.a.find(q => camel(q[0]) === c); if (h) s[c] = h[1]; else if (typeof k !== 'number') s[c] = v; else delete s[c]; }
+          const nevek = p.e.map(([k, v]) => camel(typeof k === 'number' ? v : k)); bag.a.forEach(q => { if (!nevek.includes(camel(q[0]))) uj.push(q) }); s.attributes = new Attr(uj) } }
+      else if (x.t === 'bl') {
+        if (x.n === 'foreach' || x.n === 'forelse') {
+          const f = /^([\s\S]+?)\s+as\s+(?:\$(\w+)\s*=>\s*)?\$(\w+)\s*$/.exec(x.ag[0].a || ''); if (!f) throw new Hiba(`Hibás @${x.n}: így kell: @${x.n} ($elemek as $elem)`);
+          const l = K(f[1]); if (!(l instanceof Coll || l instanceof Arr)) throw new Hiba(`foreach() argument must be of type array|object, ${l === null ? 'null' : typeof l} given`); const p = l instanceof Arr ? l.e : l.a.map((v, i) => [i, v]); const o = s.loop;
+          for (let i = 0; i < p.length; i++) { korlat(); if (f[2]) s[f[2]] = p[i][0]; s[f[3]] = p[i][1]; s.loop = { index: i, iteration: i + 1, count: p.length, remaining: p.length - i - 1, first: i === 0, last: i === p.length - 1, even: i % 2 === 1, odd: i % 2 === 0, depth: (o?.depth || 0) + 1, parent: o ?? null }; try { be(rajzol(x.ag[0].b, s, env)) } catch (z) { if (!z.ugras) throw z; be(z.ki); if (z.ugras === 'break') break } }
+          if (o) s.loop = o; else delete s.loop; if (!p.length && x.ag[1]) be(rajzol(x.ag[1].b, s, env)) }
+        else for (const g of x.ag) { const ok = g.n === 'else' ? true : g.n === 'unless' ? !igazE(g.a) : g.n === 'isset' ? K(`isset(${g.a})`) : g.n === 'empty' ? K(`empty(${g.a})`) : g.n === 'auth' ? true : g.n === 'guest' ? false : igazE(g.a); if (ok) { be(rajzol(g.b, s, env)); break } } }
+      else if (x.t === 'cn') {
+        if (x.n.startsWith('slot')) continue;
+        const f = 'components/' + x.n.replace(/\./g, '/') + '.blade.php'; if (!(f in env.files)) throw new Hiba(`Unable to locate a class or view for component [${x.n}].`);
+        const at = x.at.map(([n, v]) => n.startsWith(':$') ? [n.slice(2), s[n.slice(2)]] : n.startsWith('::') ? [n.slice(1), v] : n.startsWith(':') ? [n.slice(1), K(v)] : [n, v === null ? true : /\{\{/.test(v) ? rajzol(fa(darabol(v)), s, env) : v]);
+        const cs = { attributes: new Attr(at) }; at.forEach(([n, v]) => cs[camel(n)] = v);
+        const torzs = []; for (const y of x.b || []) { if (y.t === 'cn' && y.n.startsWith('slot')) { const nev = y.n.includes(':') ? y.n.split(':')[1] : (y.at.find(a => a[0] === 'name') || [])[1]; cs[camel(nev)] = new Html(rajzol(y.b || [], s, env).trim()) } else torzs.push(y) }
+        cs.slot = new Html(rajzol(torzs, s, env).trim()); let r = nezet(f, cs, env);
+        // Kérésre megjelöli, melyik komponensből lett a HTML (a szemléltető keretezéséhez)
+        if (env.jel) r = r.replace(/^((?:\s|<!DOCTYPE[^>]*>|<html[^>]*>|<head>[\s\S]*?<\/head>)*<\w+)( data-k="([^"]*)")?/, (m, a, b, c) => `${a} data-k="x-${x.n}${c ? ' › ' + c : ''}"`);
+        be(r) }
+    }
+    return ki;
+  }
+  function nezet(nev, s, env) {
+    const f = nev.endsWith('.blade.php') ? nev : nev.replace(/\./g, '/') + '.blade.php'; if (!(f in env.files)) throw new Hiba(`View [${nev}] not found.`);
+    if (++env.mely > 40) throw new Hiba('A komponens önmagát hívja (végtelen ismétlődés).');
+    try { const r = rajzol(fa(darabol(env.files[f])), { ...s }, env); env.mely--; return r } catch (x) { if (!x.fajl) x.fajl = f; throw x }
+  }
+  const futtat = (files, nev, adat, opt = {}) => { const env = { files, db: 0, mely: 0, fn: opt.fn || {}, enums: opt.enums, jel: opt.jel }; return nezet(nev, adat, env) };
+  return { futtat, Coll, Arr, Html, Hiba, lista, esc };
+})();
+
+const FAJLOK = {"about.blade.php": "<x-layout title=\"Mi ez?\">\n    <x-slot:heading>\n        <h1 class=\"text-2xl font-bold\">Mi ez az oldal?<\/h1>\n    <\/x-slot:heading>\n\n    <x-card>\n        <p>Az Ötletládába bárki beküldheti, mit változtatna az iskolában. A többiek szavaznak és hozzászólnak, az ötletek állapotát pedig az adminok frissítik.<\/p>\n    <\/x-card>\n<\/x-layout>\n", "components/idea-card.blade.php": "@props(['idea'])\n\n<x-card class=\"flex gap-5\">\n    <div class=\"w-16 shrink-0 text-center\">\n        <div class=\"text-2xl font-bold text-teal-700\">{{ $idea->voters_count }}<\/div>\n        <div class=\"text-xs text-slate-500\">szavazat<\/div>\n    <\/div>\n\n    <div class=\"grow\">\n        <div class=\"flex flex-wrap items-center justify-between gap-2\">\n            <h2 class=\"text-lg font-semibold\">\n                <a href=\"{{ route('ideas.show', $idea) }}\" class=\"hover:underline\">{{ $idea->title }}<\/a>\n            <\/h2>\n            <x-status-badge :status=\"$idea->status\" />\n        <\/div>\n\n        <p class=\"mt-1 text-slate-600\">{{ Str::limit($idea->body, 90) }}<\/p>\n        <p class=\"mt-2 text-sm text-slate-500\">\n            {{ $idea->category->name }} · {{ $idea->user->name }} · {{ $idea->comments_count }} hozzászólás\n        <\/p>\n    <\/div>\n<\/x-card>\n", "components/status-badge.blade.php": "@props(['status'])\n\n@php\n    // Teljes osztálynevek kellenek: a Tailwind csak azt a CSS-t készíti el, amit a kódban szó szerint megtalál\n    $color = match ($status->value) {\n        'new' => 'bg-slate-200 text-slate-700',\n        'reviewing' => 'bg-amber-100 text-amber-800',\n        'planned' => 'bg-sky-100 text-sky-800',\n        'done' => 'bg-emerald-100 text-emerald-800',\n        'rejected' => 'bg-rose-100 text-rose-800',\n    };\n@endphp\n\n<span {{ $attributes->class(['rounded-full px-3 py-1 text-sm font-medium', $color]) }}>\n    {{ $status->label() }}\n<\/span>\n", "components/nav-link.blade.php": "@props(['route'])\n\n<a href=\"{{ route($route) }}\"\n    @class([\n        'py-1 hover:text-teal-700',\n        'border-b-2 border-teal-600 font-semibold' => request()->routeIs($route),\n        'text-slate-500' => ! request()->routeIs($route),\n    ])>\n    {{ $slot }}\n<\/a>\n", "components/card.blade.php": "<div {{ $attributes->class('rounded-xl bg-white p-5 shadow-sm') }}>\n    {{ $slot }}\n<\/div>\n", "components/layout.blade.php": "@props(['title' => null])\n\n<!DOCTYPE html>\n<html lang=\"hu\">\n<head>\n    <meta charset=\"utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n    <title>{{ $title ? $title.' – ' : '' }}{{ config('app.name') }}<\/title>\n\n    @vite(['resources/css/app.css', 'resources/js/app.js'])\n<\/head>\n<body class=\"min-h-screen bg-slate-100 text-slate-800\">\n    <header class=\"bg-white shadow-sm\">\n        <nav class=\"mx-auto flex max-w-4xl items-center gap-6 px-4 py-3\">\n            <a href=\"{{ route('ideas.index') }}\" class=\"text-lg font-bold text-teal-700\">Ötletláda<\/a>\n            <x-nav-link route=\"ideas.index\">Ötletek<\/x-nav-link>\n            <x-nav-link route=\"about\">Mi ez?<\/x-nav-link>\n        <\/nav>\n    <\/header>\n\n    <main class=\"mx-auto max-w-4xl px-4 py-8\">\n        @isset($heading)\n            <div class=\"mb-6\">{{ $heading }}<\/div>\n        @endisset\n\n        {{ $slot }}\n    <\/main>\n<\/body>\n<\/html>\n", "errors/404.blade.php": "<x-layout title=\"Nincs ilyen oldal\">\n    <x-card class=\"text-center\">\n        <h1 class=\"text-2xl font-bold\">404 – Nincs ilyen oldal<\/h1>\n        <p class=\"mt-2 text-slate-500\">Lehet, hogy törölték, vagy elírás van a címben.<\/p>\n        <p class=\"mt-4\"><a href=\"{{ route('ideas.index') }}\" class=\"text-teal-700 hover:underline\">Az ötletek listája<\/a><\/p>\n    <\/x-card>\n<\/x-layout>\n", "ideas/index.blade.php": "<x-layout title=\"Ötletek\">\n    <x-slot:heading>\n        <h1 class=\"text-2xl font-bold\">Ötletek<\/h1>\n        <p class=\"text-slate-500\">Eddig {{ $ideas->count() }} ötlet érkezett.<\/p>\n    <\/x-slot:heading>\n\n    <div class=\"space-y-4\">\n        @forelse ($ideas as $idea)\n            <x-idea-card :idea=\"$idea\" />\n        @empty\n            <x-card>Még nincs egyetlen ötlet sem.<\/x-card>\n        @endforelse\n    <\/div>\n<\/x-layout>\n", "ideas/show.blade.php": "<x-layout :title=\"$idea->title\">\n    <p class=\"mb-4\">\n        <a href=\"{{ route('ideas.index') }}\" class=\"text-teal-700 hover:underline\">← Vissza a listához<\/a>\n    <\/p>\n\n    <x-card>\n        <div class=\"flex items-start justify-between gap-4\">\n            <h1 class=\"text-2xl font-bold\">{{ $idea->title }}<\/h1>\n            <x-status-badge :status=\"$idea->status\" class=\"shrink-0\" />\n        <\/div>\n\n        <p class=\"mt-1 text-sm text-slate-500\">\n            {{ $idea->category->name }} · {{ $idea->user->name }} · {{ $idea->created_at->translatedFormat('Y. F j.') }}\n        <\/p>\n\n        <p class=\"mt-4\">{{ $idea->body }}<\/p>\n\n        <p class=\"mt-4 font-semibold text-teal-700\">{{ $idea->voters_count }} szavazat<\/p>\n    <\/x-card>\n\n    <h2 class=\"mt-8 mb-3 text-xl font-bold\">Hozzászólások<\/h2>\n\n    <div class=\"space-y-3\">\n        @forelse ($idea->comments as $comment)\n            <x-card>\n                <p>{{ $comment->body }}<\/p>\n                <p class=\"mt-1 text-sm text-slate-500\">\n                    {{ $loop->iteration }}. · {{ $comment->user->name }}, {{ $comment->created_at->diffForHumans() }}\n                <\/p>\n            <\/x-card>\n        @empty\n            <p class=\"text-slate-500\">Még senki nem szólt hozzá.<\/p>\n        @endforelse\n    <\/div>\n<\/x-layout>\n", "ideas/v1.blade.php": "<!DOCTYPE html>\n<html lang=\"hu\">\n<head>\n    <meta charset=\"utf-8\">\n    <title>Ötletek – Ötletláda<\/title>\n    @vite(['resources/css/app.css', 'resources/js/app.js'])\n<\/head>\n<body class=\"mx-auto max-w-3xl bg-slate-100 p-6 text-slate-800\">\n    <h1 class=\"mb-4 text-2xl font-bold\">Ötletek<\/h1>\n\n    @foreach ($ideas as $idea)\n        <div class=\"mb-3 rounded-xl bg-white p-4 shadow-sm\">\n            <a href=\"{{ route('ideas.show', $idea) }}\" class=\"font-semibold text-teal-700\">{{ $idea->title }}<\/a>\n            <p>{{ $idea->category->name }} · {{ $idea->voters_count }} szavazat<\/p>\n        <\/div>\n    @endforeach\n<\/body>\n<\/html>\n"};
+const APPCSS = "/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */\n@layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:block))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-space-y-reverse:0;--tw-border-style:solid;--tw-font-weight:initial;--tw-shadow:0 0 #0000;--tw-shadow-color:initial;--tw-shadow-alpha:100%;--tw-inset-shadow:0 0 #0000;--tw-inset-shadow-color:initial;--tw-inset-shadow-alpha:100%;--tw-ring-color:initial;--tw-ring-shadow:0 0 #0000;--tw-inset-ring-color:initial;--tw-inset-ring-shadow:0 0 #0000;--tw-ring-inset:initial;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-offset-shadow:0 0 #0000}}}@layer theme{:root,:host{--font-sans:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\";--font-mono:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;--color-amber-100:oklch(96.2% .059 95.617);--color-amber-200:oklch(92.4% .12 95.746);--color-amber-500:oklch(76.9% .188 70.08);--color-amber-600:oklch(66.6% .179 58.318);--color-amber-700:oklch(55.5% .163 48.998);--color-amber-800:oklch(47.3% .137 46.201);--color-emerald-100:oklch(95% .052 163.051);--color-emerald-200:oklch(90.5% .093 164.15);--color-emerald-500:oklch(69.6% .17 162.48);--color-emerald-600:oklch(59.6% .145 163.225);--color-emerald-700:oklch(50.8% .118 165.612);--color-emerald-800:oklch(43.2% .095 166.913);--color-teal-100:oklch(95.3% .051 180.801);--color-teal-200:oklch(91% .096 180.426);--color-teal-500:oklch(70.4% .14 182.503);--color-teal-600:oklch(60% .118 184.704);--color-teal-700:oklch(51.1% .096 186.391);--color-teal-800:oklch(43.7% .078 188.216);--color-sky-100:oklch(95.1% .026 236.824);--color-sky-200:oklch(90.1% .058 230.902);--color-sky-500:oklch(68.5% .169 237.323);--color-sky-600:oklch(58.8% .158 241.966);--color-sky-700:oklch(50% .134 242.749);--color-sky-800:oklch(44.3% .11 240.79);--color-violet-100:oklch(94.3% .029 294.588);--color-violet-200:oklch(89.4% .057 293.283);--color-violet-500:oklch(60.6% .25 292.717);--color-violet-600:oklch(54.1% .281 293.009);--color-violet-700:oklch(49.1% .27 292.581);--color-violet-800:oklch(43.2% .232 292.759);--color-rose-100:oklch(94.1% .03 12.58);--color-rose-200:oklch(89.2% .058 10.001);--color-rose-500:oklch(64.5% .246 16.439);--color-rose-600:oklch(58.6% .253 17.585);--color-rose-700:oklch(51.4% .222 16.935);--color-rose-800:oklch(45.5% .188 13.697);--color-slate-100:oklch(96.8% .007 247.896);--color-slate-200:oklch(92.9% .013 255.508);--color-slate-500:oklch(55.4% .046 257.417);--color-slate-600:oklch(44.6% .043 257.281);--color-slate-700:oklch(37.2% .044 257.287);--color-slate-800:oklch(27.9% .041 260.031);--color-white:#fff;--spacing:.25rem;--container-3xl:48rem;--container-4xl:56rem;--text-xs:.75rem;--text-xs--line-height:calc(1 / .75);--text-sm:.875rem;--text-sm--line-height:calc(1.25 / .875);--text-base:1rem;--text-base--line-height:calc(1.5 / 1);--text-lg:1.125rem;--text-lg--line-height:calc(1.75 / 1.125);--text-xl:1.25rem;--text-xl--line-height:calc(1.75 / 1.25);--text-2xl:1.5rem;--text-2xl--line-height:calc(2 / 1.5);--text-3xl:1.875rem;--text-3xl--line-height:calc(2.25 / 1.875);--font-weight-medium:500;--font-weight-semibold:600;--font-weight-bold:700;--radius-md:.375rem;--radius-lg:.5rem;--radius-xl:.75rem;--default-font-family:var(--font-sans);--default-mono-font-family:var(--font-mono)}}@layer base{*,:after,:before,::backdrop{box-sizing:border-box;border:0 solid;margin:0;padding:0}::file-selector-button{box-sizing:border-box;border:0 solid;margin:0;padding:0}html,:host{-webkit-text-size-adjust:100%;tab-size:4;line-height:1.5;font-family:var(--default-font-family,-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\");font-feature-settings:var(--default-font-feature-settings,normal);font-variation-settings:var(--default-font-variation-settings,normal);-webkit-tap-highlight-color:transparent}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:var(--default-mono-font-family,ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace);font-feature-settings:var(--default-mono-font-feature-settings,normal);font-variation-settings:var(--default-mono-font-variation-settings,normal);font-size:1em}small{font-size:80%}sub,sup{vertical-align:baseline;font-size:75%;line-height:0;position:relative}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}:-moz-focusring:where(:not(iframe)){outline:auto}progress{vertical-align:baseline}summary{display:list-item}ol,ul,menu{list-style:none}img,svg,video,canvas,audio,iframe,embed,object{vertical-align:middle;display:block}img,video{max-width:100%;height:auto}button,input,select,optgroup,textarea{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}::file-selector-button{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}:where(select:is([multiple],[size])) optgroup{font-weight:bolder}:where(select:is([multiple],[size])) optgroup option{padding-inline-start:20px}::file-selector-button{margin-inline-end:4px}::placeholder{opacity:1}@supports (not ((-webkit-appearance:-apple-pay-button))) or (contain-intrinsic-size:1px){::placeholder{color:currentColor}@supports (color:color-mix(in lab, red, red)){::placeholder{color:color-mix(in oklab, currentcolor 50%, transparent)}}}textarea{resize:vertical}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-date-and-time-value{min-height:1lh;text-align:inherit}::-webkit-datetime-edit{display:inline-flex}::-webkit-datetime-edit-fields-wrapper{padding:0}::-webkit-datetime-edit{padding-block:0}::-webkit-datetime-edit-year-field{padding-block:0}::-webkit-datetime-edit-month-field{padding-block:0}::-webkit-datetime-edit-day-field{padding-block:0}::-webkit-datetime-edit-hour-field{padding-block:0}::-webkit-datetime-edit-minute-field{padding-block:0}::-webkit-datetime-edit-second-field{padding-block:0}::-webkit-datetime-edit-millisecond-field{padding-block:0}::-webkit-datetime-edit-meridiem-field{padding-block:0}::-webkit-calendar-picker-indicator{line-height:1}:-moz-ui-invalid{box-shadow:none}button,input:where([type=button],[type=reset],[type=submit]){appearance:button}::file-selector-button{appearance:button}::-webkit-inner-spin-button{height:auto}::-webkit-outer-spin-button{height:auto}[hidden]:where(:not([hidden=until-found])){display:none!important}}@layer components;@layer utilities{.static{position:static}.mx-auto{margin-inline:auto}.mt-1{margin-top:var(--spacing)}.mt-2{margin-top:calc(var(--spacing) * 2)}.mt-3{margin-top:calc(var(--spacing) * 3)}.mt-4{margin-top:calc(var(--spacing) * 4)}.mt-6{margin-top:calc(var(--spacing) * 6)}.mt-8{margin-top:calc(var(--spacing) * 8)}.mb-1{margin-bottom:var(--spacing)}.mb-2{margin-bottom:calc(var(--spacing) * 2)}.mb-3{margin-bottom:calc(var(--spacing) * 3)}.mb-4{margin-bottom:calc(var(--spacing) * 4)}.mb-6{margin-bottom:calc(var(--spacing) * 6)}.mb-8{margin-bottom:calc(var(--spacing) * 8)}.flex{display:flex}.grid{display:grid}.hidden{display:none}.table{display:table}.min-h-screen{min-height:100vh}.w-16{width:calc(var(--spacing) * 16)}.max-w-3xl{max-width:var(--container-3xl)}.max-w-4xl{max-width:var(--container-4xl)}.shrink-0{flex-shrink:0}.grow{flex-grow:1}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.items-start{align-items:flex-start}.justify-between{justify-content:space-between}.gap-2{gap:calc(var(--spacing) * 2)}.gap-3{gap:calc(var(--spacing) * 3)}.gap-4{gap:calc(var(--spacing) * 4)}.gap-5{gap:calc(var(--spacing) * 5)}.gap-6{gap:calc(var(--spacing) * 6)}:where(.space-y-3>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 3) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-4>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 4) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 4) * calc(1 - var(--tw-space-y-reverse)))}.rounded-full{border-radius:2147483647px}.rounded-lg{border-radius:var(--radius-lg)}.rounded-md{border-radius:var(--radius-md)}.rounded-xl{border-radius:var(--radius-xl)}.border{border-style:var(--tw-border-style);border-width:1px}.border-2{border-style:var(--tw-border-style);border-width:2px}.border-b-2{border-bottom-style:var(--tw-border-style);border-bottom-width:2px}.border-teal-600{border-color:var(--color-teal-600)}.bg-amber-100{background-color:var(--color-amber-100)}.bg-amber-200{background-color:var(--color-amber-200)}.bg-amber-500{background-color:var(--color-amber-500)}.bg-amber-600{background-color:var(--color-amber-600)}.bg-amber-700{background-color:var(--color-amber-700)}.bg-amber-800{background-color:var(--color-amber-800)}.bg-emerald-100{background-color:var(--color-emerald-100)}.bg-emerald-200{background-color:var(--color-emerald-200)}.bg-emerald-500{background-color:var(--color-emerald-500)}.bg-emerald-600{background-color:var(--color-emerald-600)}.bg-emerald-700{background-color:var(--color-emerald-700)}.bg-emerald-800{background-color:var(--color-emerald-800)}.bg-rose-100{background-color:var(--color-rose-100)}.bg-rose-200{background-color:var(--color-rose-200)}.bg-rose-500{background-color:var(--color-rose-500)}.bg-rose-600{background-color:var(--color-rose-600)}.bg-rose-700{background-color:var(--color-rose-700)}.bg-rose-800{background-color:var(--color-rose-800)}.bg-sky-100{background-color:var(--color-sky-100)}.bg-sky-200{background-color:var(--color-sky-200)}.bg-sky-500{background-color:var(--color-sky-500)}.bg-sky-600{background-color:var(--color-sky-600)}.bg-sky-700{background-color:var(--color-sky-700)}.bg-sky-800{background-color:var(--color-sky-800)}.bg-slate-100{background-color:var(--color-slate-100)}.bg-slate-200{background-color:var(--color-slate-200)}.bg-slate-500{background-color:var(--color-slate-500)}.bg-slate-600{background-color:var(--color-slate-600)}.bg-slate-700{background-color:var(--color-slate-700)}.bg-slate-800{background-color:var(--color-slate-800)}.bg-teal-100{background-color:var(--color-teal-100)}.bg-teal-200{background-color:var(--color-teal-200)}.bg-teal-500{background-color:var(--color-teal-500)}.bg-teal-600{background-color:var(--color-teal-600)}.bg-teal-700{background-color:var(--color-teal-700)}.bg-teal-800{background-color:var(--color-teal-800)}.bg-violet-100{background-color:var(--color-violet-100)}.bg-violet-200{background-color:var(--color-violet-200)}.bg-violet-500{background-color:var(--color-violet-500)}.bg-violet-600{background-color:var(--color-violet-600)}.bg-violet-700{background-color:var(--color-violet-700)}.bg-violet-800{background-color:var(--color-violet-800)}.bg-white{background-color:var(--color-white)}.p-2{padding:calc(var(--spacing) * 2)}.p-3{padding:calc(var(--spacing) * 3)}.p-4{padding:calc(var(--spacing) * 4)}.p-5{padding:calc(var(--spacing) * 5)}.p-6{padding:calc(var(--spacing) * 6)}.p-8{padding:calc(var(--spacing) * 8)}.px-3{padding-inline:calc(var(--spacing) * 3)}.px-4{padding-inline:calc(var(--spacing) * 4)}.py-1{padding-block:var(--spacing)}.py-3{padding-block:calc(var(--spacing) * 3)}.py-8{padding-block:calc(var(--spacing) * 8)}.text-center{text-align:center}.text-2xl{font-size:var(--text-2xl);line-height:var(--tw-leading,var(--text-2xl--line-height))}.text-3xl{font-size:var(--text-3xl);line-height:var(--tw-leading,var(--text-3xl--line-height))}.text-base{font-size:var(--text-base);line-height:var(--tw-leading,var(--text-base--line-height))}.text-lg{font-size:var(--text-lg);line-height:var(--tw-leading,var(--text-lg--line-height))}.text-sm{font-size:var(--text-sm);line-height:var(--tw-leading,var(--text-sm--line-height))}.text-xl{font-size:var(--text-xl);line-height:var(--tw-leading,var(--text-xl--line-height))}.text-xs{font-size:var(--text-xs);line-height:var(--tw-leading,var(--text-xs--line-height))}.font-bold{--tw-font-weight:var(--font-weight-bold);font-weight:var(--font-weight-bold)}.font-medium{--tw-font-weight:var(--font-weight-medium);font-weight:var(--font-weight-medium)}.font-semibold{--tw-font-weight:var(--font-weight-semibold);font-weight:var(--font-weight-semibold)}.text-amber-100{color:var(--color-amber-100)}.text-amber-200{color:var(--color-amber-200)}.text-amber-500{color:var(--color-amber-500)}.text-amber-600{color:var(--color-amber-600)}.text-amber-700{color:var(--color-amber-700)}.text-amber-800{color:var(--color-amber-800)}.text-emerald-100{color:var(--color-emerald-100)}.text-emerald-200{color:var(--color-emerald-200)}.text-emerald-500{color:var(--color-emerald-500)}.text-emerald-600{color:var(--color-emerald-600)}.text-emerald-700{color:var(--color-emerald-700)}.text-emerald-800{color:var(--color-emerald-800)}.text-rose-100{color:var(--color-rose-100)}.text-rose-200{color:var(--color-rose-200)}.text-rose-500{color:var(--color-rose-500)}.text-rose-600{color:var(--color-rose-600)}.text-rose-700{color:var(--color-rose-700)}.text-rose-800{color:var(--color-rose-800)}.text-sky-100{color:var(--color-sky-100)}.text-sky-200{color:var(--color-sky-200)}.text-sky-500{color:var(--color-sky-500)}.text-sky-600{color:var(--color-sky-600)}.text-sky-700{color:var(--color-sky-700)}.text-sky-800{color:var(--color-sky-800)}.text-slate-100{color:var(--color-slate-100)}.text-slate-200{color:var(--color-slate-200)}.text-slate-500{color:var(--color-slate-500)}.text-slate-600{color:var(--color-slate-600)}.text-slate-700{color:var(--color-slate-700)}.text-slate-800{color:var(--color-slate-800)}.text-teal-100{color:var(--color-teal-100)}.text-teal-200{color:var(--color-teal-200)}.text-teal-500{color:var(--color-teal-500)}.text-teal-600{color:var(--color-teal-600)}.text-teal-700{color:var(--color-teal-700)}.text-teal-800{color:var(--color-teal-800)}.text-violet-100{color:var(--color-violet-100)}.text-violet-200{color:var(--color-violet-200)}.text-violet-500{color:var(--color-violet-500)}.text-violet-600{color:var(--color-violet-600)}.text-violet-700{color:var(--color-violet-700)}.text-violet-800{color:var(--color-violet-800)}.text-white{color:var(--color-white)}.uppercase{text-transform:uppercase}.italic{font-style:italic}.underline{text-decoration-line:underline}.shadow{--tw-shadow:0 1px 3px 0 var(--tw-shadow-color,#0000001a), 0 1px 2px -1px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px var(--tw-shadow-color,#0000001a), 0 2px 4px -2px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 3px 0 var(--tw-shadow-color,#0000001a), 0 1px 2px -1px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}@media (hover:hover){.hover\\:text-teal-700:hover{color:var(--color-teal-700)}.hover\\:underline:hover{text-decoration-line:underline}}@media (width>=48rem){.md\\:flex{display:flex}}}@property --tw-space-y-reverse{syntax:\"*\";inherits:false;initial-value:0}@property --tw-border-style{syntax:\"*\";inherits:false;initial-value:solid}@property --tw-font-weight{syntax:\"*\";inherits:false}@property --tw-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-shadow-color{syntax:\"*\";inherits:false}@property --tw-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-inset-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-inset-shadow-color{syntax:\"*\";inherits:false}@property --tw-inset-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-ring-color{syntax:\"*\";inherits:false}@property --tw-ring-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-inset-ring-color{syntax:\"*\";inherits:false}@property --tw-inset-ring-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-ring-inset{syntax:\"*\";inherits:false}@property --tw-ring-offset-width{syntax:\"<length>\";inherits:false;initial-value:0}@property --tw-ring-offset-color{syntax:\"*\";inherits:false;initial-value:#fff}@property --tw-ring-offset-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}\n";
+const ADAT = [{"id":9,"title":"Órarend-kijelző az aulában","body":"Egy képernyőn látszódjanak a napi helyettesítések és a teremcserék.","s":"reviewing","voters_count":12,"comments_count":4,"category":"Informatika","user":"Farkas István","d":"2026. december 11.","comments":[{"body":"Ezt akár mi is megírhatnánk szakmai gyakorlaton!","user":"Balogh Júlia","ago":"1 hete"},{"body":"Egy régi monitor és egy Raspberry Pi elég hozzá.","user":"Papp Károly","ago":"1 hete"},{"body":"A helyettesítéseket honnan venné?","user":"Takács Lili","ago":"1 hete"},{"body":"Van hozzá JSON, megkérdezem.","user":"Kovács Anna","ago":"1 hete"}]},{"id":1,"title":"Fedett biciklitároló","body":"A mostani tárolóba kevés kerékpár fér, és esőben minden elázik. Egy fedett, zárható tároló sokat segítene a bringával járóknak.","s":"planned","voters_count":11,"comments_count":3,"category":"Épület","user":"Kovács Anna","d":"2026. november 12.","comments":[{"body":"Nagyon kellene, tavaly kétszer is elázott a nyereg.","user":"Szabó Bence","ago":"1 hónapja"},{"body":"Kamera is legyen fölötte!","user":"Tóth Csilla","ago":"1 hónapja"},{"body":"Az udvar hátsó részén elférne.","user":"Nagy Dávid","ago":"1 hónapja"}]},{"id":5,"title":"Társasjáték-délután havonta","body":"Minden hónap utolsó péntekén közös játék az aulában. Mindenki hozhat társast.","s":"done","voters_count":10,"comments_count":2,"category":"Programok","user":"Horváth Emma","d":"2026. október 9.","comments":[{"body":"Az első alkalmon harmincan voltunk.","user":"Kiss Ferenc","ago":"2 hónapja"},{"body":"Lehetne kéthetente is?","user":"Varga Gabriella","ago":"2 hónapja"}]},{"id":3,"title":"Csendes tanulószoba","body":"A lyukasórákban jó lenne egy terem, ahol nem lehet hangoskodni, és van konnektor az asztaloknál.","s":"reviewing","voters_count":9,"comments_count":2,"category":"Tanulás","user":"Tóth Csilla","d":"2026. december 5.","comments":[{"body":"A 114-es terem délután mindig üres.","user":"Nagy Dávid","ago":"2 hete"},{"body":"Szívesen vállalok felügyeletet kedden.","user":"Horváth Emma","ago":"2 hete"}]},{"id":2,"title":"Vegetáriánus szendvics a büfében","body":"Legyen minden nap legalább egyféle húsmentes szendvics.","s":"done","voters_count":8,"comments_count":1,"category":"Étkezés","user":"Szabó Bence","d":"2026. október 24.","comments":[{"body":"Megvan, köszönjük! A padlizsánkrémes a legjobb.","user":"Tóth Csilla","ago":"1 hónapja"}]},{"id":4,"title":"Jobb wifi a könyvtárban","body":"A hátsó asztaloknál alig van térerő, a letöltések folyton megszakadnak.","s":"new","voters_count":7,"comments_count":0,"category":"Informatika","user":"Nagy Dávid","d":"2026. december 17.","comments":[]},{"id":7,"title":"Ingyen <b>kakaó<\/b> minden reggel","body":"Aki korán jön, annak jár.","s":"rejected","voters_count":6,"comments_count":1,"category":"Étkezés","user":"Varga Gabriella","d":"2026. november 28.","comments":[{"body":"Jó próbálkozás. :)","user":"Molnár Hanna","ago":"3 hete"}]},{"id":8,"title":"Szelektív kukák minden emeleten","body":"Most csak a földszinten van szelektív gyűjtő, ezért fent minden egybe kerül.","s":"planned","voters_count":5,"comments_count":0,"category":"Épület","user":"Molnár Hanna","d":"2026. november 23.","comments":[]},{"id":6,"title":"Növények a folyosókra","body":"Pár nagy cserepes növénytől barátságosabbak lennének a folyosók. A locsolást beosztjuk.","s":"new","voters_count":4,"comments_count":0,"category":"Épület","user":"Kiss Ferenc","d":"2026. december 20.","comments":[]},{"id":10,"title":"Iskolai filmklub","body":"Kéthetente egy film, utána beszélgetés. A filmet szavazással választanánk.","s":"new","voters_count":3,"comments_count":0,"category":"Programok","user":"Balogh Júlia","d":"2026. december 22.","comments":[]}];
+
+const CIMKE = { new: 'beérkezett', reviewing: 'vizsgáljuk', planned: 'tervezzük', done: 'elkészült', rejected: 'elutasítva' };
+const statusz = v => ({ __enum: 'App\\Enums\\IdeaStatus', value: v, label: () => CIMKE[v] });
+const ENUMS = { IdeaStatus: { New: statusz('new'), Reviewing: statusz('reviewing'), Planned: statusz('planned'), Done: statusz('done'), Rejected: statusz('rejected') } };
+const IDEAK = ADAT.map(d => ({ ...d, status: statusz(d.s), category: { name: d.category }, user: { name: d.user }, created_at: { translatedFormat: () => d.d, diffForHumans: () => '' },
+  comments: new Blade.Coll(d.comments.map(c => ({ body: c.body, user: { name: c.user }, created_at: { diffForHumans: () => c.ago } }))) }));
+const LISTA = new Blade.Coll(IDEAK);
+const H = 'http://localhost:8000';
+const UTAK = { 'ideas.index': '/ideas', 'ideas.show': '/ideas/{idea}', about: '/about' };
+function route(n, p) {
+  if (!(n in UTAK)) throw new Blade.Hiba(`Route [${n}] not defined.`);
+  let u = UTAK[n]; if (u.includes('{idea}')) { const id = p?.id ?? (p instanceof Blade.Arr ? p.get('idea') : p); if (id === undefined || id === null || id === '') throw new Blade.Hiba(`Missing required parameter for [Route: ${n}] [URI: ideas/{idea}] [Missing parameter: idea].`); u = u.replace('{idea}', id) } return H + u;
+}
+const opt = nev => ({ enums: ENUMS, fn: { route, config: () => 'Ötletláda', request: () => ({ routeIs: n => n === nev }), url: p => H + p, csrf_token: () => 'X3k…' } });
+// Kész HTML egy keretbe, az Ötletláda valódi stíluslapjával
+function keret(ifr, html, tobb = '') {
+  const s = `<style>${APPCSS}${tobb}</style>`; html = html.replace(/<link rel="stylesheet" href="\/build[^>]*>/, '');
+  ifr.srcdoc = /<\/head>/.test(html) ? html.replace('</head>', s + '</head>') : `<!DOCTYPE html><html lang="hu"><head><meta charset="utf-8">${s}</head><body class="bg-slate-100 text-slate-800" style="padding:16px">${html}</body></html>`;
+}
+
+{ /* hero */
+  const J = JSON.stringify({ data: ADAT.map(d => ({ id: d.id, title: d.title, status: d.s, category: d.category, user: d.user, voters_count: d.voters_count, comments_count: d.comments_count })) }, null, 2);
+  $('h2J').textContent = J; keret($('h2F'), Blade.futtat(FAJLOK, 'ideas.index', { ideas: LISTA }, opt('ideas.index')));
+  const ki = v => { $('h2F').style.display = v === 'html' ? '' : 'none'; $('h2J').style.display = v === 'json' ? '' : 'none'; $('h2U').textContent = 'localhost:8000' + (v === 'html' ? '/ideas' : '/api/ideas') }; seg('h2T', ki); ki('html');
+}
+{ /* útvonalkereső */
+  const R = [['GET', '/ideas', 'ideas.index', 'index', 'a lista'], ['GET', '/ideas/create', 'ideas.create', 'create', 'űrlap új ötlethez'], ['POST', '/ideas', 'ideas.store', 'store', 'az új ötlet mentése'], ['GET', '/ideas/{idea}', 'ideas.show', 'show', 'egy ötlet'], ['GET', '/ideas/{idea}/edit', 'ideas.edit', 'edit', 'űrlap módosításhoz'], ['PUT|PATCH', '/ideas/{idea}', 'ideas.update', 'update', 'a módosítás mentése'], ['DELETE', '/ideas/{idea}', 'ideas.destroy', 'destroy', 'törlés']];
+  const P = ['GET', '/ideas/popular', '', 'popular', 'saját: a legnépszerűbbek'];
+  const M = [['GET', '/ideas'], ['GET', '/ideas/9'], ['GET', '/ideas/popular'], ['POST', '/ideas'], ['GET', '/ideas/9/edit'], ['DELETE', '/ideas/9'], ['PUT', '/ideas'], ['GET', '/idea'], ['GET', '/ideas/99']];
+  $('rlP').innerHTML = M.map(([m, u]) => `<button type="button" data-m="${m}" data-u="${u}">${m} ${u}</button>`).join('');
+  const ki = () => {
+    const L = $('rlC').checked ? [P, ...R] : [...R, P], m = $('rlM').value; let u = $('rlU').value.trim().replace(/^https?:\/\/[^/]+/, '').split('?')[0].replace(/\/+$/, ''); if (!u.startsWith('/')) u = '/' + u;
+    const jo = L.map(r => new RegExp('^' + r[1].replace(/\{idea\}/, '([^/]+)') + '$').exec(u)), i = L.findIndex((r, k) => jo[k] && r[0].split('|').includes(m));
+    $('rlT').innerHTML = `<thead><tr><th>Metódus</th><th>Cím</th><th>Név</th><th>Controller</th><th>Mire való?</th></tr></thead><tbody>` + L.map((r, k) => `<tr class="${k === i ? 'on' : ''}"><td>${r[0]}</td><td><code>${r[1]}</code></td><td>${r[2] ? `<code>${r[2]}</code>` : '–'}</td><td><code>${r[3]}</code></td><td>${r[4]}</td></tr>`).join('') + '</tbody>';
+    let o; const nev = u.slice(1);
+    if (i < 0) { const s = [...new Set(L.filter((r, k) => jo[k]).flatMap(r => r[0] === 'GET' ? ['GET', 'HEAD'] : r[0].split('|')))]; o = s.length ? `405: The ${m} method is not supported for route ${nev}. Supported methods: ${s.join(', ')}.` : `404: The route ${nev} could not be found.` }
+    else { const r = L[i], p = jo[i][1]; o = `Kiválasztva: IdeaController@${r[3]}`; if (p !== undefined) o += ADAT.some(d => String(d.id) === p) ? `\n$idea: a(z) ${p}. azonosítójú ötlet (${ADAT.find(d => String(d.id) === p).title})` : `\nDe nincs "${p}" azonosítójú ötlet, ezért a metódus el sem indul: 404.` + (p === 'popular' ? '\nA saját útvonal hiába létezik, a {idea} előbb elkapta. Tedd a resource elé!' : '') }
+    $('rlO').textContent = o;
+  };
+  $('rlP').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('rlM').value = b.dataset.m; $('rlU').value = b.dataset.u; ki() } });
+  ['rlM', 'rlC'].forEach(i => $(i).addEventListener('change', ki)); $('rlU').addEventListener('input', ki); ki();
+}
+{ /* route() */
+  const ki = () => { const n = $('nlN').value, p = $('nlP').value; try { let r = route(n, p === 'm' ? IDEAK[0] : p || undefined); if (!UTAK[n].includes('{') && p) r += '?' + (p === 'm' ? IDEAK[0].id : p); $('nlO').textContent = r } catch (e) { $('nlO').textContent = 'Hiba: ' + e.message } };
+  ['nlN', 'nlP'].forEach(i => $(i).addEventListener('change', ki)); ki();
+}
+{ /* nézetnév → fájl */
+  const ki = () => { const n = $('vlN').value.trim(), f = n.replace(/\./g, '/') + '.blade.php'; $('vlO').textContent = `Keresi: resources/views/${f}\n` + (f in FAJLOK && !f.includes('v1') ? 'Megvan.' : `Hiba: View [${n}] not found.` + (n.endsWith('php') ? '\nA végződést nem kell kiírni: minden pontból mappa lesz.' : '')) + (n.includes('/') ? '\nPerjellel is működik, de a pont a szokásos.' : '') };
+  $('vlN').addEventListener('input', ki); $('vlP').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('vlN').value = b.textContent; ki() } }); ki();
+}
+{ /* kérés útja */
+  const el = []; let most = '';
+  const S = (c, k, v) => `<div class="${c}"><b>${k}</b><span>${v}</span></div>`;
+  const nyit = (u, vissza) => {
+    u = u.trim().replace(/^https?:\/\/[^/]+/, '').replace(/\/+$/, '') || '/'; if (!u.startsWith('/')) u = '/' + u; if (!vissza && most) el.push(most); let at = '';
+    if (u === '/') { at = S('', 'Átirányítás', '<code>/</code> → <code>/ideas</code> (302)'); u = '/ideas' } most = u; $('kuU').value = u; $('kuC').textContent = 'localhost:8000' + u;
+    let m, html, p = at + S('', 'Kérés', `<code>GET ${esc(u)}</code>`); const v = (n, d, r) => Blade.futtat(FAJLOK, n, d, opt(r));
+    const nincs = o => { html = v('errors/404.blade.php', {}, ''); return o + S('', 'Nézet', '<code>errors/404.blade.php</code>') + S('bad', 'Válasz', '404 Not Found, HTML') };
+    if (u === '/ideas') { html = v('ideas.index', { ideas: LISTA }, 'ideas.index'); p += S('', 'Útvonal', '<code>ideas.index</code>') + S('', 'Controller', '<code>IdeaController@index</code>: 10 ötlet, előtöltve') + S('', 'Nézet', '<code>ideas/index.blade.php</code>, benne a <code>$ideas</code>') + S('', 'Válasz', '200 OK, HTML') }
+    else if (u === '/about') { html = v('about', {}, 'about'); p += S('', 'Útvonal', '<code>about</code> (<code>Route::view</code>)') + S('no', 'Controller', 'nincs, nem kell') + S('', 'Nézet', '<code>about.blade.php</code>') + S('', 'Válasz', '200 OK, HTML') }
+    else if ((m = /^\/ideas\/([^/]+)$/.exec(u))) { const d = IDEAK.find(x => String(x.id) === m[1]); p += S('', 'Útvonal', `<code>ideas.show</code>, <code>{idea}</code> = ${esc(m[1])}`);
+      if (d) { html = v('ideas.show', { idea: d }, 'ideas.show'); p += S('', 'Controller', `<code>IdeaController@show</code>, az <code>$idea</code> már a megtalált ötlet`) + S('', 'Nézet', '<code>ideas/show.blade.php</code>, benne az <code>$idea</code>') + S('', 'Válasz', '200 OK, HTML') } else p = nincs(p + S('bad', 'Controller', 'el sem indul: nincs ilyen azonosító')) }
+    else p = nincs(p + S('bad', 'Útvonal', 'egyik sem illik rá') + S('no', 'Controller', '–'));
+    $('kuP').innerHTML = p; $('kuV').disabled = !el.length; $('kuF').onload = () => { const D = $('kuF').contentDocument; D?.addEventListener('click', e => { const a = e.target.closest('a'); if (a) { e.preventDefault(); nyit(a.getAttribute('href')) } }) }; keret($('kuF'), html);
+  };
+  $('kuM').addEventListener('click', () => nyit($('kuU').value)); $('kuU').addEventListener('keydown', e => { if (e.key === 'Enter') nyit(e.target.value) }); $('kuV').addEventListener('click', () => { if (el.length) nyit(el.pop(), true) }); nyit('/ideas');
+}
+{ /* vite */
+  const html = Blade.futtat(FAJLOK, 'ideas.index', { ideas: LISTA.take(3) }, opt('ideas.index'));
+  const ki = () => {
+    const d = $('wlD').checked, b = $('wlB').checked, F = $('wlF');
+    if (d) { $('wlH').textContent = '<script type="module" src="http://127.0.0.1:5173/@vite/client"></scr' + 'ipt>\n<link rel="stylesheet" href="http://127.0.0.1:5173/resources/css/app.css" />\n<script type="module" src="http://127.0.0.1:5173/resources/js/app.js"></scr' + 'ipt>'; keret(F, html); $('wlO').textContent = 'A fájlok a Vite szerveréről jönnek (5173-as port). Mentés után az oldal magától frissül.' + (b ? ' A build mappát ilyenkor senki nem nézi.' : '') }
+    else if (b) { $('wlH').textContent = '<link rel="preload" as="style" href="http://localhost:8000/build/assets/app-BvmLfqJI.css" />\n<link rel="stylesheet" href="http://localhost:8000/build/assets/app-BvmLfqJI.css" />\n<script type="module" src="http://localhost:8000/build/assets/app-BvRk9kiK.js"></scr' + 'ipt>'; keret(F, html); $('wlO').textContent = 'A kész, összecsomagolt fájlok. A névben lévő kód (BvmLfqJI) a tartalomtól függ: ha változik a CSS, a név is, így a böngésző nem a régit mutatja a gyorsítótárából. Ha most átírsz egy sablont, új Tailwind-osztály nem kerül bele, amíg nem futtatsz új buildet.' }
+    else { $('wlH').textContent = '(nem készül HTML)'; F.srcdoc = '<body style="margin:0;font:15px system-ui;padding:20px;background:#fff;color:#b91c1c"><b>Illuminate\\Foundation\\ViteManifestNotFoundException</b><p style="color:#1e293b">Vite manifest not found at: …/public/build/manifest.json</p></body>'; $('wlO').textContent = 'Se Vite-szerver, se build: 500-as hiba. Frissen letöltött projektnél ez a leggyakoribb első hiba. Megoldás: npm install, majd npm run dev vagy npm run build.' }
+  };
+  ['wlD', 'wlB'].forEach(i => $(i).addEventListener('change', ki)); ki();
+}
+{ /* első oldal szerkesztője */
+  const A = FAJLOK['ideas/v1.blade.php'], P = [A, A.replace('szavazat</p>', 'szavazat</p>\n            <p class="text-sm text-slate-500">{{ $idea->user->name }}</p>'), A.replace("    @foreach ($ideas as $idea)\n        <div class=\"mb-3 rounded-xl", "    <div class=\"grid grid-cols-2 gap-3\">\n    @foreach ($ideas as $idea)\n        <div class=\"rounded-xl").replace('@endforeach\n', '@endforeach\n    </div>\n'), A.replace('$idea->title }}</a>', '$ide->title }}</a>')];
+  const ki = () => { try { keret($('eoF'), Blade.futtat({ ...FAJLOK, 't.blade.php': $('eoT').value }, 't', { ideas: LISTA }, opt('ideas.index'))); $('eoE').hidden = true } catch (e) { $('eoE').hidden = false; $('eoE').textContent = e.message } };
+  $('eoP').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('eoT').value = P[+b.dataset.p]; ki() } }); $('eoT').addEventListener('input', ki); $('eoT').value = A; ki();
+}
+
+</script>
+</body>
+</html>

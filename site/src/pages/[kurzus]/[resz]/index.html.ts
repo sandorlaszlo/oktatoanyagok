@@ -97,7 +97,8 @@ export const GET: APIRoute = ({ props }) => {
   let html = fs.readFileSync(r.fajl, 'utf-8');
 
   // Hivatkozások a többi jegyzetre: ../01-valami/jegyzet.html → ../01-valami/
-  html = html.replace(/(["'])(\.\.\/[^"'/]+\/)jegyzet\.html/g, '$1$2');
+  // Másik kurzusra is: ../../laravel-api/03-validalas/jegyzet.html#tombok → ../../laravel-api/03-validalas/#tombok
+  html = html.replace(/(["'])((?:\.\.\/)+(?:[\w-]+\/)+)jegyzet\.html/g, '$1$2');
 
   const fej = `
 <link rel="icon" href="${url('favicon.svg')}" type="image/svg+xml">
