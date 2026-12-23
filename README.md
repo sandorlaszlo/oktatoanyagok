@@ -83,6 +83,10 @@ Weboldalak Laravellel: a megoldások áttekintésétől a Blade-en át az Inerti
 | 1 | [Fullstack megoldások térképe](anyagok/laravel-fullstack/01-megoldasok-terkepe/jegyzet.html) | [szavazogomb](anyagok/laravel-fullstack/mintaprojektek/szavazogomb/) |
 | 2 | [JSON helyett HTML](anyagok/laravel-fullstack/02-json-helyett-html/jegyzet.html) | [otletlada-blade](anyagok/laravel-fullstack/mintaprojektek/otletlada-blade/) |
 | 3 | [Blade-sablonok és komponensek](anyagok/laravel-fullstack/03-blade-sablonok/jegyzet.html) | [otletlada-blade](anyagok/laravel-fullstack/mintaprojektek/otletlada-blade/) |
+| 4 | [Űrlapok](anyagok/laravel-fullstack/04-urlapok/jegyzet.html) | [otletlada-teljes](anyagok/laravel-fullstack/mintaprojektek/otletlada-teljes/) |
+| 5 | [Lista: szűrés és lapozás](anyagok/laravel-fullstack/05-lista-szures-lapozas/jegyzet.html) | [otletlada-teljes](anyagok/laravel-fullstack/mintaprojektek/otletlada-teljes/) |
+| 6 | [Belépés, szavazás, jogosultság](anyagok/laravel-fullstack/06-belepes-es-jogosultsag/jegyzet.html) | [otletlada-teljes](anyagok/laravel-fullstack/mintaprojektek/otletlada-teljes/) |
+| 7 | [Alpine.js és Livewire](anyagok/laravel-fullstack/07-alpine-es-livewire/jegyzet.html) | [otletlada-teljes](anyagok/laravel-fullstack/mintaprojektek/otletlada-teljes/) |
 
 ### C# WPF
 

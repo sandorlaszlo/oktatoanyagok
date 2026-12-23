@@ -482,7 +482,7 @@ main a,footer a,.hero a{color:var(--teal)}
 <details><summary>Hol fut le a Blade-sablon?</summary><p>A szerveren. A Laravel PHP-fájllá alakítja, a PHP lefut, és a böngésző már csak a kész HTML-t kapja meg.</p></details><details><summary>Mi a különbség a {{ }} és a {!! !!} között?</summary><p>A {{ }} HTML-kódra cseréli a különleges karaktereket, a {!! !!} változtatás nélkül ír ki. Felhasználótól jött szöveghez mindig a {{ }} kell.</p></details><details><summary>Miben több a @forelse, mint a @foreach?</summary><p>Az @empty ágban megadható, mi jelenjen meg, ha a lista üres.</p></details><details><summary>Mi kerül a $slot változóba?</summary><p>Minden, ami a komponens nyitó és záró tagja között áll, a névvel ellátott slotok kivételével.</p></details><details><summary>Mit jelent a kettőspont a :idea="$idea" elején?</summary><p>Azt, hogy az idézőjelek között PHP-kifejezés van. Kettőspont nélkül sima szöveg lenne.</p></details><details><summary>Hova kerül a class="mt-2", ha a komponens @props listájában nincs class?</summary><p>Az $attributes változóba. A komponens az $attributes->class(…) hívással fésüli össze a saját osztályaival.</p></details><details><summary>Miért nem működik a class="bg-{{ $color }}-100"?</summary><p>A Tailwind csak szöveget keres, a kódot nem futtatja. A teljes osztálynév sehol nincs leírva, ezért nem készül hozzá CSS.</p></details><details><summary>Mikor jobb a komponens, mint az @include?</summary><p>Ha többször használjuk, vagy tartalmat és attribútumokat is át akarunk adni. A komponens csak azt látja, amit megkap, ezért könnyebb követni.</p></details>
 </div></section>
 </main>
-<footer><div class="wrap"><p>Laravel 13 · a kódok és a válaszok futó projektekből valók. Előző rész: JSON helyett HTML. Következő rész: Űrlapok (készül).</p><p>A sorozat részei: <a href="../01-megoldasok-terkepe/jegyzet.html" style="color:var(--teal)">1. Fullstack megoldások térképe</a> · <a href="../02-json-helyett-html/jegyzet.html" style="color:var(--teal)">2. JSON helyett HTML</a> · <b>3. Blade-sablonok és komponensek</b></p></div></footer>
+<footer><div class="wrap"><p>Laravel 13 · a kódok és a válaszok futó projektekből valók. Előző rész: JSON helyett HTML. Következő rész: Űrlapok.</p><p>A sorozat részei: <a href="../01-megoldasok-terkepe/jegyzet.html" style="color:var(--teal)">1. Fullstack megoldások térképe</a> · <a href="../02-json-helyett-html/jegyzet.html" style="color:var(--teal)">2. JSON helyett HTML</a> · <b>3. Blade-sablonok és komponensek</b> · <a href="../04-urlapok/jegyzet.html" style="color:var(--teal)">4. Űrlapok</a> · <a href="../05-lista-szures-lapozas/jegyzet.html" style="color:var(--teal)">5. Lista: szűrés és lapozás</a> · <a href="../06-belepes-es-jogosultsag/jegyzet.html" style="color:var(--teal)">6. Belépés, szavazás, jogosultság</a> · <a href="../07-alpine-es-livewire/jegyzet.html" style="color:var(--teal)">7. Alpine.js és Livewire</a></p></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
@@ -624,7 +624,7 @@ const Blade = (() => {
   const FN = {
     count: a => a instanceof Arr ? a.length : a.count(), strtoupper: s => s.toUpperCase(), mb_strtoupper: s => s.toUpperCase(), ucfirst: s => s[0].toUpperCase() + s.slice(1), strlen: s => new TextEncoder().encode(s).length, mb_strlen: s => [...s].length,
     number_format: (n, d = 0, t = '.', h = ',') => { const [a, b] = Math.abs(+n).toFixed(d).split('.'); return (n < 0 ? '-' : '') + a.replace(/\B(?=(\d{3})+$)/g, h) + (b ? t + b : '') }, round: (n, d = 0) => Math.round(n * 10 ** d) / 10 ** d,
-    implode: (g, a) => (a instanceof Coll ? a.a : a.values()).map(szov).join(g), in_array: (x, a) => a.values().includes(x), nl2br: s => szov(s).replace(/\n/g, '<br />\n'), e: s => new Html(e(s)), min: Math.min, max: Math.max,
+    implode: (g, a) => (a instanceof Coll ? a.a : a.values()).map(szov).join(g), in_array: (x, a) => a.values().includes(x), is_string: v => typeof v === 'string', nl2br: s => szov(s).replace(/\n/g, '<br />\n'), e: s => new Html(e(s)), min: Math.min, max: Math.max,
   };
   const ST = { Str: { limit: (s, n = 100, v = '...') => [...s].length <= n ? s : [...s].slice(0, n).join('').trimEnd() + v, upper: s => s.toUpperCase(), lower: s => s.toLowerCase(), ucfirst: FN.ucfirst, words: (s, n = 100, v = '...') => { const w = s.split(/\s+/); return w.length <= n ? s : w.slice(0, n).join(' ') + v } } };
   function ert(k, s, env) {
@@ -643,7 +643,7 @@ const Blade = (() => {
       case 'm': { const o = r(k.o); if (o === null || o === undefined) { if (k.q) return null; throw new Hiba(`Call to a member function ${k.n}() on null`) } if (typeof o[k.n] !== 'function') throw new Hiba(`Call to undefined method ${k.n}()`); return o[k.n](...args(k.a)) }
       case 'ix': { const o = r(k.o), i = r(k.k); if (o instanceof Arr) { if (!o.has(i)) throw new Hiba(`Undefined array key ${typeof i === 'string' ? `"${i}"` : i}`); return o.get(i) } if (o instanceof Coll) return o.a[i]; return o?.[i] }
       case 'hiv': { const f = env.fn[k.n] || FN[k.n]; if (!f) throw new Hiba(`Call to undefined function ${k.n}() (ezt a szemléltető nem ismeri)`); return f(...args(k.a)) }
-      case 'st': { const f = ST[k.o]?.[k.n]; if (!f) throw new Hiba(`Call to undefined method ${k.o}::${k.n}() (ezt a szemléltető nem ismeri)`); return f(...args(k.a)) }
+      case 'st': { if (k.n === 'cases' && env.enums?.[k.o]) return lista(Object.values(env.enums[k.o])); const f = env.st?.[k.o]?.[k.n] || ST[k.o]?.[k.n]; if (!f) throw new Hiba(`Call to undefined method ${k.o}::${k.n}() (ezt a szemléltető nem ismeri)`); return f(...args(k.a)) }
       case 'co': { const f = env.enums?.[k.o]?.[k.n]; if (!f) throw new Hiba(`Undefined constant ${k.o}::${k.n}`); return f }
       case 'b': {
         const a = r(k.a); if (k.o === '&&') return igaz(a) && igaz(r(k.b)); if (k.o === '||') return igaz(a) || igaz(r(k.b)); const b = r(k.b);
@@ -652,8 +652,8 @@ const Blade = (() => {
   }
   /* ---------- sablon ---------- */
   const zar = (s, i, ny, z) => { let m = 0, q = null; for (; i < s.length; i++) { const c = s[i]; if (q) { if (c === '\\') i++; else if (c === q) q = null } else if (c === '"' || c === "'") q = c; else if (c === ny) m++; else if (c === z && --m === 0) return i } return -1 };
-  const BLOKK = { if: 'endif', unless: 'endunless', isset: 'endisset', empty: 'endempty', foreach: 'endforeach', forelse: 'endforelse', php: 'endphp', auth: 'endauth', guest: 'endguest' };
-  const ISMERT = new Set([...Object.keys(BLOKK), ...Object.values(BLOKK), 'elseif', 'else', 'class', 'checked', 'selected', 'disabled', 'readonly', 'required', 'props', 'csrf', 'method', 'vite', 'include', 'continue', 'break', 'style']);
+  const BLOKK = { if: 'endif', unless: 'endunless', isset: 'endisset', empty: 'endempty', foreach: 'endforeach', forelse: 'endforelse', php: 'endphp', auth: 'endauth', guest: 'endguest', error: 'enderror', can: 'endcan', cannot: 'endcannot' };
+  const ISMERT = new Set([...Object.keys(BLOKK), ...Object.values(BLOKK), 'elseif', 'else', 'class', 'checked', 'selected', 'disabled', 'readonly', 'required', 'props', 'csrf', 'method', 'vite', 'include', 'continue', 'break', 'style', 'js', 'livewireStyles', 'livewireScripts']);
   function darabol(s) {
     const d = []; let i = 0, sz = ''; const ki = () => { if (sz) d.push({ t: 'sz', v: sz }); sz = '' };
     while (i < s.length) {
@@ -674,6 +674,7 @@ const Blade = (() => {
         for (;;) {
           const w = /^\s+/.exec(s.slice(j)); if (w) j += w[0].length;
           if (s[j] === '>') { d.push({ t: 'cn', n: m[1], at }); j++; break } if (s.startsWith('/>', j)) { d.push({ t: 'cn', n: m[1], at, on: true }); j += 2; break }
+          if (s.startsWith('{{', j)) { const v = s.indexOf('}}', j); at.push(['{{', s.slice(j + 2, v)]); j = v + 2; continue }
           const x = /^(:?\$?[\w:.@-]+)(?:=("[^"]*"|'[^']*'))?/.exec(s.slice(j)); if (!x) throw new Hiba(`Hibás tag: <x-${m[1]}`);
           at.push([x[1], x[2] === undefined ? null : x[2].slice(1, -1)]); j += x[0].length }
         i = j; continue }
@@ -701,6 +702,7 @@ const Blade = (() => {
       } return ki }
     return blokk(null);
   }
+  const jsErt = v => typeof v === 'string' ? "'" + v.replace(/\\/g, '\\\\').replace(/'/g, '\\u0027').replace(/\n/g, '\\n') + "'" : JSON.stringify(v instanceof Arr ? Object.fromEntries(v.e) : v ?? null);
   const camel = s => s.replace(/-(\w)/g, (m, c) => c.toUpperCase());
   function rajzol(ag, s, env) {
     let ki = '';
@@ -713,6 +715,7 @@ const Blade = (() => {
       else if (x.t === 'd') {
         if (x.n === 'class') be(`class="${esc(osztaly(K(x.a)))}"`); else if (['checked', 'selected', 'disabled', 'readonly', 'required'].includes(x.n)) { if (igazE(x.a)) be(x.n) }
         else if (x.n === 'csrf') be('<input type="hidden" name="_token" value="X3k…" autocomplete="off">'); else if (x.n === 'method') be(`<input type="hidden" name="_method" value="${e(K(x.a))}">`);
+        else if (x.n === 'js') be(esc(jsErt(K(x.a)))); else if (x.n.startsWith('livewire')) be('');
         else if (x.n === 'vite') be('<link rel="stylesheet" href="/build/assets/app.css">');
         else if (x.n === 'include') { const a = elemez(`[${x.a}]`), v = ert(a, s, env).values(); be(nezet(szov(v[0]), { ...s, ...Object.fromEntries(v[1]?.e || []) }, env)) }
         else if (x.n === 'break' || x.n === 'continue') { if (x.a === null || igazE(x.a)) { const z = new Error(x.n); z.ki = ki; z.ugras = x.n; throw z } }
@@ -726,11 +729,11 @@ const Blade = (() => {
           const l = K(f[1]); if (!(l instanceof Coll || l instanceof Arr)) throw new Hiba(`foreach() argument must be of type array|object, ${l === null ? 'null' : typeof l} given`); const p = l instanceof Arr ? l.e : l.a.map((v, i) => [i, v]); const o = s.loop;
           for (let i = 0; i < p.length; i++) { korlat(); if (f[2]) s[f[2]] = p[i][0]; s[f[3]] = p[i][1]; s.loop = { index: i, iteration: i + 1, count: p.length, remaining: p.length - i - 1, first: i === 0, last: i === p.length - 1, even: i % 2 === 1, odd: i % 2 === 0, depth: (o?.depth || 0) + 1, parent: o ?? null }; try { be(rajzol(x.ag[0].b, s, env)) } catch (z) { if (!z.ugras) throw z; be(z.ki); if (z.ugras === 'break') break } }
           if (o) s.loop = o; else delete s.loop; if (!p.length && x.ag[1]) be(rajzol(x.ag[1].b, s, env)) }
-        else for (const g of x.ag) { const ok = g.n === 'else' ? true : g.n === 'unless' ? !igazE(g.a) : g.n === 'isset' ? K(`isset(${g.a})`) : g.n === 'empty' ? K(`empty(${g.a})`) : g.n === 'auth' ? true : g.n === 'guest' ? false : igazE(g.a); if (ok) { be(rajzol(g.b, s, env)); break } } }
+        else for (const g of x.ag) { const ok = g.n === 'else' ? true : g.n === 'unless' ? !igazE(g.a) : g.n === 'isset' ? K(`isset(${g.a})`) : g.n === 'empty' ? K(`empty(${g.a})`) : g.n === 'auth' ? !!env.user : g.n === 'guest' ? !env.user : g.n === 'can' || g.n === 'cannot' ? (z => env.can(...z) === (g.n === 'can'))(ert(elemez(`[${g.a}]`), s, env).values()) : g.n === 'error' ? (m => (m !== undefined && (s.message = m), m !== undefined))(env.errors?.[szov(K(g.a))]) : igazE(g.a); if (ok) { be(rajzol(g.b, s, env)); break } } }
       else if (x.t === 'cn') {
         if (x.n.startsWith('slot')) continue;
         const f = 'components/' + x.n.replace(/\./g, '/') + '.blade.php'; if (!(f in env.files)) throw new Hiba(`Unable to locate a class or view for component [${x.n}].`);
-        const at = x.at.map(([n, v]) => n.startsWith(':$') ? [n.slice(2), s[n.slice(2)]] : n.startsWith('::') ? [n.slice(1), v] : n.startsWith(':') ? [n.slice(1), K(v)] : [n, v === null ? true : /\{\{/.test(v) ? rajzol(fa(darabol(v)), s, env) : v]);
+        const at = x.at.flatMap(([n, v]) => n === '{{' ? K(v).a.map(q => ['=' + q[0], q[1]]) : [[n, v]]).map(([n, v]) => n[0] === '=' ? [n.slice(1), v] : n.startsWith(':$') ? [n.slice(2), s[n.slice(2)]] : n.startsWith('::') ? [n.slice(1), v] : n.startsWith(':') ? [n.slice(1), K(v)] : [n, v === null ? true : /\{\{/.test(v) ? rajzol(fa(darabol(v)), s, env) : v]);
         const cs = { attributes: new Attr(at) }; at.forEach(([n, v]) => cs[camel(n)] = v);
         const torzs = []; for (const y of x.b || []) { if (y.t === 'cn' && y.n.startsWith('slot')) { const nev = y.n.includes(':') ? y.n.split(':')[1] : (y.at.find(a => a[0] === 'name') || [])[1]; cs[camel(nev)] = new Html(rajzol(y.b || [], s, env).trim()) } else torzs.push(y) }
         cs.slot = new Html(rajzol(torzs, s, env).trim()); let r = nezet(f, cs, env);
@@ -745,7 +748,7 @@ const Blade = (() => {
     if (++env.mely > 40) throw new Hiba('A komponens önmagát hívja (végtelen ismétlődés).');
     try { const r = rajzol(fa(darabol(env.files[f])), { ...s }, env); env.mely--; return r } catch (x) { if (!x.fajl) x.fajl = f; throw x }
   }
-  const futtat = (files, nev, adat, opt = {}) => { const env = { files, db: 0, mely: 0, fn: opt.fn || {}, enums: opt.enums, jel: opt.jel }; return nezet(nev, adat, env) };
+  const futtat = (files, nev, adat, opt = {}) => { const env = { files, db: 0, mely: 0, fn: opt.fn || {}, enums: opt.enums, jel: opt.jel, user: opt.user, st: opt.st, can: opt.can || (() => false), errors: opt.errors }; return nezet(nev, adat, env) };
   return { futtat, Coll, Arr, Html, Hiba, lista, esc };
 })();
 

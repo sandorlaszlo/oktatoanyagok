@@ -1,13 +1,13 @@
 # Ötletláda – Blade
 
-A „Laravel fullstack” sorozat közös példája: ötleteket lehet beküldeni, szavazni rájuk és hozzászólni. A projekt a sorozattal együtt bővül, most a 2–3. rész állapotát tartalmazza.
+A „Laravel fullstack” sorozat közös példája: ötleteket lehet beküldeni, szavazni rájuk és hozzászólni. Ez a projekt a 2–3. rész állapotát tartalmazza.
 
 | Rész | Téma | Főbb fájlok |
 |---|---|---|
 | 2. | JSON helyett HTML | `routes/web.php`, `IdeaController`, `IdeaStatus` enum, migrációk és seederek, `vite.config.js`, `errors/404.blade.php` |
 | 3. | Blade-sablonok és komponensek | `components/layout`, `nav-link`, `card`, `idea-card`, `status-badge`, `ideas/index`, `ideas/show` |
 
-Űrlapok, keresés és belépés még nincs benne: a 4–6. részben kerülnek bele.
+Űrlapok, keresés és belépés nincs benne: a 4–7. rész az [otletlada-teljes](../otletlada-teljes/) projektben folytatódik.
 
 ## Indítás
 
