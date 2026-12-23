@@ -1,6 +1,6 @@
 # Könyvtár (DataGrid saját oszlopokkal) – C# WPF mintaprojekt
 
-A „C# WPF és MySQL” sorozat 2. részének (DataGrid saját oszlopokkal) teljes, futtatható példája: a könyvek egy DataGridben, soronként Kölcsönzés / Visszahozás és Törlés gombbal.
+A „Haladó C# WPF és MySQL” sorozat 2. részének (DataGrid saját oszlopokkal) teljes, futtatható példája: a könyvek egy DataGridben, soronként Kölcsönzés / Visszahozás és Törlés gombbal.
 
 ## Indítás
 

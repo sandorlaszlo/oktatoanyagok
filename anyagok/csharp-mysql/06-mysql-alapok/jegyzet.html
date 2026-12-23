@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haladó C# WPF és MySQL 6. rész: MySQL – kapcsolat és CRUD – jegyzet</title>
+<meta name="claude:search" content="Haladó C# WPF és MySQL jegyzet, 6. rész: adatbázis-elérés MySQL-lel (XAMPP, MySql.Data, kapcsolati sztring, MySqlConnection, MySqlCommand, MySqlDataReader, ExecuteReader, ExecuteNonQuery, ExecuteScalar, INSERT, UPDATE, DELETE, paraméterek, SQL injection, using, connection pool, NULL, DBNull, MySqlException, hibakódok). Könyvtár példa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* TryParse kipróbáló */
+.tp{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg)}
+.tp td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tp td:first-child{font:13.5px "JetBrains Mono",monospace;width:46%}
+.tp .y{color:#14804a;font-weight:600}.tp .n{color:#b3261e;font-weight:600}
+/* futó kód a kipróbálókban */
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+/* indulás lépései */
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.wt i.dis{color:#bbb}
+.chk-bg{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px}
+.swatch{width:180px;height:90px;border:1px solid #8a8f96;border-radius:6px}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.vbar{padding:9px;font:700 14px "Segoe UI",sans-serif;text-align:center}
+/* natív vezérlők a makettekben */
+.win input[type=checkbox],.win input[type=radio]{accent-color:#1f6fd1;width:15px;height:15px;margin:0 6px 0 0;vertical-align:-2px}
+.win select,.win input[type=date]{font:14px "Segoe UI",sans-serif;border:1px solid #adadad;background:#f0f0f0;padding:3px 4px;min-height:28px;color:#000}
+.win input[type=range]{accent-color:#1f6fd1;width:100%}
+.win label{display:inline-flex;align-items:center;margin:0 14px 4px 0;cursor:pointer}
+.frm{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+/* eseménynapló */
+.evlog{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:8px 12px;font:12.5px/1.6 "JetBrains Mono",monospace;min-height:150px}
+.evlog div{white-space:pre-wrap}
+.evlog div:first-child{color:#9fe0bb}
+.evlog .cm{color:#8fb3c0}
+/* lista makett */
+.lbx{background:#fff;border:1px solid #abadb3;min-height:150px;font:14px "Segoe UI",sans-serif;color:#000;user-select:none}
+.lbx div{padding:2px 6px;cursor:pointer;display:flex;gap:8px}
+.lbx div i{font-style:normal;color:#8a8f96;font:12px "JetBrains Mono",monospace;min-width:18px}
+.lbx div.sel{background:#cce8ff;outline:1px solid #99d1ff}
+.lbx div.del{background:#ffd6d6;text-decoration:line-through}
+.lbx div.skip{background:#fff3c4}
+.lbx div.cur{outline:2px solid #e0457b;outline-offset:-2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* DataGrid-makett (9. rész) */
+.dgr{background:#fff;border:1px solid #abadb3;font:13px "Segoe UI",Inter,sans-serif;color:#000;overflow:auto;max-height:280px}
+.dgr table{border-collapse:collapse;width:100%;margin:0}
+.dgr th{position:sticky;top:0;color:#000;background:#f3f3f3;border:0;border-right:1px solid #d5d5d5;border-bottom:1px solid #c8c8c8;padding:3px 8px;text-align:left;font-weight:400;cursor:pointer;white-space:nowrap;user-select:none}
+.dgr th:hover{background:#e5f1fb}
+.dgr th small{color:#555;margin-left:4px}
+.dgr td{border:0;border-right:1px solid #eee;border-bottom:1px solid #eee;padding:2px 8px;white-space:nowrap}
+.dgr td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dgr tr{cursor:default}
+.dgr tr.sel td{background:#0078d7;color:#fff}
+.dgr tr.uj td{color:#999;font-style:italic}
+.dgr td[contenteditable=true]{outline:0}
+.dgr td[contenteditable=true]:focus{background:#fffbe0;color:#000}
+.dgr input[type=checkbox]{accent-color:#1f6fd1;margin:0;vertical-align:-2px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* adatkötés */
+.dgr table{font-size:13px}.dgr td{vertical-align:middle}.dgr .wbtn{font:13px "Segoe UI",Inter,sans-serif}
+.bx{border:1.5px solid #e0402e!important;outline:0}
+.obj{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 14px;font:13px/1.65 "JetBrains Mono",monospace;white-space:pre;overflow-x:auto;margin:0}
+.obj b{color:#9fd3e6;font-weight:600}.obj .uj{background:#1f6375;border-radius:3px}
+.obj .cm{color:#8fb3c0}.obj .hb{color:#ff9dbf}
+.win input[type=text]{font:14px "Segoe UI",Inter,sans-serif;border:1px solid #abadb3;border-radius:0;background:#fff;color:#000;padding:3px 5px;min-height:26px;width:100%}
+.win input:focus-visible,.win select:focus-visible{outline:1.5px solid #3c7fb1}
+.cedula{background:#fffdf3;border:1px solid #d8c98a;border-radius:4px;padding:10px 14px;color:#000}
+.box3{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px 12px;margin:6px 0 0}
+.box3>b{font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.lab select{font:14px Inter,sans-serif;padding:7px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:38px;max-width:100%}
+.win select{border-radius:0;border:1px solid #adadad;background:#f0f0f0;color:#000;min-height:28px;padding:3px 4px}
+.wbtn[aria-pressed=true]{background:#bee6fd;border-color:#3c7fb1}
+.ovl{position:absolute;inset:0;background:#0003;display:none;align-items:center;justify-content:center;padding:10px;z-index:3}
+.ovl.on{display:flex}
+.hibak{color:#b22222;white-space:pre-line;font-size:13px;margin-top:8px}
+.obj .on{background:#1f6375;border-radius:3px}
+.icb{padding:3px 6px}
+.flow div,.flow code{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+<h1>MySQL: kapcsolat és CRUD</h1>
+    <p class="lead">A könyvek mostantól nem JSON-fájlban, hanem MySQL-adatbázisban vannak. A program SQL-utasításokat küld a szervernek, és a válaszból C#-objektumokat készít. Az ablakok, a kötések és a DataGrid ugyanazok maradnak.</p>
+    <p class="meta">Haladó C# WPF és MySQL · 6. rész · .NET 10 · MySql.Data 9.4 · MySQL / MariaDB (XAMPP) · példa: Könyvtár</p>
+<figure style="margin:0" id="hsLab">
+<div class="win" style="max-width:none">
+<div class="wt"><b>Könyvtár – MySQL</b><i>—</i><i>☐</i><i>✕</i></div>
+<div class="wb" style="padding:12px;font-size:13.5px">
+<div class="btnrow" style="margin:0 0 10px"><button type="button" class="wbtn" id="hsUj">Új könyv…</button><button type="button" class="wbtn" id="hsFr">Betoltes()</button></div>
+<div style="display:flex;flex-wrap:wrap;gap:12px"><div class="dgr" id="hsRacs" style="flex:3 1 520px;align-self:flex-start;max-height:none"></div>
+<div style="flex:2 1 330px"><b>Ez ment el a szervernek</b><pre class="obj" id="hsSql" style="margin-top:4px;min-height:190px;white-space:pre-wrap"></pre><div id="hsVal" style="margin-top:6px"></div></div></div>
+<div id="hsOssz" style="font-weight:600;margin-top:10px"></div>
+</div></div>
+<figcaption class="sample">Kölcsönözz, törölj, vegyél fel új könyvet. A jobb oldalon a program által küldött SQL-utasítás és a paraméterek értéke látszik.</figcaption>
+</figure>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. DBNull, 1062, LastInsertedId)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#miert">1. Miért adatbázis?</a><a href="#kornyezet">2. Környezet</a><a href="#minta">3. A közös minta</a><a href="#kapcsolat">4. Kapcsolati sztring</a><a href="#select">5. Lekérdezés</a><a href="#irok">6. Felvétel, módosítás, törlés</a><a href="#execute">7. Execute-metódusok</a><a href="#param">8. Paraméterek</a><a href="#using">9. using</a><a href="#null">10. Típusok és NULL</a><a href="#hiba">11. Hibakezelés</a><a href="#pelda">12. Teljes példa</a><a href="#hibak">13. Gyakori hibák</a><a href="#kerdesek">14. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="miert" data-toc="1. Miért adatbázis?"><div class="wrap">
+<h2>1. Miért adatbázis a JSON-fájl helyett?</h2>
+<p class="point">A JSON-fájlt minden változás után teljes egészében újraírtuk. Egy felhasználónál és kevés adatnál ez működik, de két gép már felülírná egymás munkáját.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Szempont</th><th>JSON-fájl</th><th>MySQL-adatbázis</th></tr></thead><tbody>
+<tr><td>mentés</td><td>a teljes fájl újraírása</td><td>csak az érintett sor</td></tr>
+<tr><td>több felhasználó</td><td>felülírják egymást</td><td>egyszerre dolgozhatnak</td></tr>
+<tr><td>ellenőrzés</td><td>bármi belekerülhet</td><td>típusok, <code>NOT NULL</code>, <code>UNIQUE</code>, <code>CHECK</code>, idegen kulcs</td></tr>
+<tr><td>azonosító</td><td>a program számolja (<code>Max + 1</code>)</td><td>az adatbázis adja (<code>AUTO_INCREMENT</code>)</td></tr>
+<tr><td>keresés, összesítés</td><td>a programban, LINQ-kel</td><td>SQL-lel is</td></tr>
+<tr><td>hol van?</td><td>a program mellett</td><td>szerveren, hálózaton át is elérhető</td></tr>
+</tbody></table></div>
+<p>Ebben a részben az alapok jönnek: kapcsolódás, a négy művelet, paraméterek, <code>NULL</code> és hibakezelés, egyetlen táblával. A 7. rész a 4. rész teljes programját írja át adatbázisra.</p>
+</div></section>
+
+<section class="sec" id="kornyezet" data-toc="2. Környezet"><div class="wrap">
+<h2>2. Adatbázis, tábla, NuGet-csomag</h2>
+<p class="point">Három dolog kell: futó adatbázis-szerver, benne a konyvtar adatbázis, és a projektben egy MySQL-meghajtó.</p>
+<ol>
+<li><b>Szerver:</b> XAMPP vezérlőpult, a MySQL modul indítása. A XAMPP valójában MariaDB-t tartalmaz, amely a MySQL-lel kompatibilis. Port: 3306, felhasználó: <code>root</code>, jelszó: üres.</li>
+<li><b>Adatbázis:</b> <code>http://localhost/phpmyadmin</code>, Importálás fül, <code>konyvtar.sql</code>. A szkript létrehozza az adatbázist, és feltölti a 12 könyvvel.</li>
+<li><b>Csomag:</b> Visual Studióban jobb klikk a projekten, Manage NuGet Packages…, Browse, <code>MySql.Data</code>, Install.</li>
+</ol>
+<div class="note"><p><b>Iskolai szerver:</b> ha kész adatbázist kaptál, és újat nem hozhatsz létre, a szkriptben a <code>DROP DATABASE</code>, <code>CREATE DATABASE</code> és <code>USE</code> sorokat kommentezd ki, és a saját adatbázisodat kiválasztva importálj.</p></div>
+<div class="cb"><div class="fn">konyvtar.sql (részlet)</div><pre><code class="language-sql">CREATE TABLE konyvek (
+    Id          INT           NOT NULL AUTO_INCREMENT,
+    LeltariSzam VARCHAR(10)   NOT NULL,
+    Cim         VARCHAR(100)  NOT NULL,
+    Szerzo      VARCHAR(100)  NOT NULL,
+    KiadasEve   INT           NOT NULL,
+    Ar          DECIMAL(10,2) NOT NULL,
+    Beszerezve  DATE          NOT NULL,
+    Kolcsonozve BOOLEAN       NOT NULL DEFAULT FALSE,
+    Megjegyzes  VARCHAR(255)  NULL,
+    MufajId     INT           NULL,
+    Borito      MEDIUMTEXT    NULL,
+    PRIMARY KEY (Id),
+    CONSTRAINT uq_leltari_szam UNIQUE (LeltariSzam),
+    CONSTRAINT fk_konyvek_mufaj FOREIGN KEY (MufajId) REFERENCES mufajok (Id),
+    CONSTRAINT chk_ar CHECK (Ar &gt;= 0),
+    CONSTRAINT chk_kiadas CHECK (KiadasEve BETWEEN 1450 AND 2100)
+) ENGINE = InnoDB;</code></pre></div>
+<ul>
+<li>Az oszlopnevek megegyeznek a <code>Konyv</code> osztály tulajdonságaival, így a megfeleltetés egyértelmű.</li>
+<li><code>UNIQUE</code>: két könyvnek nem lehet ugyanaz a leltári száma. Ezt eddig csak a szerkesztőablak ellenőrizte, most az adatbázis is.</li>
+<li>A <code>MufajId</code> és a <code>Borito</code> oszloppal a 7. rész foglalkozik. Ez a program egyszerűen nem nyúl hozzájuk.</li>
+</ul>
+<p>Abban a fájlban, amelyik az adatbázist használja, kell a névtér:</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">using MySql.Data.MySqlClient;</code></pre></div>
+<div class="note warn"><p>Létezik egy másik csomag is, a <code>MySqlConnector</code>, ugyanilyen osztálynevekkel, de más névtérrel. A kettőt ne keverd: ha a <code>using</code> és a telepített csomag nem illik össze, a fordító nem találja az osztályokat.</p></div>
+</div></section>
+
+<section class="sec" id="minta" data-toc="3. A közös minta"><div class="wrap">
+<h2>3. Minden művelet ugyanaz a hat lépés</h2>
+<p class="point">Az ADO.NET a .NET adatelérési technológiája. SELECT, INSERT, UPDATE vagy DELETE: a váz mindig ugyanaz, csak az SQL és a végrehajtó metódus változik.</p>
+<div class="cb"><div class="fn">a váz</div><pre><code class="language-csharp">using (MySqlConnection conn = new MySqlConnection(ConnectionString))        // 1. kapcsolat
+{
+    conn.Open();
+    using (MySqlCommand cmd = conn.CreateCommand())                         // 2. parancs
+    {
+        cmd.CommandText = "SELECT * FROM konyvek WHERE Kolcsonozve = @Kint";
+        cmd.Parameters.AddWithValue("@Kint", true);                         // 3. paraméterek
+        using (MySqlDataReader reader = cmd.ExecuteReader())                // 4. végrehajtás
+        {
+            while (reader.Read())
+            {
+                string cim = reader["Cim"].ToString()!;                     // 5. feldolgozás
+            }
+        }
+    }
+}                                                                           // 6. lezárás</code></pre></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Osztály</th><th>Szerepe</th></tr></thead><tbody>
+<tr><td><code>MySqlConnection</code></td><td>kapcsolat a szerverrel; <code>Open()</code> nyitja, a <code>using</code> vége zárja</td></tr>
+<tr><td><code>MySqlCommand</code></td><td>egy SQL-utasítás és a paraméterei</td></tr>
+<tr><td><code>MySqlDataReader</code></td><td>a SELECT eredményét olvassa soronként, csak előre</td></tr>
+<tr><td><code>MySqlException</code></td><td>az adatbázis hibája; <code>Number</code> a hiba kódja</td></tr>
+</tbody></table></div>
+<p>A <code>new MySqlCommand(sql, conn)</code> ugyanazt adja, mint a <code>conn.CreateCommand()</code> és a <code>CommandText</code> beállítása. Rövid SQL-nél az első, hosszabbnál a második kényelmesebb.</p>
+</div></section>
+
+<section class="sec" id="kapcsolat" data-toc="4. Kapcsolati sztring"><div class="wrap">
+<h2>4. A kapcsolati sztring</h2>
+<p class="point">Kulcs=érték párok pontosvesszővel elválasztva: hol a szerver, melyik adatbázis, ki kapcsolódik.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">private const string ConnectionString =
+    "Server=localhost; Database=konyvtar; Uid=root; Pwd=; CharSet=utf8mb4;";</code></pre></div>
+<div class="lab" id="ksLab">
+<h4>Próbáld ki: írd át, és nézd meg, mit felel a szerver</h4>
+<p class="hint">A helyzet: XAMPP a saját gépen, 3306-os port, <code>root</code> felhasználó jelszó nélkül, <code>konyvtar</code> adatbázis.</p>
+<div class="ctl"><label><input type="checkbox" id="ksFut" checked> a MySQL modul fut</label></div>
+<div class="ctl"><label>Server <input type="text" id="ksS" value="localhost" style="width:120px"></label><label>Port <input type="text" id="ksP" value="" placeholder="3306" style="width:70px"></label><label>Database <input type="text" id="ksD" value="konyvtar" style="width:120px"></label><label>Uid <input type="text" id="ksU" value="root" style="width:90px"></label><label>Pwd <input type="text" id="ksJ" value="" style="width:90px"></label></div>
+<pre class="obj" id="ksSz" style="white-space:pre-wrap"></pre>
+<div class="out" id="ksOut" style="white-space:pre-wrap"></div>
+</div>
+<p>A sztring egy helyen van, minden metódus ezt használja. A kulcsok kis- és nagybetűje nem számít, de elgépelt kulcsra már az elején kivétel jön: <code>Option not supported</code>.</p>
+<div class="note warn"><p>Éles programban a jelszó nem kerül a forráskódba, és főleg nem GitHubra, hanem külön konfigurációs fájlba. Saját gépes gyakorlásnál a beégetett sztring elfogadható.</p></div>
+</div></section>
+
+<section class="sec" id="select" data-toc="5. Lekérdezés"><div class="wrap">
+<h2>5. SELECT: sorokból objektumok</h2>
+<p class="point">Az ExecuteReader() eredménye nem lista, hanem egy olvasó, amely az első sor elé áll. A Read() lép a következő sorra, és false-t ad, ha nincs több.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static List&lt;Konyv&gt; Betoltes()
+{
+    List&lt;Konyv&gt; lista = new List&lt;Konyv&gt;();
+    using (MySqlConnection conn = new MySqlConnection(ConnectionString))
+    {
+        conn.Open();
+        using (MySqlCommand cmd = new MySqlCommand("SELECT * FROM konyvek ORDER BY Cim", conn))
+        using (MySqlDataReader reader = cmd.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                lista.Add(new Konyv(reader));
+            }
+        }
+    }
+    return lista;
+}</code></pre></div>
+<p>Egy sorból egy objektumot a konstruktor készít:</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public Konyv(MySqlDataReader reader)
+{
+    Id = Convert.ToInt32(reader["Id"]);
+    LeltariSzam = reader["LeltariSzam"].ToString()!;
+    Cim = reader["Cim"].ToString()!;
+    Szerzo = reader["Szerzo"].ToString()!;
+    KiadasEve = Convert.ToInt32(reader["KiadasEve"]);
+    Ar = Convert.ToDecimal(reader["Ar"]);
+    Beszerezve = Convert.ToDateTime(reader["Beszerezve"]);
+    Kolcsonozve = Convert.ToBoolean(reader["Kolcsonozve"]);
+    Megjegyzes = reader["Megjegyzes"] == DBNull.Value ? null : reader["Megjegyzes"].ToString();
+}</code></pre></div>
+<ul>
+<li>A <code>reader["Cim"]</code> az aktuális sor oszlopa, típusa <code>object</code>, ezért át kell alakítani.</li>
+<li>A <code>!</code> csak a fordító figyelmeztetését némítja el, futáskor nincs hatása.</li>
+<li>Mivel van paraméteres konstruktor, az üreset (<code>public Konyv() { }</code>) is ki kell írni. Az „Új könyv” gombnak az kell.</li>
+</ul>
+<div class="lab" id="reLab">
+<h4>Próbáld ki: lépj végig a cikluson</h4>
+<p><code>SELECT Id, Cim, Ar FROM konyvek WHERE Szerzo = 'Jókai Mór' ORDER BY Cim</code></p>
+<div class="lab-row"><div><b>az eredmény a readerben</b><div class="tbl" style="margin-top:4px"><table id="reTab"></table></div></div><div><b>lista</b><pre class="obj" id="reLista" style="margin-top:4px;min-height:96px"></pre></div></div>
+<div class="btnrow"><button type="button" class="wbtn" id="reKov">reader.Read()</button><button type="button" class="wbtn" id="reCim">reader["Cim"]</button><button type="button" class="wbtn" id="reUj">Elölről</button></div>
+<div class="out" id="reOut" style="white-space:pre-wrap"></div>
+</div>
+</div></section>
+
+<section class="sec" id="irok" data-toc="6. Felvétel, módosítás, törlés"><div class="wrap">
+<h2>6. INSERT, UPDATE, DELETE</h2>
+<p class="point">Ezek az utasítások nem adnak vissza táblát, ezért ExecuteNonQuery() futtatja őket. Az eredménye az érintett sorok száma.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static Konyv Beszuras(Konyv konyv)
+{
+    using (MySqlConnection conn = new MySqlConnection(ConnectionString))
+    {
+        conn.Open();
+        using (MySqlCommand cmd = conn.CreateCommand())
+        {
+            cmd.CommandText =
+                "INSERT INTO konyvek (LeltariSzam, Cim, Szerzo, KiadasEve, Ar, Beszerezve, Kolcsonozve, Megjegyzes) " +
+                "VALUES (@LeltariSzam, @Cim, @Szerzo, @KiadasEve, @Ar, @Beszerezve, @Kolcsonozve, @Megjegyzes)";
+            cmd.Parameters.AddWithValue("@LeltariSzam", konyv.LeltariSzam);
+            cmd.Parameters.AddWithValue("@Cim", konyv.Cim);
+            cmd.Parameters.AddWithValue("@Szerzo", konyv.Szerzo);
+            cmd.Parameters.AddWithValue("@KiadasEve", konyv.KiadasEve);
+            cmd.Parameters.AddWithValue("@Ar", konyv.Ar);
+            cmd.Parameters.AddWithValue("@Beszerezve", konyv.Beszerezve);
+            cmd.Parameters.AddWithValue("@Kolcsonozve", konyv.Kolcsonozve);
+            cmd.Parameters.AddWithValue("@Megjegyzes", (object?)konyv.Megjegyzes ?? DBNull.Value);
+            cmd.ExecuteNonQuery();
+
+            int ujId = (int)cmd.LastInsertedId;
+            return EgyKonyv(conn, ujId);
+        }
+    }
+}</code></pre></div>
+<ul>
+<li>Az <code>Id</code> nem szerepel benne, azt az adatbázis adja. Utána a <code>cmd.LastInsertedId</code> mondja meg, mi lett.</li>
+<li>Az értékek nem az SQL-szövegbe kerülnek, hanem paraméterként utaznak (8. szakasz).</li>
+<li>A metódus a visszaolvasott könyvet adja vissza. Így az látszik a képernyőn, ami tényleg az adatbázisban van: 1234,567 Ft-ból például 1234,57 lesz, mert az oszlop <code>DECIMAL(10,2)</code>.</li>
+</ul>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static Konyv Modositas(Konyv konyv)
+{
+    using (MySqlConnection conn = new MySqlConnection(ConnectionString))
+    {
+        conn.Open();
+        using (MySqlCommand cmd = conn.CreateCommand())
+        {
+            cmd.CommandText =
+                "UPDATE konyvek " +
+                "SET LeltariSzam = @LeltariSzam, " +
+                "    Cim = @Cim, " +
+                "    Szerzo = @Szerzo, " +
+                "    KiadasEve = @KiadasEve, " +
+                "    Ar = @Ar, " +
+                "    Beszerezve = @Beszerezve, " +
+                "    Kolcsonozve = @Kolcsonozve, " +
+                "    Megjegyzes = @Megjegyzes " +
+                "WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@Id", konyv.Id);
+            cmd.Parameters.AddWithValue("@LeltariSzam", konyv.LeltariSzam);
+            cmd.Parameters.AddWithValue("@Cim", konyv.Cim);
+            cmd.Parameters.AddWithValue("@Szerzo", konyv.Szerzo);
+            cmd.Parameters.AddWithValue("@KiadasEve", konyv.KiadasEve);
+            cmd.Parameters.AddWithValue("@Ar", konyv.Ar);
+            cmd.Parameters.AddWithValue("@Beszerezve", konyv.Beszerezve);
+            cmd.Parameters.AddWithValue("@Kolcsonozve", konyv.Kolcsonozve);
+            cmd.Parameters.AddWithValue("@Megjegyzes", (object?)konyv.Megjegyzes ?? DBNull.Value);
+            cmd.ExecuteNonQuery();
+
+            return EgyKonyv(conn, konyv.Id);
+        }
+    }
+}</code></pre></div>
+<ul>
+<li>A <code>SET</code> részben nem említett oszlopok (<code>MufajId</code>, <code>Borito</code>) nem változnak.</li>
+<li>A darabokból összefűzött szövegnél figyelj a szóközökre és a vesszőkre. Hiányzó szóköznél a <code>@Megjegyzes</code> és a <code>WHERE</code> összeragad.</li>
+</ul>
+<div class="pair">
+<div class="cb"><div class="fn">Konyv.cs: törlés</div><pre><code class="language-csharp">public static void Torles(Konyv konyv)
+{
+    using (MySqlConnection conn = new MySqlConnection(ConnectionString))
+    {
+        conn.Open();
+        using (MySqlCommand cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "DELETE FROM konyvek WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@Id", konyv.Id);
+            cmd.ExecuteNonQuery();
+        }
+    }
+}</code></pre></div>
+<div class="cb"><div class="fn">Konyv.cs: egyetlen oszlop</div><pre><code class="language-csharp">public static void KolcsonzesAtiras(Konyv konyv, bool kint)
+{
+    using (MySqlConnection conn = new MySqlConnection(ConnectionString))
+    {
+        conn.Open();
+        using (MySqlCommand cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "UPDATE konyvek SET Kolcsonozve = @Kint WHERE Id = @Id";
+            cmd.Parameters.AddWithValue("@Kint", kint);
+            cmd.Parameters.AddWithValue("@Id", konyv.Id);
+            cmd.ExecuteNonQuery();
+        }
+    }
+}</code></pre></div>
+</div>
+<div class="note warn"><p><b>WHERE nélkül az UPDATE és a DELETE minden sort érint.</b> Nincs kérdés, nincs visszavonás. A mintaadatbázison kipróbálva az <code>UPDATE konyvek SET Ar = 100</code> mind a 12 könyvet átárazta.</p></div>
+<p>A visszaolvasást egy privát segédmetódus végzi, a már megnyitott kapcsolaton:</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">private static Konyv EgyKonyv(MySqlConnection conn, int id)
+{
+    using (MySqlCommand cmd = new MySqlCommand("SELECT * FROM konyvek WHERE Id = @Id", conn))
+    {
+        cmd.Parameters.AddWithValue("@Id", id);
+        using (MySqlDataReader reader = cmd.ExecuteReader())
+        {
+            if (reader.Read())
+            {
+                return new Konyv(reader);
+            }
+        }
+    }
+    throw new InvalidOperationException($"Nincs {id} azonosítójú könyv az adatbázisban.");
+}</code></pre></div>
+<p>Ha a könyvet közben valaki más törölte, az UPDATE nem hibázik, csak 0 sort érint. A visszaolvasás viszont kivételt dob, így a felhasználó megtudja, mi történt.</p>
+</div></section>
+
+<section class="sec" id="execute" data-toc="7. Execute-metódusok"><div class="wrap">
+<h2>7. Melyik Execute-metódus kell?</h2>
+<p class="point">Az dönti el, mit ad vissza az SQL: táblát, semmit vagy egyetlen értéket.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Metódus</th><th>Mikor?</th><th>Eredménye</th></tr></thead><tbody>
+<tr><td><code>ExecuteReader()</code></td><td>SELECT több sorral vagy oszloppal</td><td><code>MySqlDataReader</code></td></tr>
+<tr><td><code>ExecuteNonQuery()</code></td><td>INSERT, UPDATE, DELETE</td><td><code>int</code>: az érintett sorok száma</td></tr>
+<tr><td><code>ExecuteScalar()</code></td><td>SELECT egyetlen értékkel</td><td><code>object?</code>: az első sor első oszlopa</td></tr>
+</tbody></table></div>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static long Darabszam()
+{
+    using (MySqlConnection conn = new MySqlConnection(ConnectionString))
+    {
+        conn.Open();
+        using (MySqlCommand cmd = new MySqlCommand("SELECT COUNT(*) FROM konyvek", conn))
+        {
+            return (long)cmd.ExecuteScalar()!;      // a COUNT eredménye long
+        }
+    }
+}
+
+// A SUM üres táblán NULL-t ad, ami itt DBNull.Value
+public static decimal Osszertek()
+{
+    using (MySqlConnection conn = new MySqlConnection(ConnectionString))
+    {
+        conn.Open();
+        using (MySqlCommand cmd = new MySqlCommand("SELECT SUM(Ar) FROM konyvek", conn))
+        {
+            object? eredmeny = cmd.ExecuteScalar();
+            if (eredmeny == null || eredmeny == DBNull.Value)
+            {
+                return 0;
+            }
+            return Convert.ToDecimal(eredmeny);
+        }
+    }
+}</code></pre></div>
+<div class="lab" id="exLab">
+<h4>Próbáld ki: mit ad vissza?</h4>
+<div class="presets" id="exVal"></div>
+<div class="lab-row"><div><b>metódus</b><div id="exM" class="mono" style="margin-top:4px"></div></div><div><b>eredmény</b><pre class="obj" id="exE" style="margin-top:4px;white-space:pre-wrap"></pre></div></div>
+<div class="out" id="exOut" style="white-space:pre-wrap"></div>
+</div>
+</div></section>
+
+<section class="sec" id="param" data-toc="8. Paraméterek"><div class="wrap">
+<h2>8. Paraméterek és SQL injection</h2>
+<p class="point">Értéket soha ne fűzz az SQL-szövegbe. A paraméter külön utazik a szerverhez, és ott mindig adat marad, bármi van benne.</p>
+<div class="pair"><div class="cb"><div class="fn">ROSSZ: összefűzés</div><pre><code class="language-csharp">cmd.CommandText =
+    $"DELETE FROM konyvek WHERE Cim = '{txtCim.Text}'";</code></pre></div>
+<div class="cb"><div class="fn">JÓ: paraméter</div><pre><code class="language-csharp">cmd.CommandText = "DELETE FROM konyvek WHERE Cim = @Cim";
+cmd.Parameters.AddWithValue("@Cim", txtCim.Text);</code></pre></div></div>
+<div class="lab" id="inLab">
+<h4>Próbáld ki: mi lesz a beírt szövegből?</h4>
+<div class="ctl"><span class="seg sm" id="inMod"><button type="button" data-v="0" aria-pressed="true">összefűzve</button><button type="button" data-v="1" aria-pressed="false">paraméterrel</button></span></div>
+<div class="ctl"><label style="flex:1">txtCim: <input type="text" id="inT" value="Toldi" style="width:min(100%,320px)"></label></div>
+<div class="presets" id="inPre"><button type="button" data-v="Toldi">Toldi</button><button type="button" data-v="Rosie O'Neil">Rosie O'Neil</button><button type="button" data-v="x' OR '1'='1">x' OR '1'='1</button></div>
+<pre class="obj" id="inSql" style="white-space:pre-wrap"></pre>
+<div class="out" id="inOut" style="white-space:pre-wrap"></div>
+</div>
+<p>Összefűzésnél a magyar számformátum is bajt okoz, mert a tizedesvessző az SQL-ben elválasztójel:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Összefűzve</th><th>Mi történik?</th></tr></thead><tbody>
+<tr><td><code>$"UPDATE konyvek SET Ar = {1234.5m} WHERE Id = 1"</code></td><td><code>Ar = 1234,5</code>: szintaktikai hiba, <code>near '5 WHERE Id = 1'</code></td></tr>
+<tr><td><code>$"… SET Beszerezve = '{DateTime.Today}' …"</code></td><td><code>Incorrect date value: '2026. 12. 23. 0:00:00'</code></td></tr>
+</tbody></table></div>
+<p><b>Szabályok:</b></p>
+<ul>
+<li>A paramétert nem kell idézőjelbe tenni. A <code>'@Cim'</code> már csak egy szöveg, nem paraméter.</li>
+<li>A név az SQL-ben és az <code>AddWithValue</code>-ban egyezzen. Hiányzó paraméternél a hiba: <code>Fatal error encountered during command execution</code>, a lényeg a belső kivételben van: <code>Parameter '@Id' must be defined</code>.</li>
+<li>Paraméter csak értéket helyettesíthet, tábla- vagy oszlopnevet nem.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="using" data-toc="9. using"><div class="wrap">
+<h2>9. Lezárás: a using blokk</h2>
+<p class="point">A kapcsolat és az olvasó véges erőforrás. A using blokk a végén mindenképp lezárja, akkor is, ha közben kivétel vagy return volt.</p>
+<p>A lezárt kapcsolat nem szűnik meg, hanem egy készletbe (connection pool) kerül, és a következő <code>Open()</code> onnan kapja vissza. Ezért nem lassú, hogy minden metódus saját kapcsolatot nyit. A készletben alapból 100 kapcsolat fér el.</p>
+<div class="lab" id="poLab">
+<h4>Próbáld ki: Betoltes() using nélkül</h4>
+<div class="ctl"><span class="seg sm" id="poMod"><button type="button" data-v="0" aria-pressed="true">using nélkül</button><button type="button" data-v="1" aria-pressed="false">using blokkal</button></span></div>
+<div id="poR" style="display:grid;grid-template-columns:repeat(25,1fr);gap:3px;max-width:520px" aria-hidden="true"></div>
+<div class="btnrow"><button type="button" class="wbtn" data-n="1">Betoltes()</button><button type="button" class="wbtn" data-n="25">25-ször</button><button type="button" class="wbtn" data-n="0">Program újraindítása</button></div>
+<div class="out" id="poOut" style="white-space:pre-wrap"></div>
+</div>
+<ul>
+<li>Egy kapcsolaton egyszerre egy olvasó lehet nyitva. Ha az előzőt nem zártad le: <code>There is already an open DataReader associated with this Connection which must be closed first.</code></li>
+<li>Az <code>Open()</code> kimaradásakor az <code>ExecuteReader()</code> hibája érthető (<code>Connection must be valid and open.</code>), az <code>ExecuteScalar()</code> viszont egy semmitmondó <code>NullReferenceException</code>-t ad.</li>
+<li>Rövidebb alak: <code>using MySqlConnection conn = new MySqlConnection(…);</code>, blokk nélkül. Ilyenkor a metódus végén záródik le.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="null" data-toc="10. Típusok és NULL"><div class="wrap">
+<h2>10. Típusok és a NULL</h2>
+<p class="point">Az adatbázisbeli NULL a readerben nem null, hanem egy külön objektum: DBNull.Value. Olvasáskor és íráskor is át kell fordítani.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>MySQL-típus</th><th>A readerben</th><th>Olvasás</th></tr></thead><tbody>
+<tr><td><code>INT</code></td><td><code>int</code></td><td><code>Convert.ToInt32(reader["KiadasEve"])</code></td></tr>
+<tr><td><code>DECIMAL(10,2)</code></td><td><code>decimal</code></td><td><code>Convert.ToDecimal(reader["Ar"])</code></td></tr>
+<tr><td><code>BOOLEAN</code> = <code>TINYINT(1)</code></td><td><code>bool</code></td><td><code>Convert.ToBoolean(reader["Kolcsonozve"])</code></td></tr>
+<tr><td><code>DATE</code>, <code>DATETIME</code></td><td><code>DateTime</code></td><td><code>Convert.ToDateTime(reader["Beszerezve"])</code></td></tr>
+<tr><td><code>VARCHAR</code>, <code>TEXT</code></td><td><code>string</code></td><td><code>reader["Cim"].ToString()!</code></td></tr>
+<tr><td>bármelyik, <code>NULL</code> értékkel</td><td><code>DBNull</code></td><td>előbb vizsgálni kell</td></tr>
+</tbody></table></div>
+<div class="lab" id="nuLab">
+<h4>Próbáld ki: egy NULL kiolvasása</h4>
+<p class="hint">Az Abigél megjegyzése és A kis herceg műfaja <code>NULL</code>.</p>
+<div class="presets" id="nuVal"></div>
+<div class="out" id="nuOut" style="white-space:pre-wrap"></div>
+</div>
+<div class="pair"><div class="cb"><div class="fn">olvasás</div><pre><code class="language-csharp">Megjegyzes = reader["Megjegyzes"] == DBNull.Value
+             ? null : reader["Megjegyzes"].ToString();</code></pre></div>
+<div class="cb"><div class="fn">írás</div><pre><code class="language-csharp">cmd.Parameters.AddWithValue("@Megjegyzes",
+    (object?)konyv.Megjegyzes ?? DBNull.Value);</code></pre></div></div>
+<ul>
+<li>Íráskor az <code>(object?)</code> azért kell, mert a <code>??</code> két oldala <code>string</code> és <code>DBNull</code>, és ezeknek nincs közös típusuk.</li>
+<li>A <code>MySql.Data</code> a sima C#-os <code>null</code>-t is elfogadja paraméternek. Más adatbázisok meghajtói nem feltétlenül, ezért a <code>DBNull.Value</code> a biztos megoldás.</li>
+<li>Az üresen hagyott megjegyzésből a szerkesztőablak csinál <code>null</code>-t (<code>IsNullOrWhiteSpace</code>), különben üres szöveg kerülne az adatbázisba.</li>
+</ul>
+<details><summary>Típusos olvasók: <code>reader.GetInt32("Id")</code></summary><p>A <code>reader.GetString("Cim")</code>, <code>GetInt32</code>, <code>GetDecimal</code>, <code>GetDateTime</code>, <code>GetBoolean</code> átalakítás nélkül adja az értéket. <code>NULL</code>-ra <code>SqlNullValueException</code>-t dobnak, előtte tehát itt is vizsgálni kell: <code>reader.IsDBNull(reader.GetOrdinal("Megjegyzes"))</code>.</p></details>
+</div></section>
+
+<section class="sec" id="hiba" data-toc="11. Hibakezelés"><div class="wrap">
+<h2>11. Hibakezelés</h2>
+<p class="point">Nem fut a szerver, rossz az SQL, megsértünk egy kényszert: mindegyikből kivétel lesz. Kezelés nélkül a program összeomlik, ezért minden adatbázis-hívás try–catch-be kerül.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void AdatbazisHiba(Exception ex)
+{
+    string uzenet = ex.Message;
+    if (ex is MySqlException { Number: 1062 })
+    {
+        uzenet = "Ilyen leltári számú könyv már van az adatbázisban.";
+    }
+    else if (ex.InnerException != null)
+    {
+        uzenet += "\n" + ex.InnerException.Message;     // paraméterhibánál itt van a lényeg
+    }
+    MessageBox.Show(uzenet, "Adatbázis-hiba", MessageBoxButton.OK, MessageBoxImage.Error);
+}</code></pre></div>
+<ul>
+<li>A <code>MySqlException.Number</code> a hiba kódja. Amire számítunk, ahhoz saját, érthető üzenet jár.</li>
+<li>Az <code>ex is MySqlException { Number: 1062 }</code> azt vizsgálja, hogy adatbázis-kivétel-e, és 1062-e a kódja.</li>
+<li>Az egyediséget a szerkesztőablak is ellenőrzi, de csak a betöltött listában. Ha közben más vett fel ugyanilyen számú könyvet, azt csak az adatbázis veszi észre.</li>
+</ul>
+<div class="tbl"><table class="stack"><thead><tr><th>Üzenet (részlet)</th><th>Kód</th><th>Mi a teendő?</th></tr></thead><tbody>
+<tr><td><code>Unable to connect to any of the specified MySQL hosts</code></td><td>1042</td><td>indítsd el a MySQL modult; ellenőrizd a <code>Server</code> és <code>Port</code> értékét</td></tr>
+<tr><td><code>Access denied for user 'root'@'localhost'</code></td><td>1045</td><td>rossz felhasználónév vagy jelszó</td></tr>
+<tr><td><code>Unknown database 'konyvtr'</code></td><td>1049</td><td>nincs importálva, vagy elírtad a nevét</td></tr>
+<tr><td><code>Table 'konyvtar.konyv' doesn't exist</code></td><td>1146</td><td>rossz táblanév</td></tr>
+<tr><td><code>Unknown column 'Cimm' in 'SELECT'</code></td><td>1054</td><td>rossz oszlopnév</td></tr>
+<tr><td><code>You have an error in your SQL syntax … near '…'</code></td><td>1064</td><td>a <code>near</code> utáni résznél akadt el, a hiba közvetlenül előtte van</td></tr>
+<tr><td><code>Duplicate entry 'K-0001' for key 'uq_leltari_szam'</code></td><td>1062</td><td>egyedi oszlopba ismétlődő érték került</td></tr>
+<tr><td><code>Column 'Cim' cannot be null</code></td><td>1048</td><td>kötelező oszlop maradt üresen</td></tr>
+<tr><td><code>Data too long for column 'Cim'</code></td><td>1406</td><td>hosszabb a szöveg, mint a <code>VARCHAR(100)</code></td></tr>
+<tr><td><code>CONSTRAINT `chk_ar` failed</code></td><td>4025</td><td>megsértetted a <code>CHECK</code> feltételt (MySQL 8-ban 3819)</td></tr>
+<tr><td><code>Fatal error encountered during command execution</code></td><td>0</td><td>nézd meg az <code>InnerException</code>-t: általában hiányzó paraméter</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="12. Teljes példa"><div class="wrap">
+<h2>12. Teljes példa</h2>
+<p class="point">Az SQL a Konyv osztályban van, az ablak csak a metódusait hívja. Minden művelet után újra lekérdezzük a teljes listát: ez a legegyszerűbb, és a képernyő biztosan azt mutatja, ami az adatbázisban van.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">using System.Windows;
+using System.Windows.Controls;
+using MySql.Data.MySqlClient;
+
+namespace Konyvtar
+{
+    public partial class MainWindow : Window
+    {
+        private List&lt;Konyv&gt; konyvek = new List&lt;Konyv&gt;();
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            Frissites(null);
+        }
+
+        // Minden változás után újra lekérdezzük az adatokat: a képernyő mindig az adatbázist mutatja
+        private void Frissites(int? kijelolendoId)
+        {
+            try
+            {
+                konyvek = Konyv.Betoltes();
+                dgrKonyvek.ItemsSource = konyvek;
+                dgrKonyvek.SelectedItem = konyvek.FirstOrDefault(k =&gt; k.Id == kijelolendoId);
+                tbkOsszesites.Text = $"Állomány: {Konyv.Darabszam()} könyv · kint van: {Konyv.KolcsonzottDarab()} · " +
+                                     $"összérték: {Konyv.Osszertek():N0} Ft";
+            }
+            catch (Exception ex)
+            {
+                AdatbazisHiba(ex);
+            }
+        }
+
+        private void btnUj_Click(object sender, RoutedEventArgs e)
+        {
+            Konyv uj = new Konyv();
+            KonyvWindow ablak = new KonyvWindow(uj, konyvek) { Owner = this };
+            if (ablak.ShowDialog() == true)
+            {
+                try
+                {
+                    Konyv beszurt = Konyv.Beszuras(uj);     // már az adatbázis által adott Id-vel
+                    Frissites(beszurt.Id);
+                }
+                catch (Exception ex)
+                {
+                    AdatbazisHiba(ex);
+                }
+            }
+        }
+
+        private void btnModositas_Click(object sender, RoutedEventArgs e)
+        {
+            Konyv masolat = ((Konyv)((Button)sender).Tag).Masolat();
+            KonyvWindow ablak = new KonyvWindow(masolat, konyvek) { Owner = this };
+            if (ablak.ShowDialog() == true)
+            {
+                try
+                {
+                    Konyv modositott = Konyv.Modositas(masolat);
+                    Frissites(modositott.Id);
+                }
+                catch (Exception ex)
+                {
+                    AdatbazisHiba(ex);
+                }
+            }
+        }
+
+        private void btnTorles_Click(object sender, RoutedEventArgs e)
+        {
+            Konyv konyv = (Konyv)((Button)sender).Tag;
+            if (MessageBox.Show($"Biztosan törlöd: {konyv.Szerzo}: {konyv.Cim}?", "Törlés",
+                                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            {
+                return;
+            }
+            try
+            {
+                Konyv.Torles(konyv);
+                Frissites(null);
+            }
+            catch (Exception ex)
+            {
+                AdatbazisHiba(ex);
+            }
+        }
+
+        private void btnKolcsonzes_Click(object sender, RoutedEventArgs e)
+        {
+            KolcsonzesAtiras((Konyv)((Button)sender).Tag, true);
+        }
+
+        private void btnVisszahozas_Click(object sender, RoutedEventArgs e)
+        {
+            KolcsonzesAtiras((Konyv)((Button)sender).Tag, false);
+        }
+
+        private void KolcsonzesAtiras(Konyv konyv, bool kint)
+        {
+            try
+            {
+                Konyv.KolcsonzesAtiras(konyv, kint);
+                Frissites(konyv.Id);
+            }
+            catch (Exception ex)
+            {
+                AdatbazisHiba(ex);
+            }
+        }
+
+        // ---------- Adatbázis-hiba: minden kezelő ide fut ----------
+
+        private void AdatbazisHiba(Exception ex)
+        {
+            string uzenet = ex.Message;
+            if (ex is MySqlException { Number: 1062 })
+            {
+                uzenet = "Ilyen leltári számú könyv már van az adatbázisban.";
+            }
+            else if (ex.InnerException != null)
+            {
+                uzenet += "\n" + ex.InnerException.Message;     // paraméterhibánál itt van a lényeg
+            }
+            MessageBox.Show(uzenet, "Adatbázis-hiba", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+}</code></pre></div>
+<p>A szerkesztőablak a 3. részből való, csak a hiányzó megjegyzésből csinál <code>null</code>-t. Az adatbázisról semmit nem tud.</p>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="13. Gyakori hibák"><div class="wrap">
+<h2>13. Gyakori hibák</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>Minden könyv egyforma lett</td><td>hiányzik a <code>WHERE</code></td><td><code>WHERE Id = @Id</code>; a mintaadatok a <code>konyvtar.sql</code> újraimportálásával jönnek vissza</td></tr>
+<tr><td><code>Parameter '@MegjegyzesWHERE' must be defined</code></td><td>hiányzó szóköz két szövegdarab között</td><td>szóköz minden darab végére</td></tr>
+<tr><td><code>Unable to cast object of type 'System.Int64' to type 'System.Int32'</code></td><td>a <code>COUNT</code> <code>long</code>-ot ad</td><td><code>(long)</code> vagy <code>Convert.ToInt32(…)</code></td></tr>
+<tr><td><code>Object cannot be cast from DBNull to other types</code></td><td><code>NULL</code> van az oszlopban</td><td><code>DBNull.Value</code> vizsgálata, <code>int?</code> tulajdonság</td></tr>
+<tr><td><code>Could not find specified column in results</code></td><td>a konstruktor olyan oszlopot olvas, amely nincs a SELECT-ben</td><td>oszlopnév ellenőrzése, <code>SELECT *</code></td></tr>
+<tr><td><code>Invalid attempt to access a field before calling Read()</code></td><td>kimaradt a <code>reader.Read()</code></td><td><code>while</code> vagy egy sornál <code>if</code></td></tr>
+<tr><td>Egy idő után lefagy, majd <code>Timeout expired</code></td><td>le nem zárt kapcsolatok</td><td><code>using</code> mindenhol</td></tr>
+<tr><td>A módosítás sikerült, a képernyő a régi</td><td>kimaradt a <code>Frissites</code></td><td>minden művelet után újratöltés</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="14. Kérdések"><div class="wrap">
+<h2>14. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Melyik Execute-metódus kell egy <code>UPDATE</code>-hez, és mit ad vissza?</summary><p><code>ExecuteNonQuery()</code>, az érintett sorok számát.</p></details>
+<details><summary>Mit ad a <code>reader.Read()</code> üres eredménynél?</summary><p>Rögtön <code>false</code>-t, a ciklus egyszer sem fut le.</p></details>
+<details><summary>Miért véd a paraméter az SQL injection ellen?</summary><p>Az érték nem válik az SQL-szöveg részévé, külön utazik. A szerver akkor is adatként kezeli, ha idézőjel vagy SQL-kulcsszó van benne.</p></details>
+<details><summary>Honnan tudjuk az új könyv azonosítóját?</summary><p>Az <code>ExecuteNonQuery()</code> után a <code>cmd.LastInsertedId</code> tartalmazza.</p></details>
+<details><summary>Mi a különbség a <code>null</code> és a <code>DBNull.Value</code> között?</summary><p>A <code>null</code> a C#-ban azt jelenti, hogy nincs objektum. A <code>DBNull.Value</code> egy létező objektum, amely az adatbázis <code>NULL</code> értékét jelöli.</p></details>
+<details><summary>Mit ad az <code>ExecuteScalar()</code>, ha a lekérdezésnek nincs egy sora sem, és mit, ha a sor értéke <code>NULL</code>?</summary><p>Nincs sor: <code>null</code>. Van sor, de az értéke <code>NULL</code>: <code>DBNull.Value</code>.</p></details>
+<details><summary>Miért nem lassú, hogy minden metódus új kapcsolatot nyit?</summary><p>A lezárt kapcsolat a készletbe kerül, az <code>Open()</code> onnan veszi elő újra.</p></details>
+<details><summary>Miért ellenőrzi a leltári számot az ablak is és az adatbázis is?</summary><p>Az ablak azonnal, a mező mellett tud szólni. Az adatbázis azt is észreveszi, amit közben más vett fel.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Könyvtár példa · .NET 10 · MySql.Data 9.4 · Visual Studio 2026. Az eredményeket és hibaüzeneteket MariaDB 10.11 szerveren futtatva ellenőriztük. Előző rész: Értesítés a változásról. Következő rész: MySQL: a teljes program.</p><p>A sorozat részei: <a href="../01-adatkotes/jegyzet.html" style="color:var(--teal)">1. Adatkötés alapjai</a> · <a href="../02-datagrid-oszlopok/jegyzet.html" style="color:var(--teal)">2. DataGrid saját oszlopokkal</a> · <a href="../03-szerkesztoablak/jegyzet.html" style="color:var(--teal)">3. Szerkesztőablak adatkötéssel</a> · <a href="../04-teljes-crud/jegyzet.html" style="color:var(--teal)">4. Teljes CRUD JSON-nal</a> · <a href="../05-ertesites/jegyzet.html" style="color:var(--teal)">5. Értesítés a változásról</a> · <b>6. MySQL: kapcsolat és CRUD</b> · <a href="../07-mysql-teljes-program/jegyzet.html" style="color:var(--teal)">7. MySQL: a teljes program</a> · <a href="../08-dapper/jegyzet.html" style="color:var(--teal)">8. Dapper</a> · <a href="../09-ef-core-alapok/jegyzet.html" style="color:var(--teal)">9. Entity Framework Core alapok</a> · <a href="../10-ef-core-halado/jegyzet.html" style="color:var(--teal)">10. Entity Framework Core haladó</a>.</p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+const K=[{"Id": 1, "Cim": "Egri csillagok", "Szerzo": "Gárdonyi Géza", "Mufaj": "Regény", "KiadasEve": 1899, "Ar": 3490, "Beszerezve": "2024-09-02", "Kolcsonozve": true, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 2, "Cim": "A Pál utcai fiúk", "Szerzo": "Molnár Ferenc", "Mufaj": "Ifjúsági", "KiadasEve": 1906, "Ar": 2990, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 3, "Cim": "Abigél", "Szerzo": "Szabó Magda", "Mufaj": "Ifjúsági", "KiadasEve": 1970, "Ar": 3990, "Beszerezve": "2025-02-14", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 4, "Cim": "Tüskevár", "Szerzo": "Fekete István", "Mufaj": "Ifjúsági", "KiadasEve": 1957, "Ar": 3290, "Beszerezve": "2024-11-20", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 5, "Cim": "A kőszívű ember fiai", "Szerzo": "Jókai Mór", "Mufaj": "Regény", "KiadasEve": 1869, "Ar": 4290, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Két kötetben"}, {"Id": 6, "Cim": "Az arany ember", "Szerzo": "Jókai Mór", "Mufaj": "Regény", "KiadasEve": 1872, "Ar": 3890, "Beszerezve": "2025-05-06", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 7, "Cim": "Légy jó mindhalálig", "Szerzo": "Móricz Zsigmond", "Mufaj": "Regény", "KiadasEve": 1920, "Ar": 2790, "Beszerezve": "2024-09-02", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 8, "Cim": "A hobbit", "Szerzo": "J. R. R. Tolkien", "Mufaj": "Fantasy", "KiadasEve": 1937, "Ar": 4490, "Beszerezve": "2026-01-12", "Kolcsonozve": false, "Megjegyzes": "Illusztrált kiadás"}, {"Id": 9, "Cim": "Harry Potter és a bölcsek köve", "Szerzo": "J. K. Rowling", "Mufaj": "Fantasy", "KiadasEve": 1997, "Ar": 4990, "Beszerezve": "2026-01-12", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 10, "Cim": "Gyilkosság az Orient expresszen", "Szerzo": "Agatha Christie", "Mufaj": "Krimi", "KiadasEve": 1934, "Ar": 3590, "Beszerezve": "2025-10-09", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 11, "Cim": "Toldi", "Szerzo": "Arany János", "Mufaj": "Verses epika", "KiadasEve": 1846, "Ar": 1990, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 12, "Cim": "A kis herceg", "Szerzo": "Antoine de Saint-Exupéry", "Mufaj": null, "KiadasEve": 1943, "Ar": 2490, "Beszerezve": "2026-06-01", "Kolcsonozve": false, "Megjegyzes": "Még nincs besorolva"}];
+K.forEach(k=>k.LeltariSzam='K-'+String(k.Id).padStart(4,'0'));
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const ezres=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0'), huSz=n=>String(n).replace('.',','), dat=d=>d.replace(/-/g,'.')+'.', pipa=b=>`<input type="checkbox" ${b?'checked':''} disabled aria-label="${b?'igen':'nem'}">`;
+function parseNet(s,egesz){let t=s.trim().replace(/\s*Ft$/,'');if(!/^[+-]?\d[\d\s\u00a0]*(,\d*)?$/.test(t))return null;const n=Number(t.replace(/[\s\u00a0]/g,'').replace(',','.'));return egesz&&(!Number.isInteger(n)||Math.abs(n)>2147483647)?null:n}
+const seg=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));f(b.dataset.v)});
+const hu=(a,b)=>a.localeCompare(b,'hu'), MA=new Date().toISOString().slice(0,10), EV=+MA.slice(0,4);
+
+const IK={"torles": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAADoUlEQVR4nO1bzU4UQRD+akY0XkQRjHrkgJKVCweTTXbjevNK4htw8OYD8AC8gwceQeMjrO5G4oWYbAiiCR5J+IngybBMlwcmsMz0Mk131WzMzpeQDLU9X/d+01Xd38wsUKFChQoVKowtSIu401iYTUyyDKbpICLigziK15rd3o7Y4AbpNUg7jYXZJDEbACaFKI/jOFrUECGSJgSAxCTLgl8eACZTTnGoCBA87cviVBPgP8KNEvvaAtBxbNsEMK88HqBkATqt9c03Lg3b9dq7sgQY+xRwXgat6zrTHZB5cnYcbYP4T/qJbQqHpsDF+cP7vfa+wUkAhXVdG877BqcUUFjXteG8bxj7GuAkQBzFawCO9YcjhuN0zIUIKYLzabG6AOMQhPdnx1cUKhcMP/81gKnL34I+g/n72bFCEbShXX+2BPCHTHi3tb752JfTrd/aLoCHgzGGWXq5vvXRh8+7BhjmPUt4mhUtdsp9PxuPENvG4gRvASZMsm8LdxsLd305i7Ber90DMJH7wD4WJ/ivAjcn7J2e9Ge8OQvwN4qt3Ob2LW8BvL1Ao9s7+lSv9bNXpH82yB+DsfMCmq4owwpUUTs6TWYsl6zfan/zXqG8ZwABDOAgR0j0YPD/810k0wqYVpLEbHQaC7PZ81zaZblT7Kdj8ULYRoiRKz5EfGmaWnaR1l2aUzsythTwLoAIFoAon3uGLg/SdifHM2aI8gIQvPMf4VthznVuMjNAEmQs3DxCAdgy/Qiw5akQ8jWARpkCEVtSAJZpKgQi5LjZOgZ3hKVAlE8BsF4KMPICWMdwDYSlgE190kyBPDezGZ0AZfoBDR+AUAHK9AMaPgDBNaBEP6DhAxAqQKPbOwLQz8b7QwYbAjpNbJxBPgChArj6AQlo+ACI3BR18AMiUPABEBHAxQ8IQMMHQOa2eDl+QMMHQEKA8vyAvA+AhABl+QENHwCRFCjyA8S5VcInpuEDIJICBX7A8lTJ+tTGoZ24D4CEAEV+oNnt7cRxtAjiVRCvDntqe1U7LR8AidfkOs+fziVxvJ2Nx3E01ez2fofyA8CXem3qBDjMxsmYuRdft36GcIfXgBL8gJYPgIQAZfgBLR8ACQHK8ANaPgBib4kx9kB4lAm+bddrr2Toec4SDJ7+EBOAaN9yMVrpnw6i8F0g5F6RCd+QXL/LfNr5QEYA4l8iPCPoU0SAEbxD5PwOUBHE7t6K/UCiCMo/oKhQoUKFChXGCP8A06m9FYJ9v+AAAAAASUVORK5CYII=", "kolcsonzes": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAACvklEQVR4nO2aP2/TQBiHf+9BWaqmCxILClEX1AGXZgRFYkOBD9GhAxtK1rBnTYCpQ0fEF0AqsKCogpG0YahYohBVTF3SqhOqfwxJwDh24j9J7MP3TMm99t29j+zLm9MBBoPBYDAYDBlF/AL5amdDbO6K8KZXnEQOkLujb99FcB5lAqScUcl+v2F1o9wfF08Bo+S/Alhf0jwGVFJMQoLyahSbu0tMHgDWR2MuHW8BPo/9IkliTPgJyBLXQ1x7IsLD4Ucpkdh0BkVwAozj0yGlBPx7f1IEFiDCw17z/jMAKFSO9gBxJfA3PotC5WiPdN+fDJl/BYyApCeQNGEWwVQxrlQBIE4lqeUT4KhUawBqYqOdr7QfRulLSwGTlSpzQnUQRYKWAnxYiyJBSwFUsg+I17/P0BK0FNBvWF1QylMkfChU2o+C9KWlAAD48erelykSVkn1LogEbQVgThK0FoA5SNBeAGJKSF0lOGsv0p8rAOoTIWWQN1zBVdjqY6FyvNNrbr11BlIlwLkXSfru106B/hHBCihvblc7P08bVmvcnqpXYPF7kZRrtl13tqRKQBKkSsCwwsNgcSMIr5SqOVtStQb0G1Y3X+0Uoy2CAKBu0bafQGTFHRHiF8id05dbLWd7qgRgXOYCL8Led+f5twcQ+71X8gAuQXnae2213IFUvQJR+ZM8sOYRvhTbO3n8DwLiJA/dBcRNHjoLmEfy0FVAvtrZgPDAJ/kLiv04SPJI469AEEYVY84jdEGxy/3m9uegfWn5BPgQOnnoKmCyYpTzKMlDVwH9htWlkiKAOoA6FbajJA9d1wDEqBjdaPkEzBMjIOkJJE3gNYCU0vBkCABIafIKZ3x2XyHmuFDCLIKb0461DM8MpePYSxgy/wp4CiDlbNkTSWJM+ApY+N7cBIPRmEsn84elDQaDwWAwGDLLbyx3P+9d8L4IAAAAAElFTkSuQmCC", "visszahozas": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAAC7UlEQVR4nO2av28SYRjHv89x6NBIF/8CFkMCBR3bEHWsVScDyNrBwQmNDLgznEFmhm7+oNXFxMROxqbRsVYxaVwcO3WhxonjHgcgpccd3AHH3dt7Pxv33Pvj+XD35uHlBSQSiUQikUhCCtkFUvVinDr6JoGuWsWZEANwrf/xNzFOp5kAg084qm61Sm/+TNN+ViwFpOrFOOndAwDLC5pHm9XIDT8kKFYXqaNvjk2eHV5zznJ/zIVjLcDmsR+6wdk1F0wc0yMsBYQJ1cW9R8TYR+9pz4KQOBdlHBF68UkwIQuY2vuEYwHE2P9R3n4EAGkt32BTAoSz+CTSWr7BZoE+EfpXQArwewJ+42YRDCSDihUApqkohX4CMlpuDXr3O4gqIKqQ3j1I1YtxN30IKyCj5dYMok8ExIYuu64ohRQwSB7AlVn7Em4NGJc8A6eIqltu+hNKQLJWWDUMtvvm/4GN+63S9sVcBJO1wqpi8K5d8szGRqv8bs9tv0II8Cp5iCDAy+QRdAFeJ48gL4Ir9cID6PwawKXRKOtgfFagFNNavuikP7u9x0AKSL18eJP17g6BbPaZSAXhnrtdOALp3cepevHc3mMwX4GOUbVPfiZGKsVgClggwRQQVSoMnm2f2Zo2myrFQK4BrSdv91bqhRzrxisCXR69g3Vi2gVw7LRPoRZBAPhZar5P1grHMNj8iw8AqUy4rYDuHj5rfpllnGC+An1+PW1+Y4XWGZZ/uy0Z4I+ZF4Vbs4wRaAFYgITAC4DHEoQQAA8lCCMAfQkR5jsA/lqEl7rgDxd+T/CwvPNVYV63kkBALBR7guMkuEVIARiSYFoTRiq9SQgrAH0JUCPXwVwFc3WaUyaBrQSd0k/4+bTthX4C5oEU4PcE/MbxGsCEbFrLNzA4ImOO4yzupC+X8/QMN4tgYuyxFkLCfGxGBEL/ClgKYPDJ2FbzPyg5eUyPsBbQq6batq3mf1DSdQU3L0J/WFoikUgkEokktPwHqnZSZY76+FkAAAAASUVORK5CYII="};
+const ik=n=>`<img src="${IK[n]}" alt="" width="16" height="16" style="flex:none">`;
+
+const sq=(s,p={})=>esc(s).replace(/@\w+/g,m=>`<b>${m}</b>`)+(Object.keys(p).length?'\n\n'+Object.entries(p).map(([k,v])=>`<b>${k}</b> = ${esc(v===null?'NULL':typeof v==='string'?'"'+v+'"':v)}`).join('\n'):'');
+const rend=l=>[...l].sort((a,b)=>hu(a.Cim,b.Cim));
+{ /* fejléc */
+  let D=K.slice(0,7).map(k=>({...k})),id=12,ujdb=0;const U=[['Bánk bán','Katona József',1820,2490],['Édes Anna','Kosztolányi Dezső',1926,3190],['Pillangó','Móricz Zsigmond',1925,2290]];
+  const racs=u=>{$('hsRacs').innerHTML=`<table><thead><tr>${['Id','Leltári szám','Cím','Ár','Kint van','Műveletek'].map(x=>`<th style="cursor:default">${x}</th>`).join('')}</tr></thead><tbody>${rend(D).map(k=>`<tr data-i="${k.Id}" style="background:${k.Id===u?'#fff3b0':k.Kolcsonozve?'#ffe4e1':'#fff'}"><td class="num">${k.Id}</td><td>${k.LeltariSzam}</td><td>${esc(k.Cim)}</td><td class="num">${ezres(k.Ar)} Ft</td><td style="text-align:center">${pipa(k.Kolcsonozve)}</td><td><span style="display:flex;gap:4px"><button type="button" class="wbtn icb" data-m="t" aria-label="Törlés" title="Törlés">${ik('torles')}</button><button type="button" class="wbtn icb" data-m="k" aria-label="${k.Kolcsonozve?'Visszahozás':'Kölcsönzés'}" title="${k.Kolcsonozve?'Visszahozás':'Kölcsönzés'}">${ik(k.Kolcsonozve?'visszahozas':'kolcsonzes')}</button></span></td></tr>`).join('')}</tbody></table>`;$('hsOssz').textContent=`Állomány: ${D.length} könyv · kint van: ${D.filter(k=>k.Kolcsonozve).length} · összérték: ${ezres(D.reduce((s,k)=>s+k.Ar,0))} Ft`};
+  const ment=(s,p,v)=>{$('hsSql').innerHTML=sq(s,p);$('hsVal').innerHTML='<b>A válasz:</b> '+v};
+  $('hsRacs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=D.find(x=>x.Id===+b.closest('tr').dataset.i);if(b.dataset.m==='t'){D=D.filter(x=>x!==k);ment('DELETE FROM konyvek\nWHERE Id = @Id',{'@Id':k.Id},'1 érintett sor');racs()}else{k.Kolcsonozve=!k.Kolcsonozve;ment('UPDATE konyvek\nSET Kolcsonozve = @Kint\nWHERE Id = @Id',{'@Kint':k.Kolcsonozve,'@Id':k.Id},'1 érintett sor');racs(k.Id)}});
+  $('hsUj').addEventListener('click',()=>{const u=U[ujdb%3],n='K-'+String(++id).padStart(4,'0');ujdb++;D.push({Id:id,LeltariSzam:n,Cim:u[0],Szerzo:u[1],KiadasEve:u[2],Ar:u[3],Kolcsonozve:false});ment('INSERT INTO konyvek (LeltariSzam, Cim, Szerzo, KiadasEve, Ar, …)\nVALUES (@LeltariSzam, @Cim, @Szerzo, @KiadasEve, @Ar, …)',{'@LeltariSzam':n,'@Cim':u[0],'@Szerzo':u[1],'@KiadasEve':u[2],'@Ar':u[3]},`1 érintett sor, az új Id: ${id}`);racs(id)});
+  const be=()=>{ment('SELECT * FROM konyvek\nORDER BY Cim',{},`${D.length} sor, ebből ${D.length} Konyv objektum lesz`);racs()};$('hsFr').addEventListener('click',be);be();
+}
+{ /* kapcsolati sztring */
+  const v=i=>$(i).value.trim(),A="Authentication to host 'localhost' for user '",M="' using method 'mysql_native_password' failed with message: ";
+  const fut=()=>{const s=v('ksS'),p=v('ksP'),d=v('ksD'),u=v('ksU'),j=v('ksJ');$('ksSz').innerHTML=`"<b>Server</b>=${esc(s)}; ${p?`<b>Port</b>=${esc(p)}; `:''}<b>Database</b>=${esc(d)}; <b>Uid</b>=${esc(u)}; <b>Pwd</b>=${esc(j)}; <b>CharSet</b>=utf8mb4;"`;
+    const jo=['localhost','127.0.0.1','::1'].includes(s.toLowerCase());let o;
+    if(p&&!/^\d+$/.test(p))o='A Port értéke csak szám lehet, kivétel már a sztring feldolgozásakor.';
+    else if(!$('ksFut').checked||!jo||(p&&p!=='3306'))o='MySqlException 1042: Unable to connect to any of the specified MySQL hosts\n→ '+(!$('ksFut').checked?'Nem fut a szerver. XAMPP vezérlőpult, MySQL, Start.':!jo?'Ezen a címen nincs adatbázis-szerver.':'Ezen a porton nem figyel MySQL.');
+    else if(u!=='root'||j)o=`MySqlException 1045: ${A}${u}${M}Access denied for user '${u}'@'localhost' (using password: ${j?'YES':'NO'})\n→ Rossz a felhasználónév vagy a jelszó. XAMPP-ban a root jelszava üres.`;
+    else if(d.toLowerCase()!=='konyvtar')o=d?`MySqlException 1049: ${A}root${M}Unknown database '${d}'\n→ Nincs ilyen adatbázis: elírtad, vagy még nem importáltad a konyvtar.sql fájlt.`:'Az Open() sikerül, de nincs kiválasztott adatbázis. Az első lekérdezés hibája: No database selected (1046).';
+    else o='Az Open() sikerült, jöhetnek az SQL-utasítások.';$('ksOut').textContent=o};
+  ['ksS','ksP','ksD','ksU','ksJ'].forEach(i=>$(i).addEventListener('input',fut));$('ksFut').addEventListener('change',fut);fut();
+}
+{ /* reader */
+  const S=[[5,'A kőszívű ember fiai','4290.00'],[6,'Az arany ember','3890.00']];let i,l;
+  const ki=()=>{$('reTab').innerHTML='<thead><tr><th style="width:30px"></th><th>Id</th><th>Cim</th><th>Ar</th></tr></thead><tbody>'+[['','','(az első sor előtt)',''],...S,['','','(vége)','']].map((s,n)=>{const itt=n-1===i;return `<tr style="${itt?'background:var(--card)':''}"><td>${itt?'▶':''}</td>${s.length===4?`<td colspan="3" style="color:var(--muted)">${s[2]}</td>`:s.map(x=>`<td>${x}</td>`).join('')}</tr>`}).join('')+'</tbody>';$('reLista').innerHTML=l.length?l.map((x,n)=>`<b>[${n}]</b> ${x}`).join('\n'):'<span class="cm">// üres lista</span>'};
+  const alap=()=>{i=-1;l=[];ki();$('reOut').textContent='Az ExecuteReader() után az olvasó az első sor előtt áll.'};
+  $('reKov').addEventListener('click',()=>{if(i>=S.length){$('reOut').textContent='reader.Read() → false. Visszafelé nem lehet lépni, újraolvasáshoz új lekérdezés kell.';return}i++;if(i<S.length){l.push(S[i][1]);$('reOut').textContent=`reader.Read() → true\nlista.Add(new Konyv(reader)); a konstruktor ezt a sort olvassa: ${S[i][1]}`}else $('reOut').textContent='reader.Read() → false: nincs több sor, a while ciklus véget ér.';ki()});
+  $('reCim').addEventListener('click',()=>$('reOut').textContent=i<0?'Kivétel: Invalid attempt to access a field before calling Read()':i>=S.length?`reader["Cim"] → "${S.at(-1)[1]}"
+Kivétel nincs: a MySql.Data itt még az utolsó sort adja. Erre ne építs, a ciklus után ne olvass.`:`reader["Cim"] → "${S[i][1]}" (object típusú)`);
+  $('reUj').addEventListener('click',alap);alap();
+}
+{ /* execute */
+  const T=[["SELECT * FROM konyvek",'ExecuteReader()','MySqlDataReader, 12 sor, 11 oszlop','Több sor, több oszlop: while (reader.Read()). ExecuteScalar() csak az első sor első oszlopát adná, az 1-et.'],
+  ["DELETE FROM konyvek WHERE Id = 3",'ExecuteNonQuery()','1  (int)','Az Abigél törlődött, egy sort érintett.'],
+  ["DELETE FROM konyvek WHERE Id = 999",'ExecuteNonQuery()','0  (int)','Nem hiba: egyszerűen egy sor sem felelt meg a feltételnek. Ha ez baj, neked kell megvizsgálni.'],
+  ["UPDATE konyvek SET Ar = Ar + 100",'ExecuteNonQuery()','12  (int)','Nincs WHERE, ezért minden könyv drágább lett.'],
+  ["SELECT COUNT(*) FROM konyvek",'ExecuteScalar()','12  (long)','(long)cmd.ExecuteScalar()! vagy Convert.ToInt32(…). Az (int) kivételt dob.'],
+  ["SELECT SUM(Ar) FROM konyvek",'ExecuteScalar()','42280,00  (decimal)','Üres táblán a SUM értéke NULL, ezért itt DBNull.Value lehet az eredmény.'],
+  ["SELECT SUM(KiadasEve) FROM konyvek",'ExecuteScalar()','23050  (decimal)','A SUM egész oszlopon is decimal. Convert.ToInt32(…) alakítja át.'],
+  ["SELECT SUM(Ar) FROM konyvek WHERE Id > 999",'ExecuteScalar()','DBNull.Value','Nincs mit összeadni: az SQL-ben NULL, a C#-ban DBNull.Value. A Convert.ToDecimal() kivételt dobna rá.'],
+  ["SELECT Cim FROM konyvek WHERE Id = 999",'ExecuteScalar()','null','Nincs egy sor sem, ezért most a sima C#-os null az eredmény.']];
+  const fut=v=>{const t=T[v];$('exM').innerHTML=`<code>cmd.${t[1]}</code>`;$('exE').textContent=t[2];$('exOut').textContent=t[3]};
+  $('exVal').innerHTML=T.map((t,i)=>`<button type="button" data-v="${i}" aria-pressed="${!i}" class="mono" style="text-align:left">${esc(t[0])}</button>`).join('');seg('exVal',fut);fut(0);
+}
+{ /* injection */
+  let m=0;const C=K.map(k=>k.Cim);
+  const fut=()=>{const t=$('inT').value;if(m){$('inSql').innerHTML=sq('DELETE FROM konyvek WHERE Cim = @Cim',{'@Cim':t});const n=C.filter(c=>c.toLowerCase()===t.trim().toLowerCase()).length;$('inOut').textContent=`${n} érintett sor.\n${n?'A cím egyezett, ez a könyv törlődött.':'Nincs ilyen című könyv. A szerver a teljes szöveget egyetlen címnek tekinti, bármi van benne.'}`;return}
+    $('inSql').innerHTML=`DELETE FROM konyvek WHERE Cim = '<span class="uj">${esc(t)}</span>'`;let o;
+    if(!t.includes("'")){const n=C.filter(c=>c.toLowerCase()===t.trim().toLowerCase()).length;o=`${n} érintett sor.\nEz most rendben van, de csak azért, mert nem volt benne aposztróf.`}
+    else if(/^[^']*'\s*or\s*'([^']*)'\s*=\s*'\1$/i.test(t))o='12 érintett sor. A teljes tábla törlődött!\nA beírt aposztróf lezárta a szöveget, az OR utáni rész pedig már a feltétel része lett, és minden sorra igaz.';
+    else o=`MySqlException 1064: You have an error in your SQL syntax … near '${t.slice(t.indexOf("'")+1)}''\nA beírt aposztróf lezárta a szöveget, a maradékot a szerver SQL-ként próbálta értelmezni.`;$('inOut').textContent=o};
+  seg('inMod',v=>{m=+v;fut()});$('inT').addEventListener('input',fut);$('inPre').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('inT').value=b.dataset.v;fut()}});fut();
+}
+{ /* pool */
+  let m=0,n=0,h=0;const ki=t=>{$('poR').innerHTML=Array.from({length:100},(_,i)=>`<span style="height:12px;border-radius:3px;background:${i<n?'#e0702e':i<h?'#2f8f5b':'#c9d6dc'}"></span>`).join('');$('poOut').textContent=t};
+  const alap=()=>{n=h=0;ki('0 kapcsolat. A narancs foglalt, a zöld szabad, de már nyitott kapcsolat a készletben.')};
+  $('poLab').querySelector('.btnrow').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const d=+b.dataset.n;if(!d){alap();return}
+    if(m){h=Math.max(h,1);ki(`${d} hívás, egyetlen kapcsolattal. A using vége mindig visszatette a készletbe, a következő Open() ugyanazt kapta.`);return}
+    if(n+d>100){n=100;ki('100 kapcsolat foglalt. A következő Open() 15 másodpercig vár (addig a program nem válaszol), majd kivétel:\nerror connecting: Timeout expired. The timeout period elapsed prior to obtaining a connection from the pool. …');return}
+    n+=d;ki(`${n} foglalt kapcsolat. Egyiket sem zárta le senki, mindegyik hívás újat nyitott.`)});
+  seg('poMod',v=>{m=+v;alap()});alap();
+}
+{ /* NULL */
+  const T=[['reader["Megjegyzes"]','DBNull.Value','Nem null! A reader["Megjegyzes"] == null vizsgálat ezért mindig hamis.'],['reader["Megjegyzes"].ToString()','"" (üres szöveg)','Nincs hiba, de a NULL-ból csendben üres szöveg lett. Kötelező oszlopnál jó, itt elveszti a különbséget.'],['(string)reader["Megjegyzes"]',"InvalidCastException: Unable to cast object of type 'System.DBNull' to type 'System.String'.",'Csak akkor jön elő, ha tényleg NULL van a sorban. A legtöbb könyvnél működne.'],['reader["Megjegyzes"] as string','null','Az as sikertelen átalakításnál null-t ad. Szövegnél ez a legrövidebb helyes megoldás.'],['== DBNull.Value ? null : …ToString()','null','Hosszabb, de számoknál ugyanígy működik, ezért ezt használja a mintaprojekt.'],['Convert.ToInt32(reader["MufajId"])','InvalidCastException: Object cannot be cast from DBNull to other types.','A tulajdonság legyen int?, és előbb vizsgáld meg az értéket.'],['reader.GetString("Megjegyzes")','SqlNullValueException: Data is Null. This method or property cannot be called on Null values.','A típusos olvasók sem viselik el a NULL-t.']];
+  const fut=v=>$('nuOut').textContent=`→ ${T[v][1]}\n\n${T[v][2]}`;$('nuVal').innerHTML=T.map((t,i)=>`<button type="button" class="mono" data-v="${i}" aria-pressed="${!i}">${esc(t[0])}</button>`).join('');seg('nuVal',fut);fut(0);
+}
+</script>
+</body>
+</html>

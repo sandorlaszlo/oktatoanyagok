@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haladó C# WPF és MySQL 9. rész: Entity Framework Core alapok – jegyzet</title>
+<meta name="claude:search" content="Haladó C# WPF és MySQL jegyzet, 9. rész: Entity Framework Core alapok (ORM, Pomelo, DbContext, DbSet, entitás, navigációs tulajdonság, LINQ-ból SQL, IQueryable, ToList, Include, Contains, Count, Sum, Select vetítés, Add, Update, Remove, Find, SaveChanges, változáskövetés, tranzakció, DbUpdateException, scaffolding, átállás Dapperről). Könyvtár példa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* TryParse kipróbáló */
+.tp{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg)}
+.tp td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tp td:first-child{font:13.5px "JetBrains Mono",monospace;width:46%}
+.tp .y{color:#14804a;font-weight:600}.tp .n{color:#b3261e;font-weight:600}
+/* futó kód a kipróbálókban */
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+/* indulás lépései */
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.wt i.dis{color:#bbb}
+.chk-bg{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px}
+.swatch{width:180px;height:90px;border:1px solid #8a8f96;border-radius:6px}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.vbar{padding:9px;font:700 14px "Segoe UI",sans-serif;text-align:center}
+/* natív vezérlők a makettekben */
+.win input[type=checkbox],.win input[type=radio]{accent-color:#1f6fd1;width:15px;height:15px;margin:0 6px 0 0;vertical-align:-2px}
+.win select,.win input[type=date]{font:14px "Segoe UI",sans-serif;border:1px solid #adadad;background:#f0f0f0;padding:3px 4px;min-height:28px;color:#000}
+.win input[type=range]{accent-color:#1f6fd1;width:100%}
+.win label{display:inline-flex;align-items:center;margin:0 14px 4px 0;cursor:pointer}
+.frm{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+/* eseménynapló */
+.evlog{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:8px 12px;font:12.5px/1.6 "JetBrains Mono",monospace;min-height:150px}
+.evlog div{white-space:pre-wrap}
+.evlog div:first-child{color:#9fe0bb}
+.evlog .cm{color:#8fb3c0}
+/* lista makett */
+.lbx{background:#fff;border:1px solid #abadb3;min-height:150px;font:14px "Segoe UI",sans-serif;color:#000;user-select:none}
+.lbx div{padding:2px 6px;cursor:pointer;display:flex;gap:8px}
+.lbx div i{font-style:normal;color:#8a8f96;font:12px "JetBrains Mono",monospace;min-width:18px}
+.lbx div.sel{background:#cce8ff;outline:1px solid #99d1ff}
+.lbx div.del{background:#ffd6d6;text-decoration:line-through}
+.lbx div.skip{background:#fff3c4}
+.lbx div.cur{outline:2px solid #e0457b;outline-offset:-2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* DataGrid-makett (9. rész) */
+.dgr{background:#fff;border:1px solid #abadb3;font:13px "Segoe UI",Inter,sans-serif;color:#000;overflow:auto;max-height:280px}
+.dgr table{border-collapse:collapse;width:100%;margin:0}
+.dgr th{position:sticky;top:0;color:#000;background:#f3f3f3;border:0;border-right:1px solid #d5d5d5;border-bottom:1px solid #c8c8c8;padding:3px 8px;text-align:left;font-weight:400;cursor:pointer;white-space:nowrap;user-select:none}
+.dgr th:hover{background:#e5f1fb}
+.dgr th small{color:#555;margin-left:4px}
+.dgr td{border:0;border-right:1px solid #eee;border-bottom:1px solid #eee;padding:2px 8px;white-space:nowrap}
+.dgr td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dgr tr{cursor:default}
+.dgr tr.sel td{background:#0078d7;color:#fff}
+.dgr tr.uj td{color:#999;font-style:italic}
+.dgr td[contenteditable=true]{outline:0}
+.dgr td[contenteditable=true]:focus{background:#fffbe0;color:#000}
+.dgr input[type=checkbox]{accent-color:#1f6fd1;margin:0;vertical-align:-2px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* adatkötés */
+.dgr table{font-size:13px}.dgr td{vertical-align:middle}.dgr .wbtn{font:13px "Segoe UI",Inter,sans-serif}
+.bx{border:1.5px solid #e0402e!important;outline:0}
+.obj{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 14px;font:13px/1.65 "JetBrains Mono",monospace;white-space:pre;overflow-x:auto;margin:0}
+.obj b{color:#9fd3e6;font-weight:600}.obj .uj{background:#1f6375;border-radius:3px}
+.obj .cm{color:#8fb3c0}.obj .hb{color:#ff9dbf}
+.win input[type=text]{font:14px "Segoe UI",Inter,sans-serif;border:1px solid #abadb3;border-radius:0;background:#fff;color:#000;padding:3px 5px;min-height:26px;width:100%}
+.win input:focus-visible,.win select:focus-visible{outline:1.5px solid #3c7fb1}
+.cedula{background:#fffdf3;border:1px solid #d8c98a;border-radius:4px;padding:10px 14px;color:#000}
+.box3{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px 12px;margin:6px 0 0}
+.box3>b{font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.lab select{font:14px Inter,sans-serif;padding:7px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:38px;max-width:100%}
+.win select{border-radius:0;border:1px solid #adadad;background:#f0f0f0;color:#000;min-height:28px;padding:3px 4px}
+.wbtn[aria-pressed=true]{background:#bee6fd;border-color:#3c7fb1}
+.ovl{position:absolute;inset:0;background:#0003;display:none;align-items:center;justify-content:center;padding:10px;z-index:3}
+.ovl.on{display:flex}
+.hibak{color:#b22222;white-space:pre-line;font-size:13px;margin-top:8px}
+.obj .on{background:#1f6375;border-radius:3px}
+.icb{padding:3px 6px}
+.flow div,.flow code{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+<h1>Entity Framework Core alapok</h1>
+    <p class="lead">Eddig mi írtuk az SQL-t. Az EF Core-nál C#-ban, LINQ-kel írod le, mit szeretnél, és ő készíti el hozzá az SQL-t. Az eredményeket objektumként adja, és azt is tudja, mit változtattál meg rajtuk.</p>
+    <p class="meta">Haladó C# WPF és MySQL · 9. rész · .NET 10 · EF Core 9 · Pomelo · MySQL / MariaDB (XAMPP) · példa: Könyvtár</p>
+<figure style="margin:0" id="hsLab"><div class="lab" style="margin:0">
+<h4>Rakj össze egy lekérdezést</h4>
+<div class="ctl"><span class="lbl">Include</span><span class="seg sm" id="hsI"><button type="button" data-v="0" aria-pressed="false">nincs</button><button type="button" data-v="1" aria-pressed="true">Mufaj</button></span>
+<span class="lbl">Where</span><span class="seg sm" id="hsF"><button type="button" data-v="0" aria-pressed="false">nincs</button><button type="button" data-v="1" aria-pressed="false">Kolcsonozve</button><button type="button" data-v="2" aria-pressed="true">Szerzo.Contains</button><button type="button" data-v="3" aria-pressed="false">MufajId ==</button></span></div>
+<div class="ctl"><span class="lbl">rendezés</span><span class="seg sm" id="hsO"><button type="button" data-v="0" aria-pressed="false">nincs</button><button type="button" data-v="1" aria-pressed="true">Cim</button><button type="button" data-v="2" aria-pressed="false">Ar csökkenő</button></span>
+<span class="lbl">a vége</span><span class="seg sm" id="hsV"><button type="button" data-v="0" aria-pressed="true">ToList()</button><button type="button" data-v="1" aria-pressed="false">Count()</button><button type="button" data-v="2" aria-pressed="false">FirstOrDefault()</button><button type="button" data-v="3" aria-pressed="false">Select + ToList()</button></span></div>
+<div class="lab-row" style="align-items:start"><div><b>ezt írod</b><pre class="obj" id="hsC" style="margin-top:4px"></pre></div><div><b>ez megy el a szervernek</b><pre class="obj" id="hsS" style="margin-top:4px;white-space:pre-wrap"></pre></div></div>
+<div class="out" id="hsOut" style="white-space:pre-wrap"></div></div>
+<figcaption class="sample">Az SQL és az eredmény a mintaadatbázison futtatott, valódi lekérdezésekből származik. A „k.*” itt a könyv összes oszlopának rövidítése, az EF Core egyenként sorolja fel őket.</figcaption>
+</figure>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. Include, SaveChanges, Contains)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#mi">1. Mi az EF Core?</a><a href="#telepites">2. Telepítés</a><a href="#modell">3. A modell</a><a href="#context">4. DbContext</a><a href="#linq">5. Lekérdezés</a><a href="#include">6. Include</a><a href="#kereses">7. Keresés</a><a href="#osszesites">8. Összesítők</a><a href="#mentes">9. Mentés</a><a href="#csapda">10. Az Update csapdája</a><a href="#tranzakcio">11. Tranzakció</a><a href="#hibak">12. Hibák</a><a href="#recept">13. Recept</a><a href="#kerdesek">14. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="mi" data-toc="1. Mi az EF Core?"><div class="wrap">
+<h2>1. Mi az Entity Framework Core?</h2>
+<p class="point">Az EF Core egy ORM (objektum-relációs leképező): a táblákat osztályként, a sorokat objektumként kezeli. Ugyanaz a Könyvtár program most a harmadik adatelérési módot kapja meg.</p>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>6–7. rész: MySql.Data</th><th>8. rész: Dapper</th><th>9. rész: EF Core</th></tr></thead><tbody>
+<tr><td>ki írja az SQL-t?</td><td>te</td><td>te</td><td><b>az EF Core</b>, LINQ-ból</td></tr>
+<tr><td>sorból objektum</td><td>kézzel</td><td>magától</td><td>magától</td></tr>
+<tr><td>a könyv műfaja</td><td>JOIN, <code>MufajNev</code></td><td>JOIN, <code>MufajNev</code></td><td><code>konyv.Mufaj</code>, egy egész objektum</td></tr>
+<tr><td>mi változott?</td><td>nem tudja</td><td>nem tudja</td><td><b>figyeli</b></td></tr>
+<tr><td>a táblák</td><td><code>.sql</code> fájl</td><td><code>.sql</code> fájl</td><td><code>.sql</code> fájl, vagy a C#-osztályokból (10. rész)</td></tr>
+</tbody></table></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Fogalom</th><th>A Könyvtárban</th></tr></thead><tbody>
+<tr><td><b>entitás</b></td><td><code>Konyv</code>, <code>Mufaj</code>: egy objektum a tábla egy sora</td></tr>
+<tr><td><b>DbContext</b></td><td><code>KonyvtarContext</code>: ezen keresztül kérdezünk és mentünk</td></tr>
+<tr><td><b>DbSet</b></td><td><code>db.Konyvek</code>, <code>db.Mufajok</code>: egy-egy tábla</td></tr>
+<tr><td><b>navigációs tulajdonság</b></td><td><code>konyv.Mufaj</code>, <code>mufaj.Konyvek</code>: ugrás a kapcsolódó objektumra</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="telepites" data-toc="2. Telepítés"><div class="wrap">
+<h2>2. Telepítés</h2>
+<p class="point">MySQL-hez és MariaDB-hez a Pomelo nevű szolgáltatót használjuk. A legújabb kiadása az EF Core 9-hez készült, ezért minden EF Core csomagból a 9-es kell.</p>
+<div class="cb"><div class="fn">Konyvtar.csproj</div><pre><code class="language-markup">&lt;PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" /&gt;
+&lt;PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.23" /&gt;</code></pre></div>
+<ul>
+<li>A Pomelo magával hozza az EF Core-t. A második sor nélkül annak a legrégebbi 9-es változata (9.0.0) kerülne fel, ezzel az utolsó javítás.</li>
+<li>A <code>MySql.Data</code> és a <code>Dapper</code> csomag itt már nem kell. A Pomelo a <code>MySqlConnector</code> meghajtót használja, ennek a hibakezelésnél lesz jelentősége.</li>
+</ul>
+<div class="note warn"><p><b>Csak 9.0.x!</b> A NuGet-kezelő a 10-es EF Core-t ajánlja fel. A Pomelo 9 azzal nem működik, telepítéskor a Version listából válaszd a 9.0.x-et. Az EF Core 9 hivatalos támogatása 2026 novemberében lejárt, a tanuláshoz és .NET 10 alatt ettől még használható.</p></div>
+</div></section>
+
+<section class="sec" id="modell" data-toc="3. A modell"><div class="wrap">
+<h2>3. A modell: entitások</h2>
+<p class="point">Az entitás egyszerű osztály. Az EF Core a nevekből és a típusokból szinte mindent kitalál, readert vagy konstruktort nem kell írni.</p>
+<div class="cb"><div class="fn">Mufaj.cs</div><pre><code class="language-csharp">// Entitás: a mufajok tábla egy sora
+public class Mufaj
+{
+    public int Id { get; set; }
+    public string Nev { get; set; } = "";
+
+    // Navigációs tulajdonság a másik irányba: a műfaj könyvei
+    public List&lt;Konyv&gt; Konyvek { get; set; } = new List&lt;Konyv&gt;();
+
+    // … Betoltes, DarabMufajonkent …
+}</code></pre></div>
+<div class="cb"><div class="fn">Konyv.cs (részlet)</div><pre><code class="language-csharp">// Entitás: a konyvek tábla egy sora
+public class Konyv
+{
+    public int Id { get; set; }                     // az adatbázis adja (AUTO_INCREMENT)
+    public string LeltariSzam { get; set; } = "";   // K- és négy számjegy, egyedi
+    public string Cim { get; set; } = "";
+    public string Szerzo { get; set; } = "";
+    public int KiadasEve { get; set; } = DateTime.Today.Year;
+    public decimal Ar { get; set; }
+    public DateTime Beszerezve { get; set; } = DateTime.Today;
+    public bool Kolcsonozve { get; set; }
+    public string? Megjegyzes { get; set; }         // null: nincs megjegyzés
+    public int? MufajId { get; set; }               // idegen kulcs; null: még nincs besorolva
+    public string? Borito { get; set; }             // a kép bájtjai Base64 szövegként
+
+    // Navigációs tulajdonság: a könyv műfaja egész objektumként. Az Include tölti fel.
+    public Mufaj? Mufaj { get; set; }
+
+    // ---------- Nem oszlopok, csak a felület használja ----------
+
+    [NotMapped]
+    public string? MufajNev
+    {
+        get
+        {
+            return Mufaj?.Nev;
+        }
+    }
+
+    // …
+}</code></pre></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Ezt írod</th><th>Ezt tudja belőle</th></tr></thead><tbody>
+<tr><td><code>int Id</code></td><td>elsődleges kulcs, az értékét az adatbázis adja</td></tr>
+<tr><td><code>Mufaj? Mufaj</code> és <code>int? MufajId</code></td><td>kapcsolat a <code>mufajok</code> táblával, a <code>MufajId</code> az idegen kulcs, és lehet <code>NULL</code></td></tr>
+<tr><td><code>List&lt;Konyv&gt; Konyvek</code></td><td>ugyanennek a kapcsolatnak a másik vége</td></tr>
+<tr><td><code>string</code> vagy <code>string?</code></td><td>kötelező vagy <code>NULL</code> is lehet</td></tr>
+<tr><td><code>[NotMapped]</code></td><td>nem oszlop, csak a felület használja</td></tr>
+</tbody></table></div>
+<p>A <code>MufajNev</code> eddig a JOIN-ból jött, most a betöltött <code>Mufaj</code> objektum neve. A DataGrid kötése ezért nem változik.</p>
+</div></section>
+
+<section class="sec" id="context" data-toc="4. DbContext"><div class="wrap">
+<h2>4. A DbContext</h2>
+<p class="point">A context mondja meg, milyen táblák vannak, hova kell kapcsolódni, és mi az, ami a nevekből nem derül ki.</p>
+<div class="cb"><div class="fn">KonyvtarContext.cs</div><pre><code class="language-csharp">using Microsoft.EntityFrameworkCore;
+
+namespace Konyvtar
+{
+    // Az adatbázis „kapuja”: egy DbSet egy tábla
+    public class KonyvtarContext : DbContext
+    {
+        public DbSet&lt;Konyv&gt; Konyvek { get; set; }
+        public DbSet&lt;Mufaj&gt; Mufajok { get; set; }
+
+        // MariaDB vagy MySQL, és melyik változat? Az AutoDetect a szervertől kérdezi meg, elég egyszer.
+        private static ServerVersion? szerverVerzio;
+
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        {
+            szerverVerzio ??= ServerVersion.AutoDetect(Adatbazis.ConnectionString);
+            optionsBuilder.UseMySql(Adatbazis.ConnectionString, szerverVerzio);
+        }
+
+        // Ami a nevekből nem derül ki
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity&lt;Mufaj&gt;().ToTable("mufajok");
+            modelBuilder.Entity&lt;Konyv&gt;(entity =&gt;
+            {
+                entity.ToTable("konyvek");
+                entity.Property(k =&gt; k.Ar).HasPrecision(10, 2);             // DECIMAL(10,2)
+                entity.Property(k =&gt; k.Beszerezve).HasColumnType("date");   // DATE, időpont nélkül
+            });
+        }
+    }
+}</code></pre></div>
+<ul>
+<li>A MySQL és a MariaDB SQL-je néhol eltér, ezért a Pomelo tudni akarja, melyikkel beszél. A <code>??=</code> miatt csak egyszer kérdezzük meg.</li>
+<li><code>ToTable</code>: a tábla neve kisbetűs, a DbSeté nem. Windowson ez nem számít, Linuxos szerveren igen.</li>
+</ul>
+<p>Minden művelet saját contextet kap, ugyanúgy, mint eddig a kapcsolatot:</p>
+<div class="cb"><div class="fn">Mufaj.cs</div><pre><code class="language-csharp">public static List&lt;Mufaj&gt; Betoltes()
+{
+    using (KonyvtarContext db = new KonyvtarContext())
+    {
+        return db.Mufajok.OrderBy(m =&gt; m.Nev).ToList();
+    }
+}</code></pre></div>
+</div></section>
+
+<section class="sec" id="linq" data-toc="5. Lekérdezés"><div class="wrap">
+<h2>5. Lekérdezés LINQ-kel</h2>
+<p class="point">A LINQ-metódusok ismerősek, de most nem a memóriában dolgoznak. A lekérdezés egy terv, amelyből akkor lesz SQL, amikor az eredmény kell.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static List&lt;Konyv&gt; Betoltes()
+{
+    using (KonyvtarContext db = new KonyvtarContext())
+    {
+        return db.Konyvek.Include(k =&gt; k.Mufaj).OrderBy(k =&gt; k.Cim).ToList();
+    }
+}</code></pre></div>
+<div class="lab" id="miLab">
+<h4>Próbáld ki: mikor megy el az SQL?</h4>
+<div class="lab-row" style="align-items:start"><pre class="obj" id="miC"></pre><div><b>a szervernek elküldve</b><pre class="obj" id="miS" style="margin-top:4px;min-height:120px;white-space:pre-wrap"></pre></div></div>
+<div class="btnrow"><button type="button" class="wbtn" id="miK">Következő sor</button><button type="button" class="wbtn" id="mi0">Elölről</button></div>
+<div class="out" id="miOut" style="white-space:pre-wrap"></div>
+</div>
+<div class="tbl"><table class="stack"><thead><tr><th>Csak a tervet bővíti</th><th>Lefuttatja</th></tr></thead><tbody>
+<tr><td><code>Where</code>, <code>OrderBy</code>, <code>Include</code>, <code>Select</code>, <code>Take</code></td><td><code>ToList</code>, <code>Count</code>, <code>Sum</code>, <code>Any</code>, <code>First</code>, <code>Find</code>, <code>foreach</code></td></tr>
+</tbody></table></div>
+<ul>
+<li>A <code>ToList()</code> maradjon a <code>using</code> blokkon belül. Utána már nincs context: <code>Cannot access a disposed context instance</code>.</li>
+<li>Nem minden C#-kód fordítható SQL-re. Saját metódus a <code>Where</code>-ben kivételt ad: <code>The LINQ expression … could not be translated</code>.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="include" data-toc="6. Include"><div class="wrap">
+<h2>6. Kapcsolódó adat: Include</h2>
+<p class="point">A navigációs tulajdonság magától üres marad. Az Include kéri, hogy a könyvvel együtt a műfaja is jöjjön: ebből lesz a LEFT JOIN.</p>
+<div class="pair"><div class="cb"><div class="fn">ROSSZ: a Műfaj oszlop üres</div><pre><code class="language-csharp">Konyv k = db.Konyvek.First(k =&gt; k.Id == 1);
+// k.MufajId  → 1
+// k.Mufaj    → null
+// k.MufajNev → null</code></pre></div>
+<div class="cb"><div class="fn">JÓ</div><pre><code class="language-csharp">Konyv k = db.Konyvek.Include(k =&gt; k.Mufaj)
+                    .First(k =&gt; k.Id == 1);
+// k.Mufaj.Nev → "Regény"
+// k.MufajNev  → "Regény"</code></pre></div></div>
+<p>A műfaj nélküli könyv is benne marad, a <code>Mufaj</code> tulajdonsága <code>null</code>. Próbáld ki az oldal tetején: válaszd a <code>FirstOrDefault()</code> befejezést, és kapcsolgasd az <code>Include</code>-ot.</p>
+</div></section>
+
+<section class="sec" id="kereses" data-toc="7. Keresés"><div class="wrap">
+<h2>7. Keresés lépésenként</h2>
+<p class="point">A WHERE 1 = 1 trükkre nincs szükség: minden feltétel egy újabb Where. Az EF Core AND-del köti össze őket, és az értékeket paraméterként küldi.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static List&lt;Konyv&gt; Kereses(string szoveg, int? mufajId, bool csakBent)
+{
+    using (KonyvtarContext db = new KonyvtarContext())
+    {
+        IQueryable&lt;Konyv&gt; lekerdezes = db.Konyvek.Include(k =&gt; k.Mufaj);
+        if (!string.IsNullOrWhiteSpace(szoveg))
+        {
+            string s = szoveg.Trim();
+            lekerdezes = lekerdezes.Where(k =&gt; k.Cim.Contains(s) || k.Szerzo.Contains(s));
+        }
+        if (mufajId != null)
+        {
+            lekerdezes = lekerdezes.Where(k =&gt; k.MufajId == mufajId);
+        }
+        if (csakBent)
+        {
+            lekerdezes = lekerdezes.Where(k =&gt; !k.Kolcsonozve);
+        }
+        return lekerdezes.OrderBy(k =&gt; k.Cim).ToList();
+    }
+}</code></pre></div>
+<ul>
+<li>Az <code>IQueryable&lt;Konyv&gt;</code> a még le nem futtatott lekérdezés típusa.</li>
+<li>A <code>Contains</code>-ből <code>LIKE '%…%'</code> lesz, ezért a „jokai” itt is megtalálja Jókait: az összehasonlítást az adatbázis végzi.</li>
+<li>Ha a felhasználó <code>%</code> jelet ír be, az EF Core közönséges karakterként keresi.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="osszesites" data-toc="8. Összesítők"><div class="wrap">
+<h2>8. Összesítők és vetítés</h2>
+<div class="cb"><div class="fn">Konyv.cs, Mufaj.cs</div><pre><code class="language-csharp">int darab = db.Konyvek.Count();
+int kint = db.Konyvek.Count(k =&gt; k.Kolcsonozve);
+decimal ertek = db.Konyvek.Sum(k =&gt; k.Ar);          // üres táblán 0
+
+public static List&lt;MufajDarab&gt; DarabMufajonkent()
+{
+    using (KonyvtarContext db = new KonyvtarContext())
+    {
+        return db.Mufajok
+            .OrderBy(m =&gt; m.Nev)
+            .Select(m =&gt; new MufajDarab { Nev = m.Nev, Darab = m.Konyvek.Count })
+            .ToList();
+    }
+}</code></pre></div>
+<p>Mindet az adatbázis számolja. A <code>Select</code> tetszőleges alakú eredményt kér, itt egy <code>MufajDarab</code> objektumot soronként. A <code>m.Konyvek.Count</code> a kapcsolaton keresztül számol, <code>GROUP BY</code>-t nem kell írni:</p>
+<div class="cb"><div class="fn">a generált SQL</div><pre><code class="language-sql">SELECT `m`.`Nev`, (
+    SELECT COUNT(*)
+    FROM `konyvek` AS `k`
+    WHERE `m`.`Id` = `k`.`MufajId`) AS `Darab`
+FROM `mufajok` AS `m`
+ORDER BY `m`.`Nev`</code></pre></div>
+<p>Üres eredményen az <code>Average</code>, <code>Min</code> és <code>Max</code> itt is kivételt dob (<code>Sequence contains no elements</code>), a <code>Count</code> és a <code>Sum</code> nem.</p>
+</div></section>
+
+<section class="sec" id="mentes" data-toc="9. Mentés"><div class="wrap">
+<h2>9. Mentés: SaveChanges</h2>
+<p class="point">Az Add, az Update, a Remove és egy tulajdonság átírása még nem küld semmit. A context feljegyzi a változásokat, és a SaveChanges() egyszerre írja ki őket.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static Konyv Beszuras(Konyv konyv)
+{
+    using (KonyvtarContext db = new KonyvtarContext())
+    {
+        db.Konyvek.Add(konyv);
+        db.SaveChanges();
+    }
+    return EgyKonyv(konyv.Id);
+}
+
+public static Konyv Modositas(Konyv konyv)
+{
+    using (KonyvtarContext db = new KonyvtarContext())
+    {
+        db.Konyvek.Update(konyv);
+        db.SaveChanges();
+    }
+    return EgyKonyv(konyv.Id);
+}
+
+public static void Torles(Konyv konyv)
+{
+    using (KonyvtarContext db = new KonyvtarContext())
+    {
+        db.Konyvek.Remove(konyv);
+        db.SaveChanges();
+    }
+}</code></pre></div>
+<p>Egyetlen adat átírásához elég betölteni a könyvet, és módosítani. Az EF Core emlékszik az eredeti értékekre, és csak a különbséget küldi el:</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static void KolcsonzesAtiras(Konyv konyv, bool kint)
+{
+    using (KonyvtarContext db = new KonyvtarContext())
+    {
+        Konyv letezo = db.Konyvek.Find(konyv.Id)
+            ?? throw new InvalidOperationException($"„{konyv.Cim}”: már nincs az adatbázisban.");
+        letezo.Kolcsonozve = kint;
+        db.SaveChanges();
+    }
+}</code></pre></div>
+<div class="lab" id="meLab">
+<h4>Próbáld ki: mi lesz a SaveChanges-ből?</h4>
+<div class="btnrow" id="meG"><button type="button" class="wbtn" data-m="a">db.Konyvek.Add(uj)</button><button type="button" class="wbtn" data-m="c">toldi.Ar = 2190</button><button type="button" class="wbtn" data-m="k">toldi.Kolcsonozve = true</button><button type="button" class="wbtn" data-m="r">db.Konyvek.Remove(abigel)</button><button type="button" class="wbtn" data-m="s"><b>db.SaveChanges()</b></button><button type="button" class="wbtn" data-m="0">Elölről</button></div>
+<div class="lab-row" style="align-items:start"><div><b>a context ezt tudja</b><div id="meT"></div></div><div><b>a szervernek elküldve</b><pre class="obj" id="meS" style="margin-top:4px;min-height:130px;white-space:pre-wrap"></pre></div></div>
+<div class="out" id="meOut" style="white-space:pre-wrap"></div>
+</div>
+<ul>
+<li>A beszúrás után a <code>konyv.Id</code> már az adatbázistól kapott érték. A <code>LAST_INSERT_ID()</code> megfelelőjét az EF Core intézi.</li>
+<li>A visszaolvasás (<code>EgyKonyv</code>) továbbra is kell: a műfaj neve és az adatbázisban kerekített ár csak új lekérdezéssel jön vissza.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="csapda" data-toc="10. Az Update csapdája"><div class="wrap">
+<h2>10. Az Update csapdája</h2>
+<p class="point">Az Update nemcsak a könyvet jelöli módosítottnak, hanem mindent, ami a könyvből elérhető. Ha a Mufaj ki van töltve, ő dönti el a műfajt, nem a MufajId.</p>
+<div class="lab" id="csLab">
+<h4>Próbáld ki: A hobbit műfaját Fantasyról Regényre írjuk</h4>
+<div class="ctl"><span class="seg sm" id="csM"><button type="button" data-v="0" aria-pressed="true">a lista eredeti objektuma</button><button type="button" data-v="1" aria-pressed="false">Masolat(), Mufaj nélkül</button></span></div>
+<div class="lab-row" style="align-items:start"><pre class="obj" id="csO"></pre><div><b>a szervernek elküldve</b><pre class="obj" id="csS" style="margin-top:4px;white-space:pre-wrap"></pre></div></div>
+<div class="out" id="csOut" style="white-space:pre-wrap"></div>
+</div>
+<p>A mintaprojekt <code>Masolat()</code> metódusa ezért szándékosan kihagyja a <code>Mufaj</code>-t. A 10. rész egy olyan módszert is mutat, amely csak a megváltozott oszlopokat írja.</p>
+</div></section>
+
+<section class="sec" id="tranzakcio" data-toc="11. Tranzakció"><div class="wrap">
+<h2>11. Tranzakció</h2>
+<p class="point">Egy SaveChanges egy tranzakció: vagy minden változás bekerül, vagy egyik sem. Több könyv kölcsönzéséhez elég mindet átírni, és egyszer menteni.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static void Kolcsonzes(List&lt;Konyv&gt; konyvek)
+{
+    using (KonyvtarContext db = new KonyvtarContext())
+    {
+        List&lt;int&gt; idk = konyvek.Select(k =&gt; k.Id).ToList();
+        foreach (Konyv konyv in db.Konyvek.Where(k =&gt; idk.Contains(k.Id)).ToList())
+        {
+            if (konyv.Kolcsonozve)
+            {
+                throw new InvalidOperationException($"„{konyv.Cim}”: időközben kikölcsönözték.");
+            }
+            konyv.Kolcsonozve = true;
+        }
+        db.SaveChanges();
+    }
+}</code></pre></div>
+<p>Ha valamelyik könyv foglalt, a kivétel még a <code>SaveChanges</code> előtt kilép. A többi könyv változása csak a memóriában volt meg, a contexttel együtt eltűnik.</p>
+<div class="note warn"><p>Maradt egy rés: a betöltés és a mentés között más is elviheti a könyvet. A 6–7. rész megoldása ezt kizárta, mert ott a feltétel az UPDATE része volt. Az EF Core-os megfelelője a 10. részben szerepel.</p></div>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="12. Hibák"><div class="wrap">
+<h2>12. Hibakezelés és gyakori hibák</h2>
+<p class="point">Mentéskor a hiba DbUpdateException, a valódi ok a belső kivételben van.</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs</div><pre><code class="language-csharp">private void AdatbazisHiba(Exception ex)
+{
+    string uzenet = ex.Message;
+    if (ex.InnerException is MySqlException { Number: 1062 })
+    {
+        uzenet = "Ilyen leltári számú könyv már van az adatbázisban.";
+    }
+    else if (ex.InnerException != null)
+    {
+        uzenet += "\n" + ex.InnerException.Message;     // a SaveChanges hibájánál itt van a lényeg
+    }
+    MessageBox.Show(uzenet, "Adatbázis-hiba", MessageBoxButton.OK, MessageBoxImage.Error);
+}</code></pre></div>
+<p>A <code>MySqlException</code> itt a <code>MySqlConnector</code> névtérből jön, ezért a fájl elején <code>using MySqlConnector;</code> áll. A főablak kódjában csak ez a két apróság változott a 7. részhez képest.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>A Műfaj oszlop üres</td><td>hiányzik az <code>Include</code></td><td><code>.Include(k =&gt; k.Mufaj)</code></td></tr>
+<tr><td>Nincs hiba, de nem változott semmi</td><td>kimaradt a <code>SaveChanges()</code></td><td>a módosítások után egyszer</td></tr>
+<tr><td><code>Cannot access a disposed context instance</code></td><td>a <code>ToList()</code> a <code>using</code> után fut</td><td><code>ToList()</code> a blokkon belül</td></tr>
+<tr><td><code>could not be translated</code></td><td>saját metódus a <code>Where</code>-ben</td><td>SQL-re fordítható feltétel, vagy előbb <code>ToList()</code></td></tr>
+<tr><td><code>expected to affect 1 row(s), but actually affected 0 row(s)</code></td><td>a sort közben más törölte</td><td><code>DbUpdateConcurrencyException</code> kezelése, újratöltés</td></tr>
+<tr><td><code>cannot be tracked because another instance …</code></td><td>két objektum ugyanazzal az <code>Id</code>-vel egy contextben</td><td>egy művelet, egy rövid életű context</td></tr>
+<tr><td>Az átírt műfaj nem mentődik</td><td>az <code>Update</code> csapdája</td><td>másolat <code>Mufaj</code> nélkül</td></tr>
+<tr><td>A program induláskor hibával leáll a csomagok frissítése után</td><td>10-es EF Core a Pomelo 9 mellett</td><td>minden EF Core csomag 9.0.x</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="recept" data-toc="13. Recept"><div class="wrap">
+<h2>13. Recept: Dapperről EF Core-ra</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Dapper</th><th>EF Core</th></tr></thead><tbody>
+<tr><td><code>new MySqlConnection(…)</code></td><td><code>new KonyvtarContext()</code></td></tr>
+<tr><td><code>conn.Query&lt;Konyv&gt;(SelectAlap + "ORDER BY k.Cim")</code></td><td><code>db.Konyvek.Include(k =&gt; k.Mufaj).OrderBy(k =&gt; k.Cim).ToList()</code></td></tr>
+<tr><td><code>QuerySingleOrDefault … WHERE k.Id = @Id</code></td><td><code>FirstOrDefault(k =&gt; k.Id == id)</code>, <code>Find(id)</code></td></tr>
+<tr><td><code>INSERT …; SELECT LAST_INSERT_ID();</code></td><td><code>Add</code>, <code>SaveChanges</code>, utána <code>konyv.Id</code></td></tr>
+<tr><td><code>Execute("UPDATE …", konyv)</code></td><td><code>Update</code>, <code>SaveChanges</code></td></tr>
+<tr><td><code>Execute("DELETE …", new { konyv.Id })</code></td><td><code>Remove</code>, <code>SaveChanges</code></td></tr>
+<tr><td><code>ExecuteScalar&lt;int&gt;("SELECT COUNT(*) …")</code></td><td><code>db.Konyvek.Count()</code></td></tr>
+<tr><td><code>LIKE @Szoveg</code></td><td><code>Contains(s)</code></td></tr>
+</tbody></table></div>
+<details><summary>Scaffolding: a modell generálása meglévő adatbázisból</summary>
+<p>Sok táblánál az entitásokat és a contextet le is lehet generáltatni:</p>
+<div class="cb"><div class="fn">parancssor (a projekt mappájában)</div><pre><code class="language-none">dotnet tool install --global dotnet-ef --version 9.0.23
+dotnet add package Microsoft.EntityFrameworkCore.Design --version 9.0.23
+
+dotnet ef dbcontext scaffold "Server=localhost;Database=konyvtar;Uid=root;Pwd=;" Pomelo.EntityFrameworkCore.MySql -c KonyvtarContext -o Models --no-pluralize</code></pre></div>
+<p>A generált osztályok neve a tábla neve lesz (<code>Konyvek</code> egyetlen könyvre), ezért a mintaprojekt kézzel írt modellt használ. A <code>--no-pluralize</code> nélkül a DbSetek angol többes számot kapnak: <code>Konyveks</code>.</p>
+</details>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="14. Kérdések"><div class="wrap">
+<h2>14. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a különbség a <code>DbContext</code> és a <code>DbSet</code> között?</summary><p>A context az egész adatbázis kapuja, a DbSet azon belül egyetlen tábla.</p></details>
+<details><summary>Mikor fut le a <code>db.Konyvek.Where(k =&gt; k.Kolcsonozve)</code>?</summary><p>Önmagában soha. Csak akkor, ha az eredményt is kérjük: <code>ToList()</code>, <code>Count()</code>, <code>foreach</code>…</p></details>
+<details><summary>A <code>konyv.MufajId</code> értéke 1, a <code>konyv.Mufaj</code> mégis <code>null</code>. Miért?</summary><p>A lekérdezésből hiányzott az <code>Include</code>. Az EF Core magától nem tölt be kapcsolódó adatot.</p></details>
+<details><summary>Hány SQL-utasítás lesz, ha betöltesz egy könyvet, és módosítás nélkül <code>SaveChanges()</code>-t hívsz?</summary><p>Csak a betöltésé. A <code>SaveChanges</code> nem talál változást, nem küld semmit.</p></details>
+<details><summary>Miért hagyja ki a <code>Masolat()</code> a <code>Mufaj</code>-t?</summary><p>Mert az <code>Update</code> a kitöltött <code>Mufaj</code> objektumot tekintené mérvadónak, és az átírt <code>MufajId</code> elveszne.</p></details>
+<details><summary>Honnan tudjuk az új könyv azonosítóját?</summary><p>A <code>SaveChanges()</code> beírja a <code>konyv.Id</code>-be.</p></details>
+<details><summary>Miért elég egyetlen <code>SaveChanges()</code> a több könyv kölcsönzéséhez tranzakció helyett?</summary><p>Mert a <code>SaveChanges</code> maga is tranzakcióban írja ki az összes változást.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Könyvtár példa · .NET 10 · EF Core 9.0.23 · Pomelo 9.0.0 · Visual Studio 2026. A generált SQL-t és a hibaüzeneteket MariaDB 10.11 szerveren futtatva ellenőriztük. Előző rész: Dapper. Következő rész: Entity Framework Core haladó.</p><p>A sorozat részei: <a href="../01-adatkotes/jegyzet.html" style="color:var(--teal)">1. Adatkötés alapjai</a> · <a href="../02-datagrid-oszlopok/jegyzet.html" style="color:var(--teal)">2. DataGrid saját oszlopokkal</a> · <a href="../03-szerkesztoablak/jegyzet.html" style="color:var(--teal)">3. Szerkesztőablak adatkötéssel</a> · <a href="../04-teljes-crud/jegyzet.html" style="color:var(--teal)">4. Teljes CRUD JSON-nal</a> · <a href="../05-ertesites/jegyzet.html" style="color:var(--teal)">5. Értesítés a változásról</a> · <a href="../06-mysql-alapok/jegyzet.html" style="color:var(--teal)">6. MySQL: kapcsolat és CRUD</a> · <a href="../07-mysql-teljes-program/jegyzet.html" style="color:var(--teal)">7. MySQL: a teljes program</a> · <a href="../08-dapper/jegyzet.html" style="color:var(--teal)">8. Dapper</a> · <b>9. Entity Framework Core alapok</b> · <a href="../10-ef-core-halado/jegyzet.html" style="color:var(--teal)">10. Entity Framework Core haladó</a>.</p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+const K=[{"Id": 1, "Cim": "Egri csillagok", "Szerzo": "Gárdonyi Géza", "Mufaj": "Regény", "KiadasEve": 1899, "Ar": 3490, "Beszerezve": "2024-09-02", "Kolcsonozve": true, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 2, "Cim": "A Pál utcai fiúk", "Szerzo": "Molnár Ferenc", "Mufaj": "Ifjúsági", "KiadasEve": 1906, "Ar": 2990, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 3, "Cim": "Abigél", "Szerzo": "Szabó Magda", "Mufaj": "Ifjúsági", "KiadasEve": 1970, "Ar": 3990, "Beszerezve": "2025-02-14", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 4, "Cim": "Tüskevár", "Szerzo": "Fekete István", "Mufaj": "Ifjúsági", "KiadasEve": 1957, "Ar": 3290, "Beszerezve": "2024-11-20", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 5, "Cim": "A kőszívű ember fiai", "Szerzo": "Jókai Mór", "Mufaj": "Regény", "KiadasEve": 1869, "Ar": 4290, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Két kötetben"}, {"Id": 6, "Cim": "Az arany ember", "Szerzo": "Jókai Mór", "Mufaj": "Regény", "KiadasEve": 1872, "Ar": 3890, "Beszerezve": "2025-05-06", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 7, "Cim": "Légy jó mindhalálig", "Szerzo": "Móricz Zsigmond", "Mufaj": "Regény", "KiadasEve": 1920, "Ar": 2790, "Beszerezve": "2024-09-02", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 8, "Cim": "A hobbit", "Szerzo": "J. R. R. Tolkien", "Mufaj": "Fantasy", "KiadasEve": 1937, "Ar": 4490, "Beszerezve": "2026-01-12", "Kolcsonozve": false, "Megjegyzes": "Illusztrált kiadás"}, {"Id": 9, "Cim": "Harry Potter és a bölcsek köve", "Szerzo": "J. K. Rowling", "Mufaj": "Fantasy", "KiadasEve": 1997, "Ar": 4990, "Beszerezve": "2026-01-12", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 10, "Cim": "Gyilkosság az Orient expresszen", "Szerzo": "Agatha Christie", "Mufaj": "Krimi", "KiadasEve": 1934, "Ar": 3590, "Beszerezve": "2025-10-09", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 11, "Cim": "Toldi", "Szerzo": "Arany János", "Mufaj": "Verses epika", "KiadasEve": 1846, "Ar": 1990, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 12, "Cim": "A kis herceg", "Szerzo": "Antoine de Saint-Exupéry", "Mufaj": null, "KiadasEve": 1943, "Ar": 2490, "Beszerezve": "2026-06-01", "Kolcsonozve": false, "Megjegyzes": "Még nincs besorolva"}];
+K.forEach(k=>k.LeltariSzam='K-'+String(k.Id).padStart(4,'0'));
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const ezres=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0'), huSz=n=>String(n).replace('.',','), dat=d=>d.replace(/-/g,'.')+'.', pipa=b=>`<input type="checkbox" ${b?'checked':''} disabled aria-label="${b?'igen':'nem'}">`;
+function parseNet(s,egesz){let t=s.trim().replace(/\s*Ft$/,'');if(!/^[+-]?\d[\d\s\u00a0]*(,\d*)?$/.test(t))return null;const n=Number(t.replace(/[\s\u00a0]/g,'').replace(',','.'));return egesz&&(!Number.isInteger(n)||Math.abs(n)>2147483647)?null:n}
+const seg=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));f(b.dataset.v)});
+const hu=(a,b)=>a.localeCompare(b,'hu'), MA=new Date().toISOString().slice(0,10), EV=+MA.slice(0,4);
+const LQ={"0000": ["SELECT §\nFROM `konyvek` AS `k`", "12 Konyv"], "0001": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`", "12"], "0002": ["SELECT §\nFROM `konyvek` AS `k`\nLIMIT 1", "Egri csillagok · Mufaj: null"], "0003": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`", "{ Cim = Egri csillagok, Mufaj = Regény }; { Cim = A Pál utcai fiúk, Mufaj = Ifjúsági }; { Cim = Abigél, Mufaj = Ifjúsági }"], "0010": ["SELECT §\nFROM `konyvek` AS `k`\nORDER BY `k`.`Cim`", "12 Konyv"], "0011": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`", "12"], "0012": ["SELECT §\nFROM `konyvek` AS `k`\nORDER BY `k`.`Cim`\nLIMIT 1", "A hobbit · Mufaj: null"], "0013": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nORDER BY `k`.`Cim`", "{ Cim = A hobbit, Mufaj = Fantasy }; { Cim = A kis herceg, Mufaj =  }; { Cim = A kőszívű ember fiai, Mufaj = Regény }"], "0020": ["SELECT §\nFROM `konyvek` AS `k`\nORDER BY `k`.`Ar` DESC", "12 Konyv"], "0021": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`", "12"], "0022": ["SELECT §\nFROM `konyvek` AS `k`\nORDER BY `k`.`Ar` DESC\nLIMIT 1", "Harry Potter és a bölcsek köve · Mufaj: null"], "0023": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nORDER BY `k`.`Ar` DESC", "{ Cim = Harry Potter és a bölcsek köve, Mufaj = Fantasy }; { Cim = A hobbit, Mufaj = Fantasy }; { Cim = A kőszívű ember fiai, Mufaj = Regény }"], "0100": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`", "12 Konyv"], "0101": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`", "12"], "0102": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nLIMIT 1", "Egri csillagok · Mufaj: Regény"], "0103": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`", "{ Cim = Egri csillagok, Mufaj = Regény }; { Cim = A Pál utcai fiúk, Mufaj = Ifjúsági }; { Cim = Abigél, Mufaj = Ifjúsági }"], "0110": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nORDER BY `k`.`Cim`", "12 Konyv"], "0111": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`", "12"], "0112": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nORDER BY `k`.`Cim`\nLIMIT 1", "A hobbit · Mufaj: Fantasy"], "0113": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nORDER BY `k`.`Cim`", "{ Cim = A hobbit, Mufaj = Fantasy }; { Cim = A kis herceg, Mufaj =  }; { Cim = A kőszívű ember fiai, Mufaj = Regény }"], "0120": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nORDER BY `k`.`Ar` DESC", "12 Konyv"], "0121": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`", "12"], "0122": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nORDER BY `k`.`Ar` DESC\nLIMIT 1", "Harry Potter és a bölcsek köve · Mufaj: Fantasy"], "0123": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nORDER BY `k`.`Ar` DESC", "{ Cim = Harry Potter és a bölcsek köve, Mufaj = Fantasy }; { Cim = A hobbit, Mufaj = Fantasy }; { Cim = A kőszívű ember fiai, Mufaj = Regény }"], "1000": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`Kolcsonozve`", "4 Konyv"], "1001": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`Kolcsonozve`", "4"], "1002": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`Kolcsonozve`\nLIMIT 1", "Egri csillagok · Mufaj: null"], "1003": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Kolcsonozve`", "{ Cim = Egri csillagok, Mufaj = Regény }; { Cim = Abigél, Mufaj = Ifjúsági }; { Cim = Légy jó mindhalálig, Mufaj = Regény }"], "1010": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`Kolcsonozve`\nORDER BY `k`.`Cim`", "4 Konyv"], "1011": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`Kolcsonozve`", "4"], "1012": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`Kolcsonozve`\nORDER BY `k`.`Cim`\nLIMIT 1", "Abigél · Mufaj: null"], "1013": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Kolcsonozve`\nORDER BY `k`.`Cim`", "{ Cim = Abigél, Mufaj = Ifjúsági }; { Cim = Egri csillagok, Mufaj = Regény }; { Cim = Harry Potter és a bölcsek köve, Mufaj = Fantasy }"], "1020": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`Kolcsonozve`\nORDER BY `k`.`Ar` DESC", "4 Konyv"], "1021": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`Kolcsonozve`", "4"], "1022": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`Kolcsonozve`\nORDER BY `k`.`Ar` DESC\nLIMIT 1", "Harry Potter és a bölcsek köve · Mufaj: null"], "1023": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Kolcsonozve`\nORDER BY `k`.`Ar` DESC", "{ Cim = Harry Potter és a bölcsek köve, Mufaj = Fantasy }; { Cim = Abigél, Mufaj = Ifjúsági }; { Cim = Egri csillagok, Mufaj = Regény }"], "1100": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Kolcsonozve`", "4 Konyv"], "1101": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`Kolcsonozve`", "4"], "1102": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Kolcsonozve`\nLIMIT 1", "Egri csillagok · Mufaj: Regény"], "1103": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Kolcsonozve`", "{ Cim = Egri csillagok, Mufaj = Regény }; { Cim = Abigél, Mufaj = Ifjúsági }; { Cim = Légy jó mindhalálig, Mufaj = Regény }"], "1110": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Kolcsonozve`\nORDER BY `k`.`Cim`", "4 Konyv"], "1111": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`Kolcsonozve`", "4"], "1112": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Kolcsonozve`\nORDER BY `k`.`Cim`\nLIMIT 1", "Abigél · Mufaj: Ifjúsági"], "1113": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Kolcsonozve`\nORDER BY `k`.`Cim`", "{ Cim = Abigél, Mufaj = Ifjúsági }; { Cim = Egri csillagok, Mufaj = Regény }; { Cim = Harry Potter és a bölcsek köve, Mufaj = Fantasy }"], "1120": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Kolcsonozve`\nORDER BY `k`.`Ar` DESC", "4 Konyv"], "1121": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`Kolcsonozve`", "4"], "1122": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Kolcsonozve`\nORDER BY `k`.`Ar` DESC\nLIMIT 1", "Harry Potter és a bölcsek köve · Mufaj: Fantasy"], "1123": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Kolcsonozve`\nORDER BY `k`.`Ar` DESC", "{ Cim = Harry Potter és a bölcsek köve, Mufaj = Fantasy }; { Cim = Abigél, Mufaj = Ifjúsági }; { Cim = Egri csillagok, Mufaj = Regény }"], "2000": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains", "2 Konyv"], "2001": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains", "2"], "2002": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains\nLIMIT 1", "A kőszívű ember fiai · Mufaj: null"], "2003": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains", "{ Cim = A kőszívű ember fiai, Mufaj = Regény }; { Cim = Az arany ember, Mufaj = Regény }"], "2010": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains\nORDER BY `k`.`Cim`", "2 Konyv"], "2011": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains", "2"], "2012": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains\nORDER BY `k`.`Cim`\nLIMIT 1", "A kőszívű ember fiai · Mufaj: null"], "2013": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains\nORDER BY `k`.`Cim`", "{ Cim = A kőszívű ember fiai, Mufaj = Regény }; { Cim = Az arany ember, Mufaj = Regény }"], "2020": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains\nORDER BY `k`.`Ar` DESC", "2 Konyv"], "2021": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains", "2"], "2022": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains\nORDER BY `k`.`Ar` DESC\nLIMIT 1", "A kőszívű ember fiai · Mufaj: null"], "2023": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains\nORDER BY `k`.`Ar` DESC", "{ Cim = A kőszívű ember fiai, Mufaj = Regény }; { Cim = Az arany ember, Mufaj = Regény }"], "2100": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains", "2 Konyv"], "2101": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains", "2"], "2102": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains\nLIMIT 1", "A kőszívű ember fiai · Mufaj: Regény"], "2103": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains", "{ Cim = A kőszívű ember fiai, Mufaj = Regény }; { Cim = Az arany ember, Mufaj = Regény }"], "2110": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains\nORDER BY `k`.`Cim`", "2 Konyv"], "2111": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains", "2"], "2112": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains\nORDER BY `k`.`Cim`\nLIMIT 1", "A kőszívű ember fiai · Mufaj: Regény"], "2113": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains\nORDER BY `k`.`Cim`", "{ Cim = A kőszívű ember fiai, Mufaj = Regény }; { Cim = Az arany ember, Mufaj = Regény }"], "2120": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains\nORDER BY `k`.`Ar` DESC", "2 Konyv"], "2121": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains", "2"], "2122": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains\nORDER BY `k`.`Ar` DESC\nLIMIT 1", "A kőszívű ember fiai · Mufaj: Regény"], "2123": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`Szerzo` LIKE @__s_0_contains\nORDER BY `k`.`Ar` DESC", "{ Cim = A kőszívű ember fiai, Mufaj = Regény }; { Cim = Az arany ember, Mufaj = Regény }"], "3000": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`MufajId` = @__m_0", "3 Konyv"], "3001": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`MufajId` = @__m_0", "3"], "3002": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`MufajId` = @__m_0\nLIMIT 1", "A Pál utcai fiúk · Mufaj: null"], "3003": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`MufajId` = @__m_0", "{ Cim = A Pál utcai fiúk, Mufaj = Ifjúsági }; { Cim = Abigél, Mufaj = Ifjúsági }; { Cim = Tüskevár, Mufaj = Ifjúsági }"], "3010": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`MufajId` = @__m_0\nORDER BY `k`.`Cim`", "3 Konyv"], "3011": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`MufajId` = @__m_0", "3"], "3012": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`MufajId` = @__m_0\nORDER BY `k`.`Cim`\nLIMIT 1", "A Pál utcai fiúk · Mufaj: null"], "3013": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`MufajId` = @__m_0\nORDER BY `k`.`Cim`", "{ Cim = A Pál utcai fiúk, Mufaj = Ifjúsági }; { Cim = Abigél, Mufaj = Ifjúsági }; { Cim = Tüskevár, Mufaj = Ifjúsági }"], "3020": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`MufajId` = @__m_0\nORDER BY `k`.`Ar` DESC", "3 Konyv"], "3021": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`MufajId` = @__m_0", "3"], "3022": ["SELECT §\nFROM `konyvek` AS `k`\nWHERE `k`.`MufajId` = @__m_0\nORDER BY `k`.`Ar` DESC\nLIMIT 1", "Abigél · Mufaj: null"], "3023": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`MufajId` = @__m_0\nORDER BY `k`.`Ar` DESC", "{ Cim = Abigél, Mufaj = Ifjúsági }; { Cim = Tüskevár, Mufaj = Ifjúsági }; { Cim = A Pál utcai fiúk, Mufaj = Ifjúsági }"], "3100": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`MufajId` = @__m_0", "3 Konyv"], "3101": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`MufajId` = @__m_0", "3"], "3102": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`MufajId` = @__m_0\nLIMIT 1", "A Pál utcai fiúk · Mufaj: Ifjúsági"], "3103": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`MufajId` = @__m_0", "{ Cim = A Pál utcai fiúk, Mufaj = Ifjúsági }; { Cim = Abigél, Mufaj = Ifjúsági }; { Cim = Tüskevár, Mufaj = Ifjúsági }"], "3110": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`MufajId` = @__m_0\nORDER BY `k`.`Cim`", "3 Konyv"], "3111": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`MufajId` = @__m_0", "3"], "3112": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`MufajId` = @__m_0\nORDER BY `k`.`Cim`\nLIMIT 1", "A Pál utcai fiúk · Mufaj: Ifjúsági"], "3113": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`MufajId` = @__m_0\nORDER BY `k`.`Cim`", "{ Cim = A Pál utcai fiúk, Mufaj = Ifjúsági }; { Cim = Abigél, Mufaj = Ifjúsági }; { Cim = Tüskevár, Mufaj = Ifjúsági }"], "3120": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`MufajId` = @__m_0\nORDER BY `k`.`Ar` DESC", "3 Konyv"], "3121": ["SELECT COUNT(*)\nFROM `konyvek` AS `k`\nWHERE `k`.`MufajId` = @__m_0", "3"], "3122": ["SELECT §, `m`.`Id`, `m`.`Nev`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`MufajId` = @__m_0\nORDER BY `k`.`Ar` DESC\nLIMIT 1", "Abigél · Mufaj: Ifjúsági"], "3123": ["SELECT `k`.`Cim`, `m`.`Nev` AS `Mufaj`\nFROM `konyvek` AS `k`\nLEFT JOIN `mufajok` AS `m` ON `k`.`MufajId` = `m`.`Id`\nWHERE `k`.`MufajId` = @__m_0\nORDER BY `k`.`Ar` DESC", "{ Cim = Abigél, Mufaj = Ifjúsági }; { Cim = Tüskevár, Mufaj = Ifjúsági }; { Cim = A Pál utcai fiúk, Mufaj = Ifjúsági }"]};
+const tabla=(f,s)=>`<div class="tbl" style="margin:4px 0 0"><table><thead><tr>${f.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${s.map(r=>`<tr style="${r.st??''}">${r.c.map(x=>`<td style="padding:5px 10px">${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const szin=s=>esc(s).replace(/§/g,'k.*').replace(/`/g,'').replace(/\b(SELECT|FROM|LEFT JOIN|WHERE|ORDER BY|LIMIT|INSERT INTO|VALUES|UPDATE|SET|DELETE FROM|DESC|LIKE|COUNT|AS|ON)\b/g,'<b>$1</b>');
+{ /* fejléc */
+  const A={f:'2',i:'1',o:'1',v:'0'},W=['','.Where(k => k.Kolcsonozve)','.Where(k => k.Szerzo.Contains("jokai"))','.Where(k => k.MufajId == 2)'],O=['','.OrderBy(k => k.Cim)','.OrderByDescending(k => k.Ar)'],V=['.ToList()','.Count()','.FirstOrDefault()','.Select(k => new { k.Cim, Mufaj = k.Mufaj!.Nev })\n    .ToList()'];
+  const fut=()=>{const x=LQ[A.f+A.i+A.o+A.v];$('hsC').textContent=['db.Konyvek',A.i==='1'?'.Include(k => k.Mufaj)':'',W[A.f],O[A.o],V[A.v]].filter(Boolean).join('\n    ')+';';
+    $('hsS').innerHTML=szin(x[0])+(A.f==='2'?'\n\n<span class="cm">@__s_0_contains = \'%jokai%\'</span>':A.f==='3'?'\n\n<span class="cm">@__m_0 = 2</span>':'');
+    const m=[];if(A.v==='1'&&(A.i==='1'||A.o!=='0'))m.push('A darabszámhoz sem JOIN, sem rendezés nem kell: az EF Core elhagyta őket.');if(A.v==='3')m.push(A.i==='1'?'A Select megmondja, mi kell, az Include itt felesleges.':'Include nélkül is van JOIN: a Select a Mufaj.Nev-et kéri.');if(A.v==='2'&&A.i==='0')m.push('Include nélkül a Mufaj null.');if(A.v==='2'&&A.o==='0')m.push('Rendezés nélkül nem biztos, melyik lesz az első.');
+    $('hsOut').textContent=`Eredmény: ${x[1].replace(/ Konyv$/,' Konyv objektum')}${A.v==='3'?' …':''}${m.length?'\n'+m.join(' '):''}`};
+  for(const [i,k] of [['hsF','f'],['hsI','i'],['hsO','o'],['hsV','v']])seg(i,v=>{A[k]=v;fut()});fut();
+}
+{ /* mikor fut */
+  const S=['IQueryable<Konyv> q = db.Konyvek.Include(k => k.Mufaj);','q = q.Where(k => k.Kolcsonozve);','q = q.OrderBy(k => k.Cim);','List<Konyv> lista = q.ToList();','int db1 = lista.Count;','int db2 = q.Count();'],Q={3:LQ['1110'][0],5:LQ['1001'][0]},T=['A q egy terv. SQL még nem készült.','A terv kapott egy feltételt. Az adatbázis erről semmit nem tud.','A terv kapott egy rendezést is.','Most kell az eredmény: egyetlen SQL megy el, benne minden eddigi lépéssel.','A lista már a memóriában van, a Count itt a lista tulajdonsága. SQL nincs.','A q még mindig a terv, nem az eredmény. A Count() újra az adatbázishoz fordul, másik SQL-lel.'];let i;
+  const ki=()=>{$('miC').innerHTML=S.map((s,n)=>`<span class="${n===i?'uj':''}">${esc(s)}</span>`).join('\n');const e=Object.keys(Q).filter(n=>+n<=i).map(n=>szin(Q[n]));$('miS').innerHTML=e.join('\n\n')||'<span class="cm">// semmi</span>';$('miOut').textContent=i<0?'Lépj végig a sorokon.':T[i];$('miK').disabled=i>=S.length-1};
+  $('miK').addEventListener('click',()=>{i++;ki()});$('mi0').addEventListener('click',()=>{i=-1;ki()});i=-1;ki();
+}
+{ /* mentés */
+  let O,sql;const alap=()=>{O=[{n:'toldi',id:11,c:'Toldi',s:'Unchanged',v:{}},{n:'abigel',id:3,c:'Abigél',s:'Unchanged',v:{}}];sql='';ki('Két könyv betöltve. Módosíts, aztán mentsd el.')},ki=t=>{$('meT').innerHTML=tabla(['objektum','Id','állapot'],O.map(o=>({c:[esc(o.c),o.id,`<b>${o.s}</b>${Object.keys(o.v).length?`<br><span style="color:var(--muted)">${Object.keys(o.v).join(', ')}</span>`:''}`],st:o.s==='Unchanged'?'':'background:var(--card)'})));$('meS').innerHTML=sql||'<span class="cm">// semmi</span>';$('meOut').textContent=t};
+  $('meG').addEventListener('click',e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;const t=O.find(o=>o.n==='toldi'),a=O.find(o=>o.n==='abigel');
+    if(m==='0'){alap();return}if(m==='a'){if(O.some(o=>o.n==='uj')){ki('Már hozzáadtuk.');return}O.push({n:'uj',id:'?',c:'Bánk bán',s:'Added',v:{}});sql='';ki('Added: a context megjegyezte. Az adatbázisban még nincs ott, Id-je sincs.')}
+    else if(m==='c'||m==='k'){const p=m==='c'?'Ar':'Kolcsonozve';t.s='Modified';t.v[p]=1;sql='';ki(`Modified: a context összeveti az eredeti értékkel, és tudja, hogy ${Object.keys(t.v).join(' és ')} változott.`)}
+    else if(m==='r'){if(!a||a.s==='Deleted'){ki('Az Abigél már törlésre van jelölve, vagy nincs meg.');return}a.s='Deleted';sql='';ki('Deleted: a törlés is csak a SaveChanges-nél történik meg.')}
+    else{const q=[];O.forEach(o=>{if(o.s==='Added')q.push('INSERT INTO konyvek (Ar, Beszerezve, …)\nVALUES (@p0, @p1, …)\nRETURNING Id;');if(o.s==='Modified')q.push(`UPDATE konyvek SET ${Object.keys(o.v).map((p,i)=>`${p} = @p${i}`).join(', ')}\nWHERE Id = ${o.id};`);if(o.s==='Deleted')q.push(`DELETE FROM konyvek\nWHERE Id = ${o.id};`)});sql=q.map(szin).join('\n\n');O=O.filter(o=>o.s!=='Deleted');O.forEach(o=>{if(o.s==='Added')o.id=13;o.s='Unchanged';o.v={}});ki(q.length?`${q.length} utasítás, egyetlen tranzakcióban. Utána minden Unchanged${q[0].startsWith('INSERT')||q.some(x=>x.startsWith('INSERT'))?', és az új könyv megkapta az Id-jét':''}.`:'Nincs változás, ezért SQL sincs.')}});alap();
+}
+{ /* csapda */
+  const O='UPDATE konyvek SET Ar = …, …, MufajId = ',fut=v=>{$('csO').innerHTML=v?'Konyv m = konyv.Masolat();\nm.MufajId = 1;\ndb.Konyvek.Update(m);\n\n<b>m.MufajId</b>  1\n<b>m.Mufaj</b>    null':'konyv.MufajId = 1;\ndb.Konyvek.Update(konyv);\n\n<b>konyv.MufajId</b>  1\n<b>konyv.Mufaj</b>    { Id = 3, Nev = "Fantasy",\n                 Konyvek = [A hobbit, Harry Potter…] }';
+    $('csS').innerHTML=(v?[O+'1\nWHERE Id = 8;']:['UPDATE mufajok SET Nev = …\nWHERE Id = 3;',O+'3\nWHERE Id = 8;',O+'3\nWHERE Id = 9;']).map(szin).join('\n\n');$('csOut').textContent=v?'Egy UPDATE, a műfaj Regény lett.':'Három UPDATE egy helyett, és a műfaj mégis Fantasy maradt! A kitöltött Mufaj objektum (Id = 3) felülírta a MufajId = 1-et, és rajta keresztül a Harry Potter is „módosult”.'};seg('csM',v=>fut(+v));fut(0);
+}
+</script>
+</body>
+</html>

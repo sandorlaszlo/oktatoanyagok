@@ -1,56 +1,52 @@
-# Könyvtár – EF Core Code First és migrációk mintaprojekt
+# Könyvtár (EF Core Code First) – C# WPF mintaprojekt
 
-A „C# és MySQL: Entity Framework Core haladó” jegyzet teljes, futtatható példája. Az adatbázis (`konyvtar_ef`) a C#-modellből készül, migrációkkal; a könyvek ISBN-mezőt is kapnak egy második migrációval. A régi `konyvtar` adatbázist nem érinti.
+A „Haladó C# WPF és MySQL” sorozat 10. részének (Entity Framework Core haladó) teljes, futtatható példája. Az adatbázis (`konyvtar_ef`) a C#-modellből készül migrációkkal, a könyvek a második migrációban ISBN-t is kapnak. A régi `konyvtar` adatbázist nem érinti.
 
 ## Indítás
 
 1. XAMPP vezérlőpult: a **MySQL** modul indítása.
-2. A `Konyvtar/Konyvtar.slnx` megnyitása Visual Studióban, majd futtatás (F5).
-   SQL-importra nincs szükség: a program induláskor `Database.Migrate()`-tel létrehozza a `konyvtar_ef` adatbázist, és lefuttatja a migrációkat (kezdő adatokkal együtt).
+2. A `Konyvtar/Konyvtar.slnx` megnyitása Visual Studióban (2026, .NET 10), majd futtatás: **F5**.
 
-Ha nem helyi XAMPP-ot használunk, a kapcsolati sztringet az `Adatbazis.cs` fájlban kell átírni.
+SQL-importra nincs szükség: a program induláskor létrehozza az adatbázist, és lefuttatja a migrációkat a kezdő adatokkal együtt. Borítóképet a kezdő adatok nem tartalmaznak, azokat a „Tallózás…” gombbal lehet hozzáadni.
 
-> Minden EF Core csomag 9.0.x legyen (Pomelo 9.0.0 mellett)! A NuGet-kezelőben ne frissítsük őket 10-esre.
+Más szervernél a kapcsolati sztringet az `Adatbazis.cs` fájlban kell átírni.
+
+> Minden EF Core csomag 9.0.x legyen a Pomelo 9.0.0 mellett. A NuGet-kezelőben ne frissítsd őket 10-esre.
 
 ## Migrációk parancssorból
+
+A `Konyvtar` mappában (a `.csproj` mellett) kiadva, futó MySQL mellett:
 
 ```
 dotnet tool install --global dotnet-ef --version 9.0.23
 
 dotnet ef migrations list           # a migrációk és állapotuk
 dotnet ef database update           # az adatbázis a legfrissebb migrációig
-dotnet ef database update Kezdeti   # visszaállítás az első migrációra (az Isbn oszlop törlődik)
+dotnet ef database update Kezdeti   # visszalépés az első migrációra (az Isbn oszlop törlődik)
 dotnet ef migrations script         # a migrációk SQL-szkriptként
 ```
 
-A parancsokat a `Konyvtar` mappában (a `.csproj` mellett) kell kiadni, futó XAMPP MySQL mellett.
-
 ## Mit mutat be?
 
-| Funkció | Hol van? | Jegyzet fejezet |
+| Téma | Hol van? | Jegyzet szakasz |
 |---|---|---|
-| SQL naplózása az Output ablakba (`LogTo`) | `KonyvtarContext.OnConfiguring` | 2. |
-| Lekérdezés követés nélkül (`AsNoTracking`) | `Konyv.Betoltes()`, `Kereses()`, `EgyKonyv()` | 3. |
-| Módosítás csak a változott oszlopokra (`Find` + `SetValues`) | `Konyv.Modositas()` | 4. |
-| `ExecuteDelete`, `ExecuteUpdate` | `Konyv.Torles()`, `Visszahozas()` | 5. |
-| Explicit tranzakció feltételes `ExecuteUpdate`-tel | `Konyv.Kolcsonzes()` | 6. |
-| Code First modell: hosszak, pontosság, egyedi index, CHECK, `Restrict`, magyar összevetés, `HasData` | `KonyvtarContext.OnModelCreating` | 8., 9. |
-| Migrációk: `Kezdeti`, `IsbnHozzaadasa` | `Migrations` mappa | 10., 11. |
-| Migrációk futtatása induláskor (`Database.Migrate()`) | `MainWindow.Window_Loaded` | 10. |
-
-## Mi változott az EF Core alapok mintaprojekthez képest?
-
-- `Konyvtar.csproj`: új csomag, a **Microsoft.EntityFrameworkCore.Design 9.0.23** (a migrációkhoz).
-- `Adatbazis.cs`: új adatbázis, `konyvtar_ef`.
-- `KonyvtarContext.cs`: a teljes modell Fluent API-val, kezdő adatok, naplózás.
-- `Konyv.cs`: új `Isbn` tulajdonság; a 9. rész adatelérési mintái.
-- `Migrations` mappa: a két migráció és a modell-snapshot (az EF Core generálta).
-- `KonyvWindow.xaml(.cs)`: ISBN-mező; `MainWindow.xaml`: ISBN-oszlop; `MainWindow.xaml.cs`: `Database.Migrate()` induláskor.
+| `AsNoTracking` | `Konyv.Betoltes`, `Kereses`, `EgyKonyv` | 1. |
+| SQL naplózása | `KonyvtarContext.OnConfiguring` | 2. |
+| `Find` és `SetValues` | `Konyv.Modositas` | 3. |
+| `ExecuteDelete`, `ExecuteUpdate` | `Konyv.Torles`, `KolcsonzesAtiras` | 4. |
+| Explicit tranzakció | `Konyv.Kolcsonzes` | 5. |
+| Code First modell, `Restrict`, `HasData` | `KonyvtarContext.OnModelCreating` | 6., 7. |
+| Migrációk: `Kezdeti`, `IsbnHozzaadasa` | `Migrations` mappa, `MainWindow.Window_Loaded` | 8., 9. |
 
 ## Fájlok
 
 - `Konyvtar/Adatbazis.cs` – a kapcsolati sztring
 - `Konyvtar/KonyvtarContext.cs` – a DbContext és a modell beállításai
 - `Konyvtar/Konyv.cs`, `Konyvtar/Mufaj.cs` – entitások és adatelérés
-- `Konyvtar/Migrations/` – migrációk
-- `Konyvtar/MainWindow.xaml(.cs)`, `Konyvtar/KonyvWindow.xaml(.cs)` – felület
+- `Konyvtar/Migrations/` – migrációk (az EF Core generálta)
+- `Konyvtar/MainWindow.xaml(.cs)` – a főablak: szűrés, gombok, összesítők
+- `Konyvtar/KonyvWindow.xaml(.cs)` – új könyv és módosítás
+- `Konyvtar/KolcsonzesWindow.xaml(.cs)` – több könyv kölcsönzése
+- `Konyvtar/Icons/` – a gombok ikonjai
+
+A többi fájl (`App.xaml`, `AssemblyInfo.cs`) a „WPF Application” sablonból való, változatlanul.

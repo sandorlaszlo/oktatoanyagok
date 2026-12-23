@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haladó C# WPF és MySQL 10. rész: Entity Framework Core haladó – jegyzet</title>
+<meta name="claude:search" content="Haladó C# WPF és MySQL jegyzet, 10. rész: Entity Framework Core haladó (változáskövetés, AsNoTracking, LogTo, Find, SetValues, ExecuteUpdate, ExecuteDelete, BeginTransaction, DeleteBehavior, Restrict, SetNull, Cascade, Code First, Fluent API, HasData, migrációk, dotnet ef migrations add, database update, Migrate). Könyvtár példa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* WPF ablak-makett (csak illusztráció) */
+.win{--wpf-face:#f0f0f0;font:14px/1.35 "Segoe UI",Inter,system-ui,sans-serif;color:#000;background:#fff;border:1px solid #9aa7b0;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px #06222e2e;max-width:100%}
+.win .wt{display:flex;align-items:center;height:32px;background:#f3f3f3;border-bottom:1px solid #e0e0e0;padding-left:12px;font-size:12.5px;color:#222}
+.win .wt b{flex:1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wt i{font-style:normal;width:40px;text-align:center;color:#333;font-size:12px}
+.win .wb{padding:0;position:relative}
+.wbtn{display:inline-flex;align-items:center;justify-content:center;background:#dddddd;border:1px solid #707070;padding:3px 10px;color:#000;font-size:inherit;line-height:1.3;cursor:pointer;user-select:none}
+.wbtn:hover{background:#bee6fd;border-color:#3c7fb1}
+.wbtn:active{background:#c4e5f6;border-color:#2c628b}
+.wbtn[disabled]{color:#838383;background:#f4f4f4;border-color:#adb2b5;cursor:default}
+.wtx{background:#fff;border:1px solid #abadb3;padding:2px 4px;min-height:24px;color:#000;font:inherit}
+.wlb{padding:5px;color:#000}
+.wlist{background:#fff;border:1px solid #abadb3;padding:1px}
+.wlist div{padding:1px 3px}
+.wlist .sel{background:#cce8ff;outline:1px solid #99d1ff}
+.wchk{display:inline-flex;align-items:center;gap:5px}
+.wchk::before{content:"";width:12px;height:12px;border:1px solid #333;background:#fff}
+.shotcap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gl{outline:1px dashed #e0457b}
+.mock-wrap{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;margin:16px 0}
+.mock-wrap figure{margin:0}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* TryParse kipróbáló */
+.tp{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg)}
+.tp td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tp td:first-child{font:13.5px "JetBrains Mono",monospace;width:46%}
+.tp .y{color:#14804a;font-weight:600}.tp .n{color:#b3261e;font-weight:600}
+/* futó kód a kipróbálókban */
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+/* indulás lépései */
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.wt i.dis{color:#bbb}
+.chk-bg{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/16px 16px}
+.swatch{width:180px;height:90px;border:1px solid #8a8f96;border-radius:6px}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.vbar{padding:9px;font:700 14px "Segoe UI",sans-serif;text-align:center}
+/* natív vezérlők a makettekben */
+.win input[type=checkbox],.win input[type=radio]{accent-color:#1f6fd1;width:15px;height:15px;margin:0 6px 0 0;vertical-align:-2px}
+.win select,.win input[type=date]{font:14px "Segoe UI",sans-serif;border:1px solid #adadad;background:#f0f0f0;padding:3px 4px;min-height:28px;color:#000}
+.win input[type=range]{accent-color:#1f6fd1;width:100%}
+.win label{display:inline-flex;align-items:center;margin:0 14px 4px 0;cursor:pointer}
+.frm{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+/* eseménynapló */
+.evlog{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:8px 12px;font:12.5px/1.6 "JetBrains Mono",monospace;min-height:150px}
+.evlog div{white-space:pre-wrap}
+.evlog div:first-child{color:#9fe0bb}
+.evlog .cm{color:#8fb3c0}
+/* lista makett */
+.lbx{background:#fff;border:1px solid #abadb3;min-height:150px;font:14px "Segoe UI",sans-serif;color:#000;user-select:none}
+.lbx div{padding:2px 6px;cursor:pointer;display:flex;gap:8px}
+.lbx div i{font-style:normal;color:#8a8f96;font:12px "JetBrains Mono",monospace;min-width:18px}
+.lbx div.sel{background:#cce8ff;outline:1px solid #99d1ff}
+.lbx div.del{background:#ffd6d6;text-decoration:line-through}
+.lbx div.skip{background:#fff3c4}
+.lbx div.cur{outline:2px solid #e0457b;outline-offset:-2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* DataGrid-makett (9. rész) */
+.dgr{background:#fff;border:1px solid #abadb3;font:13px "Segoe UI",Inter,sans-serif;color:#000;overflow:auto;max-height:280px}
+.dgr table{border-collapse:collapse;width:100%;margin:0}
+.dgr th{position:sticky;top:0;color:#000;background:#f3f3f3;border:0;border-right:1px solid #d5d5d5;border-bottom:1px solid #c8c8c8;padding:3px 8px;text-align:left;font-weight:400;cursor:pointer;white-space:nowrap;user-select:none}
+.dgr th:hover{background:#e5f1fb}
+.dgr th small{color:#555;margin-left:4px}
+.dgr td{border:0;border-right:1px solid #eee;border-bottom:1px solid #eee;padding:2px 8px;white-space:nowrap}
+.dgr td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dgr tr{cursor:default}
+.dgr tr.sel td{background:#0078d7;color:#fff}
+.dgr tr.uj td{color:#999;font-style:italic}
+.dgr td[contenteditable=true]{outline:0}
+.dgr td[contenteditable=true]:focus{background:#fffbe0;color:#000}
+.dgr input[type=checkbox]{accent-color:#1f6fd1;margin:0;vertical-align:-2px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* adatkötés */
+.dgr table{font-size:13px}.dgr td{vertical-align:middle}.dgr .wbtn{font:13px "Segoe UI",Inter,sans-serif}
+.bx{border:1.5px solid #e0402e!important;outline:0}
+.obj{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 14px;font:13px/1.65 "JetBrains Mono",monospace;white-space:pre;overflow-x:auto;margin:0}
+.obj b{color:#9fd3e6;font-weight:600}.obj .uj{background:#1f6375;border-radius:3px}
+.obj .cm{color:#8fb3c0}.obj .hb{color:#ff9dbf}
+.win input[type=text]{font:14px "Segoe UI",Inter,sans-serif;border:1px solid #abadb3;border-radius:0;background:#fff;color:#000;padding:3px 5px;min-height:26px;width:100%}
+.win input:focus-visible,.win select:focus-visible{outline:1.5px solid #3c7fb1}
+.cedula{background:#fffdf3;border:1px solid #d8c98a;border-radius:4px;padding:10px 14px;color:#000}
+.box3{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px 12px;margin:6px 0 0}
+.box3>b{font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.lab select{font:14px Inter,sans-serif;padding:7px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:38px;max-width:100%}
+.win select{border-radius:0;border:1px solid #adadad;background:#f0f0f0;color:#000;min-height:28px;padding:3px 4px}
+.wbtn[aria-pressed=true]{background:#bee6fd;border-color:#3c7fb1}
+.ovl{position:absolute;inset:0;background:#0003;display:none;align-items:center;justify-content:center;padding:10px;z-index:3}
+.ovl.on{display:flex}
+.hibak{color:#b22222;white-space:pre-line;font-size:13px;margin-top:8px}
+.obj .on{background:#1f6375;border-radius:3px}
+.icb{padding:3px 6px}
+.flow div,.flow code{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+<h1>Entity Framework Core haladó</h1>
+    <p class="lead">Két téma maradt. Először a pontosabb módosítások: csak a megváltozott oszlopok, betöltés nélküli UPDATE, igazi tranzakció. Utána megfordul a sorrend: nem az adatbázishoz írunk osztályokat, hanem az osztályokból készül az adatbázis.</p>
+    <p class="meta">Haladó C# WPF és MySQL · 10. rész · .NET 10 · EF Core 9 · Pomelo · Code First, migrációk · példa: Könyvtár</p>
+<figure style="margin:0" id="hsLab"><div class="lab" style="margin:0">
+<h4>Modell, migráció, adatbázis</h4>
+<div class="lab-row" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:start">
+<div><b>1. a modell (Konyv.cs)</b><pre class="obj" id="hsM" style="margin-top:4px;font-size:12px"></pre></div>
+<div><b>2. a Migrations mappa</b><pre class="obj" id="hsF" style="margin-top:4px;font-size:12px"></pre></div>
+<div><b>3. az adatbázis (konyvtar_ef)</b><pre class="obj" id="hsD" style="margin-top:4px;font-size:12px"></pre></div></div>
+<div class="btnrow" id="hsG" style="margin-top:10px"><button type="button" class="wbtn" data-m="p">Isbn tulajdonság hozzáadása</button><button type="button" class="wbtn" data-m="a">dotnet ef migrations add …</button><button type="button" class="wbtn" data-m="u">dotnet ef database update</button><button type="button" class="wbtn" data-m="v">database update Kezdeti</button><button type="button" class="wbtn" data-m="r">migrations remove</button><button type="button" class="wbtn" data-m="0">Elölről</button></div>
+<div class="out" id="hsOut" style="white-space:pre-wrap"></div></div>
+<figcaption class="sample">Menj végig a lépéseken: új tulajdonság, migráció, frissítés. Aztán próbáld meg rossz sorrendben is.</figcaption>
+</figure>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. AsNoTracking, migráció, HasData)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#notracking">1. Követés és AsNoTracking</a><a href="#naplo">2. Az SQL naplózása</a><a href="#setvalues">3. Csak a változás</a><a href="#execute">4. ExecuteUpdate</a><a href="#tranzakcio">5. Explicit tranzakció</a><a href="#torles">6. Törlés és kapcsolat</a><a href="#codefirst">7. Code First</a><a href="#migraciok">8. Migrációk</a><a href="#bovites">9. Új oszlop</a><a href="#hibak">10. Gyakori hibák</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="notracking" data-toc="1. Követés és AsNoTracking"><div class="wrap">
+<h2>1. Mit figyel a context? AsNoTracking</h2>
+<p class="point">A context minden betöltött objektumról megjegyzi az eredeti értékeket. Ha csak meg akarjuk jeleníteni az adatokat, ez felesleges munka, és az AsNoTracking() kikapcsolja.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Állapot</th><th>Mikor?</th><th>SaveChanges</th></tr></thead><tbody>
+<tr><td><code>Detached</code></td><td><code>new Konyv()</code>, vagy <code>AsNoTracking</code>-gel betöltve</td><td>nem tud róla</td></tr>
+<tr><td><code>Unchanged</code></td><td>betöltve, nem változott</td><td>semmi</td></tr>
+<tr><td><code>Added</code>, <code>Modified</code>, <code>Deleted</code></td><td><code>Add</code>, átírás, <code>Remove</code> után</td><td>INSERT, UPDATE, DELETE</td></tr>
+</tbody></table></div>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static List&lt;Konyv&gt; Betoltes()
+{
+    using (KonyvtarContext db = new KonyvtarContext())
+    {
+        return db.Konyvek.AsNoTracking().Include(k =&gt; k.Mufaj).OrderBy(k =&gt; k.Cim).ToList();
+    }
+}</code></pre></div>
+<div class="lab" id="noLab">
+<h4>Próbáld ki: átírom, mentem, és?</h4>
+<div class="ctl"><span class="seg sm" id="noM"><button type="button" data-v="0" aria-pressed="true">db.Konyvek.First(…)</button><button type="button" data-v="1" aria-pressed="false">db.Konyvek.AsNoTracking().First(…)</button></span></div>
+<pre class="obj" id="noC"></pre>
+<div class="out" id="noOut" style="white-space:pre-wrap"></div>
+</div>
+<p>Az állapotot a <code>db.Entry(konyv).State</code> mutatja meg, hibakereséskor az összeset a <code>db.ChangeTracker.DebugView.ShortView</code>.</p>
+</div></section>
+
+<section class="sec" id="naplo" data-toc="2. Az SQL naplózása"><div class="wrap">
+<h2>2. Lásd, mit küld: LogTo</h2>
+<p class="point">Ha az EF Core írja az SQL-t, jó, ha látod is. A LogTo beállítással minden utasítás megjelenik a Visual Studio Output ablakában.</p>
+<div class="cb"><div class="fn">KonyvtarContext.cs</div><pre><code class="language-csharp">protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+{
+    szerverVerzio ??= ServerVersion.AutoDetect(Adatbazis.ConnectionString);
+    optionsBuilder
+        .UseMySql(Adatbazis.ConnectionString, szerverVerzio)
+        // A generált SQL a Visual Studio Output ablakában látszik
+        .LogTo(uzenet =&gt; Debug.WriteLine(uzenet), LogLevel.Information);
+}</code></pre></div>
+<p>A paraméterek értéke helyén <code>?</code> áll, mert jelszó vagy személyes adat is lehet köztük. Fejlesztés közben az <code>EnableSensitiveDataLogging()</code> az értékeket is kiírja, kész programban ne maradjon bekapcsolva. Egyetlen lekérdezés SQL-je futtatás nélkül is megnézhető: <code>lekerdezes.ToQueryString()</code>.</p>
+</div></section>
+
+<section class="sec" id="setvalues" data-toc="3. Csak a változás"><div class="wrap">
+<h2>3. Módosítás csak a változott oszlopokra</h2>
+<p class="point">Az Update minden oszlopot kiír. A Find és a SetValues betölti a tárolt könyvet, rámásolja az új értékeket, és a context maga dönti el, mi változott.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static Konyv Modositas(Konyv konyv)
+{
+    using (KonyvtarContext db = new KonyvtarContext())
+    {
+        Konyv tarolt = db.Konyvek.Find(konyv.Id)
+            ?? throw new InvalidOperationException($"„{konyv.Cim}”: már nincs az adatbázisban.");
+        db.Entry(tarolt).CurrentValues.SetValues(konyv);    // a Mufaj navigációt nem másolja
+        db.SaveChanges();
+    }
+    return EgyKonyv(konyv.Id);
+}</code></pre></div>
+<div class="lab" id="seLab">
+<h4>Próbáld ki: mit módosítasz az ablakban?</h4>
+<div class="ctl" id="seV"><label><input type="checkbox" value="Ar"> Ar</label><label><input type="checkbox" value="Isbn" checked> Isbn</label><label><input type="checkbox" value="Megjegyzes"> Megjegyzes</label><label><input type="checkbox" value="MufajId"> MufajId</label></div>
+<div class="lab-row" style="align-items:start"><div><b>Update(konyv)</b><pre class="obj" id="seU" style="margin-top:4px;white-space:pre-wrap"></pre></div><div><b>Find + SetValues</b><pre class="obj" id="seS" style="margin-top:4px;white-space:pre-wrap"></pre></div></div>
+<div class="out" id="seOut" style="white-space:pre-wrap"></div>
+</div>
+<ul>
+<li>A <code>SetValues</code> az azonos nevű egyszerű tulajdonságokat másolja, a <code>Mufaj</code> navigációt nem. A 9. rész csapdája így nem jelentkezik.</li>
+<li>Ha ketten szerkesztik ugyanazt a könyvet, és mást változtatnak, mindkettő megmarad. Az <code>Update</code>-tel a későbbi mentés a régi értékeket is visszaírná.</li>
+<li>Az ára egy plusz SELECT.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="execute" data-toc="4. ExecuteUpdate"><div class="wrap">
+<h2>4. Betöltés nélkül: ExecuteUpdate, ExecuteDelete</h2>
+<p class="point">Ezek a feltételből közvetlenül UPDATE-et és DELETE-et készítenek. Nem kell hozzájuk SaveChanges, rögtön lefutnak, és az érintett sorok számát adják vissza.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static void Torles(Konyv konyv)
+{
+    using (KonyvtarContext db = new KonyvtarContext())
+    {
+        int torolt = db.Konyvek.Where(k =&gt; k.Id == konyv.Id).ExecuteDelete();
+        if (torolt == 0)
+        {
+            throw new InvalidOperationException($"„{konyv.Cim}”: már nincs az adatbázisban.");
+        }
+    }
+}
+
+public static void KolcsonzesAtiras(Konyv konyv, bool kint)
+{
+    using (KonyvtarContext db = new KonyvtarContext())
+    {
+        db.Konyvek.Where(k =&gt; k.Id == konyv.Id)
+                  .ExecuteUpdate(s =&gt; s.SetProperty(k =&gt; k.Kolcsonozve, kint));
+    }
+}</code></pre></div>
+<p>Több sorra is jók, és az új érték számolható a régiből. Tíz százalék áremelés minden ifjúsági könyvre:</p>
+<div class="pair"><div class="cb"><div class="fn">C#</div><pre><code class="language-csharp">db.Konyvek.Where(k =&gt; k.MufajId == 2)
+  .ExecuteUpdate(s =&gt; s.SetProperty(k =&gt; k.Ar,
+                                    k =&gt; k.Ar * 1.1m));</code></pre></div>
+<div class="cb"><div class="fn">a generált SQL</div><pre><code class="language-sql">UPDATE `konyvek` AS `k`
+SET `k`.`Ar` = `k`.`Ar` * 1.1
+WHERE `k`.`MufajId` = 2</code></pre></div></div>
+<div class="note warn"><p>Ezek megkerülik a contextet. Ha ugyanabban a contextben már betöltöttél egy könyvet, a memóriában a régi ár marad. Kipróbálva: az adatbázisban 1, az objektumban 4290.</p></div>
+</div></section>
+
+<section class="sec" id="tranzakcio" data-toc="5. Explicit tranzakció"><div class="wrap">
+<h2>5. Tranzakció, rés nélkül</h2>
+<p class="point">A 9. rész kölcsönzésénél a betöltés és a mentés között más is elvihette a könyvet. Ha a feltétel az UPDATE része, nincs ilyen rés.</p>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">public static void Kolcsonzes(List&lt;Konyv&gt; konyvek)
+{
+    using (KonyvtarContext db = new KonyvtarContext())
+    using (IDbContextTransaction tranzakcio = db.Database.BeginTransaction())
+    {
+        foreach (Konyv konyv in konyvek)
+        {
+            int erintett = db.Konyvek
+                .Where(k =&gt; k.Id == konyv.Id &amp;&amp; !k.Kolcsonozve)
+                .ExecuteUpdate(s =&gt; s.SetProperty(k =&gt; k.Kolcsonozve, true));
+            if (erintett == 0)
+            {
+                throw new InvalidOperationException($"„{konyv.Cim}”: időközben kikölcsönözték.");
+            }
+        }
+        tranzakcio.Commit();        // enélkül a using vége mindent visszavon
+    }
+}</code></pre></div>
+<ul>
+<li>Több külön utasítás van, ezért kell a <code>BeginTransaction()</code>. A tranzakció a contexthez tartozik, a hívásoknak nem kell átadni.</li>
+<li>Kivételnél a <code>Commit()</code> kimarad, és a <code>using</code> vége mindent visszavon.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="torles" data-toc="6. Törlés és kapcsolat"><div class="wrap">
+<h2>6. Mi legyen a könyvekkel, ha törlöd a műfajt?</h2>
+<p class="point">Ezt a DeleteBehavior dönti el. Meglepő módon az is számít, hogy a könyveket betöltötted-e.</p>
+<div class="lab" id="deLab">
+<h4>Próbáld ki: a Krimi törlése, amelyhez egy könyv tartozik</h4>
+<div class="ctl"><span class="seg sm" id="deB"><button type="button" data-v="Restrict" aria-pressed="true">Restrict</button><button type="button" data-v="SetNull" aria-pressed="false">SetNull</button><button type="button" data-v="Cascade" aria-pressed="false">Cascade</button></span><label><input type="checkbox" id="deI"> a könyvek is betöltve (<code>Include</code>)</label></div>
+<div class="lab-row"><div><b>mufajok</b><div id="deM"></div></div><div><b>konyvek</b><div id="deK"></div></div></div>
+<div class="out" id="deOut" style="white-space:pre-wrap"></div>
+</div>
+<p>Ha a műfajt mindenképp védeni kell, törlés előtt a program ellenőrizze: <code>db.Konyvek.Any(k =&gt; k.MufajId == id)</code>.</p>
+</div></section>
+
+<section class="sec" id="codefirst" data-toc="7. Code First"><div class="wrap">
+<h2>7. Code First: az adatbázis a modellből</h2>
+<p class="point">Eddig a konyvtar.sql volt meg előbb. Code First esetén a C#-osztályokból készül az adatbázis, ezért minden részletet, amelyet eddig az SQL írt le, a modellben kell megadni.</p>
+<div class="cb"><div class="fn">KonyvtarContext.cs (részlet)</div><pre><code class="language-csharp">modelBuilder.Entity&lt;Konyv&gt;(entity =&gt;
+{
+    entity.ToTable("konyvek", t =&gt;
+    {
+        t.HasCheckConstraint("chk_ar", "Ar &gt;= 0");
+        t.HasCheckConstraint("chk_kiadas", "KiadasEve BETWEEN 1450 AND 2100");
+    });
+
+    entity.Property(k =&gt; k.LeltariSzam).HasMaxLength(10);
+    entity.HasIndex(k =&gt; k.LeltariSzam).IsUnique();
+    entity.Property(k =&gt; k.Cim).HasMaxLength(100);
+    entity.Property(k =&gt; k.Szerzo).HasMaxLength(100);
+    entity.Property(k =&gt; k.Isbn).HasMaxLength(17);          // pl. 978-963-07-1234-5
+    entity.Property(k =&gt; k.Ar).HasPrecision(10, 2);
+    entity.Property(k =&gt; k.Beszerezve).HasColumnType("date");
+    entity.Property(k =&gt; k.Megjegyzes).HasMaxLength(255);
+    entity.Property(k =&gt; k.Borito).HasColumnType("mediumtext");
+
+    // Restrict: műfaj nem törölhető, amíg könyv tartozik hozzá
+    entity.HasOne(k =&gt; k.Mufaj)
+          .WithMany(m =&gt; m.Konyvek)
+          .HasForeignKey(k =&gt; k.MufajId)
+          .OnDelete(DeleteBehavior.Restrict);
+
+    entity.HasData(new Konyv { Id = 1, LeltariSzam = "K-0001", Cim = "Egri csillagok", … }, …);
+});</code></pre></div>
+<div class="lab" id="cfLab">
+<h4>Próbáld ki: melyik beállításból mi lesz?</h4>
+<div class="ctl" id="cfV" style="flex-direction:column;align-items:flex-start;gap:4px"></div>
+<pre class="obj" id="cfS"></pre>
+<div class="out" id="cfOut" style="white-space:pre-wrap"></div>
+</div>
+<ul>
+<li>A kezdő adatokat a <code>HasData</code> adja meg, itt az <code>Id</code> is kötelező. A borítók kimaradtak belőle, azokat a programban, a Tallózás gombbal lehet hozzáadni.</li>
+<li>A mintaprojekt külön adatbázist használ (<code>konyvtar_ef</code>), a régi <code>konyvtar</code> érintetlen marad.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="migraciok" data-toc="8. Migrációk"><div class="wrap">
+<h2>8. Migrációk</h2>
+<p class="point">A migráció a modell egy változásának leírása C#-ban. Az add elkészíti, az update lefuttatja. Az adatok közben megmaradnak.</p>
+<p>Előkészület egyszer, a projekt mappájában kiadva. A XAMPP MySQL modulja fusson, mert a generáláshoz a szerver verzióját is meg kell kérdezni:</p>
+<div class="cb"><div class="fn">parancssor</div><pre><code class="language-none">dotnet tool install --global dotnet-ef --version 9.0.23
+dotnet add package Microsoft.EntityFrameworkCore.Design --version 9.0.23</code></pre></div>
+<div class="cb"><div class="fn">az első migráció</div><pre><code class="language-none">dotnet ef migrations add Kezdeti
+dotnet ef database update</code></pre></div>
+<div class="cb"><div class="fn">Migrations/20261223183909_Kezdeti.cs (generált, részlet)</div><pre><code class="language-csharp">public partial class Kezdeti : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.CreateTable(
+            name: "mufajok",
+            columns: table =&gt; new
+            {
+                Id = table.Column&lt;int&gt;(type: "int", nullable: false)
+                    .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
+                Nev = table.Column&lt;string&gt;(type: "varchar(50)", nullable: false)
+            },
+            constraints: table =&gt;
+            {
+                table.PrimaryKey("PK_mufajok", x =&gt; x.Id);
+            })
+            .Annotation("Relational:Collation", "utf8mb4_hungarian_ci");
+
+        migrationBuilder.CreateTable(
+            name: "konyvek",
+            columns: table =&gt; new
+            {
+                Id = table.Column&lt;int&gt;(type: "int", nullable: false)
+                    .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
+                LeltariSzam = table.Column&lt;string&gt;(type: "varchar(10)", nullable: false),
+                Cim = table.Column&lt;string&gt;(type: "varchar(100)", nullable: false),
+                Ar = table.Column&lt;decimal&gt;(type: "decimal(10,2)", nullable: false),
+                Beszerezve = table.Column&lt;DateTime&gt;(type: "date", nullable: false),
+                MufajId = table.Column&lt;int&gt;(type: "int", nullable: true),
+                Borito = table.Column&lt;string&gt;(type: "mediumtext", nullable: true)
+            },
+            constraints: table =&gt;
+            {
+                table.PrimaryKey("PK_konyvek", x =&gt; x.Id);
+                table.CheckConstraint("chk_ar", "Ar &gt;= 0");
+                table.CheckConstraint("chk_kiadas", "KiadasEve BETWEEN 1450 AND 2100");
+                table.ForeignKey(
+                    name: "FK_konyvek_mufajok_MufajId",
+                    column: x =&gt; x.MufajId,
+                    principalTable: "mufajok",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Restrict);
+            })
+            .Annotation("Relational:Collation", "utf8mb4_hungarian_ci");
+
+        // … InsertData: a kezdő adatok; CreateIndex: az egyedi indexek
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropTable(name: "konyvek");
+        migrationBuilder.DropTable(name: "mufajok");
+    }
+}</code></pre></div>
+<ul>
+<li><code>Up</code>: mit kell megtenni. <code>Down</code>: hogyan lehet visszacsinálni.</li>
+<li>A <code>KonyvtarContextModelSnapshot.cs</code> a modell legutóbbi állapotát őrzi. A következő <code>add</code> ehhez hasonlít, így csak a különbség kerül az új migrációba.</li>
+<li>Az adatbázis <code>__EFMigrationsHistory</code> táblájában van, melyik migráció futott már le.</li>
+</ul>
+<p>A mintaprojekt a programból is elindítja a frissítést, így SQL-importra nincs szükség:</p>
+<div class="cb"><div class="fn">MainWindow.xaml.cs, Window_Loaded</div><pre><code class="language-csharp">using (KonyvtarContext db = new KonyvtarContext())
+{
+    db.Database.Migrate();      // létrehozza az adatbázist, és lefuttatja a hiányzó migrációkat
+}</code></pre></div>
+<details><summary>Visual Studio: Package Manager Console</summary><p>A <code>Microsoft.EntityFrameworkCore.Tools</code> (9.0.x) csomaggal ugyanez: <code>Add-Migration Kezdeti</code>, <code>Update-Database</code>, <code>Remove-Migration</code>.</p></details>
+</div></section>
+
+<section class="sec" id="bovites" data-toc="9. Új oszlop"><div class="wrap">
+<h2>9. Új oszlop a modellből</h2>
+<p class="point">Három lépés: tulajdonság a modellbe, új migráció, frissítés.</p>
+<div class="cb"><div class="fn">Konyv.cs és KonyvtarContext.cs</div><pre><code class="language-csharp">public string? Isbn { get; set; }
+
+entity.Property(k =&gt; k.Isbn).HasMaxLength(17);          // pl. 978-963-07-1234-5</code></pre></div>
+<div class="cb"><div class="fn">parancssor</div><pre><code class="language-none">dotnet ef migrations add IsbnHozzaadasa
+dotnet ef database update</code></pre></div>
+<div class="cb"><div class="fn">Migrations/20261223183916_IsbnHozzaadasa.cs (generált, rövidítve)</div><pre><code class="language-csharp">public partial class IsbnHozzaadasa : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.AddColumn&lt;string&gt;(
+            name: "Isbn",
+            table: "konyvek",
+            type: "varchar(17)",
+            maxLength: 17,
+            nullable: true,
+            collation: "utf8mb4_hungarian_ci");
+
+        // … UpdateData: a kezdő adatok Isbn-je null
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropColumn(
+            name: "Isbn",
+            table: "konyvek");
+    }
+}</code></pre></div>
+<p>Az <code>add</code> figyelmeztet is: <code>An operation was scaffolded that may result in the loss of data.</code> Ez a <code>Down</code> miatt van, visszalépéskor az oszloppal együtt az ISBN-ek is elvesznek.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Parancs</th><th>Mit csinál?</th></tr></thead><tbody>
+<tr><td><code>dotnet ef migrations list</code></td><td>a migrációk és az állapotuk</td></tr>
+<tr><td><code>dotnet ef database update Kezdeti</code></td><td>visszalép a megadott migrációig</td></tr>
+<tr><td><code>dotnet ef migrations remove</code></td><td>törli az utolsó migrációt, ha még nem futott le</td></tr>
+<tr><td><code>dotnet ef migrations script</code></td><td>SQL-szkriptet készít, nem futtat semmit</td></tr>
+</tbody></table></div>
+<div class="note warn"><p><b>Code First mellett ne módosítsd kézzel a táblákat phpMyAdminban</b>, és ne írj át már lefuttatott migrációt. A modell, a migrációk és az adatbázis csak akkor marad összhangban, ha minden változás a modellből indul.</p></div>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="10. Gyakori hibák"><div class="wrap">
+<h2>10. Gyakori hibák</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>Átírtam, mentettem, nem változott</td><td>a könyv <code>AsNoTracking</code>-gel jött</td><td><code>Find</code>, vagy <code>ExecuteUpdate</code></td></tr>
+<tr><td>Az <code>ExecuteUpdate</code> után a régi érték látszik</td><td>a context a korábban betöltött objektumot adja</td><td>új context, újratöltés</td></tr>
+<tr><td>A tranzakció után semmi nem maradt meg</td><td>kimaradt a <code>Commit()</code></td><td><code>Commit()</code> a végén</td></tr>
+<tr><td>A műfaj törlése <code>Restrict</code> mellett is sikerült</td><td>a könyvei be voltak töltve</td><td>ellenőrzés <code>Any</code>-vel</td></tr>
+<tr><td>Üres <code>Up</code> és <code>Down</code></td><td>a modell nem változott, vagy nem mentetted a fájlt</td><td><code>migrations remove</code>, módosítás, újra</td></tr>
+<tr><td><code>Unknown column 'k.Isbn'</code></td><td>a migráció még nem futott le</td><td><code>database update</code></td></tr>
+<tr><td>A <code>migrations add</code> nem tud kapcsolódni</td><td>nem fut a MySQL</td><td>XAMPP, MySQL, Start</td></tr>
+<tr><td><code>The seed entity … cannot be added because a non-zero value is required for property 'Id'</code></td><td><code>HasData</code> sor <code>Id</code> nélkül</td><td>adj meg azonosítót</td></tr>
+<tr><td>Verzióütközés a csomagoknál</td><td>10-es Design vagy Tools csomag</td><td>minden EF Core csomag 9.0.x</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="11. Kérdések"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mikor érdemes <code>AsNoTracking()</code>-et használni?</summary><p>Ha az eredményt csak megjelenítjük, és ugyanabban a contextben nem akarjuk módosítani és menteni.</p></details>
+<details><summary>Mi a különbség az <code>Update</code> és a <code>SetValues</code> között?</summary><p>Az <code>Update</code> minden oszlopot kiír, a kapcsolódó objektumokat is módosítottnak jelöli. A <code>SetValues</code> egy betöltött objektumra másol, így csak a tényleg megváltozott oszlopok kerülnek az UPDATE-be.</p></details>
+<details><summary>Kell-e <code>SaveChanges()</code> az <code>ExecuteDelete()</code> után?</summary><p>Nem, az utasítás azonnal lefutott.</p></details>
+<details><summary>Miért nem elég a 9. rész kölcsönzése, ha többen használják a programot?</summary><p>Az ellenőrzés és a mentés között más is kikölcsönözheti a könyvet. Ha a feltétel az UPDATE része, ez nem fordulhat elő.</p></details>
+<details><summary>Mi van az <code>Up</code> és mi a <code>Down</code> metódusban?</summary><p>Az <code>Up</code> elvégzi a változást, a <code>Down</code> visszacsinálja.</p></details>
+<details><summary>Honnan tudja a <code>database update</code>, melyik migrációt kell még lefuttatni?</summary><p>Az adatbázis <code>__EFMigrationsHistory</code> táblájából.</p></details>
+<details><summary>Új oszlopot szeretnél Code First projektben. Mi a sorrend?</summary><p>Tulajdonság és beállításai a modellbe, <code>migrations add</code>, a generált fájl átnézése, <code>database update</code>.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Könyvtár példa · .NET 10 · EF Core 9.0.23 · Pomelo 9.0.0 · Visual Studio 2026. A generált SQL-t és az eredményeket MariaDB 10.11 szerveren futtatva ellenőriztük, a migrációs fájlokat az EF Core saját generátora készítette. Előző rész: Entity Framework Core alapok.</p><p>A sorozat részei: <a href="../01-adatkotes/jegyzet.html" style="color:var(--teal)">1. Adatkötés alapjai</a> · <a href="../02-datagrid-oszlopok/jegyzet.html" style="color:var(--teal)">2. DataGrid saját oszlopokkal</a> · <a href="../03-szerkesztoablak/jegyzet.html" style="color:var(--teal)">3. Szerkesztőablak adatkötéssel</a> · <a href="../04-teljes-crud/jegyzet.html" style="color:var(--teal)">4. Teljes CRUD JSON-nal</a> · <a href="../05-ertesites/jegyzet.html" style="color:var(--teal)">5. Értesítés a változásról</a> · <a href="../06-mysql-alapok/jegyzet.html" style="color:var(--teal)">6. MySQL: kapcsolat és CRUD</a> · <a href="../07-mysql-teljes-program/jegyzet.html" style="color:var(--teal)">7. MySQL: a teljes program</a> · <a href="../08-dapper/jegyzet.html" style="color:var(--teal)">8. Dapper</a> · <a href="../09-ef-core-alapok/jegyzet.html" style="color:var(--teal)">9. Entity Framework Core alapok</a> · <b>10. Entity Framework Core haladó</b>.</p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+const K=[{"Id": 1, "Cim": "Egri csillagok", "Szerzo": "Gárdonyi Géza", "Mufaj": "Regény", "KiadasEve": 1899, "Ar": 3490, "Beszerezve": "2024-09-02", "Kolcsonozve": true, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 2, "Cim": "A Pál utcai fiúk", "Szerzo": "Molnár Ferenc", "Mufaj": "Ifjúsági", "KiadasEve": 1906, "Ar": 2990, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 3, "Cim": "Abigél", "Szerzo": "Szabó Magda", "Mufaj": "Ifjúsági", "KiadasEve": 1970, "Ar": 3990, "Beszerezve": "2025-02-14", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 4, "Cim": "Tüskevár", "Szerzo": "Fekete István", "Mufaj": "Ifjúsági", "KiadasEve": 1957, "Ar": 3290, "Beszerezve": "2024-11-20", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 5, "Cim": "A kőszívű ember fiai", "Szerzo": "Jókai Mór", "Mufaj": "Regény", "KiadasEve": 1869, "Ar": 4290, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Két kötetben"}, {"Id": 6, "Cim": "Az arany ember", "Szerzo": "Jókai Mór", "Mufaj": "Regény", "KiadasEve": 1872, "Ar": 3890, "Beszerezve": "2025-05-06", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 7, "Cim": "Légy jó mindhalálig", "Szerzo": "Móricz Zsigmond", "Mufaj": "Regény", "KiadasEve": 1920, "Ar": 2790, "Beszerezve": "2024-09-02", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 8, "Cim": "A hobbit", "Szerzo": "J. R. R. Tolkien", "Mufaj": "Fantasy", "KiadasEve": 1937, "Ar": 4490, "Beszerezve": "2026-01-12", "Kolcsonozve": false, "Megjegyzes": "Illusztrált kiadás"}, {"Id": 9, "Cim": "Harry Potter és a bölcsek köve", "Szerzo": "J. K. Rowling", "Mufaj": "Fantasy", "KiadasEve": 1997, "Ar": 4990, "Beszerezve": "2026-01-12", "Kolcsonozve": true, "Megjegyzes": null}, {"Id": 10, "Cim": "Gyilkosság az Orient expresszen", "Szerzo": "Agatha Christie", "Mufaj": "Krimi", "KiadasEve": 1934, "Ar": 3590, "Beszerezve": "2025-10-09", "Kolcsonozve": false, "Megjegyzes": null}, {"Id": 11, "Cim": "Toldi", "Szerzo": "Arany János", "Mufaj": "Verses epika", "KiadasEve": 1846, "Ar": 1990, "Beszerezve": "2024-09-02", "Kolcsonozve": false, "Megjegyzes": "Kötelező olvasmány"}, {"Id": 12, "Cim": "A kis herceg", "Szerzo": "Antoine de Saint-Exupéry", "Mufaj": null, "KiadasEve": 1943, "Ar": 2490, "Beszerezve": "2026-06-01", "Kolcsonozve": false, "Megjegyzes": "Még nincs besorolva"}];
+K.forEach(k=>k.LeltariSzam='K-'+String(k.Id).padStart(4,'0'));
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const ezres=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0'), huSz=n=>String(n).replace('.',','), dat=d=>d.replace(/-/g,'.')+'.', pipa=b=>`<input type="checkbox" ${b?'checked':''} disabled aria-label="${b?'igen':'nem'}">`;
+function parseNet(s,egesz){let t=s.trim().replace(/\s*Ft$/,'');if(!/^[+-]?\d[\d\s\u00a0]*(,\d*)?$/.test(t))return null;const n=Number(t.replace(/[\s\u00a0]/g,'').replace(',','.'));return egesz&&(!Number.isInteger(n)||Math.abs(n)>2147483647)?null:n}
+const seg=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));f(b.dataset.v)});
+const hu=(a,b)=>a.localeCompare(b,'hu'), MA=new Date().toISOString().slice(0,10), EV=+MA.slice(0,4);
+const tabla=(f,s)=>`<div class="tbl" style="margin:4px 0 0"><table><thead><tr>${f.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${s.map(r=>`<tr style="${r.st??''}">${r.c.map(x=>`<td style="padding:5px 10px">${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const szin=s=>esc(s).replace(/§/g,'k.*').replace(/`/g,'').replace(/\b(SELECT|FROM|LEFT JOIN|WHERE|ORDER BY|LIMIT|INSERT INTO|VALUES|UPDATE|SET|DELETE FROM|DESC|LIKE|COUNT|AS|ON)\b/g,'<b>$1</b>');
+
+{ /* migrációk */
+  let isbn,fajl,futott;const ki=t=>{$('hsM').innerHTML=`public int Id { get; set; }\npublic string Cim { … } = "";\npublic string Szerzo { … } = "";\n${isbn?'<span class="uj">public string? Isbn { get; set; }</span>\n':''}public decimal Ar { get; set; }\n…`;
+    $('hsF').innerHTML=fajl.length?fajl.map(f=>`<b>${f}.cs</b>\n  Up:   ${f==='Kezdeti'?'CreateTable …':'AddColumn "Isbn"'}\n  Down: ${f==='Kezdeti'?'DropTable …':'DropColumn "Isbn"'}`).join('\n')+'\n<span class="cm">…ModelSnapshot.cs</span>':'<span class="cm">// üres</span>';
+    $('hsD').innerHTML=futott.length?`<b>konyvek</b>  Id, Cim, Szerzo, ${futott.includes('IsbnHozzaadasa')?'<span class="uj">Isbn</span>, ':''}Ar, …\n<b>mufajok</b>  Id, Nev\n\n<b>__EFMigrationsHistory</b>\n${futott.map(f=>'  '+f).join('\n')}`:'<span class="cm">// még nem létezik</span>';$('hsOut').textContent=t};
+  const alap=()=>{isbn=false;fajl=[];futott=[];ki('Kész a modell, de se migráció, se adatbázis nincs még. Kezdd a migrations add paranccsal.')};
+  $('hsG').addEventListener('click',e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;
+    if(m==='0')alap();
+    else if(m==='p'){if(isbn){ki('Az Isbn már benne van a modellben.');return}isbn=true;ki(futott.length?'Csak a modell változott. Ha így indítanád a programot: Unknown column \'k.Isbn\'.':'A modell bővült. Ha most készül az első migráció, az Isbn rögtön abba kerül.')}
+    else if(m==='a'){if(!fajl.length){fajl=['Kezdeti'];if(isbn)isbn='k';ki('migrations add Kezdeti: elkészült a fájl. Az adatbázishoz még nem nyúlt, az update teszi meg.')}else if(isbn===true&&!fajl.includes('IsbnHozzaadasa')){fajl.push('IsbnHozzaadasa');ki('migrations add IsbnHozzaadasa: a snapshothoz képest egyetlen különbség van, az új oszlop.')}else ki('A modell nem változott a legutóbbi migráció óta, ezért üres Up és Down készülne. Ilyenkor migrations remove, és előbb a modellt kell módosítani.')}
+    else if(m==='u'){const h=fajl.filter(f=>!futott.includes(f));if(!fajl.length)ki('Nincs migráció, nincs mit lefuttatni. Előbb: migrations add Kezdeti.');else if(!h.length)ki('Minden migráció lefutott már, nincs teendő.');else{futott=[...fajl];ki(`Lefutott: ${h.join(', ')}. ${h.includes('Kezdeti')?'Létrejött az adatbázis, a táblák és a kezdő adatok.':'Megjelent az Isbn oszlop, a könyvek megmaradtak.'}`)}}
+    else if(m==='v'){if(futott.length<2)ki('Az adatbázis nem jár a Kezdeti utáni állapotban, nincs hova visszalépni.');else{futott=['Kezdeti'];ki('Lefutott az IsbnHozzaadasa Down metódusa: az oszlop és a benne lévő ISBN-ek törlődtek.')}}
+    else{const u=fajl.at(-1);if(!u)ki('Nincs mit törölni.');else if(futott.includes(u))ki(`Hiba: a(z) ${u} már lefutott az adatbázison. Előbb vissza kell lépni (database update …).`);else{fajl.pop();if(isbn==='k')isbn=true;ki(`A(z) ${u} fájljai törlődtek, a modell nem változott. Újra lehet kezdeni.`)}}});alap();
+}
+{ /* tracking */
+  const fut=v=>{$('noC').innerHTML=`Konyv k = db.Konyvek${v?'.<b>AsNoTracking()</b>':''}.First(x => x.Id == 4);   <span class="cm">// 3290 Ft, ${v?'Detached':'Unchanged'}</span>\nk.Ar = 3390;                                  <span class="cm">// ${v?'Detached':'Modified'}</span>\nint db1 = db.SaveChanges();                   <span class="cm">// ${v?0:1}</span>`;$('noOut').textContent=v?'0 mentett sor, hibaüzenet nélkül. A context nem is tudott erről a könyvről, az adatbázisban marad a 3290.':'UPDATE konyvek SET Ar = @p0 WHERE Id = @p1; Az ár 3390 lett.'};seg('noM',v=>fut(+v));fut(0);
+}
+{ /* SetValues */
+  const O=['Ar','Beszerezve','Borito','Cim','Isbn','KiadasEve','Kolcsonozve','LeltariSzam','Megjegyzes','MufajId','Szerzo'],q=l=>szin(`UPDATE konyvek SET ${l.map((o,i)=>`${o} = @p${i}`).join(', ')}\nWHERE Id = @p${l.length};`);
+  const fut=()=>{const l=[...$('seV').querySelectorAll('input:checked')].map(x=>x.value).sort();$('seU').innerHTML=q(O);$('seS').innerHTML='<span class="cm">SELECT … WHERE Id = 8 (Find)</span>\n\n'+(l.length?q(l):'<span class="cm">// nincs UPDATE</span>');$('seOut').textContent=l.length?`Az Update 11 oszlopot ír, a borítóval együtt, a SetValues ${l.length === 1?'egyet':l.length+'-et'}.`.replace('2-et','kettőt').replace('3-et','hármat').replace('4-et','négyet'):'Nem változott semmi: az Update ekkor is mindent kiír, a SetValues után a SaveChanges 0-t ad.'};$('seV').addEventListener('change',fut);fut();
+}
+{ /* törlés */
+  let b='Restrict';const fut=()=>{const be=$('deI').checked,h=b==='Restrict'&&!be,NU='<i style="color:var(--muted)">NULL</i>';$('deM').innerHTML=tabla(['Id','Nev'],[{c:[3,'Fantasy']},...(h?[{c:[4,'Krimi']}]:[])]);$('deK').innerHTML=tabla(['Id','Cim','MufajId'],[{c:[8,'A hobbit',3]},...(b==='Cascade'?[]:[{c:[10,'Gyilkosság az Orient expresszen',h?4:NU]}])]);
+    $('deOut').textContent=h?'DbUpdateException, belül: Cannot delete or update a parent row: a foreign key constraint fails …\nAz adatbázis megtagadta a törlést.':b==='Cascade'?'A műfaj törlődött, és vele együtt minden könyve is. Ezzel óvatosan.':b==='SetNull'?'A műfaj törlődött, a könyv megmaradt, besorolás nélkül.':'A törlés a Restrict ellenére sikerült! Az EF Core látta a betöltött könyvet, előbb NULL-ra állította a MufajId-jét, és utána törölt. Az adatbázisnak így már nem volt kifogása.'};seg('deB',v=>{b=v;fut()});$('deI').addEventListener('change',fut);fut();
+}
+{ /* code first */
+  const S=[['HasMaxLength','entity.Property(k => k.Cim).HasMaxLength(100);','Enélkül longtext lenne, gyakorlatilag korlátlan hosszú.'],['HasPrecision','entity.Property(k => k.Ar).HasPrecision(10, 2);','Enélkül decimal(65,30): harminc tizedesjegy.'],['HasColumnType','entity.Property(k => k.Beszerezve).HasColumnType("date");','Enélkül datetime(6): a dátum mellett időpont is.'],['HasIndex','entity.HasIndex(k => k.LeltariSzam).IsUnique();','Enélkül két könyvnek is lehetne ugyanaz a leltári száma.'],['HasCheckConstraint','t.HasCheckConstraint("chk_ar", "Ar >= 0");','Enélkül negatív ár is bekerülhetne.'],['OnDelete','….OnDelete(DeleteBehavior.Restrict);','Enélkül nincs ON DELETE rész, a MySQL alapértelmezése ugyanúgy tilt.']];
+  $('cfV').innerHTML=S.map((s,i)=>`<label><input type="checkbox" value="${i}" checked> <code>${esc(s[1])}</code></label>`).join('');
+  const fut=e=>{const b=[...$('cfV').querySelectorAll('input')].map(x=>x.checked),u=(i,s)=>e===i?`<span class="uj">${s}</span>`:s;$('cfS').innerHTML=`<b>CREATE TABLE</b> konyvek (\n    Id int <b>NOT NULL AUTO_INCREMENT</b>,\n    LeltariSzam varchar(10) <b>NOT NULL</b>,\n    Cim ${u(0,b[0]?'varchar(100)':'longtext')} <b>NOT NULL</b>,\n    Ar ${u(1,b[1]?'decimal(10,2)':'decimal(65,30)')} <b>NOT NULL</b>,\n    Beszerezve ${u(2,b[2]?'date':'datetime(6)')} <b>NOT NULL</b>,\n    MufajId int <b>NULL</b>,\n    …\n    <b>CONSTRAINT</b> PK_konyvek <b>PRIMARY KEY</b> (Id),\n${b[4]?u(4,'    <b>CONSTRAINT</b> chk_ar <b>CHECK</b> (Ar >= 0),')+'\n':''}    <b>CONSTRAINT</b> FK_konyvek_mufajok_MufajId <b>FOREIGN KEY</b> (MufajId)\n        <b>REFERENCES</b> mufajok (Id)${b[5]?u(5,' <b>ON DELETE RESTRICT</b>'):''}\n);${b[3]?'\n'+u(3,'<b>CREATE UNIQUE INDEX</b> IX_konyvek_LeltariSzam <b>ON</b> konyvek (LeltariSzam);'):''}`;$('cfOut').textContent=e==null?'Vedd ki valamelyik pipát, és nézd meg, mi változik a táblában.':b[e]?`${S[e][0]}: visszakapcsolva.`:S[e][2]};
+  $('cfV').addEventListener('change',e=>fut(+e.target.value));fut(null);
+}
+</script>
+</body>
+</html>

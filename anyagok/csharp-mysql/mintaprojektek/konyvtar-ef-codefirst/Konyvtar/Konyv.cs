@@ -1,24 +1,32 @@
-using System.ComponentModel.DataAnnotations.Schema;
+﻿using System.ComponentModel.DataAnnotations.Schema;
+using System.IO;
 using System.Windows;
+using System.Windows.Media.Imaging;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Konyvtar
 {
+    // Entitás: a konyvek tábla egy sora
     public class Konyv
     {
-        public int Id { get; set; }
+        public int Id { get; set; }                     // az adatbázis adja (AUTO_INCREMENT)
+        public string LeltariSzam { get; set; } = "";   // K- és négy számjegy, egyedi
         public string Cim { get; set; } = "";
         public string Szerzo { get; set; } = "";
+        public string? Isbn { get; set; }               // a második migráció adta hozzá
         public int KiadasEve { get; set; } = DateTime.Today.Year;
         public decimal Ar { get; set; }
+        public DateTime Beszerezve { get; set; } = DateTime.Today;
         public bool Kolcsonozve { get; set; }
-        public string? Megjegyzes { get; set; }
-        public int? MufajId { get; set; }
+        public string? Megjegyzes { get; set; }         // null: nincs megjegyzés
+        public int? MufajId { get; set; }               // idegen kulcs; null: még nincs besorolva
+        public string? Borito { get; set; }             // a kép bájtjai Base64 szövegként
 
-        // A második migráció (IsbnHozzaadasa) adta hozzá a táblához
-        public string? Isbn { get; set; }
-
+        // Navigációs tulajdonság: a könyv műfaja egész objektumként. Az Include tölti fel.
         public Mufaj? Mufaj { get; set; }
+
+        // ---------- Nem oszlopok, csak a felület használja ----------
 
         [NotMapped]
         public string? MufajNev
@@ -26,6 +34,15 @@ namespace Konyvtar
             get
             {
                 return Mufaj?.Nev;
+            }
+        }
+
+        [NotMapped]
+        public Visibility KolcsonzesLathato
+        {
+            get
+            {
+                return Kolcsonozve ? Visibility.Collapsed : Visibility.Visible;
             }
         }
 
@@ -38,63 +55,88 @@ namespace Konyvtar
             }
         }
 
+        [NotMapped]
+        public BitmapImage? BoritoKep
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(Borito))
+                {
+                    return null;
+                }
+                return KepBetoltes(Convert.FromBase64String(Borito));
+            }
+        }
+
+        // Bájtokból kép; ha a bájtok nem képet írnak le, kivétel
+        public static BitmapImage KepBetoltes(byte[] adat)
+        {
+            BitmapImage kep = new BitmapImage();
+            kep.BeginInit();
+            kep.CacheOption = BitmapCacheOption.OnLoad;
+            kep.StreamSource = new MemoryStream(adat);
+            kep.EndInit();
+            return kep;
+        }
+
+        // Ezt szerkeszti az ablak. A Mufaj szándékosan kimarad: a műfajt a MufajId adja meg.
         public Konyv Masolat()
         {
             return new Konyv()
             {
                 Id = Id,
+                LeltariSzam = LeltariSzam,
                 Cim = Cim,
                 Szerzo = Szerzo,
+                Isbn = Isbn,
                 KiadasEve = KiadasEve,
                 Ar = Ar,
+                Beszerezve = Beszerezve,
                 Kolcsonozve = Kolcsonozve,
                 Megjegyzes = Megjegyzes,
                 MufajId = MufajId,
-                Isbn = Isbn
+                Borito = Borito
             };
         }
 
-        // ----------------------------------------------------------------
-        // Adatbázis-műveletek (Entity Framework Core, 9. rész)
-        // ----------------------------------------------------------------
+        // ---------- Adatbázis-műveletek: minden metódus saját, rövid életű contextet használ ----------
 
-        // SELECT követés nélkül: a lista csak megjelenítésre kell, a változásfigyelés felesleges
+        // AsNoTracking: csak megjelenítjük, a változáskövetés felesleges
         public static List<Konyv> Betoltes()
         {
-            using (var db = new KonyvtarContext())
+            using (KonyvtarContext db = new KonyvtarContext())
             {
-                return db.Konyvek
-                    .AsNoTracking()
-                    .Include(k => k.Mufaj)
-                    .OrderBy(k => k.Cim)
-                    .ToList();
+                return db.Konyvek.AsNoTracking().Include(k => k.Mufaj).OrderBy(k => k.Cim).ToList();
             }
         }
 
-        public static List<Konyv> Kereses(string szoveg, int? mufajId)
+        // A lekérdezés lépésenként épül, és csak a ToList() futtatja
+        public static List<Konyv> Kereses(string szoveg, int? mufajId, bool csakBent)
         {
-            using (var db = new KonyvtarContext())
+            using (KonyvtarContext db = new KonyvtarContext())
             {
                 IQueryable<Konyv> lekerdezes = db.Konyvek.AsNoTracking().Include(k => k.Mufaj);
-
                 if (!string.IsNullOrWhiteSpace(szoveg))
                 {
                     string s = szoveg.Trim();
-                    lekerdezes = lekerdezes.Where(k => k.Cim.Contains(s) || k.Szerzo.Contains(s));   // LIKE '%…%'
+                    lekerdezes = lekerdezes.Where(k => k.Cim.Contains(s) || k.Szerzo.Contains(s));
                 }
                 if (mufajId != null)
                 {
                     lekerdezes = lekerdezes.Where(k => k.MufajId == mufajId);
                 }
-
+                if (csakBent)
+                {
+                    lekerdezes = lekerdezes.Where(k => !k.Kolcsonozve);
+                }
                 return lekerdezes.OrderBy(k => k.Cim).ToList();
             }
         }
 
-        // INSERT – Add: az objektum "Added" állapotba kerül, a SaveChanges írja ki
+        // INSERT: a SaveChanges után a konyv.Id már az adatbázistól kapott érték
         public static Konyv Beszuras(Konyv konyv)
         {
-            using (var db = new KonyvtarContext())
+            using (KonyvtarContext db = new KonyvtarContext())
             {
                 db.Konyvek.Add(konyv);
                 db.SaveChanges();
@@ -102,78 +144,77 @@ namespace Konyvtar
             return EgyKonyv(konyv.Id);
         }
 
-        // UPDATE csak a ténylegesen megváltozott oszlopokra:
-        // betöltjük a tárolt változatot, átmásoljuk rá az új értékeket, a változáskövető dönt.
+        // UPDATE: csak a megváltozott oszlopok
         public static Konyv Modositas(Konyv konyv)
         {
-            using (var db = new KonyvtarContext())
+            using (KonyvtarContext db = new KonyvtarContext())
             {
-                var tarolt = db.Konyvek.Find(konyv.Id);
-                if (tarolt == null)
-                {
-                    throw new InvalidOperationException($"A(z) „{konyv.Cim}” című könyv már nincs az adatbázisban.");
-                }
-
-                // Csak az egyszerű tulajdonságokat másolja (a Mufaj navigációt nem)
-                db.Entry(tarolt).CurrentValues.SetValues(konyv);
-                db.SaveChanges();   // ha semmi nem változott, nem is küld UPDATE-et
+                Konyv tarolt = db.Konyvek.Find(konyv.Id)
+                    ?? throw new InvalidOperationException($"„{konyv.Cim}”: már nincs az adatbázisban.");
+                db.Entry(tarolt).CurrentValues.SetValues(konyv);    // a Mufaj navigációt nem másolja
+                db.SaveChanges();
             }
             return EgyKonyv(konyv.Id);
         }
 
-        // DELETE közvetlenül az adatbázisban, betöltés nélkül
+        // DELETE betöltés nélkül
         public static void Torles(Konyv konyv)
         {
-            using (var db = new KonyvtarContext())
+            using (KonyvtarContext db = new KonyvtarContext())
             {
-                int torolt = db.Konyvek
-                    .Where(k => k.Id == konyv.Id)
-                    .ExecuteDelete();
-
+                int torolt = db.Konyvek.Where(k => k.Id == konyv.Id).ExecuteDelete();
                 if (torolt == 0)
                 {
-                    throw new InvalidOperationException($"A(z) „{konyv.Cim}” című könyv már nincs az adatbázisban.");
+                    throw new InvalidOperationException($"„{konyv.Cim}”: már nincs az adatbázisban.");
                 }
             }
         }
 
-        // UPDATE egy oszlopra, betöltés nélkül
-        public static void Visszahozas(Konyv konyv)
+        // UPDATE egyetlen oszlopra, betöltés nélkül
+        public static void KolcsonzesAtiras(Konyv konyv, bool kint)
         {
-            using (var db = new KonyvtarContext())
+            using (KonyvtarContext db = new KonyvtarContext())
             {
-                db.Konyvek
-                    .Where(k => k.Id == konyv.Id)
-                    .ExecuteUpdate(s => s.SetProperty(k => k.Kolcsonozve, false));
+                db.Konyvek.Where(k => k.Id == konyv.Id)
+                          .ExecuteUpdate(s => s.SetProperty(k => k.Kolcsonozve, kint));
             }
         }
 
-        // Explicit tranzakció: minden könyvnél feltételes UPDATE (csak ha még szabad),
-        // és ha bármelyik nem sikerül, Rollback. Ugyanaz a logika, mint a 6–7. részben.
+        // Explicit tranzakció: a feltétel az UPDATE része, így más közben nem viheti el a könyvet
         public static void Kolcsonzes(List<Konyv> konyvek)
         {
-            using (var db = new KonyvtarContext())
-            using (var tranzakcio = db.Database.BeginTransaction())
+            using (KonyvtarContext db = new KonyvtarContext())
+            using (IDbContextTransaction tranzakcio = db.Database.BeginTransaction())
             {
-                foreach (var konyv in konyvek)
+                foreach (Konyv konyv in konyvek)
                 {
                     int erintett = db.Konyvek
                         .Where(k => k.Id == konyv.Id && !k.Kolcsonozve)
                         .ExecuteUpdate(s => s.SetProperty(k => k.Kolcsonozve, true));
-
                     if (erintett == 0)
                     {
-                        tranzakcio.Rollback();
-                        throw new InvalidOperationException($"A(z) „{konyv.Cim}” című könyv már ki van kölcsönözve.");
+                        throw new InvalidOperationException($"„{konyv.Cim}”: időközben kikölcsönözték.");
                     }
                 }
-                tranzakcio.Commit();
+                tranzakcio.Commit();        // enélkül a using vége mindent visszavon
             }
         }
 
+        // Egy könyv visszaolvasása a műfajával együtt
+        private static Konyv EgyKonyv(int id)
+        {
+            using (KonyvtarContext db = new KonyvtarContext())
+            {
+                return db.Konyvek.AsNoTracking().Include(k => k.Mufaj).FirstOrDefault(k => k.Id == id)
+                       ?? throw new InvalidOperationException($"Nincs {id} azonosítójú könyv az adatbázisban.");
+            }
+        }
+
+        // ---------- Összesítők: a LINQ-ból COUNT és SUM lesz, az adatbázis számol ----------
+
         public static int Darabszam()
         {
-            using (var db = new KonyvtarContext())
+            using (KonyvtarContext db = new KonyvtarContext())
             {
                 return db.Konyvek.Count();
             }
@@ -181,7 +222,7 @@ namespace Konyvtar
 
         public static int KolcsonzottDarab()
         {
-            using (var db = new KonyvtarContext())
+            using (KonyvtarContext db = new KonyvtarContext())
             {
                 return db.Konyvek.Count(k => k.Kolcsonozve);
             }
@@ -189,22 +230,9 @@ namespace Konyvtar
 
         public static decimal Osszertek()
         {
-            using (var db = new KonyvtarContext())
+            using (KonyvtarContext db = new KonyvtarContext())
             {
                 return db.Konyvek.Sum(k => k.Ar);
-            }
-        }
-
-        private static Konyv EgyKonyv(int id)
-        {
-            using (var db = new KonyvtarContext())
-            {
-                var konyv = db.Konyvek.AsNoTracking().Include(k => k.Mufaj).FirstOrDefault(k => k.Id == id);
-                if (konyv == null)
-                {
-                    throw new InvalidOperationException($"Nincs {id} azonosítójú könyv az adatbázisban.");
-                }
-                return konyv;
             }
         }
     }

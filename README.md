@@ -98,7 +98,7 @@ Ablakos alkalmazások C#-ban a nulláról: XAML, elrendezés, vezérlők, fájlb
 | 16 | [Lekérdezések a felületen](anyagok/csharp-wpf/16-lekerdezesek-a-feluleten/jegyzet.html) | [konyvtar-katalogus](anyagok/csharp-wpf/mintaprojektek/konyvtar-katalogus/) |
 | 17 | [Stílusok és erőforrások](anyagok/csharp-wpf/17-stilusok-es-eroforrasok/jegyzet.html) | [konyvtar-stilusok](anyagok/csharp-wpf/mintaprojektek/konyvtar-stilusok/) |
 
-### C# WPF és MySQL
+### Haladó C# WPF és MySQL
 
 Adatkötés, DataGrid és szerkesztőablak WPF-ben, majd adatbázis-elérés MySQL-lel: lekérdezés, módosítás, tranzakció, végül ugyanez Dapperrel és Entity Framework Core-ral.
 
@@ -109,10 +109,11 @@ Adatkötés, DataGrid és szerkesztőablak WPF-ben, majd adatbázis-elérés MyS
 | 3 | [Szerkesztőablak adatkötéssel](anyagok/csharp-mysql/03-szerkesztoablak/jegyzet.html) | [konyvtar-szerkesztoablak](anyagok/csharp-mysql/mintaprojektek/konyvtar-szerkesztoablak/) |
 | 4 | [Teljes CRUD JSON-nal](anyagok/csharp-mysql/04-teljes-crud/jegyzet.html) | [konyvtar-crud](anyagok/csharp-mysql/mintaprojektek/konyvtar-crud/) |
 | 5 | [Értesítés a változásról](anyagok/csharp-mysql/05-ertesites/jegyzet.html) | [konyvtar-ertesites](anyagok/csharp-mysql/mintaprojektek/konyvtar-ertesites/) |
-| 6 | [Adatbázis-elérés](anyagok/csharp-mysql/06-adatbazis-eleres/jegyzet.html) | [konyvtar](anyagok/csharp-mysql/mintaprojektek/konyvtar/) |
-| 7 | [Dapper](anyagok/csharp-mysql/07-dapper/jegyzet.html) | [konyvtar-dapper](anyagok/csharp-mysql/mintaprojektek/konyvtar-dapper/) |
-| 8 | [Entity Framework Core alapok](anyagok/csharp-mysql/08-ef-core-alapok/jegyzet.html) | [konyvtar-ef](anyagok/csharp-mysql/mintaprojektek/konyvtar-ef/) |
-| 9 | [Entity Framework Core haladó](anyagok/csharp-mysql/09-ef-core-halado/jegyzet.html) | [konyvtar-ef-codefirst](anyagok/csharp-mysql/mintaprojektek/konyvtar-ef-codefirst/) |
+| 6 | [MySQL: kapcsolat és CRUD](anyagok/csharp-mysql/06-mysql-alapok/jegyzet.html) | [konyvtar-mysql-alapok](anyagok/csharp-mysql/mintaprojektek/konyvtar-mysql-alapok/) |
+| 7 | [MySQL: a teljes program](anyagok/csharp-mysql/07-mysql-teljes-program/jegyzet.html) | [konyvtar-mysql](anyagok/csharp-mysql/mintaprojektek/konyvtar-mysql/) |
+| 8 | [Dapper](anyagok/csharp-mysql/08-dapper/jegyzet.html) | [konyvtar-dapper](anyagok/csharp-mysql/mintaprojektek/konyvtar-dapper/) |
+| 9 | [Entity Framework Core alapok](anyagok/csharp-mysql/09-ef-core-alapok/jegyzet.html) | [konyvtar-ef](anyagok/csharp-mysql/mintaprojektek/konyvtar-ef/) |
+| 10 | [Entity Framework Core haladó](anyagok/csharp-mysql/10-ef-core-halado/jegyzet.html) | [konyvtar-ef-codefirst](anyagok/csharp-mysql/mintaprojektek/konyvtar-ef-codefirst/) |
 
 ### Reguláris kifejezések
 

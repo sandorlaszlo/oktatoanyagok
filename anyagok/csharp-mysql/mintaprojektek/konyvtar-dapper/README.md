@@ -1,48 +1,34 @@
-# Könyvtár – C# WPF + MySQL + Dapper mintaprojekt
+# Könyvtár (Dapper) – C# WPF mintaprojekt
 
-A „C# és MySQL: Dapper” jegyzet teljes, futtatható példája. Ugyanaz az alkalmazás, mint a `konyvtar` mintaprojekt, de az adatelérés Dapperrel készült.
+A „Haladó C# WPF és MySQL” sorozat 8. részének (Dapper) teljes, futtatható példája. Ugyanaz a program és ugyanaz az adatbázis, mint a 7. részben (`konyvtar-mysql`), de az adatelérés Dapperrel készült. Az ablakok fájljai betűre azonosak, csak a `Konyv.cs`, a `Mufaj.cs` és a csomagok listája változott.
 
 ## Indítás
 
 1. XAMPP vezérlőpult: a **MySQL** modul indítása.
-2. phpMyAdmin (http://localhost/phpmyadmin) → **Importálás** → `konyvtar.sql`.
-   A szkript létrehozza a `konyvtar` adatbázist, a `mufajok` és a `konyvek` táblát, és feltölti őket.
-   (Ugyanaz az adatbázis, mint a 6. rész mintaprojektjéé; ha már importálva van, ez a lépés kihagyható.)
-3. A `Konyvtar/Konyvtar.slnx` megnyitása Visual Studióban, majd futtatás (F5).
-   A **Dapper** és a **MySql.Data** NuGet-csomagot a Visual Studio az első fordításkor letölti.
+2. phpMyAdmin (http://localhost/phpmyadmin), **Importálás**, `konyvtar.sql`. A szkript létrehozza és feltölti a `konyvtar` adatbázist. Újra importálva az eredeti adatok térnek vissza.
+3. A `Konyvtar/Konyvtar.slnx` megnyitása Visual Studióban (2026, .NET 10), majd futtatás: **F5**. A NuGet-csomagokat a Visual Studio az első fordításkor letölti.
 
-Ha nem helyi XAMPP-ot használunk, a kapcsolati sztringet az `Adatbazis.cs` fájlban kell átírni.
+Más szervernél a kapcsolati sztringet az `Adatbazis.cs` fájlban kell átírni.
 
 ## Mit mutat be?
 
-| Funkció | Hol van? | Jegyzet fejezet |
+| Téma | Hol van? | Jegyzet szakasz |
 |---|---|---|
-| Betöltés: `Query<Konyv>` (SELECT + LEFT JOIN, álnév) | `Konyv.Betoltes()` | 3., 6. |
-| Egy rekord visszaolvasása: `QuerySingleOrDefault` | `Konyv.EgyKonyv()` | 5., 6. |
-| Új könyv, Id a `LAST_INSERT_ID()`-ből: `ExecuteScalar<int>` | `Konyv.Beszuras()` | 6. |
-| Módosítás, törlés: `Execute`, paraméter objektumból | `Konyv.Modositas()`, `Torles()`, `Visszahozas()` | 4., 6. |
-| NULL kezelése (Megjegyzes, MufajId) külön kód nélkül | `Konyv` tulajdonságai | 7. |
-| Keresés és szűrés: dinamikus WHERE `DynamicParameters`-szel | `Konyv.Kereses()` | 8. |
-| Egyetlen érték (COUNT, SUM): `ExecuteScalar<T>` | `Konyv.Darabszam()`, `Osszertek()` | 9. |
-| GROUP BY eredménye segédosztályba | `Mufaj.DarabMufajonkent()`, `MufajDarab` | 9. |
-| Tranzakció: több könyv kölcsönzése egyszerre | `Konyv.Kolcsonzes()` | 11. |
-
-A tranzakció kipróbálása: jelöljön ki Ctrl + kattintással egy szabad és egy már kölcsönzött könyvet,
-majd „Kijelöltek kölcsönzése”. A program hibát jelez, és a szabad könyv sem lesz kölcsönözve.
-
-## Mi változott a 6. rész mintaprojektjéhez képest?
-
-- `Konyvtar.csproj`: új csomag, a **Dapper** (a MySql.Data marad).
-- `Konyv.cs`, `Mufaj.cs`: a readert váró konstruktorok törölve; a metódusok Dapper-hívásokra cserélve. Az SQL-utasítások változatlanok.
-- `Mufaj.cs`: új `MufajDarab` segédosztály a GROUP BY eredményéhez.
-- `MainWindow.xaml.cs`: csak az összesítők típusa változott (`long` → `int`).
-- A felület (`.xaml` fájlok) és a `KonyvWindow` változatlan.
+| Lekérdezés | `Konyv.Betoltes`, `Mufaj.Betoltes` | 3. |
+| Egy sor, saját hibaüzenet | `Konyv.EgyKonyv` | 6. |
+| INSERT, UPDATE, DELETE objektumból | `Konyv.Beszuras`, `Modositas`, `Torles`, `KolcsonzesAtiras` | 5., 7. |
+| Keresés | `Konyv.Kereses` | 8. |
+| Összesítők, segédosztály | `Konyv.Osszertek`, `Mufaj.DarabMufajonkent`, `MufajDarab` | 9. |
+| Tranzakció | `Konyv.Kolcsonzes` | 10. |
 
 ## Fájlok
 
-- `konyvtar.sql` – adatbázis, táblák, mintaadatok
-- `Konyvtar/Adatbazis.cs` – a kapcsolati sztring (egyetlen helyen)
-- `Konyvtar/Konyv.cs` – modell és a könyvek adatelérése Dapperrel
-- `Konyvtar/Mufaj.cs` – modell és a műfajok adatelérése Dapperrel, `MufajDarab` segédosztály
-- `Konyvtar/MainWindow.xaml(.cs)` – főablak: lista, keresés, gombok, összesítők
-- `Konyvtar/KonyvWindow.xaml(.cs)` – új / módosított könyv adatai
+- `konyvtar.sql` – adatbázis, táblák, mintaadatok (ugyanaz, mint a 7. részben)
+- `Konyvtar/Adatbazis.cs` – a kapcsolati sztring
+- `Konyvtar/Konyv.cs`, `Konyvtar/Mufaj.cs` – modellek és adatelérés
+- `Konyvtar/MainWindow.xaml(.cs)` – a főablak: szűrés, gombok, összesítők
+- `Konyvtar/KonyvWindow.xaml(.cs)` – új könyv és módosítás
+- `Konyvtar/KolcsonzesWindow.xaml(.cs)` – több könyv kölcsönzése
+- `Konyvtar/Icons/` – a gombok ikonjai
+
+A többi fájl (`App.xaml`, `AssemblyInfo.cs`) a „WPF Application” sablonból való, változatlanul.

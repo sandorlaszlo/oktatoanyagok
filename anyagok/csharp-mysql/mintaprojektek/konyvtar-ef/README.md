@@ -1,46 +1,39 @@
-# Könyvtár – C# WPF + Entity Framework Core mintaprojekt
+# Könyvtár (EF Core) – C# WPF mintaprojekt
 
-A „C# és MySQL: Entity Framework Core alapok” jegyzet teljes, futtatható példája. Ugyanaz az alkalmazás és ugyanaz az adatbázis, mint a `konyvtar` és a `konyvtar-dapper` mintaprojektben, de az adatelérés Entity Framework Core-ral készült (Pomelo szolgáltató, EF Core 9).
+A „Haladó C# WPF és MySQL” sorozat 9. részének (Entity Framework Core alapok) teljes, futtatható példája. Ugyanaz a program és ugyanaz az adatbázis, mint a 7–8. részben, de az SQL-t az EF Core készíti.
 
 ## Indítás
 
 1. XAMPP vezérlőpult: a **MySQL** modul indítása.
-2. phpMyAdmin (http://localhost/phpmyadmin) → **Importálás** → `konyvtar.sql`.
-   (Ugyanaz az adatbázis, mint a 6–7. rész mintaprojektjéé; ha már importálva van, ez a lépés kihagyható.)
-3. A `Konyvtar/Konyvtar.slnx` megnyitása Visual Studióban, majd futtatás (F5).
-   A NuGet-csomagokat (**Pomelo.EntityFrameworkCore.MySql 9.0.0**, **Microsoft.EntityFrameworkCore.Relational 9.0.23**) a Visual Studio az első fordításkor letölti.
+2. phpMyAdmin (http://localhost/phpmyadmin), **Importálás**, `konyvtar.sql`. A szkript létrehozza és feltölti a `konyvtar` adatbázist. Újra importálva az eredeti adatok térnek vissza.
+3. A `Konyvtar/Konyvtar.slnx` megnyitása Visual Studióban (2026, .NET 10), majd futtatás: **F5**. A NuGet-csomagokat a Visual Studio az első fordításkor letölti.
 
-Ha nem helyi XAMPP-ot használunk, a kapcsolati sztringet az `Adatbazis.cs` fájlban kell átírni.
+Más szervernél a kapcsolati sztringet az `Adatbazis.cs` fájlban kell átírni.
 
-> Minden EF Core csomag 9.0.x legyen! A Pomelo 9.0.0 nem működik a 10-es EF Core-ral, ezért a NuGet-kezelőben ne frissítsük őket 10-esre.
+> Minden EF Core csomag 9.0.x legyen a Pomelo 9.0.0 mellett. A NuGet-kezelőben ne frissítsd őket 10-esre.
 
 ## Mit mutat be?
 
-| Funkció | Hol van? | Jegyzet fejezet |
+| Téma | Hol van? | Jegyzet szakasz |
 |---|---|---|
-| Entitások, navigációs tulajdonságok, `[NotMapped]` | `Konyv`, `Mufaj` | 3. |
-| DbContext: `UseMySql`, `ServerVersion.AutoDetect`, `ToTable`, `HasPrecision` | `KonyvtarContext` | 4. |
-| Betöltés `Include`-dal (LEFT JOIN) | `Konyv.Betoltes()` | 6., 7. |
-| Keresés: lépésenként épülő `IQueryable`, `Contains` → `LIKE` | `Konyv.Kereses()` | 8. |
-| Összesítők: `Count`, `Sum`; vetítés `Select`-tel | `Konyv.Darabszam()`, `Osszertek()`, `Mufaj.DarabMufajonkent()` | 9. |
-| Beszúrás: `Add` + `SaveChanges`, visszaolvasás | `Konyv.Beszuras()` | 10. |
-| Módosítás: `Update`; a másolat `Mufaj` nélkül | `Konyv.Modositas()`, `Konyv.Masolat()` | 11. |
-| Törlés: `Remove`; egy oszlop: `Find` + átírás | `Konyv.Torles()`, `Visszahozas()` | 12. |
-| Tranzakció: egy `SaveChanges` | `Konyv.Kolcsonzes()` | 13. |
-
-## Mi változott a Dapperes mintaprojekthez képest?
-
-- `Konyvtar.csproj`: a Dapper és a MySql.Data helyett a Pomelo és az EF Core 9.
-- Új fájl: `KonyvtarContext.cs`.
-- `Konyv.cs`, `Mufaj.cs`: navigációs tulajdonságok; az SQL helyett LINQ, `Add`, `Update`, `Remove`, `SaveChanges`. A `MufajNev` a betöltött `Mufaj` nevét adja.
-- A felület (`.xaml` fájlok, `MainWindow.xaml.cs`, `KonyvWindow`) változatlan, csak az ablak címe más.
+| Entitások, navigációs tulajdonság | `Konyv`, `Mufaj` | 3. |
+| DbContext | `KonyvtarContext` | 4. |
+| Lekérdezés, `Include` | `Konyv.Betoltes`, `EgyKonyv` | 5., 6. |
+| Keresés lépésenként | `Konyv.Kereses` | 7. |
+| Összesítők, vetítés | `Konyv.Darabszam`, `Mufaj.DarabMufajonkent` | 8. |
+| Mentés | `Konyv.Beszuras`, `Modositas`, `Torles`, `KolcsonzesAtiras` | 9. |
+| Másolat `Mufaj` nélkül | `Konyv.Masolat` | 10. |
+| Egy `SaveChanges`, egy tranzakció | `Konyv.Kolcsonzes` | 11. |
 
 ## Fájlok
 
-- `konyvtar.sql` – adatbázis, táblák, mintaadatok
+- `konyvtar.sql` – adatbázis, táblák, mintaadatok (ugyanaz, mint a 7. részben)
 - `Konyvtar/Adatbazis.cs` – a kapcsolati sztring
 - `Konyvtar/KonyvtarContext.cs` – a DbContext
-- `Konyvtar/Konyv.cs` – entitás és a könyvek adatelérése EF Core-ral
-- `Konyvtar/Mufaj.cs` – entitás és a műfajok adatelérése, `MufajDarab` segédosztály
-- `Konyvtar/MainWindow.xaml(.cs)` – főablak: lista, keresés, gombok, összesítők
-- `Konyvtar/KonyvWindow.xaml(.cs)` – új / módosított könyv adatai
+- `Konyvtar/Konyv.cs`, `Konyvtar/Mufaj.cs` – entitások és adatelérés
+- `Konyvtar/MainWindow.xaml(.cs)` – a főablak: szűrés, gombok, összesítők
+- `Konyvtar/KonyvWindow.xaml(.cs)` – új könyv és módosítás
+- `Konyvtar/KolcsonzesWindow.xaml(.cs)` – több könyv kölcsönzése
+- `Konyvtar/Icons/` – a gombok ikonjai
+
+A többi fájl (`App.xaml`, `AssemblyInfo.cs`) a „WPF Application” sablonból való, változatlanul.

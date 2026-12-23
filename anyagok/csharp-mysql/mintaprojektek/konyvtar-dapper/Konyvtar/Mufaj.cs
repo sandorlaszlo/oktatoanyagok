@@ -1,4 +1,4 @@
-using Dapper;
+﻿using Dapper;
 using MySql.Data.MySqlClient;
 
 namespace Konyvtar
@@ -8,47 +8,43 @@ namespace Konyvtar
         public int Id { get; set; }
         public string Nev { get; set; } = "";
 
-        // ----------------------------------------------------------------
-        // Adatbázis-műveletek (Dapper)
-        // ----------------------------------------------------------------
+        // ---------- Adatbázis-műveletek Dapperrel ----------
 
-        private static string connectionString = Adatbazis.ConnectionString;
+        private const string ConnectionString = Adatbazis.ConnectionString;
 
-        // SELECT – a műfajok listája a ComboBoxokhoz
+        // A lenyíló listákhoz
         public static List<Mufaj> Betoltes()
         {
-            using (var conn = new MySqlConnection(connectionString))
+            using (MySqlConnection conn = new MySqlConnection(ConnectionString))
             {
                 return conn.Query<Mufaj>("SELECT Id, Nev FROM mufajok ORDER BY Nev").ToList();
             }
         }
 
-        // JOIN + GROUP BY – hány könyv tartozik az egyes műfajokhoz.
-        // A LEFT JOIN miatt a könyv nélküli műfaj is megjelenik (0 db).
-        // Az eredmény nem Mufaj, hanem egy kis segédosztály (MufajDarab) soraiba kerül.
+        // Hány könyv van az egyes műfajokban? A LEFT JOIN miatt a könyv nélküli műfaj is látszik (0).
         public static List<MufajDarab> DarabMufajonkent()
         {
-            using (var conn = new MySqlConnection(connectionString))
+            string sql = "SELECT m.Nev, COUNT(k.Id) AS Darab " +
+                         "FROM mufajok m " +
+                         "LEFT JOIN konyvek k ON k.MufajId = m.Id " +
+                         "GROUP BY m.Id, m.Nev " +
+                         "ORDER BY m.Nev";
+            using (MySqlConnection conn = new MySqlConnection(ConnectionString))
             {
-                string sql = "SELECT m.Nev, COUNT(k.Id) AS Darab " +
-                             "FROM mufajok m " +
-                             "LEFT JOIN konyvek k ON k.MufajId = m.Id " +
-                             "GROUP BY m.Id, m.Nev " +
-                             "ORDER BY m.Nev";
                 return conn.Query<MufajDarab>(sql).ToList();
             }
         }
     }
 
-    // Egy lekérdezés eredményének "alakja": nem tábla, csak két oszlop (Nev, Darab)
+    // Egy lekérdezés eredményének alakja: nem tábla, csak két oszlop
     public class MufajDarab
     {
         public string Nev { get; set; } = "";
-        public int Darab { get; set; }   // a COUNT long, a Dapper int-té alakítja
+        public int Darab { get; set; }
 
-        public override string ToString()
+        public override string ToString()       // ezt írja ki a főablak
         {
-            return $"{Nev}: {Darab} db";
+            return $"{Nev}: {Darab}";
         }
     }
 }

@@ -1,26 +1,58 @@
+﻿using System.IO;
 using System.Windows;
+using System.Windows.Media.Imaging;
 using Dapper;
 using MySql.Data.MySqlClient;
 
 namespace Konyvtar
 {
+    // Modell és adatelérés. SQL csak ebben az osztályban van, az ablakok nem tudnak az adatbázisról.
     public class Konyv
     {
-        // A tulajdonságnevek egyeznek a SELECT oszlopneveivel: a Dapper ez alapján tölti fel őket
-        public int Id { get; set; }
+        // A Dapper név alapján tölti fel: a tulajdonság neve egyezzen az oszlopéval
+        public int Id { get; set; }                     // az adatbázis adja (AUTO_INCREMENT)
+        public string LeltariSzam { get; set; } = "";   // K- és négy számjegy, egyedi
         public string Cim { get; set; } = "";
         public string Szerzo { get; set; } = "";
         public int KiadasEve { get; set; } = DateTime.Today.Year;
         public decimal Ar { get; set; }
+        public DateTime Beszerezve { get; set; } = DateTime.Today;
         public bool Kolcsonozve { get; set; }
-        public string? Megjegyzes { get; set; }   // NULL is lehet: a Dapper null-t ír bele
-        public int? MufajId { get; set; }         // idegen kulcs, NULL is lehet
+        public string? Megjegyzes { get; set; }         // null: nincs megjegyzés
+        public int? MufajId { get; set; }               // idegen kulcs; null: még nincs besorolva
+        public string? MufajNev { get; set; }           // nem a konyvek oszlopa: a JOIN hozza
+        public string? Borito { get; set; }             // a kép bájtjai Base64 szövegként
 
-        // Nem a konyvek tábla oszlopa: a JOIN hozza (m.Nev AS MufajNev)
-        public string? MufajNev { get; set; }
+        // Új objektum ugyanezekkel az értékekkel: ezt szerkeszti az ablak
+        public Konyv Masolat()
+        {
+            return new Konyv()
+            {
+                Id = Id,
+                LeltariSzam = LeltariSzam,
+                Cim = Cim,
+                Szerzo = Szerzo,
+                KiadasEve = KiadasEve,
+                Ar = Ar,
+                Beszerezve = Beszerezve,
+                Kolcsonozve = Kolcsonozve,
+                Megjegyzes = Megjegyzes,
+                MufajId = MufajId,
+                MufajNev = MufajNev,
+                Borito = Borito
+            };
+        }
 
-        // Számított tulajdonság a DataGridhez: csak kölcsönzött könyvnél látszik a gomb.
-        // Nincs ilyen oszlop, a Dapper békén hagyja.
+        // ---------- Számított tulajdonságok a felülethez (nem oszlopok) ----------
+
+        public Visibility KolcsonzesLathato
+        {
+            get
+            {
+                return Kolcsonozve ? Visibility.Collapsed : Visibility.Visible;
+            }
+        }
+
         public Visibility VisszahozasLathato
         {
             get
@@ -29,173 +61,171 @@ namespace Konyvtar
             }
         }
 
-        // A Dapper a paraméter nélküli konstruktorral hozza létre az objektumot,
-        // a readert váró konstruktorra már nincs szükség.
-        public Konyv()
+        public BitmapImage? BoritoKep
         {
-        }
-
-        public Konyv Masolat()
-        {
-            return new Konyv()
+            get
             {
-                Id = Id,
-                Cim = Cim,
-                Szerzo = Szerzo,
-                KiadasEve = KiadasEve,
-                Ar = Ar,
-                Kolcsonozve = Kolcsonozve,
-                Megjegyzes = Megjegyzes,
-                MufajId = MufajId,
-                MufajNev = MufajNev
-            };
+                if (string.IsNullOrEmpty(Borito))
+                {
+                    return null;
+                }
+                return KepBetoltes(Convert.FromBase64String(Borito));
+            }
         }
 
-        // ----------------------------------------------------------------
-        // Adatbázis-műveletek (Dapper)
-        // A kapcsolatot nem kell megnyitni: a Dapper megnyitja, és a művelet után le is zárja.
-        // ----------------------------------------------------------------
+        // Bájtokból kép; ha a bájtok nem képet írnak le, kivétel
+        public static BitmapImage KepBetoltes(byte[] adat)
+        {
+            BitmapImage kep = new BitmapImage();
+            kep.BeginInit();
+            kep.CacheOption = BitmapCacheOption.OnLoad;
+            kep.StreamSource = new MemoryStream(adat);
+            kep.EndInit();
+            return kep;
+        }
 
-        private static string connectionString = Adatbazis.ConnectionString;
+        // ---------- Adatbázis-műveletek Dapperrel ----------
 
-        // Minden SELECT ugyanezzel kezdődik: a könyv összes oszlopa + a műfaj neve.
-        // LEFT JOIN: a műfaj nélküli (MufajId = NULL) könyvek is benne maradnak.
-        private const string SELECT_ALAP =
+        private const string ConnectionString = Adatbazis.ConnectionString;
+
+        // Minden SELECT ugyanezzel kezdődik: a könyv összes oszlopa és a műfaj neve.
+        // LEFT JOIN: a műfaj nélküli könyv is benne marad.
+        private const string SelectAlap =
             "SELECT k.*, m.Nev AS MufajNev " +
             "FROM konyvek k " +
             "LEFT JOIN mufajok m ON k.MufajId = m.Id ";
 
-        // SELECT – az összes könyv beolvasása cím szerint rendezve
+        // SELECT: az összes könyv, cím szerint rendezve
         public static List<Konyv> Betoltes()
         {
-            using (var conn = new MySqlConnection(connectionString))
+            using (MySqlConnection conn = new MySqlConnection(ConnectionString))
             {
-                return conn.Query<Konyv>(SELECT_ALAP + "ORDER BY k.Cim").ToList();
+                return conn.Query<Konyv>(SelectAlap + "ORDER BY k.Cim").ToList();
             }
         }
 
-        // SELECT feltételekkel – keresés címben/szerzőben és szűrés műfajra.
-        // Csak azok a feltételek kerülnek az SQL-be, amelyeket a felhasználó megadott;
-        // a hozzájuk tartozó paramétereket a DynamicParameters gyűjti.
-        public static List<Konyv> Kereses(string szoveg, int? mufajId)
+        // SELECT nem kötelező feltételekkel: csak a megadottak kerülnek az SQL-be
+        public static List<Konyv> Kereses(string szoveg, int? mufajId, bool csakBent)
         {
-            string sql = SELECT_ALAP + "WHERE 1 = 1 ";
-            var parameterek = new DynamicParameters();
-
+            string sql = SelectAlap + "WHERE 1 = 1 ";
             if (!string.IsNullOrWhiteSpace(szoveg))
             {
-                // A % jelek az ÉRTÉKBE kerülnek, nem az SQL-szövegbe
                 sql += "AND (k.Cim LIKE @Szoveg OR k.Szerzo LIKE @Szoveg) ";
-                parameterek.Add("Szoveg", "%" + szoveg.Trim() + "%");
             }
             if (mufajId != null)
             {
                 sql += "AND k.MufajId = @MufajId ";
-                parameterek.Add("MufajId", mufajId);
+            }
+            if (csakBent)
+            {
+                sql += "AND k.Kolcsonozve = FALSE ";
             }
 
-            using (var conn = new MySqlConnection(connectionString))
+            // Amelyik név nem szerepel az SQL-ben, azt a Dapper nem küldi el
+            var parameterek = new { Szoveg = $"%{szoveg.Trim()}%", MufajId = mufajId };
+            using (MySqlConnection conn = new MySqlConnection(ConnectionString))
             {
                 return conn.Query<Konyv>(sql + "ORDER BY k.Cim", parameterek).ToList();
             }
         }
 
-        // INSERT – új könyv; az Id-t az adatbázis adja (AUTO_INCREMENT).
-        // A paraméterek értékét maga a konyv objektum adja: @Cim ← konyv.Cim, és így tovább.
-        // A null értékből a Dapper magától NULL-t csinál, DBNull.Value nem kell.
+        // INSERT: a paraméterek értékét a konyv tulajdonságai adják (@Cim ← konyv.Cim)
         public static Konyv Beszuras(Konyv konyv)
         {
-            using (var conn = new MySqlConnection(connectionString))
+            string sql =
+                "INSERT INTO konyvek (LeltariSzam, Cim, Szerzo, KiadasEve, Ar, Beszerezve, " +
+                "                     Kolcsonozve, Megjegyzes, MufajId, Borito) " +
+                "VALUES (@LeltariSzam, @Cim, @Szerzo, @KiadasEve, @Ar, @Beszerezve, " +
+                "        @Kolcsonozve, @Megjegyzes, @MufajId, @Borito); " +
+                "SELECT LAST_INSERT_ID();";
+            using (MySqlConnection conn = new MySqlConnection(ConnectionString))
             {
-                string sql = "INSERT INTO konyvek (Cim, Szerzo, KiadasEve, Ar, Kolcsonozve, Megjegyzes, MufajId) " +
-                             "VALUES (@Cim, @Szerzo, @KiadasEve, @Ar, @Kolcsonozve, @Megjegyzes, @MufajId); " +
-                             "SELECT LAST_INSERT_ID();";
-
-                // Két utasítás egy menetben: az INSERT után a második az új Id-t adja vissza
-                int ujId = conn.ExecuteScalar<int>(sql, konyv);
+                int ujId = conn.ExecuteScalar<int>(sql, konyv);     // a második utasítás eredménye
                 return EgyKonyv(conn, ujId);
             }
         }
 
-        // UPDATE – meglévő könyv összes adatának módosítása
+        // UPDATE: a WHERE nélkül a tábla összes sora átíródna
         public static Konyv Modositas(Konyv konyv)
         {
-            using (var conn = new MySqlConnection(connectionString))
+            string sql =
+                "UPDATE konyvek " +
+                "SET LeltariSzam = @LeltariSzam, " +
+                "    Cim = @Cim, " +
+                "    Szerzo = @Szerzo, " +
+                "    KiadasEve = @KiadasEve, " +
+                "    Ar = @Ar, " +
+                "    Beszerezve = @Beszerezve, " +
+                "    Kolcsonozve = @Kolcsonozve, " +
+                "    Megjegyzes = @Megjegyzes, " +
+                "    MufajId = @MufajId, " +
+                "    Borito = @Borito " +
+                "WHERE Id = @Id";
+            using (MySqlConnection conn = new MySqlConnection(ConnectionString))
             {
-                string sql = "UPDATE konyvek " +
-                             "SET Cim = @Cim, " +
-                             "    Szerzo = @Szerzo, " +
-                             "    KiadasEve = @KiadasEve, " +
-                             "    Ar = @Ar, " +
-                             "    Kolcsonozve = @Kolcsonozve, " +
-                             "    Megjegyzes = @Megjegyzes, " +
-                             "    MufajId = @MufajId " +
-                             "WHERE Id = @Id";
                 conn.Execute(sql, konyv);
-
                 return EgyKonyv(conn, konyv.Id);
             }
         }
 
-        // DELETE – könyv törlése
         public static void Torles(Konyv konyv)
         {
-            using (var conn = new MySqlConnection(connectionString))
+            using (MySqlConnection conn = new MySqlConnection(ConnectionString))
             {
                 conn.Execute("DELETE FROM konyvek WHERE Id = @Id", new { konyv.Id });
             }
         }
 
-        // UPDATE – csak egy oszlopot módosít: a könyvet visszahozták
-        public static void Visszahozas(Konyv konyv)
+        // Egyetlen oszlop átírása: kölcsönzés (true) és visszahozás (false)
+        public static void KolcsonzesAtiras(Konyv konyv, bool kint)
         {
-            using (var conn = new MySqlConnection(connectionString))
+            using (MySqlConnection conn = new MySqlConnection(ConnectionString))
             {
-                conn.Execute("UPDATE konyvek SET Kolcsonozve = FALSE WHERE Id = @Id", new { konyv.Id });
+                conn.Execute("UPDATE konyvek SET Kolcsonozve = @Kint WHERE Id = @Id", new { Kint = kint, konyv.Id });
             }
         }
 
-        // TRANZAKCIÓ – több könyv kölcsönzése egyszerre: vagy mind sikerül, vagy egyik sem.
-        // Ha valamelyik könyv már ki van kölcsönözve, a többi sem kerül kölcsönzésre.
+        // Tranzakció: több könyv kölcsönzése, vagy mind sikerül, vagy egyik sem
         public static void Kolcsonzes(List<Konyv> konyvek)
         {
-            using (var conn = new MySqlConnection(connectionString))
+            string sql = "UPDATE konyvek SET Kolcsonozve = TRUE WHERE Id = @Id AND Kolcsonozve = FALSE";
+            using (MySqlConnection conn = new MySqlConnection(ConnectionString))
             {
-                // Tranzakcióhoz a kapcsolatot nekünk kell megnyitni
-                conn.Open();
-                using (var tranzakcio = conn.BeginTransaction())
+                conn.Open();        // tranzakcióhoz nekünk kell megnyitni
+                using (MySqlTransaction tranzakcio = conn.BeginTransaction())
                 {
                     try
                     {
-                        foreach (var konyv in konyvek)
+                        foreach (Konyv konyv in konyvek)
                         {
-                            // Az Execute az érintett sorok számát adja vissza.
-                            // A tranzakciót minden hívásnak át kell adni!
-                            int erintett = conn.Execute(
-                                "UPDATE konyvek SET Kolcsonozve = TRUE WHERE Id = @Id AND Kolcsonozve = FALSE",
-                                new { konyv.Id },
-                                tranzakcio);
-
-                            if (erintett == 0)
+                            if (conn.Execute(sql, new { konyv.Id }, tranzakcio) == 0)
                             {
-                                throw new InvalidOperationException($"A(z) „{konyv.Cim}” című könyv már ki van kölcsönözve.");
+                                throw new InvalidOperationException($"„{konyv.Cim}”: időközben kikölcsönözték.");
                             }
                         }
-                        tranzakcio.Commit();     // minden rendben: véglegesítés
+                        tranzakcio.Commit();        // minden rendben: véglegesítés
                     }
                     catch
                     {
-                        tranzakcio.Rollback();   // hiba: minden visszavonása
-                        throw;                   // a hibát továbbadjuk a felületnek
+                        tranzakcio.Rollback();      // hiba: minden visszavonása
+                        throw;                      // a hibát megkapja a felület
                     }
                 }
             }
         }
 
-        // ExecuteScalar<T> – egyetlen érték, rögtön a kért típusra alakítva
+        // Egy könyv visszaolvasása ugyanazon a kapcsolaton
+        private static Konyv EgyKonyv(MySqlConnection conn, int id)
+        {
+            return conn.QuerySingleOrDefault<Konyv>(SelectAlap + "WHERE k.Id = @Id", new { Id = id })
+                   ?? throw new InvalidOperationException($"Nincs {id} azonosítójú könyv az adatbázisban.");
+        }
+
+        // ---------- Egyetlen érték: ExecuteScalar<T>, rögtön a kért típusra alakítva ----------
+
         public static int Darabszam()
         {
-            using (var conn = new MySqlConnection(connectionString))
+            using (MySqlConnection conn = new MySqlConnection(ConnectionString))
             {
                 return conn.ExecuteScalar<int>("SELECT COUNT(*) FROM konyvek");
             }
@@ -203,30 +233,19 @@ namespace Konyvtar
 
         public static int KolcsonzottDarab()
         {
-            using (var conn = new MySqlConnection(connectionString))
+            using (MySqlConnection conn = new MySqlConnection(ConnectionString))
             {
                 return conn.ExecuteScalar<int>("SELECT COUNT(*) FROM konyvek WHERE Kolcsonozve = TRUE");
             }
         }
 
-        // A SUM üres táblára NULL-t ad: decimal? típusként kérjük, és a null helyett 0
+        // A SUM üres táblán NULL: decimal? típusként kérjük, és a null helyett 0
         public static decimal Osszertek()
         {
-            using (var conn = new MySqlConnection(connectionString))
+            using (MySqlConnection conn = new MySqlConnection(ConnectionString))
             {
                 return conn.ExecuteScalar<decimal?>("SELECT SUM(Ar) FROM konyvek") ?? 0;
             }
-        }
-
-        // Egy rekord visszaolvasása Id alapján (ugyanazon a kapcsolaton)
-        private static Konyv EgyKonyv(MySqlConnection conn, int id)
-        {
-            var konyv = conn.QuerySingleOrDefault<Konyv>(SELECT_ALAP + "WHERE k.Id = @Id", new { Id = id });
-            if (konyv == null)
-            {
-                throw new InvalidOperationException($"Nincs {id} azonosítójú könyv az adatbázisban.");
-            }
-            return konyv;
         }
     }
 }

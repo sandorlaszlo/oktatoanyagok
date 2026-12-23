@@ -1,6 +1,6 @@
 # Könyvtár (teljes CRUD JSON-nal) – C# WPF mintaprojekt
 
-A „C# WPF és MySQL” sorozat 4. részének (Teljes CRUD JSON-nal) teljes, futtatható példája: nyilvántartó program kereséssel, szűréssel, felvétellel, módosítással, törléssel, kölcsönzéssel, összesítőkkel és borítóképekkel. A 6. rész MySQL-es változata ugyanerre a felépítésre épül.
+A „Haladó C# WPF és MySQL” sorozat 4. részének (Teljes CRUD JSON-nal) teljes, futtatható példája: nyilvántartó program kereséssel, szűréssel, felvétellel, módosítással, törléssel, kölcsönzéssel, összesítőkkel és borítóképekkel. A 7. rész MySQL-es változata ugyanerre a felépítésre épül.
 
 ## Indítás
 

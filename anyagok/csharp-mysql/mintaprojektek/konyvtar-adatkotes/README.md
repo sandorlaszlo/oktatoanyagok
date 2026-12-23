@@ -1,6 +1,6 @@
 # Könyvtár (adatkötés) – C# WPF mintaprojekt
 
-A „C# WPF és MySQL” sorozat 1. részének (Adatkötés alapjai) teljes, futtatható példája: könyvlista, mellette a kijelölt könyv szerkeszthető adatai és egy katalóguscédula. A mezők kitöltését és visszaolvasását kötések végzik.
+A „Haladó C# WPF és MySQL” sorozat 1. részének (Adatkötés alapjai) teljes, futtatható példája: könyvlista, mellette a kijelölt könyv szerkeszthető adatai és egy katalóguscédula. A mezők kitöltését és visszaolvasását kötések végzik.
 
 ## Indítás
 

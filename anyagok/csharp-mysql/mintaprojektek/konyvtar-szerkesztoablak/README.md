@@ -1,6 +1,6 @@
 # Könyvtár (szerkesztőablak) – C# WPF mintaprojekt
 
-A „C# WPF és MySQL” sorozat 3. részének (Szerkesztőablak adatkötéssel) teljes, futtatható példája: könyvek táblázata, soronként Módosítás és Törlés gombbal; az új könyv és a módosítás külön ablakban, ellenőrzéssel.
+A „Haladó C# WPF és MySQL” sorozat 3. részének (Szerkesztőablak adatkötéssel) teljes, futtatható példája: könyvek táblázata, soronként Módosítás és Törlés gombbal; az új könyv és a módosítás külön ablakban, ellenőrzéssel.
 
 ## Indítás
 

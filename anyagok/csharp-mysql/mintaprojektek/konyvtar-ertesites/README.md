@@ -1,6 +1,6 @@
 # Könyvtár (értesítésekkel) – C# WPF mintaprojekt
 
-A „C# WPF és MySQL” sorozat 5. részének (Értesítés a változásról) teljes, futtatható példája. Kívülről ugyanaz a nyilvántartó, mint a 4. részben (`konyvtar-crud`), belül viszont a könyvek és a lista maguk értesítik a felületet a változásokról.
+A „Haladó C# WPF és MySQL” sorozat 5. részének (Értesítés a változásról) teljes, futtatható példája. Kívülről ugyanaz a nyilvántartó, mint a 4. részben (`konyvtar-crud`), belül viszont a könyvek és a lista maguk értesítik a felületet a változásokról.
 
 ## Indítás
 
