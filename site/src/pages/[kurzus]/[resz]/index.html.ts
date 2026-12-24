@@ -111,7 +111,11 @@ export const GET: APIRoute = ({ props }) => {
     /<body([^>]*)>/i,
     `<body$1 data-pagefind-body data-pagefind-filter="kurzus:${esc(k.cim)}" data-pagefind-meta="title:${esc(cim)}">${sav(k, r, elozo, kovetkezo)}`,
   );
-  html = html.replace(/<\/body>/i, `${lab(k, r, elozo, kovetkezo)}\n</body>`);
+  // Az utolsó </body> elé kerül: a szemléltetők JavaScript-kódjában is lehet </body>,
+  // és ha oda szúrnánk be, a lábléc <script> eleme kettévágná a jegyzet scriptjét.
+  const veg = html.toLowerCase().lastIndexOf('</body>');
+  if (veg === -1) throw new Error(`Hiányzik a </body>: ${r.fajl}`);
+  html = `${html.slice(0, veg)}${lab(k, r, elozo, kovetkezo)}\n${html.slice(veg)}`;
 
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 };
