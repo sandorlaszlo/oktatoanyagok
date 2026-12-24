@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel fullstack 18. rész: Kezdőcsomag, SSR, élesítés</title>
+<meta name="claude:search" content="Laravel fullstack jegyzet, 18. rész: Laravel Vue starter kit, kezdőcsomag, Fortify, Wayfinder, shadcn-vue, TypeScript, vue-tsc, defineProps típussal, SSR, szerveroldali megjelenítés, inertia:start-ssr, WhenMounted, npm run build, élesítés, összefoglalás.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* böngésző-makett */
+.brw{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#f1f5f9;color:#1e293b;box-shadow:0 6px 22px #06222e1f}
+.brw .bh{display:flex;align-items:center;gap:6px;background:#06222e;padding:8px 12px}
+.brw .bh i{width:10px;height:10px;border-radius:50%;background:#1d4b5c}
+.brw .bh span{margin-left:8px;flex:1;color:#cfe3ea;font:12.5px "JetBrains Mono",monospace;background:#0b3343;padding:3px 12px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brw iframe{display:block;width:100%;border:0;background:#f1f5f9}
+.btn{font:600 14px Inter,system-ui,sans-serif;border:1.5px solid var(--teal);background:var(--teal);color:light-dark(#fff,#06222e);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}.btn.alt{background:transparent;color:var(--teal)}.btn:focus-visible,.seg button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.seg button[aria-pressed=true]{color:light-dark(#fff,#06222e)}
+.seg{flex-wrap:wrap}.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+/* szerkeszthető kód */
+.ed{display:block;width:100%;font:13.5px/1.55 "JetBrains Mono",Consolas,monospace;background:var(--code);color:#e6f1f4;border:1.5px solid transparent;border-radius:8px;padding:12px 14px;resize:vertical;white-space:pre;overflow:auto;tab-size:4}
+.ed:focus{outline:none;border-color:var(--teal)}
+.lab select,.lab input[type=number]{font:15px Inter,sans-serif;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;max-width:100%}
+.lab .out{overflow-wrap:anywhere}
+.outw{white-space:pre-wrap!important}
+.errbox{border-left:4px solid var(--pink);background:var(--ice);border-radius:0 8px 8px 0;padding:10px 14px;font:13.5px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
+.cap{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 6px}
+.toc a{white-space:nowrap}
+main a,footer a,.hero a{color:var(--teal)}
+.brw a{color:#0f766e}
+.api{display:inline-block;font:600 12px Inter,sans-serif;border:1px solid var(--teal);color:var(--teal);border-radius:20px;padding:2px 9px;margin-right:6px}
+.ref{border:1px dashed var(--teal);border-radius:10px;padding:12px 16px;margin:16px 0;max-width:78ch}
+.ref p{margin:4px 0}
+.token.blade-echo{color:#ffd28a}.token.blade-dir{color:#ff9cc2}.token.blade-comment{color:#8fb3c0}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 14px;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 320px;min-width:0}
+.lab .out{font:13.5px/1.5 "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.pair .cb pre{padding:46px 16px 16px}
+.pair>.cb{margin-bottom:12px}
+.stp{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.stp div{flex:1 1 170px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}.stp div b{display:block;font:600 12.5px "JetBrains Mono",monospace;color:var(--teal)}.stp div.on{border-color:var(--teal);background:var(--ice)}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Kezdőcsomag, SSR, élesítés</h1>
+    <p class="lead">A sorozat vége: a hivatalos kezdőcsomag, amely ugyanígy épül fel, a TypeScript haszna, a szerveren rajzolt első oldal, és az út az éles szerverig.</p>
+    <p class="meta">Laravel fullstack · 18. rész · Vue starter kit, TypeScript, SSR, build, élesítés · példa: Ötletláda</p>
+    <div class="lab" id="ss" style="margin:0"><h4>Ugyanaz az oldal, mielőtt a JavaScript elindul</h4><p>Mindkét keretben a szerver valódi válasza van, JavaScript nélkül. Ezt látja a böngésző az első pillanatban, és ezt kapja egy egyszerű kereső vagy a linkek előnézete.</p>
+    <div class="pair"><div><p class="cap">SSR nélkül</p><iframe id="ssN" sandbox="" title="Az oldal SSR nélkül" style="width:100%;height:330px;border:1px solid var(--line);border-radius:12px;background:#f1f5f9"></iframe></div><div><p class="cap">SSR-rel</p><iframe id="ssS" sandbox="" title="Az oldal SSR-rel" style="width:100%;height:330px;border:1px solid var(--line);border-radius:12px;background:#f1f5f9"></iframe></div></div></div>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. TypeScript, SSR, build, kezdőcsomag)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#kezdocsomag">1. Kezdőcsomag</a><a href="#typescript">2. TypeScript</a><a href="#ssr">3. SSR</a><a href="#ssr-kod">4. Mi fut a szerveren?</a><a href="#elesites">5. Élesítés</a><a href="#osszefoglalas">6. Melyiket válaszd?</a><a href="#hibak">7. Gyakori hibák</a><a href="#kerdesek">8. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="kezdocsomag"><div class="wrap">
+<h2>1. A hivatalos Vue-kezdőcsomag</h2>
+<p class="point">Amit a 11–13. részben kézzel raktunk össze, az készen is létezik. Új projektet érdemes ebből indítani.</p>
+<div class="cb"><div class="fn">Terminál</div><pre><code class="language-bash">laravel new uj-projekt        # a kérdésnél: Vue
+cd uj-projekt
+npm install &amp;&amp; npm run build
+composer run dev</code></pre></div><div class="tbl"><table class="stack"><thead><tr><th>Mi van benne?</th><th>Ismerős?</th></tr></thead><tbody><tr><td>Laravel, Inertia 3, Vue 3, Tailwind, <code>resources/js/pages</code>, <code>layouts</code>, <code>components</code></td><td>igen, ugyanaz a szerkezet, mint az Ötletládában</td></tr><tr><td>belépés, regisztráció, elfelejtett jelszó, e-mail-ellenőrzés, kétlépcsős azonosítás, passkey</td><td>a mienk egyszerűbb. Itt a <b>Laravel Fortify</b> végzi, nincs hozzá saját <code>AuthController</code>.</td></tr><tr><td>kész gombok, ablakok, menük: <b>shadcn-vue</b></td><td>a <code>components/ui</code> mappában vannak, a saját kódod részei, átírhatod őket</td></tr><tr><td><b>Wayfinder</b>: <code>import { store } from '@/routes/login'</code></td><td>a kézzel írt <code>'/login'</code> cím helyett az útvonalakból generált függvény. Ha megváltozik az útvonal, a frontend is követi.</td></tr><tr><td><b>TypeScript</b></td><td>a következő szakasz</td></tr></tbody></table></div><p>Honnan kezdd az ismerkedést? <code>routes/web.php</code>, onnan a <code>pages/Dashboard.vue</code>, majd a <code>layouts/AppLayout.vue</code>. A <code>pages/auth/Login.vue</code>-ban a <code>&lt;Form&gt;</code> komponenst találod, amelyet a 13. részből ismersz.</p><p>Részletek: <a href="https://laravel.com/docs/13.x/starter-kits" style="color:var(--teal)">Laravel, Starter Kits</a>.</p>
+</div></section>
+<section class="sec" id="typescript"><div class="wrap">
+<h2>2. TypeScript: hibák még futtatás előtt</h2>
+<p class="point">A TypeScript JavaScript, típusokkal kiegészítve. A szerkesztő és a típusellenőrző (vue-tsc) már akkor szól, amikor elírsz egy mezőnevet.</p>
+<div class="lab" id="ts"><h4>Próbáld ki: mit vesz észre?</h4><div class="ctl"><label>Hiba: <select id="tsS"></select></label></div><pre class="lc" id="tsK"></pre><div class="pair"><div><p class="cap">JavaScript</p><div class="out outw" id="tsJ"></div></div><div><p class="cap">TypeScript (<code>vue-tsc</code> kimenete)</p><pre class="lc" id="tsT"></pre></div></div></div><div class="pair"><div class="cb"><div class="fn">resources/js/types/idea.ts</div><pre><code class="language-typescript">// Ugyanaz a szerkezet, mint az IdeaResource válasza
+export interface Idea {
+  id: number
+  title: string
+  status: 'new' | 'reviewing' | 'planned' | 'done' | 'rejected'
+  votes: number
+  voted: boolean
+  can: { vote: boolean; update: boolean; delete: boolean; changeStatus: boolean }
+}</code></pre></div><div class="cb"><div class="fn">resources/js/components/VoteButton.vue (script)</div><pre><code class="language-html">&lt;script setup lang="ts"&gt;
+import { toggleVote } from '@/voting'
+import type { Idea } from '@/types/idea'
+
+defineProps&lt;{ idea: Idea }&gt;()
+&lt;/script&gt;</code></pre></div></div><div class="tbl"><table class="stack"><thead><tr><th>JavaScript</th><th>TypeScript</th></tr></thead><tbody><tr><td><code>&lt;script setup&gt;</code></td><td><code>&lt;script setup lang="ts"&gt;</code></td></tr><tr><td><code>defineProps({ idea: { type: Object, required: true } })</code></td><td><code>defineProps&lt;{ idea: Idea }&gt;()</code></td></tr><tr><td><code>const id = ref(null)</code></td><td><code>const id = ref&lt;number | null&gt;(null)</code></td></tr><tr><td><code>function toggleVote(id)</code></td><td><code>function toggleVote(id: number)</code></td></tr></tbody></table></div><p>Nem kell egyszerre átállni: egy projektben lehet <code>.js</code> és <code>.ts</code> fájl vegyesen. A típus csak fejlesztés közben létezik, a szerver válaszát futás közben nem ellenőrzi. Ha a Resource megváltozik, a típust is át kell írni.</p>
+</div></section>
+<section class="sec" id="ssr"><div class="wrap">
+<h2>3. SSR: kész HTML az első betöltéskor</h2>
+<p class="point">Inertiánál az első válasz egy üres div és az adatok, a tartalmat a JavaScript rajzolja ki. Az SSR ezt az első rajzolást a szerveren végzi el.</p>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>SSR nélkül</th><th>SSR-rel</th></tr></thead><tbody><tr><td>első válasz</td><td>üres <code>&lt;div id="app"&gt;</code> és a page object</td><td>a kész HTML és a page object</td></tr><tr><td>mikor látszik a tartalom?</td><td>ha a JavaScript letöltődött és elindult</td><td>azonnal</td></tr><tr><td>keresők, linkelőnézet</td><td>a JavaScriptet nem futtatók üres oldalt látnak</td><td>minden szöveg ott van</td></tr><tr><td>mi kell a szerveren?</td><td>PHP</td><td>PHP és egy folyamatosan futó Node.js</td></tr><tr><td>a kattintások utáni oldalváltás</td><td>JSON</td><td>ugyanúgy JSON</td></tr></tbody></table></div><p>Belépéshez kötött alkalmazásnál (admin felület, belső rendszer) ritkán éri meg. Nyilvános, kereshető oldalaknál igen.</p><h3>Bekapcsolás</h3><div class="pair"><div class="cb"><div class="fn">vite.config.js és package.json (részlet)</div><pre><code class="language-javascript">// vite.config.js: nincs ssr: false
+inertia(),
+
+// package.json: két csomag készül
+"build": "vite build &amp;&amp; vite build --ssr"</code></pre></div><div class="cb"><div class="fn">Terminál</div><pre><code class="language-bash"># .env: INERTIA_SSR_ENABLED=true
+npm run build
+php artisan inertia:start-ssr   # futnia kell
+php artisan inertia:check-ssr   # él-e?</code></pre></div></div><p>Fejlesztés közben elég az <code>npm run dev</code>, akkor a Vite végzi a szerveroldali rajzolást is. Ha a Node-folyamat nem fut, az oldal akkor is megjelenik, csak a régi módon, a böngészőben felépítve.</p>
+</div></section>
+<section class="sec" id="ssr-kod"><div class="wrap">
+<h2>4. Mi fut le a szerveren?</h2>
+<p class="point">A komponens script része a szerveren is lefut, ott viszont nincs ablak, egér és localStorage. Ami ezeket használja, az onMounted-be való.</p>
+<div class="lab" id="sk"><h4>Próbáld ki: baj lesz belőle?</h4><pre class="lc" id="skK"></pre><div class="btnrow" id="skG"><button type="button" class="btn alt" data-v="j">rendben van</button><button type="button" class="btn alt" data-v="b">hiba a szerveren</button><button type="button" class="btn" id="skN">Következő</button></div><div class="out outw" id="skO"></div></div><div class="cb"><div class="fn">Ezt írja ki az SSR-szerver</div><pre><code class="language-text">SSR ERROR About
+window is not defined
+Source: resources/js/pages/About.vue:5:14
+URL: /about</code></pre></div><p>A látogató ebből nem vesz észre semmit, mert az Inertia ilyenkor a böngészőre hagyja a rajzolást. Épp ezért érdemes a naplót nézni. Ha egy egész komponens csak böngészőben működik (például térkép vagy grafikon), tedd <code>&lt;WhenMounted&gt;</code>-be.</p>
+</div></section>
+<section class="sec" id="elesites"><div class="wrap">
+<h2>5. Élesítés: mi kerül a szerverre?</h2>
+<p class="point">Az éles szerveren nem fut npm run dev. Ott az előre elkészített, tömörített fájlok szolgálják ki a látogatókat.</p>
+<div class="lab" id="el"><h4>Próbáld ki: pipáld végig!</h4><div id="elL"></div><div class="out outw" id="elO"></div></div><div class="tbl"><table class="stack"><thead><tr><th>A build eredménye</th><th>Méret</th></tr></thead><tbody><tr><td><code>public/build/assets/app-….js</code>: Vue, Inertia, layout</td><td>209 kB, tömörítve 69 kB</td></tr><tr><td><code>public/build/assets/app-….css</code>: csak a használt Tailwind-osztályok</td><td>13 kB</td></tr><tr><td>oldalanként egy kis fájl (<code>Index-….js</code>, <code>Show-….js</code>)</td><td>csak akkor töltődik le, ha a látogató megnyitja azt az oldalt</td></tr><tr><td><code>bootstrap/ssr/</code></td><td>csak SSR-hez kell</td></tr></tbody></table></div><p>A fájlnévben lévő kód a tartalomból készül. Új verziónál új név lesz, ezért a böngésző nem használ régi fájlt, a nyitva hagyott oldalakat pedig az Inertia a <code>version</code> alapján újratölti (11. rész).</p><p>A szerver beállítása, a naplózás, az állapotjelzés és az automatikus telepítés: <a href="../../laravel-api/14-telepites-es-uzemeltetes/jegyzet.html#telepites">REST API sorozat, 14. rész</a>.</p>
+</div></section>
+<section class="sec" id="osszefoglalas"><div class="wrap">
+<h2>6. Összefoglalás: melyik megoldást válaszd?</h2>
+<p class="point">Az 1. rész térképe a végén is ugyanaz, csak most már mindegyik megoldást kipróbáltad.</p>
+<div class="lab" id="va"><h4>Próbáld ki: melyiket választanád?</h4><p id="vaK" style="font-weight:600;margin:0 0 10px"></p><div class="btnrow" id="vaG"><button type="button" class="btn alt" data-v="b">Blade (+ Alpine.js)</button><button type="button" class="btn alt" data-v="l">Livewire</button><button type="button" class="btn alt" data-v="i">Inertia + Vue</button><button type="button" class="btn alt" data-v="a">REST API + külön frontend</button></div><div class="out outw" id="vaO"></div></div><div class="tbl"><table class="stack"><thead><tr><th>Megoldás</th><th>Erőssége</th><th>Ára</th></tr></thead><tbody><tr><td>Blade</td><td>egyszerű, gyors, nincs JavaScript-építés</td><td>minden művelet teljes újratöltés</td></tr><tr><td>Livewire</td><td>interaktív felület PHP-ban</td><td>minden változáshoz kérés megy a szerverre</td></tr><tr><td>Inertia + Vue</td><td>valódi frontend, de egy projekt, session, API nélkül</td><td>két nyelv, és a Laravelhez kötött felület</td></tr><tr><td>REST API + külön frontend</td><td>bármilyen kliens használhatja</td><td>két projekt, token, több egyeztetés</td></tr></tbody></table></div><h3>Merre tovább?</h3><div class="tbl"><table class="stack"><thead><tr><th>Ha ez érdekel</th><th>Keresd ezt</th></tr></thead><tbody><tr><td>azonnali értesítések több felhasználónak</td><td>Laravel Reverb és Echo</td></tr><tr><td>nagyobb felület kész elemekből</td><td>shadcn-vue, a kezdőcsomagban</td></tr><tr><td>böngészős tesztek</td><td>Pest Browser Testing</td></tr><tr><td>grafikonok, térképek</td><td>Vue-komponensek <code>&lt;WhenMounted&gt;</code>-ben</td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>7. Gyakori hibák</h2>
+<p class="point">Az éles szerveren a legtöbb gondot egy kimaradt build vagy egy fejlesztői fájl okozza.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody><tr><td>élesben üres oldal, a konzolban <code>127.0.0.1:5173</code></td><td>feltöltötted a <code>public/hot</code> fájlt</td><td>töröld; csak fejlesztés közben van rá szükség</td></tr><tr><td>a módosítás élesben nem látszik</td><td>kimaradt a build</td><td><code>npm run build</code>, és a <code>public/build</code> feltöltése</td></tr><tr><td><code>Page not found: …</code> csak a szerveren</td><td>kis- és nagybetű eltérése; Windowson nem derül ki</td><td>a fájl és a <code>render()</code> neve egyezzen</td></tr><tr><td>SSR mellett sincs tartalom a forrásban</td><td>nem fut a Node-folyamat, vagy hiba volt a rajzoláskor</td><td><code>php artisan inertia:check-ssr</code>, és a kimenete</td></tr><tr><td>a módosított <code>.env</code> nem érvényesül</td><td>gyorsítótárazott beállítások</td><td><code>php artisan optimize:clear</code>, majd <code>optimize</code></td></tr><tr><td>TypeScript: <code>Cannot find module</code></td><td>hiányzik a <code>paths</code> a <code>tsconfig.json</code>-ból</td><td><code>"@/*": ["./resources/js/*"]</code></td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>8. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mit ad a kezdőcsomag ahhoz képest, amit kézzel raktunk össze?</summary><p>Kész belépést (jelszó-visszaállítással, kétlépcsős azonosítással), felületelemeket, TypeScriptet és generált útvonalfüggvényeket. A szerkezete ugyanaz.</p></details><details><summary>Mikor derül ki egy elírt mezőnév JavaScriptben, és mikor TypeScriptben?</summary><p>JavaScriptben akkor, amikor az oldalon üres marad a helye. TypeScriptben már a szerkesztőben vagy a vue-tsc futtatásakor.</p></details><details><summary>Mit old meg az SSR?</summary><p>Az első válaszban már a kész HTML van, ezért a tartalom a JavaScript előtt is látszik, és a keresők is olvassák.</p></details><details><summary>Miért nem használhatsz window-t a script setup elején SSR mellett?</summary><p>Mert az a rész a szerveren is lefut, ahol nincs window. Az onMounted csak a böngészőben fut.</p></details><details><summary>Miért nem fut npm run dev az éles szerveren?</summary><p>Mert az fejlesztői szerver. Élesben a build által készített, tömörített fájlokat kell kiszolgálni.</p></details><details><summary>Mikor választanál Inertia helyett REST API-t és külön frontendet?</summary><p>Ha több kliens használja ugyanazt a szervert, például mobilalkalmazás is, vagy ha külön csapat készíti a frontendet.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Laravel 13, Inertia 3, Vue 3.5, TypeScript · a szerver válaszai és a TypeScript hibaüzenetei futtatásból valók. A mintaprojekt: otletlada-inertia. Előző rész: API az alkalmazás mellett. Ez a sorozat utolsó része.</p><p>A sorozat részei: <a href="../01-megoldasok-terkepe/jegyzet.html" style="color:var(--teal)">1. Fullstack megoldások térképe</a> · <a href="../02-json-helyett-html/jegyzet.html" style="color:var(--teal)">2. JSON helyett HTML</a> · <a href="../03-blade-sablonok/jegyzet.html" style="color:var(--teal)">3. Blade-sablonok és komponensek</a> · <a href="../04-urlapok/jegyzet.html" style="color:var(--teal)">4. Űrlapok</a> · <a href="../05-lista-szures-lapozas/jegyzet.html" style="color:var(--teal)">5. Lista: szűrés és lapozás</a> · <a href="../06-belepes-es-jogosultsag/jegyzet.html" style="color:var(--teal)">6. Belépés, szavazás, jogosultság</a> · <a href="../07-alpine-es-livewire/jegyzet.html" style="color:var(--teal)">7. Alpine.js és Livewire</a> · <a href="../08-elso-vue-komponens/jegyzet.html" style="color:var(--teal)">8. Az első Vue-komponens</a> · <a href="../09-listak-es-v-model/jegyzet.html" style="color:var(--teal)">9. Listák, feltételek, v-model</a> · <a href="../10-komponensek-egymas-kozott/jegyzet.html" style="color:var(--teal)">10. Komponensek egymás között</a> · <a href="../11-inertia-bekotese/jegyzet.html" style="color:var(--teal)">11. Inertia: Laravel és Vue összekötve</a> · <a href="../12-elrendezes-es-kozos-adatok/jegyzet.html" style="color:var(--teal)">12. Elrendezés, közös adatok, jogosultság</a> · <a href="../13-inertia-urlapok/jegyzet.html" style="color:var(--teal)">13. Űrlapok Inertiával</a> · <a href="../14-szures-es-reszleges-ujratoltes/jegyzet.html" style="color:var(--teal)">14. Szűrés, lapozás, részleges újratöltés</a> · <a href="../15-azonnali-felulet/jegyzet.html" style="color:var(--teal)">15. Azonnali felület</a> · <a href="../16-teszteles/jegyzet.html" style="color:var(--teal)">16. Tesztelés</a> · <a href="../17-api-az-alkalmazas-mellett/jegyzet.html" style="color:var(--teal)">17. API az alkalmazás mellett</a> · <b>18. Kezdőcsomag, SSR, élesítés</b></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+// Blade-kiemelés: HTML + {{ }}, @direktívák és PHP-blokkok
+if (window.Prism) {
+  Prism.languages.blade = Prism.languages.extend('markup', {});
+  const echo = { pattern: /\{\{(?!--)[\s\S]*?\}\}|\{!![\s\S]*?!!\}/, greedy: true, alias: 'blade-echo' };
+  Prism.languages.insertBefore('blade', 'comment', {
+    'php-block': { pattern: /<\?php[\s\S]*?\?>/, greedy: true, inside: Prism.languages.php ? { rest: Prism.languages.php } : null },
+    'blade-comment': { pattern: /\{\{--[\s\S]*?--\}\}/, greedy: true },
+  });
+  Prism.languages.insertBefore('blade', 'tag', { 'blade-echo': echo });
+  Prism.languages.blade['blade-dir'] = /@(?:end)?(?:if|elseif|else|unless|isset|empty|foreach|forelse|for|php|class|selected|checked|disabled|props|csrf|method|vite|include|extends|section|yield|push|stack|error|auth|guest|can|continue|break|once|click)\b/;
+  // Egy tagon belül is állhat {{ … }} és @class([… => …]): a bennük lévő > nem zárja le a taget
+  const tag = Prism.languages.blade.tag, dir = { pattern: /@\w+(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?/, inside: { 'blade-dir': /^@\w+/, rest: Prism.languages.php } };
+  tag.pattern = /<\/?(?!\d)[^\s>\/=$<%]+(?:\s(?:\{\{[\s\S]*?\}\}|@\w+\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|"[^"]*"|'[^']*'|[^>"'{]|\{(?!\{))*)?\/?>/;
+  if (tag.inside['attr-value']) tag.inside['attr-value'].inside['blade-echo'] = echo;
+  tag.inside = { 'attr-value': tag.inside['attr-value'], 'blade-echo': echo, 'blade-attr': dir, ...tag.inside };
+}
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree, .lab').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// Kapcsolócsoport: a kiválasztott gomb data-v értékével hívja az f-et
+function seg(id, f) {
+  const g = $(id);
+  g.addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    f(b.dataset.v);
+  });
+  return g.querySelector('[aria-pressed=true]').dataset.v;
+}
+const ICSS = "/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */\n@layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:block))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-border-style:solid;--tw-space-y-reverse:0;--tw-font-weight:initial;--tw-shadow:0 0 #0000;--tw-shadow-color:initial;--tw-shadow-alpha:100%;--tw-inset-shadow:0 0 #0000;--tw-inset-shadow-color:initial;--tw-inset-shadow-alpha:100%;--tw-ring-color:initial;--tw-ring-shadow:0 0 #0000;--tw-inset-ring-color:initial;--tw-inset-ring-shadow:0 0 #0000;--tw-ring-inset:initial;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-offset-shadow:0 0 #0000}}}@layer theme{:root,:host{--font-sans:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\";--font-mono:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;--color-amber-50:oklch(98.7% .022 95.277);--color-amber-100:oklch(96.2% .059 95.617);--color-amber-800:oklch(47.3% .137 46.201);--color-emerald-100:oklch(95% .052 163.051);--color-emerald-800:oklch(43.2% .095 166.913);--color-emerald-900:oklch(37.8% .077 168.94);--color-teal-100:oklch(95.3% .051 180.801);--color-teal-700:oklch(51.1% .096 186.391);--color-teal-800:oklch(43.7% .078 188.216);--color-sky-100:oklch(95.1% .026 236.824);--color-sky-800:oklch(44.3% .11 240.79);--color-rose-100:oklch(94.1% .03 12.58);--color-rose-700:oklch(51.4% .222 16.935);--color-rose-800:oklch(45.5% .188 13.697);--color-rose-900:oklch(41% .159 10.272);--color-slate-100:oklch(96.8% .007 247.896);--color-slate-200:oklch(92.9% .013 255.508);--color-slate-300:oklch(86.9% .022 252.894);--color-slate-500:oklch(55.4% .046 257.417);--color-slate-600:oklch(44.6% .043 257.281);--color-slate-700:oklch(37.2% .044 257.287);--color-slate-800:oklch(27.9% .041 260.031);--color-white:#fff;--spacing:.25rem;--container-4xl:56rem;--text-sm:.875rem;--text-sm--line-height:calc(1.25 / .875);--text-lg:1.125rem;--text-lg--line-height:calc(1.75 / 1.125);--text-xl:1.25rem;--text-xl--line-height:calc(1.75 / 1.25);--text-2xl:1.5rem;--text-2xl--line-height:calc(2 / 1.5);--font-weight-medium:500;--font-weight-semibold:600;--font-weight-bold:700;--radius-lg:.5rem;--radius-xl:.75rem;--default-font-family:var(--font-sans);--default-mono-font-family:var(--font-mono)}}@layer base{*,:after,:before,::backdrop{box-sizing:border-box;border:0 solid;margin:0;padding:0}::file-selector-button{box-sizing:border-box;border:0 solid;margin:0;padding:0}html,:host{-webkit-text-size-adjust:100%;tab-size:4;line-height:1.5;font-family:var(--default-font-family,-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\");font-feature-settings:var(--default-font-feature-settings,normal);font-variation-settings:var(--default-font-variation-settings,normal);-webkit-tap-highlight-color:transparent}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:var(--default-mono-font-family,ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace);font-feature-settings:var(--default-mono-font-feature-settings,normal);font-variation-settings:var(--default-mono-font-variation-settings,normal);font-size:1em}small{font-size:80%}sub,sup{vertical-align:baseline;font-size:75%;line-height:0;position:relative}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}:-moz-focusring:where(:not(iframe)){outline:auto}progress{vertical-align:baseline}summary{display:list-item}ol,ul,menu{list-style:none}img,svg,video,canvas,audio,iframe,embed,object{vertical-align:middle;display:block}img,video{max-width:100%;height:auto}button,input,select,optgroup,textarea{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}::file-selector-button{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}:where(select:is([multiple],[size])) optgroup{font-weight:bolder}:where(select:is([multiple],[size])) optgroup option{padding-inline-start:20px}::file-selector-button{margin-inline-end:4px}::placeholder{opacity:1}@supports (not ((-webkit-appearance:-apple-pay-button))) or (contain-intrinsic-size:1px){::placeholder{color:currentColor}@supports (color:color-mix(in lab, red, red)){::placeholder{color:color-mix(in oklab, currentcolor 50%, transparent)}}}textarea{resize:vertical}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-date-and-time-value{min-height:1lh;text-align:inherit}::-webkit-datetime-edit{display:inline-flex}::-webkit-datetime-edit-fields-wrapper{padding:0}::-webkit-datetime-edit{padding-block:0}::-webkit-datetime-edit-year-field{padding-block:0}::-webkit-datetime-edit-month-field{padding-block:0}::-webkit-datetime-edit-day-field{padding-block:0}::-webkit-datetime-edit-hour-field{padding-block:0}::-webkit-datetime-edit-minute-field{padding-block:0}::-webkit-datetime-edit-second-field{padding-block:0}::-webkit-datetime-edit-millisecond-field{padding-block:0}::-webkit-datetime-edit-meridiem-field{padding-block:0}::-webkit-calendar-picker-indicator{line-height:1}:-moz-ui-invalid{box-shadow:none}button,input:where([type=button],[type=reset],[type=submit]){appearance:button}::file-selector-button{appearance:button}::-webkit-inner-spin-button{height:auto}::-webkit-outer-spin-button{height:auto}[hidden]:where(:not([hidden=until-found])){display:none!important}}@layer components;@layer utilities{.static{position:static}.mx-auto{margin-inline:auto}.mt-1{margin-top:var(--spacing)}.mt-2{margin-top:calc(var(--spacing) * 2)}.mt-3{margin-top:calc(var(--spacing) * 3)}.mt-4{margin-top:calc(var(--spacing) * 4)}.mt-6{margin-top:calc(var(--spacing) * 6)}.mt-8{margin-top:calc(var(--spacing) * 8)}.mb-1{margin-bottom:var(--spacing)}.mb-2{margin-bottom:calc(var(--spacing) * 2)}.mb-3{margin-bottom:calc(var(--spacing) * 3)}.mb-6{margin-bottom:calc(var(--spacing) * 6)}.ml-auto{margin-left:auto}.block{display:block}.flex{display:flex}.grid{display:grid}.table{display:table}.min-h-40{min-height:calc(var(--spacing) * 40)}.min-h-screen{min-height:100vh}.input{border-radius:var(--radius-lg);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-slate-300);background-color:var(--color-white);width:100%;padding-inline:calc(var(--spacing) * 3);padding-block:calc(var(--spacing) * 2)}.w-16{width:calc(var(--spacing) * 16)}.w-auto{width:auto}.max-w-4xl{max-width:var(--container-4xl)}.shrink-0{flex-shrink:0}.grow{flex-grow:1}.cursor-grab{cursor:grab}.cursor-pointer{cursor:pointer}.list-disc{list-style-type:disc}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.items-start{align-items:flex-start}.justify-between{justify-content:space-between}.justify-center{justify-content:center}.gap-2{gap:calc(var(--spacing) * 2)}.gap-3{gap:calc(var(--spacing) * 3)}.gap-4{gap:calc(var(--spacing) * 4)}.gap-5{gap:calc(var(--spacing) * 5)}.gap-6{gap:calc(var(--spacing) * 6)}:where(.space-y-3>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 3) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-4>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 4) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 4) * calc(1 - var(--tw-space-y-reverse)))}.gap-x-4{column-gap:calc(var(--spacing) * 4)}.gap-x-6{column-gap:calc(var(--spacing) * 6)}.gap-y-2{row-gap:calc(var(--spacing) * 2)}.rounded-full{border-radius:2147483647px}.rounded-lg{border-radius:var(--radius-lg)}.rounded-xl{border-radius:var(--radius-xl)}.border-t{border-top-style:var(--tw-border-style);border-top-width:1px}.border-slate-200{border-color:var(--color-slate-200)}.bg-amber-50{background-color:var(--color-amber-50)}.bg-amber-100{background-color:var(--color-amber-100)}.bg-emerald-100{background-color:var(--color-emerald-100)}.bg-rose-100{background-color:var(--color-rose-100)}.bg-rose-700{background-color:var(--color-rose-700)}.bg-sky-100{background-color:var(--color-sky-100)}.bg-slate-100{background-color:var(--color-slate-100)}.bg-slate-200{background-color:var(--color-slate-200)}.bg-slate-200\\/60{background-color:#e2e8f099}@supports (color:color-mix(in lab, red, red)){.bg-slate-200\\/60{background-color:color-mix(in oklab, var(--color-slate-200) 60%, transparent)}}.bg-teal-100{background-color:var(--color-teal-100)}.bg-teal-700{background-color:var(--color-teal-700)}.bg-white{background-color:var(--color-white)}.p-2{padding:calc(var(--spacing) * 2)}.p-3{padding:calc(var(--spacing) * 3)}.p-5{padding:calc(var(--spacing) * 5)}.px-1{padding-inline:var(--spacing)}.px-3{padding-inline:calc(var(--spacing) * 3)}.px-4{padding-inline:calc(var(--spacing) * 4)}.py-1{padding-block:var(--spacing)}.py-2{padding-block:calc(var(--spacing) * 2)}.py-3{padding-block:calc(var(--spacing) * 3)}.py-8{padding-block:calc(var(--spacing) * 8)}.pt-4{padding-top:calc(var(--spacing) * 4)}.pl-5{padding-left:calc(var(--spacing) * 5)}.text-2xl{font-size:var(--text-2xl);line-height:var(--tw-leading,var(--text-2xl--line-height))}.text-lg{font-size:var(--text-lg);line-height:var(--tw-leading,var(--text-lg--line-height))}.text-sm{font-size:var(--text-sm);line-height:var(--tw-leading,var(--text-sm--line-height))}.text-xl{font-size:var(--text-xl);line-height:var(--tw-leading,var(--text-xl--line-height))}.font-bold{--tw-font-weight:var(--font-weight-bold);font-weight:var(--font-weight-bold)}.font-medium{--tw-font-weight:var(--font-weight-medium);font-weight:var(--font-weight-medium)}.font-semibold{--tw-font-weight:var(--font-weight-semibold);font-weight:var(--font-weight-semibold)}.text-amber-800{color:var(--color-amber-800)}.text-emerald-800{color:var(--color-emerald-800)}.text-emerald-900{color:var(--color-emerald-900)}.text-rose-700{color:var(--color-rose-700)}.text-rose-800{color:var(--color-rose-800)}.text-rose-900{color:var(--color-rose-900)}.text-sky-800{color:var(--color-sky-800)}.text-slate-500{color:var(--color-slate-500)}.text-slate-600{color:var(--color-slate-600)}.text-slate-700{color:var(--color-slate-700)}.text-slate-800{color:var(--color-slate-800)}.text-teal-700{color:var(--color-teal-700)}.text-white{color:var(--color-white)}.opacity-70{opacity:.7}.shadow-sm{--tw-shadow:0 1px 3px 0 var(--tw-shadow-color,#0000001a), 0 1px 2px -1px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}@media (hover:hover){.hover\\:bg-rose-800:hover{background-color:var(--color-rose-800)}.hover\\:bg-slate-300:hover{background-color:var(--color-slate-300)}.hover\\:bg-teal-800:hover{background-color:var(--color-teal-800)}.hover\\:text-teal-700:hover{color:var(--color-teal-700)}.hover\\:underline:hover{text-decoration-line:underline}}.disabled\\:cursor-default:disabled{cursor:default}.disabled\\:opacity-60:disabled{opacity:.6}@media (width>=40rem){.sm\\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}}}@property --tw-border-style{syntax:\"*\";inherits:false;initial-value:solid}@property --tw-space-y-reverse{syntax:\"*\";inherits:false;initial-value:0}@property --tw-font-weight{syntax:\"*\";inherits:false}@property --tw-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-shadow-color{syntax:\"*\";inherits:false}@property --tw-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-inset-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-inset-shadow-color{syntax:\"*\";inherits:false}@property --tw-inset-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-ring-color{syntax:\"*\";inherits:false}@property --tw-ring-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-inset-ring-color{syntax:\"*\";inherits:false}@property --tw-inset-ring-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-ring-inset{syntax:\"*\";inherits:false}@property --tw-ring-offset-width{syntax:\"<length>\";inherits:false;initial-value:0}@property --tw-ring-offset-color{syntax:\"*\";inherits:false;initial-value:#fff}@property --tw-ring-offset-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}\n/*$vite$:1*/";
+const SSRK = ["<body class=\"min-h-screen bg-slate-100 text-slate-800\">\n    <div id=\"app\"><\/div>\n<\/body>\n<\/html>\n", "<body class=\"min-h-screen bg-slate-100 text-slate-800\">\n    <div data-server-rendered=\"true\" id=\"app\"><\u0021--[--><header class=\"bg-white shadow-sm\"><nav class=\"mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3\"><a class=\"text-lg font-bold text-teal-700\" href=\"/ideas\">Ötletláda<\/a><a class=\"text-slate-600 hover:text-teal-700\" href=\"/ideas\"><\u0021--[-->Ötletek<\u0021--]--><\/a><\u0021----><\u0021----><a class=\"text-slate-600 hover:text-teal-700\" href=\"/about\"><\u0021--[-->Mi ez?<\u0021--]--><\/a><div class=\"ml-auto flex items-center gap-4\"><\u0021--[--><a class=\"text-slate-600 hover:text-teal-700\" href=\"/login\"><\u0021--[-->Belépés<\u0021--]--><\/a><a class=\"text-slate-600 hover:text-teal-700\" href=\"/register\"><\u0021--[-->Regisztráció<\u0021--]--><\/a><\u0021--]--><\/div><\/nav><\/header><main class=\"mx-auto max-w-4xl px-4 py-8\"><\u0021--[--><\u0021----><\u0021----><\u0021--]--><\u0021--[--><\u0021--[--><\u0021----><a class=\"text-teal-700 hover:underline\" href=\"/ideas\">← Vissza a listához<\/a><div class=\"rounded-xl bg-white p-5 shadow-sm mt-4\"><\u0021--[--><div class=\"flex items-start justify-between gap-4\"><h1 class=\"text-2xl font-bold\">Csendes tanulószoba<\/h1><span class=\"rounded-full px-3 py-1 text-sm font-medium bg-amber-100 text-amber-800 shrink-0\">vizsgáljuk<\/span><\/div><p class=\"mt-1 text-sm text-slate-500\">Tanulás · Tóth Csilla · 2026. december 6.<\/p><p class=\"mt-4\">A lyukasórákban jó lenne egy terem, ahol nem lehet hangoskodni, és van konnektor az asztaloknál.<\/p><div class=\"mt-4 flex flex-wrap items-center gap-4 border-t border-slate-200 pt-4\"><button type=\"button\" class=\"w-16 rounded-lg py-2 font-bold bg-slate-200 text-slate-800 opacity-70\" disabled aria-pressed=\"false\" aria-label=\"9 szavazat\"> ▲ 9<\/button><a class=\"text-teal-700 hover:underline\" href=\"/login\">A szavazáshoz lépj be<\/a><\u0021----><\u0021----><\/div><\u0021----><\u0021--]--><\/div><h2 class=\"mt-8 mb-3 text-xl font-bold\">Hozzászólások<\/h2><div class=\"space-y-3\"><\u0021--[--><div class=\"rounded-xl bg-white p-5 shadow-sm\"><\u0021--[--><p>A 114-es terem délután mindig üres.<\/p><p class=\"mt-1 text-sm text-slate-500\">Nagy Dávid, 2 hete<\/p><\u0021--]--><\/div><div class=\"rounded-xl bg-white p-5 shadow-sm\"><\u0021--[--><p>Szívesen vállalok felügyeletet kedden.<\/p><p class=\"mt-1 text-sm text-slate-500\">Horváth Emma, 2 hete<\/p><\u0021--]--><\/div><\u0021--]--><\u0021----><\/div><\u0021----><\u0021--]--><\u0021--]--><\/main><\u0021--]--><\/div>\n<\/body>\n<\/html>\n"];
+const TSH = [{"nev": "Elírt mezőnév", "regi": "▲ {{ idea.votes }}", "uj": "▲ {{ idea.vote }}", "ki": "resources/js/components/VoteButton.vue(18,15): error TS2551: Property 'vote' does not exist on type 'Idea'. Did you mean 'votes'?"}, {"nev": "Szám helyett szöveg", "regi": "toggleVote(idea.id)", "uj": "toggleVote(idea.title)", "ki": "resources/js/components/VoteButton.vue(16,24): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'."}, {"nev": "Nem létező állapot", "regi": ":disabled=\"!idea.can.vote\"", "uj": ":disabled=\"idea.status === 'closed'\"", "ki": "resources/js/components/VoteButton.vue(13,16): error TS2367: This comparison appears to be unintentional because the types '\"new\" | \"reviewing\" | \"planned\" | \"done\" | \"rejected\"' and '\"closed\"' have no overlap."}, {"nev": "Elfelejtett üres eset", "regi": "if (props.idea) return { idea: flipped(props.idea) }", "uj": "return { idea: flipped(props.idea) }", "ki": "resources/js/voting.ts(18,30): error TS2345: Argument of type 'Idea | undefined' is not assignable to parameter of type 'Idea'.\n  Type 'undefined' is not assignable to type 'Idea'."}];
+const VALASZT = [["Iskolai honlap hírekkel, kevés űrlappal", "b", "Főleg olvasnivaló, a Blade elég, és nincs mögötte JavaScript-építés."], ["Belső nyilvántartás, élő kereséssel, a csapat csak PHP-t tud", "l", "A Livewire-rel a felület is PHP-ban marad."], ["Webalkalmazás sok interakcióval: tábla, húzás, azonnali visszajelzés", "i", "Erre készült az Ötletláda utolsó nyolc része."], ["Webes felület és mobilalkalmazás, két külön csapat", "a", "Az API a közös szerződés, a két felület külön fejlődhet."], ["Meglévő Blade-alkalmazás, egyetlen oldalára kell egy összetett szerkesztő", "i", "Az a néhány oldal lehet Inertia, a többi maradhat Blade (12. rész)."], ["Egy számláló és egy lenyíló menü egy Blade-oldalon", "b", "Néhány sor Alpine.js elég hozzá (7. rész)."]];
+const KESZ = [["composer install --no-dev --optimize-autoloader", "A fejlesztői csomagok (Pest, Pint) nem kellenek a szerverre."], ["npm ci && npm run build", "Elkészül a public/build. Futhat a saját gépeden is, ilyenkor a mappát kell feltölteni."], [".env: APP_ENV=production, APP_DEBUG=false", "A részletes hibaoldal a látogatónak ne jelenjen meg. A 13. rész ErrorPage oldala ekkor az 500-as hibát is kezeli."], ["php artisan migrate --force", "Az adatbázis szerkezete kövesse a kódot. A --force azért kell, mert élesben rákérdezne."], ["php artisan optimize", "Gyorsítótárazza a beállításokat, az útvonalakat és a nézeteket."], ["php artisan inertia:start-ssr (csak SSR-nél)", "Folyamatosan futnia kell, ezért egy felügyelő program (Supervisor) indítsa el és indítsa újra."], ["Próba: belépés, szavazás, egy nem létező cím", "Így kiderül, hogy a legfontosabb folyamatok élesben is működnek."]];
+
+['ssN', 'ssS'].forEach((id, i) => { $(id).srcdoc = `<!DOCTYPE html><html lang="hu"><meta charset="utf-8"><style>${ICSS}</style>${SSRK[i]}` });
+{ const J = { 'Elírt mezőnév': 'Nincs hiba, csak a szám helye marad üres. Akkor veszed észre, ha ránézel az oldalra.', 'Szám helyett szöveg': 'A kérés a /ideas/Fedett biciklitároló/vote címre megy, a válasz 404. Csak kattintáskor derül ki.', 'Nem létező állapot': 'A feltétel sosem igaz, a gomb lezárt ötletnél is kattintható marad. Hibaüzenet nincs.', 'Elfelejtett üres eset': 'A lista oldalán kattintáskor: Cannot read properties of undefined (reading \'voted\').' }; $('tsS').innerHTML = TSH.map((h, i) => `<option value="${i}">${esc(h.nev)}</option>`).join(''); const ki = () => { const h = TSH[$('tsS').value]; $('tsK').textContent = `- ${h.regi}\n+ ${h.uj}`; $('tsJ').textContent = J[h.nev]; $('tsT').textContent = h.ki }; $('tsS').onchange = ki; ki() }
+const kviz = (p, K, N, kod) => { let i = 0; const ki = () => { $(p + 'K').textContent = kod ? K[i][0] : `${i + 1}/${K.length}. ${K[i][0]}` }; $(p + 'G').addEventListener('click', e => { const v = e.target.closest('[data-v]')?.dataset.v; if (!v) return; const k = K[i]; $(p + 'O').textContent = `${v === k[1] ? 'Jó.' : 'Inkább: ' + N[k[1]] + '.'} ${kod ? '' : k[0] + ': '}${k[2]}`; if (kod) return; i = (i + 1) % K.length; ki() }); if (kod) $(p + 'N').onclick = () => { i = (i + 1) % K.length; $(p + 'O').textContent = 'Válassz!'; ki() }; $(p + 'O').textContent = 'Válassz!'; ki() };
+kviz('sk', [["const width = window.innerWidth", 'b', 'A szerveren nincs window, az oldal rajzolása itt elakad.'], ["onMounted(() => {\n  width.value = window.innerWidth\n})", 'j', 'A szerver kihagyja az onMounted-et, a böngésző lefuttatja.'], ["const saved = localStorage.getItem('filter')", 'b', 'A localStorage is csak a böngészőben van, onMounted-be való.'], ["const total = computed(() => props.ideas.length)", 'j', 'Sima JavaScript, a szerveren is működik.'], ["function save() {\n  localStorage.setItem('filter', q.value)\n}", 'j', 'Csak kattintáskor fut le, az pedig mindig a böngészőben van.'], ["document.title = 'Ötletek'", 'b', 'A document sincs a szerveren. A cím beállítására a <Head> való.']], { j: 'rendben van', b: 'hiba a szerveren' }, true);
+kviz('va', VALASZT, { b: 'Blade', l: 'Livewire', i: 'Inertia + Vue', a: 'REST API + külön frontend' });
+{ $('elL').innerHTML = KESZ.map((k, i) => `<label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><input type="checkbox" data-i="${i}" style="margin-top:6px"><span><code>${esc(k[0])}</code><br><small>${esc(k[1])}</small></span></label>`).join(''); const ki = () => { const n = $('elL').querySelectorAll(':checked').length; $('elO').textContent = n === KESZ.length ? 'Kész, mehet élesbe.' : `${n} / ${KESZ.length} kész` }; $('elL').addEventListener('change', ki); ki() }
+
+</script>
+</body>
+</html>

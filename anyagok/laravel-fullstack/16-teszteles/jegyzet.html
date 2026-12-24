@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laravel fullstack 16. rész: Tesztelés</title>
+<meta name="claude:search" content="Laravel fullstack jegyzet, 16. rész: tesztelés, Pest, assertInertia, AssertableInertia, assertSee, assertViewIs, Livewire::test, assertInertiaFlash, loadDeferredProps, reloadOnly, Vitest, Vue Test Utils, mount, vi.mock, böngészős teszt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+/* kipróbálók */
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l-auto::before{background:#ffd28a}.legend .l-fix::before{background:#9fd3e6}.legend .l-star::before{background:#9fe0bb}
+/* kapcsolócsoport és mintagombok a kipróbálókban */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+/* böngésző-makett */
+.brw{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#f1f5f9;color:#1e293b;box-shadow:0 6px 22px #06222e1f}
+.brw .bh{display:flex;align-items:center;gap:6px;background:#06222e;padding:8px 12px}
+.brw .bh i{width:10px;height:10px;border-radius:50%;background:#1d4b5c}
+.brw .bh span{margin-left:8px;flex:1;color:#cfe3ea;font:12.5px "JetBrains Mono",monospace;background:#0b3343;padding:3px 12px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brw iframe{display:block;width:100%;border:0;background:#f1f5f9}
+.btn{font:600 14px Inter,system-ui,sans-serif;border:1.5px solid var(--teal);background:var(--teal);color:light-dark(#fff,#06222e);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}.btn.alt{background:transparent;color:var(--teal)}.btn:focus-visible,.seg button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.seg button[aria-pressed=true]{color:light-dark(#fff,#06222e)}
+.seg{flex-wrap:wrap}.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+/* szerkeszthető kód */
+.ed{display:block;width:100%;font:13.5px/1.55 "JetBrains Mono",Consolas,monospace;background:var(--code);color:#e6f1f4;border:1.5px solid transparent;border-radius:8px;padding:12px 14px;resize:vertical;white-space:pre;overflow:auto;tab-size:4}
+.ed:focus{outline:none;border-color:var(--teal)}
+.lab select,.lab input[type=number]{font:15px Inter,sans-serif;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;max-width:100%}
+.lab .out{overflow-wrap:anywhere}
+.outw{white-space:pre-wrap!important}
+.errbox{border-left:4px solid var(--pink);background:var(--ice);border-radius:0 8px 8px 0;padding:10px 14px;font:13.5px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
+.cap{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 6px}
+.toc a{white-space:nowrap}
+main a,footer a,.hero a{color:var(--teal)}
+.brw a{color:#0f766e}
+.api{display:inline-block;font:600 12px Inter,sans-serif;border:1px solid var(--teal);color:var(--teal);border-radius:20px;padding:2px 9px;margin-right:6px}
+.ref{border:1px dashed var(--teal);border-radius:10px;padding:12px 16px;margin:16px 0;max-width:78ch}
+.ref p{margin:4px 0}
+.token.blade-echo{color:#ffd28a}.token.blade-dir{color:#ff9cc2}.token.blade-comment{color:#8fb3c0}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 14px;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 320px;min-width:0}
+.lab .out{font:13.5px/1.5 "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.pair .cb pre{padding:46px 16px 16px}
+.pair>.cb{margin-bottom:12px}
+.stp{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.stp div{flex:1 1 170px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}.stp div b{display:block;font:600 12.5px "JetBrains Mono",monospace;color:var(--teal)}.stp div.on{border-color:var(--teal);background:var(--ice)}
+.alk{width:100%;font:13.5px/1.5 "JetBrains Mono",monospace;background:#0b1f27;color:#e6eef2;border:1px solid var(--line);border-radius:10px;padding:12px;resize:vertical;white-space:pre;overflow:auto;box-sizing:border-box}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Tesztelés</h1>
+    <p class="lead">Honnan tudod, hogy a tegnapi javítás nem rontott el semmit? A szerver és a felület is tesztelhető, böngésző nyitogatása nélkül, egy másodperc alatt.</p>
+    <p class="meta">Laravel fullstack · 16. rész · assertSee, assertInertia, Livewire::test, Vitest · példa: Ötletláda</p>
+    <div class="lab" id="rt" style="margin:0"><h4>Rontsd el a mintaprojektet! Melyik teszt veszi észre?</h4>
+    <div class="ctl"><label>Hiba: <select id="rtS"></select></label></div><p class="cap" id="rtF"></p><pre class="lc" id="rtK"></pre><p class="cap">A tesztek kimenete:</p><pre class="lc" id="rtO" style="max-height:340px;overflow:auto"></pre></div>
+    <p class="sample">Mind a kilenc hibát beleírtuk az <code>otletlada-inertia</code> projektbe, és lefuttattuk mind a 27 + 7 tesztet. A kimenetek onnan valók.</p>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. assertInertia, Vitest, mount, assertSee)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#mit">1. Mit mivel?</a><a href="#blade">2. Blade-oldalak</a><a href="#inertia">3. Inertia-oldalak</a><a href="#reszletek">4. Kérések láncban</a><a href="#vitest">5. Vue-komponensek</a><a href="#bongeszo">6. Böngészős teszt</a><a href="#mire">7. Mire írjunk tesztet?</a><a href="#hibak">8. Gyakori hibák</a><a href="#kerdesek">9. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="mit"><div class="wrap">
+<h2>1. Mit mivel tesztelünk?</h2>
+<p class="point">A tesztelés alapjait a REST API sorozatból ismered. Itt az az újdonság, hogy nem JSON a válasz, hanem HTML, page object vagy egy komponens a böngészőben.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Mi készült?</th><th>Eszköz</th><th>Mit ellenőriz?</th><th>Sebesség</th></tr></thead><tbody><tr><td>Blade-oldal</td><td>Pest: <code>assertSee</code>, <code>assertViewIs</code></td><td>a kész HTML-t</td><td>ezredmásodpercek</td></tr><tr><td>Inertia-oldal</td><td>Pest: <code>assertInertia</code></td><td>a page objectet: melyik oldal, milyen propokkal</td><td>ezredmásodpercek</td></tr><tr><td>Livewire-komponens</td><td>Pest: <code>Livewire::test</code></td><td>a komponens állapotát és HTML-jét</td><td>ezredmásodpercek</td></tr><tr><td>Vue-komponens</td><td>Vitest</td><td>mit rajzol ki, és mit csinál kattintásra</td><td>ezredmásodpercek</td></tr><tr><td>a teljes alkalmazás</td><td>böngészős teszt</td><td>a valódi oldalt, valódi böngészőben</td><td>másodpercek</td></tr></tbody></table></div><p>A factory-k, az <code>actingAs</code>, a <code>RefreshDatabase</code> és a tesztírás lépései itt vannak: <a href="../../laravel-api/08-teszteles/jegyzet.html#feature">REST API sorozat, 8. rész</a>.</p>
+</div></section>
+<section class="sec" id="blade"><div class="wrap">
+<h2>2. Blade-oldalak: assertSee</h2>
+<p class="point">A válasz HTML, ezért azt nézzük, hogy egy szöveg benne van-e. A példák az otletlada-teljes projektből valók.</p>
+<div class="pair"><div class="cb"><div class="fn">tests/Feature/PermissionTest.php (részlet)</div><pre><code class="language-php">test('szavazás és visszavonás', function () {
+    $this-&gt;actingAs($this-&gt;other);
+
+    $this-&gt;post(route('ideas.vote', $this-&gt;idea))-&gt;assertRedirect();
+    expect($this-&gt;idea-&gt;voters()-&gt;count())-&gt;toBe(1);
+    $this-&gt;get(route('ideas.show', $this-&gt;idea))-&gt;assertSee('Szavazat visszavonása');
+
+    $this-&gt;post(route('ideas.vote', $this-&gt;idea));
+    expect($this-&gt;idea-&gt;voters()-&gt;count())-&gt;toBe(0);
+});
+
+test('más ötletét nem lehet módosítani, a gomb sem látszik', function () {
+    $this-&gt;actingAs($this-&gt;other)-&gt;get(route('ideas.edit', $this-&gt;idea))-&gt;assertForbidden()-&gt;assertSee('Ehhez nincs jogod');
+    $this-&gt;get(route('ideas.show', $this-&gt;idea))-&gt;assertDontSee('Módosítás');
+});</code></pre></div><div class="cb"><div class="fn">tests/Feature/LiveListTest.php (részlet)</div><pre><code class="language-php">test('a kereső gépelés közben szűr', function () {
+    Idea::factory()-&gt;create(['title' =&gt; 'Jobb wifi']);
+    Idea::factory()-&gt;create(['title' =&gt; 'Filmklub']);
+
+    Livewire::test('idea-list')-&gt;assertSee('Filmklub')
+        -&gt;set('q', 'wifi')-&gt;assertSee('Jobb wifi')-&gt;assertDontSee('Filmklub');
+});</code></pre></div></div><div class="tbl"><table class="stack"><thead><tr><th>Ellenőrzés</th><th>Mit jelent?</th></tr></thead><tbody><tr><td><code>assertSee('Fedett biciklitároló')</code></td><td>a szöveg benne van a HTML-ben; a különleges karaktereket magától átalakítja</td></tr><tr><td><code>assertDontSee('Módosítás')</code></td><td>a gomb nem jelenik meg</td></tr><tr><td><code>assertSeeInOrder(['Sok szavazat', 'Kevés szavazat'])</code></td><td>ebben a sorrendben szerepelnek</td></tr><tr><td><code>assertViewIs('ideas.index')</code></td><td>melyik nézet készült el</td></tr><tr><td><code>Livewire::test('idea-list')-&gt;set('q', 'wifi')</code></td><td>mintha a látogató beírta volna a keresőbe</td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="inertia"><div class="wrap">
+<h2>3. Inertia-oldalak: assertInertia</h2>
+<p class="point">Itt a page object a válasz. Nem a kinézetet ellenőrizzük, hanem azt, hogy a Vue-oldal megkapja-e, amire szüksége van.</p>
+<div class="lab" id="ai"><h4>Próbáld ki: írj át egy elvárást, és futtasd!</h4><div class="ctl"><span class="seg sm" id="aiM"><button type="button" data-v="lista" aria-pressed="true">lista</button><button type="button" data-v="szuro" aria-pressed="false">szűrő</button><button type="button" data-v="jog" aria-pressed="false">jogosultság</button></span><button type="button" class="btn" id="aiK">Futtatás</button></div><textarea id="aiT" class="alk" spellcheck="false" aria-label="A teszt kódja" style="height:190px"></textarea><pre class="lc" id="aiO"></pre><p class="cap">A page object, amelyet a teszt lát:</p><pre class="lc" id="aiP" style="max-height:220px;overflow:auto"></pre></div><p>A keret a mintaadatokkal dolgozik, és a <code>component</code>, <code>has</code>, <code>where</code>, <code>missing</code>, <code>url</code> hívásokat ismeri. Kettő közülük elbukik: találd meg, miért!</p><div class="tbl"><table class="stack"><thead><tr><th>Hívás</th><th>Mit ellenőriz?</th></tr></thead><tbody><tr><td><code>component('ideas/Index')</code></td><td>az oldal neve; azt is, hogy a <code>.vue</code> fájl létezik</td></tr><tr><td><code>has('ideas.data', 5)</code></td><td>van ilyen kulcs, és pontosan öt eleme van</td></tr><tr><td><code>where('ideas.meta.total', 10)</code></td><td>a pontos érték</td></tr><tr><td><code>missing('stats')</code></td><td>nincs ilyen kulcs</td></tr><tr><td><code>has('categories.0', fn ($page) =&gt; $page-&gt;hasAll('id', 'name'))</code></td><td>csak ez a két mező van benne; ha több van, elbukik</td></tr><tr><td><code>$response-&gt;inertiaProps('ideas.data')</code></td><td>visszaadja a propot, és <code>expect()</code>-tel ellenőrizhető</td></tr></tbody></table></div><div class="cb"><div class="fn">tests/Feature/IdeaListTest.php (részlet)</div><pre><code class="language-php">// A lista címei a megadott kereséssel
+function titles(string $query): array
+{
+    return array_column(test()-&gt;get("/ideas?$query")-&gt;inertiaProps('ideas.data'), 'title');
+}
+
+test('keresés, szűrés és rendezés', function () {
+    $food = Category::factory()-&gt;create(['name' =&gt; 'Étkezés']);
+    Idea::factory()-&gt;create(['title' =&gt; 'Gyorsabb wifi', 'body' =&gt; 'Lassú az internet.', 'status' =&gt; 'new', 'created_at' =&gt; now()-&gt;subDay()]);
+    Idea::factory()-&gt;for($food)-&gt;create(['title' =&gt; 'Almás pite', 'body' =&gt; 'Legyen a büfében.', 'status' =&gt; 'done', 'created_at' =&gt; now()]);
+
+    expect(titles('q=wifi'))-&gt;toBe(['Gyorsabb wifi'])
+        -&gt;and(titles("category={$food-&gt;id}"))-&gt;toBe(['Almás pite'])
+        -&gt;and(titles('status=new'))-&gt;toBe(['Gyorsabb wifi'])
+        -&gt;and(titles('status=nincs-ilyen'))-&gt;toHaveCount(2)
+        -&gt;and(titles('sort=title'))-&gt;toBe(['Almás pite', 'Gyorsabb wifi'])
+        -&gt;and(titles('sort=newest'))-&gt;toBe(['Almás pite', 'Gyorsabb wifi'])
+        -&gt;and(titles('q=xyz'))-&gt;toBe([]);
+});</code></pre></div>
+</div></section>
+<section class="sec" id="reszletek"><div class="wrap">
+<h2>4. Űrlapok, üzenetek, késleltetett adatok</h2>
+<p class="point">Egy beküldés két kérés: a mentés és az átirányítás utáni oldal. Mindkettőt lehet ellenőrizni.</p>
+<div class="pair"><div class="cb"><div class="fn">hibás adat</div><pre><code class="language-php">test('hibás adatnál visszajutunk az űrlapra, a hibák az errors propban vannak', function () {
+    $this-&gt;actingAs($this-&gt;user)-&gt;from('/ideas/create')-&gt;followingRedirects()
+        -&gt;post('/ideas', [...$this-&gt;data, 'title' =&gt; 'Pad'])
+        -&gt;assertInertia(fn (Assert $page) =&gt; $page
+            -&gt;component('ideas/Create')
+            -&gt;where('errors.title', 'A(z) cím legalább 5 karakter legyen.')
+            -&gt;missing('errors.body')
+        );
+    expect(Idea::count())-&gt;toBe(0);
+});</code></pre></div><div class="cb"><div class="fn">tiltás és hibaoldal</div><pre><code class="language-php">test('módosítani csak a beküldő tud, és csak elbírálás előtt', function () {
+    $idea = Idea::factory()-&gt;for($this-&gt;user)-&gt;create(['status' =&gt; 'new']);
+
+    $this-&gt;actingAs(User::factory()-&gt;create())-&gt;get("/ideas/{$idea-&gt;id}/edit")
+        -&gt;assertForbidden()
+        -&gt;assertInertia(fn (Assert $page) =&gt; $page-&gt;component('ErrorPage')-&gt;where('status', 403));
+
+    $this-&gt;actingAs($this-&gt;user)-&gt;put("/ideas/{$idea-&gt;id}", $this-&gt;data)-&gt;assertRedirect("/ideas/{$idea-&gt;id}");
+    expect($idea-&gt;refresh()-&gt;title)-&gt;toBe('Több pad az udvarra');
+
+    $idea-&gt;forceFill(['status' =&gt; 'planned'])-&gt;save();
+    $this-&gt;put("/ideas/{$idea-&gt;id}", $this-&gt;data)-&gt;assertForbidden();
+});</code></pre></div></div><div class="pair"><div class="cb"><div class="fn">késleltetett prop</div><pre><code class="language-php">test('az összesítés késve érkezik, és ahhoz a lista nem fut le újra', function () {
+    Idea::factory()-&gt;count(2)-&gt;create(['status' =&gt; 'new']);
+    Idea::factory()-&gt;create(['status' =&gt; 'done']);
+
+    $this-&gt;get('/ideas')-&gt;assertInertia(fn (Assert $page) =&gt; $page
+        -&gt;missing('stats')
+        -&gt;loadDeferredProps(fn (Assert $reload) =&gt; $reload
+            -&gt;where('stats', ['done' =&gt; 1, 'new' =&gt; 2])
+            -&gt;missing('ideas')
+        )
+    );
+});</code></pre></div><div class="cb"><div class="fn">törlés és üzenet</div><pre><code class="language-php">test('törölni csak a beküldő és az admin tud', function () {
+    $idea = Idea::factory()-&gt;create();
+
+    $this-&gt;actingAs(User::factory()-&gt;create())-&gt;delete("/ideas/{$idea-&gt;id}")-&gt;assertForbidden();
+    $this-&gt;actingAs($idea-&gt;user)-&gt;delete("/ideas/{$idea-&gt;id}")
+        -&gt;assertRedirect('/ideas')-&gt;assertInertiaFlash('success', 'Az ötletet töröltük.');
+    $this-&gt;assertModelMissing($idea);
+});</code></pre></div></div><div class="tbl"><table class="stack"><thead><tr><th>Hívás</th><th>Mire való?</th></tr></thead><tbody><tr><td><code>-&gt;from('/ideas/create')</code></td><td>honnan jött a kérés; hibánál ide irányít vissza</td></tr><tr><td><code>-&gt;followingRedirects()</code></td><td>követi az átirányítást, és a céloldalt vizsgálja</td></tr><tr><td><code>-&gt;assertInertiaFlash('success', '…')</code></td><td>az átirányítással küldött üzenet</td></tr><tr><td><code>-&gt;loadDeferredProps(fn …)</code></td><td>elküldi a második kérést is, és azt vizsgálja</td></tr><tr><td><code>-&gt;reloadOnly('categories', fn …)</code></td><td>részleges újratöltés</td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="vitest"><div class="wrap">
+<h2>5. Vue-komponensek: Vitest</h2>
+<p class="point">A Pest nem futtat JavaScriptet. A Vitest igen: felépíti a komponenst egy memóriában lévő DOM-ban, kattint rajta, és megnézi, mi történt.</p>
+<div class="cb"><div class="fn">Terminál</div><pre><code class="language-bash">npm install -D vitest @vue/test-utils happy-dom
+npm test</code></pre></div><div class="pair"><div class="cb"><div class="fn">tests/js/VoteButton.test.js</div><pre><code class="language-javascript">import { mount } from '@vue/test-utils'
+import { beforeEach, expect, test, vi } from 'vitest'
+import VoteButton from '@/components/VoteButton.vue'
+import { toggleVote } from '@/voting.js'
+
+// A szavazás kérést küldene, ezért a tesztben egy ál-függvény áll a helyén
+vi.mock('@/voting.js', () =&gt; ({ toggleVote: vi.fn() }))
+
+const idea = { id: 9, votes: 12, voted: false, can: { vote: true } }
+
+beforeEach(() =&gt; vi.clearAllMocks())
+
+test('a szavazatok számát mutatja', () =&gt; {
+  const button = mount(VoteButton, { props: { idea } })
+
+  expect(button.text()).toBe('▲ 12')
+  expect(button.attributes('aria-pressed')).toBe('false')
+})
+
+test('kattintásra az ötlet azonosítójával szavaz', async () =&gt; {
+  const button = mount(VoteButton, { props: { idea } })
+  await button.trigger('click')
+
+  expect(toggleVote).toHaveBeenCalledWith(9)
+})
+
+test('ha nem lehet szavazni, a gomb nem kattintható', async () =&gt; {
+  const button = mount(VoteButton, { props: { idea: { ...idea, can: { vote: false } } } })
+  await button.trigger('click')
+
+  expect(button.attributes('disabled')).toBeDefined()
+  expect(toggleVote).not.toHaveBeenCalled()
+})</code></pre></div><div><div class="cb"><div class="fn">vitest.config.js</div><pre><code class="language-javascript">import { fileURLToPath } from 'node:url';
+import vue from '@vitejs/plugin-vue';
+import { defineConfig } from 'vitest/config';
+
+// A komponenstesztekhez nem kell Laravel, ezért külön, rövid beállítás van
+export default defineConfig({
+    plugins: [vue()],
+    resolve: {
+        alias: { '@': fileURLToPath(new URL('./resources/js', import.meta.url)) },
+    },
+    test: {
+        environment: 'happy-dom', // böngésző helyett egy egyszerű DOM a memóriában
+        include: ['tests/js/**/*.test.js'],
+    },
+});</code></pre></div><div class="cb"><div class="fn">package.json (részlet)</div><pre><code class="language-json">"scripts": {
+    "dev": "vite",
+    "test": "vitest run"
+}</code></pre></div></div></div><div class="tbl"><table class="stack"><thead><tr><th>Hívás</th><th>Mire való?</th></tr></thead><tbody><tr><td><code>mount(VoteButton, { props })</code></td><td>elkészíti a komponenst a megadott propokkal</td></tr><tr><td><code>get('button')</code>, <code>text()</code>, <code>attributes()</code></td><td>megkeres egy elemet, elolvassa a szövegét, a tulajdonságait</td></tr><tr><td><code>await trigger('click')</code></td><td>kattintás; az <code>await</code> kell, mert a Vue nem azonnal frissíti a DOM-ot</td></tr><tr><td><code>emitted('update:q')</code></td><td>milyen eseményeket küldött a szülőnek</td></tr><tr><td><code>vi.mock('@/voting.js', …)</code></td><td>a kérést küldő függvény helyére egy álfüggvényt tesz</td></tr></tbody></table></div><p>A tiszta JavaScript-függvények tesztelése még egyszerűbb, mert ott DOM sem kell. Ilyen a <code>tests/js/voting.test.js</code>, amely az optimista becslést ellenőrzi.</p>
+</div></section>
+<section class="sec" id="bongeszo"><div class="wrap">
+<h2>6. Böngészős teszt</h2>
+<p class="point">Az eddigi tesztek külön nézik a szervert és a komponenst. Azt, hogy együtt is működnek, csak valódi böngésző tudja megmutatni.</p>
+<p>A Pesthez külön bővítmény van: elindít egy böngészőt, megnyitja az oldalt, kattint, és ellenőrzi, mi látszik. Lassabb, és több karbantartást kér, ezért csak a két-három legfontosabb folyamatra érdemes írni: belépés, beküldés, szavazás. A mintaprojektben nincs ilyen teszt. Leírás: <a href="https://pestphp.com/docs/browser-testing" style="color:var(--teal)">Pest, Browser Testing</a>.</p><div class="lab" id="me"><h4>Próbáld ki: melyik teszt venné észre?</h4><p id="meK" style="font-weight:600;margin:0 0 10px"></p><div class="btnrow" id="meG"><button type="button" class="btn alt" data-v="p">Pest, assertInertia</button><button type="button" class="btn alt" data-v="v">Vitest</button><button type="button" class="btn alt" data-v="b">csak a böngészős</button></div><div class="out outw" id="meO"></div></div>
+</div></section>
+<section class="sec" id="mire"><div class="wrap">
+<h2>7. Mire írjunk tesztet?</h2>
+<p class="point">Nem mindenre. Arra, ami ha elromlik, bajt okoz, és ami könnyen elromlik egy későbbi módosításnál.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Írj rá</th><th>Példa az Ötletládából</th></tr></thead><tbody><tr><td>jogosultság</td><td>más ötletét nem lehet módosítani; a táblát csak admin látja</td></tr><tr><td>kiszivárgó adat</td><td>az e-mail-cím nincs a válaszban</td></tr><tr><td>üzleti szabály</td><td>lezárt ötletre nem lehet szavazni</td></tr><tr><td>szűrés, rendezés, lapozás</td><td>a szűrő a lapozó linkjeiben is megmarad</td></tr><tr><td>feltételes megjelenés</td><td>a gomb le van tiltva, ha nem lehet szavazni</td></tr></tbody></table></div><div class="tbl"><table class="stack"><thead><tr><th>Ne írj rá</th><th>Miért?</th></tr></thead><tbody><tr><td>a színekre, CSS-osztályokra</td><td>minden átszínezésnél elbukik, hibát pedig nem talál</td></tr><tr><td>a Laravel és az Inertia működésére</td><td>azt a készítőik tesztelik</td></tr><tr><td>ugyanarra a szabályra háromszor</td><td>egy hibánál három teszt lesz piros</td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="hibak"><div class="wrap">
+<h2>8. Gyakori hibák</h2>
+<p class="point">A piros teszt első két sora szinte mindig elég: mi volt az elvárás, és mi jött helyette.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Üzenet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody><tr><td><code>Not a valid Inertia response.</code></td><td>a válasz átirányítás vagy Blade-oldal</td><td><code>actingAs</code>, vagy <code>followingRedirects()</code></td></tr><tr><td><code>Inertia page component file [ideas/Lista] does not exist.</code></td><td>nincs ilyen <code>.vue</code> fájl</td><td>a fájl nevét javítsd</td></tr><tr><td><code>Unexpected properties were found in scope […]</code></td><td>a <code>has(…, fn)</code> blokkban nem minden mezőt vizsgáltál</td><td>sorold fel őket, vagy zárd <code>-&gt;etc()</code>-vel</td></tr><tr><td><code>Vite manifest not found</code></td><td>a teszthez kellene a build</td><td><code>$this-&gt;withoutVite()</code> a <code>tests/Pest.php</code>-ban</td></tr><tr><td>a teszt egyszer zöld, egyszer piros</td><td>a factory véletlen állapotot ad</td><td><code>create(['status' =&gt; 'new'])</code></td></tr><tr><td>Vitestben a kattintás után a régi szöveg látszik</td><td>hiányzik az <code>await</code></td><td><code>await button.trigger('click')</code></td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>9. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mit ellenőriz az assertInertia, és mit nem?</summary><p>A page objectet: az oldal nevét és a propokat. Azt nem, hogy a Vue-oldal jól jeleníti-e meg őket.</p></details><details><summary>Miért kell a jogosultságra szerveroldali teszt, ha a gomb rejtve van?</summary><p>Mert a kérés gomb nélkül is elküldhető. A tesztnek azt kell bizonyítania, hogy a szerver elutasítja.</p></details><details><summary>Hogyan tesztelnéd, hogy nem szivárog ki az e-mail-cím?</summary><p>Lekérem az oldalt, és assertDontSee-vel ellenőrzöm, hogy a felhasználó e-mail-címe nincs a válaszban.</p></details><details><summary>Miért cseréljük álfüggvényre a kérést küldő kódot?</summary><p>Mert a komponens tesztje csak a komponenst vizsgálja. Szerver nincs mögötte, és nem is kell.</p></details><details><summary>Mi a haszna egy tesztnek, amely most zöld?</summary><p>Később szól, ha egy módosítás elrontja azt, ami eddig működött.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Laravel 13, Pest 5, Inertia 3, Vitest 5 · a tesztek kimenete a mintaprojektből való. A mintaprojekt: otletlada-inertia. Előző rész: Azonnali felület. Következő rész: API az alkalmazás mellett.</p><p>A sorozat részei: <a href="../01-megoldasok-terkepe/jegyzet.html" style="color:var(--teal)">1. Fullstack megoldások térképe</a> · <a href="../02-json-helyett-html/jegyzet.html" style="color:var(--teal)">2. JSON helyett HTML</a> · <a href="../03-blade-sablonok/jegyzet.html" style="color:var(--teal)">3. Blade-sablonok és komponensek</a> · <a href="../04-urlapok/jegyzet.html" style="color:var(--teal)">4. Űrlapok</a> · <a href="../05-lista-szures-lapozas/jegyzet.html" style="color:var(--teal)">5. Lista: szűrés és lapozás</a> · <a href="../06-belepes-es-jogosultsag/jegyzet.html" style="color:var(--teal)">6. Belépés, szavazás, jogosultság</a> · <a href="../07-alpine-es-livewire/jegyzet.html" style="color:var(--teal)">7. Alpine.js és Livewire</a> · <a href="../08-elso-vue-komponens/jegyzet.html" style="color:var(--teal)">8. Az első Vue-komponens</a> · <a href="../09-listak-es-v-model/jegyzet.html" style="color:var(--teal)">9. Listák, feltételek, v-model</a> · <a href="../10-komponensek-egymas-kozott/jegyzet.html" style="color:var(--teal)">10. Komponensek egymás között</a> · <a href="../11-inertia-bekotese/jegyzet.html" style="color:var(--teal)">11. Inertia: Laravel és Vue összekötve</a> · <a href="../12-elrendezes-es-kozos-adatok/jegyzet.html" style="color:var(--teal)">12. Elrendezés, közös adatok, jogosultság</a> · <a href="../13-inertia-urlapok/jegyzet.html" style="color:var(--teal)">13. Űrlapok Inertiával</a> · <a href="../14-szures-es-reszleges-ujratoltes/jegyzet.html" style="color:var(--teal)">14. Szűrés, lapozás, részleges újratöltés</a> · <a href="../15-azonnali-felulet/jegyzet.html" style="color:var(--teal)">15. Azonnali felület</a> · <b>16. Tesztelés</b> · <a href="../17-api-az-alkalmazas-mellett/jegyzet.html" style="color:var(--teal)">17. API az alkalmazás mellett</a> · <a href="../18-kezdocsomag-es-elesites/jegyzet.html" style="color:var(--teal)">18. Kezdőcsomag, SSR, élesítés</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+// Blade-kiemelés: HTML + {{ }}, @direktívák és PHP-blokkok
+if (window.Prism) {
+  Prism.languages.blade = Prism.languages.extend('markup', {});
+  const echo = { pattern: /\{\{(?!--)[\s\S]*?\}\}|\{!![\s\S]*?!!\}/, greedy: true, alias: 'blade-echo' };
+  Prism.languages.insertBefore('blade', 'comment', {
+    'php-block': { pattern: /<\?php[\s\S]*?\?>/, greedy: true, inside: Prism.languages.php ? { rest: Prism.languages.php } : null },
+    'blade-comment': { pattern: /\{\{--[\s\S]*?--\}\}/, greedy: true },
+  });
+  Prism.languages.insertBefore('blade', 'tag', { 'blade-echo': echo });
+  Prism.languages.blade['blade-dir'] = /@(?:end)?(?:if|elseif|else|unless|isset|empty|foreach|forelse|for|php|class|selected|checked|disabled|props|csrf|method|vite|include|extends|section|yield|push|stack|error|auth|guest|can|continue|break|once|click)\b/;
+  // Egy tagon belül is állhat {{ … }} és @class([… => …]): a bennük lévő > nem zárja le a taget
+  const tag = Prism.languages.blade.tag, dir = { pattern: /@\w+(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?/, inside: { 'blade-dir': /^@\w+/, rest: Prism.languages.php } };
+  tag.pattern = /<\/?(?!\d)[^\s>\/=$<%]+(?:\s(?:\{\{[\s\S]*?\}\}|@\w+\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|"[^"]*"|'[^']*'|[^>"'{]|\{(?!\{))*)?\/?>/;
+  if (tag.inside['attr-value']) tag.inside['attr-value'].inside['blade-echo'] = echo;
+  tag.inside = { 'attr-value': tag.inside['attr-value'], 'blade-echo': echo, 'blade-attr': dir, ...tag.inside };
+}
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree, .lab').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// Kapcsolócsoport: a kiválasztott gomb data-v értékével hívja az f-et
+function seg(id, f) {
+  const g = $(id);
+  g.addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    f(b.dataset.v);
+  });
+  return g.querySelector('[aria-pressed=true]').dataset.v;
+}
+const IADAT = [{"id": 9, "title": "Órarend-kijelző az aulában", "body": "Egy képernyőn látszódjanak a napi helyettesítések és a teremcserék.", "s": "reviewing", "voters_count": 12, "comments_count": 4, "category": "Informatika", "user": "Farkas István", "d": "2026. december 11.", "comments": [{"body": "Ezt akár mi is megírhatnánk szakmai gyakorlaton!", "user": "Balogh Júlia", "ago": "1 hete"}, {"body": "Egy régi monitor és egy Raspberry Pi elég hozzá.", "user": "Papp Károly", "ago": "1 hete"}, {"body": "A helyettesítéseket honnan venné?", "user": "Takács Lili", "ago": "1 hete"}, {"body": "Van hozzá JSON, megkérdezem.", "user": "Kovács Anna", "ago": "1 hete"}]}, {"id": 1, "title": "Fedett biciklitároló", "body": "A mostani tárolóba kevés kerékpár fér, és esőben minden elázik. Egy fedett, zárható tároló sokat segítene a bringával járóknak.", "s": "planned", "voters_count": 11, "comments_count": 3, "category": "Épület", "user": "Kovács Anna", "d": "2026. november 12.", "comments": [{"body": "Nagyon kellene, tavaly kétszer is elázott a nyereg.", "user": "Szabó Bence", "ago": "1 hónapja"}, {"body": "Kamera is legyen fölötte!", "user": "Tóth Csilla", "ago": "1 hónapja"}, {"body": "Az udvar hátsó részén elférne.", "user": "Nagy Dávid", "ago": "1 hónapja"}]}, {"id": 5, "title": "Társasjáték-délután havonta", "body": "Minden hónap utolsó péntekén közös játék az aulában. Mindenki hozhat társast.", "s": "done", "voters_count": 10, "comments_count": 2, "category": "Programok", "user": "Horváth Emma", "d": "2026. október 9.", "comments": [{"body": "Az első alkalmon harmincan voltunk.", "user": "Kiss Ferenc", "ago": "2 hónapja"}, {"body": "Lehetne kéthetente is?", "user": "Varga Gabriella", "ago": "2 hónapja"}]}, {"id": 3, "title": "Csendes tanulószoba", "body": "A lyukasórákban jó lenne egy terem, ahol nem lehet hangoskodni, és van konnektor az asztaloknál.", "s": "reviewing", "voters_count": 9, "comments_count": 2, "category": "Tanulás", "user": "Tóth Csilla", "d": "2026. december 5.", "comments": [{"body": "A 114-es terem délután mindig üres.", "user": "Nagy Dávid", "ago": "2 hete"}, {"body": "Szívesen vállalok felügyeletet kedden.", "user": "Horváth Emma", "ago": "2 hete"}]}, {"id": 2, "title": "Vegetáriánus szendvics a büfében", "body": "Legyen minden nap legalább egyféle húsmentes szendvics.", "s": "done", "voters_count": 8, "comments_count": 1, "category": "Étkezés", "user": "Szabó Bence", "d": "2026. október 24.", "comments": [{"body": "Megvan, köszönjük! A padlizsánkrémes a legjobb.", "user": "Tóth Csilla", "ago": "1 hónapja"}]}, {"id": 4, "title": "Jobb wifi a könyvtárban", "body": "A hátsó asztaloknál alig van térerő, a letöltések folyton megszakadnak.", "s": "new", "voters_count": 7, "comments_count": 0, "category": "Informatika", "user": "Nagy Dávid", "d": "2026. december 17.", "comments": []}, {"id": 7, "title": "Ingyen <b>kakaó<\/b> minden reggel", "body": "Aki korán jön, annak jár.", "s": "rejected", "voters_count": 6, "comments_count": 1, "category": "Étkezés", "user": "Varga Gabriella", "d": "2026. november 28.", "comments": [{"body": "Jó próbálkozás. :)", "user": "Molnár Hanna", "ago": "3 hete"}]}, {"id": 8, "title": "Szelektív kukák minden emeleten", "body": "Most csak a földszinten van szelektív gyűjtő, ezért fent minden egybe kerül.", "s": "planned", "voters_count": 5, "comments_count": 0, "category": "Épület", "user": "Molnár Hanna", "d": "2026. november 23.", "comments": []}, {"id": 6, "title": "Növények a folyosókra", "body": "Pár nagy cserepes növénytől barátságosabbak lennének a folyosók. A locsolást beosztjuk.", "s": "new", "voters_count": 4, "comments_count": 0, "category": "Épület", "user": "Kiss Ferenc", "d": "2026. december 20.", "comments": []}, {"id": 10, "title": "Iskolai filmklub", "body": "Kéthetente egy film, utána beszélgetés. A filmet szavazással választanánk.", "s": "new", "voters_count": 3, "comments_count": 0, "category": "Programok", "user": "Balogh Júlia", "d": "2026. december 22.", "comments": []}];
+const RONT = [{"ny": "php", "nev": "A módosítást bárki elmentheti", "fajl": "app/Http/Controllers/IdeaController.php", "regi": "Gate::authorize('update', $idea);", "uj": "", "ki": "FAILED  Tests\\Feature\\FormTest > módosítani csak a beküldő tud, és csak e…\n  Expected response status code [403] but received 302.\nFailed asserting that 302 is identical to 403.\n\n  at tests/Feature/FormTest.php:54\n     50▕     $this->actingAs($this->user)->put(\"/ideas/{$idea->id}\", $this->data)->assertRedirect(\"/ideas/{$idea->id}\");\n     51▕     expect($idea->refresh()->title)->toBe('Több pad az udvarra');\n     52▕ \n     53▕     $idea->forceFill(['status' => 'planned'])->save();\n  ➜  54▕     $this->put(\"/ideas/{$idea->id}\", $this->data)->assertForbidden();\n     55▕ });\n     56▕ \n     57▕ test('hozzászólás és állapotváltás', function () {\n     58▕     $idea = Idea::factory()->create(['status' => 'new']);", "po": "Tests:    1 failed, 26 passed (322 assertions)", "jo": "Tests  7 passed (7)"}, {"ny": "php", "nev": "Kikerül az e-mail-cím", "fajl": "app/Http/Resources/IdeaResource.php", "regi": "'user' => $this->user->name, // csak a név, az e-mail-cím nem", "uj": "'user' => $this->user->name,\n'email' => $this->user->email,", "ki": "FAILED  Tests\\Feature\\IdeaPagesTest > e-mail-cím nem jut el a böngészőbe     \n  Expected: <!DOCTYPE html>\\n\n  <html lang=\"hu\">\\n\n  <head>\\n\n  ... (9 more lines)\n\n  Not to contain: varga.imre@example.net\n\n  at tests/Feature/IdeaPagesTest.php:33\n     29▕ \n     30▕ test('e-mail-cím nem jut el a böngészőbe', function () {\n     31▕     $idea = Idea::factory()->has(Comment::factory())->create();\n     32▕ \n  ➜  33▕     $this->get('/ideas')->assertDontSee($idea->user->email);\n     34▕     $this->get(\"/ideas/{$idea->id}\")->assertDontSee($idea->user->email);\n     35▕ });\n     36▕", "po": "Tests:    1 failed, 26 passed (321 assertions)", "jo": "Tests  7 passed (7)"}, {"ny": "php", "nev": "Lapozáskor elveszik a szűrő", "fajl": "app/Actions/SearchIdeas.php", "regi": "->withQueryString()", "uj": "", "ki": "FAILED  Tests\\Feature\\IdeaListTest > lapozáskor a szűrők a linkekben mara…\n  Property [ideas.links.next] does not match the expected value.\nFailed asserting that two strings are identical.\n  -'http://localhost:8000/ideas?status=new&page=2'\n  +'http://localhost:8000/ideas?page=2'\n  \n\n  at tests/Feature/IdeaListTest.php:35\n     31▕     $this->get('/ideas?status=new')->assertInertia(fn (Assert $page) => $page\n     32▕         ->has('ideas.data', 5)\n     33▕         ->where('ideas.meta.total', 7)\n     34▕         ->where('filters.status', 'new')\n  ➜  35▕         ->where('ideas.links.next', url('/ideas?status=new&page=2'))\n     36▕     );\n     37▕ });\n     38▕ \n     39▕ test('az összesítés késve érkezik, és ahhoz a lista nem fut le újra', function () {", "po": "Tests:    1 failed, 26 passed (322 assertions)", "jo": "Tests  7 passed (7)"}, {"ny": "php", "nev": "Az összesítés nem késleltetett", "fajl": "app/Http/Controllers/IdeaController.php", "regi": "Inertia::defer(fn () => $this->stats())", "uj": "$this->stats()", "ki": "FAILED  Tests\\Feature\\IdeaListTest > az összesítés késve érkezik, és ahho…\n  Property [stats] was found while it was expected to be missing.\nFailed asserting that true is not true.\n\n  at tests/Feature/IdeaListTest.php:44\n     40▕     Idea::factory()->count(2)->create(['status' => 'new']);\n     41▕     Idea::factory()->create(['status' => 'done']);\n     42▕ \n     43▕     $this->get('/ideas')->assertInertia(fn (Assert $page) => $page\n  ➜  44▕         ->missing('stats')\n     45▕         ->loadDeferredProps(fn (Assert $reload) => $reload\n     46▕             ->where('stats', ['done' => 1, 'new' => 2])\n     47▕             ->missing('ideas')\n     48▕         )", "po": "Tests:    2 failed, 25 passed (309 assertions)", "jo": "Tests  7 passed (7)"}, {"ny": "php", "nev": "A beküldő neve az űrlapból jön", "fajl": "app/Http/Controllers/IdeaController.php", "regi": "$idea->user_id = $request->user()->id; // soha nem az űrlapból!", "uj": "$idea->user_id = $request->integer('user_id') ?: $request->user()->id;", "ki": "FAILED  Tests\\Feature\\FormTest > új ötlet a belépett felhasználó nevében     \n  Expected response status code [201, 301, 302, 303, 307, 308] but received 500.\nFailed asserting that false is true.\n\nThe following exception occurred during the last request:\n\nPDOException: SQLSTATE[23000]: Integrity constraint violation: 19 FOREIGN KEY constraint failed", "po": "Tests:    1 failed, 26 passed (319 assertions)", "jo": "Tests  7 passed (7)"}, {"ny": "js", "nev": "A gomb lezárt ötletnél is kattintható", "fajl": "resources/js/components/VoteButton.vue", "regi": ":disabled=\"!idea.can.vote\"", "uj": "", "ki": "FAIL  tests/js/VoteButton.test.js > ha nem lehet szavazni, a gomb nem kattintható\nAssertionError: expected undefined to be defined\n ❯ tests/js/VoteButton.test.js:31:41\n     29|   await button.trigger('click')\n     30|\n     31|   expect(button.attributes('disabled')).toBeDefined()\n       |                                         ^\n     32|   expect(toggleVote).not.toHaveBeenCalled()\n     33| })", "po": "Tests:    27 passed (322 assertions)", "jo": "Tests  1 failed | 6 passed (7)"}, {"ny": "js", "nev": "A gomb rossz azonosítót küld", "fajl": "resources/js/components/VoteButton.vue", "regi": "toggleVote(idea.id)", "uj": "toggleVote(idea.votes)", "ki": "FAIL  tests/js/VoteButton.test.js > kattintásra az ötlet azonosítójával szavaz\nAssertionError: expected \"vi.fn()\" to be called with arguments: [ 9 ]\n\nReceived:\n\n  1st vi.fn() call:\n\n  [\n-   9,\n+   12,\n  ]\n\n\nNumber of calls: 1\n\n ❯ tests/js/VoteButton.test.js:24:22\n     22|   await button.trigger('click')\n     23|\n     24|   expect(toggleVote).toHaveBeenCalledWith(9)\n       |                      ^\n     25| })\n     26|", "po": "Tests:    27 passed (322 assertions)", "jo": "Tests  1 failed | 6 passed (7)"}, {"ny": "js", "nev": "A becslés minden ötletet átvált", "fajl": "resources/js/voting.js", "regi": "(idea.id === id ? flipped(idea) : idea)", "uj": "flipped(idea)", "ki": "FAIL  tests/js/voting.test.js > az azonnali módosítás csak a megadott ötletet érinti\nAssertionError: expected { ideas: { data: [ …(2) ], …(1) } } to deeply equal { ideas: { data: [ …(2) ], …(1) } }\n\n- Expected\n+ Received\n\n@@ -1,12 +1,12 @@\n  {\n    \"ideas\": {\n      \"data\": [\n        {\n          \"id\": 1,\n-         \"voted\": false,\n-         \"votes\": 5,\n+         \"voted\": true,\n+         \"votes\": 6,\n        },\n        {\n          \"id\": 2,\n          \"voted\": false,\n          \"votes\": 2,\n\n ❯ tests/js/voting.test.js:15:25\n     13|   const props = { ideas: { data: [{ id: 1, votes: 5, voted: false }, {…\n     14|\n     15|   expect(change(props)).toEqual({\n       |                         ^\n     16|     ideas: { data: [{ id: 1, votes: 5, voted: false }, { id: 2, votes:…\n     17|   })", "po": "Tests:    27 passed (322 assertions)", "jo": "Tests  1 failed | 6 passed (7)"}, {"ny": "js", "nev": "Elírás a feliratban: ▼ a ▲ helyett", "fajl": "resources/js/components/VoteButton.vue", "regi": "▲ {{", "uj": "▼ {{", "ki": "FAIL  tests/js/VoteButton.test.js > a szavazatok számát mutatja\nAssertionError: expected '▼ 12' to be '▲ 12' // Object.is equality\n\nExpected: \"▲ 12\"\nReceived: \"▼ 12\"\n\n ❯ tests/js/VoteButton.test.js:16:25\n     14|   const button = mount(VoteButton, { props: { idea } })\n     15|\n     16|   expect(button.text()).toBe('▲ 12')\n       |                         ^\n     17|   expect(button.attributes('aria-pressed')).toBe('false')\n     18| })", "po": "Tests:    27 passed (322 assertions)", "jo": "Tests  1 failed | 6 passed (7)"}];
+const TESZT = {"lista": "$this->get('/ideas')->assertInertia(fn (Assert $page) => $page\n    ->component('ideas/Index')\n    ->has('ideas.data', 5)\n    ->where('ideas.meta.total', 10)\n    ->missing('stats')\n);", "szuro": "$this->get('/ideas?status=new&sort=title')->assertInertia(fn (Assert $page) => $page\n    ->where('filters.status', 'new')\n    ->where('ideas.data.0.title', 'Iskolai filmklub')\n    ->has('ideas.data', 4)\n);", "jog": "$this->actingAs($anna)->get('/ideas/1')->assertInertia(fn (Assert $page) => $page\n    ->component('ideas/Show')\n    ->where('auth.user.name', 'Kovács Anna')\n    ->where('idea.can.delete', true)\n    ->where('idea.can.update', true)\n    ->missing('idea.email')\n);"};
+/* Az Ötletláda (Inertia-változat) szimulált szervere: ugyanazokat a page object válaszokat adja, mint a Laravel. */
+function ISzerver(resz, opt = {}) {
+  const H = 'http://localhost:8000', VER = 'a7a33406823f';
+  const NEV = ['Kovács Anna', 'Szabó Bence', 'Tóth Csilla', 'Nagy Dávid', 'Horváth Emma', 'Kiss Ferenc', 'Varga Gabriella', 'Molnár Hanna', 'Farkas István', 'Balogh Júlia', 'Papp Károly', 'Takács Lili'];
+  const LOG = ['anna', 'bence', 'csilla', 'david', 'emma', 'feri', 'gabi', 'hanna', 'istvan', 'juli', 'karcsi', 'lili'];
+  const KAT = ['Épület', 'Étkezés', 'Programok', 'Tanulás', 'Informatika'].map((name, i) => ({ id: i + 1, name })), KATR = [...KAT].sort((a, b) => a.name < b.name ? -1 : 1);
+  const CIMK = { new: 'beérkezett', reviewing: 'vizsgáljuk', planned: 'tervezzük', done: 'elkészült', rejected: 'elutasítva' };
+  const MEZO = { title: 'cím', category_id: 'kategória', body: 'leírás', comment: 'hozzászólás', name: 'név', email: 'e-mail-cím', password: 'jelszó' }, HO = ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'];
+  const users = NEV.map((name, i) => ({ id: i + 1, name, email: LOG[i] + '@example.com', password: 'password', is_admin: false })); users.push({ id: 13, name: 'Admin Ági', email: 'admin@example.com', password: 'password', is_admin: true });
+  let kid = 0; const nap = d => { const m = /^(\d+)\. (\S+) (\d+)\.$/.exec(d); return +m[1] * 10000 + (HO.indexOf(m[2]) + 1) * 100 + +m[3] };
+  let ideas = [...IADAT].sort((a, b) => a.id - b.id).map(d => ({ id: d.id, title: d.title, body: d.body, category_id: KAT.find(k => k.name === d.category).id, user_id: NEV.indexOf(d.user) + 1, status: d.s, d: d.d, ido: nap(d.d), voters: new Set(Array.from({ length: d.voters_count }, (_, i) => i + 1)), comments: d.comments.map(c => ({ id: ++kid, body: c.body, user: c.user, created: c.ago })) }));
+  const S = { user: opt.user ? users.find(u => u.email === opt.user + '@example.com') : null, get ideas() { return ideas }, users, VER, hibas: false, zar: null, cel: null, uj: {}, flash: {}, lekerdezesek: 0 };
+  const nyitott = i => !['done', 'rejected'].includes(i.status), torol = i => !!S.user && (i.user_id === S.user.id || S.user.is_admin), szerk = i => !!S.user && i.user_id === S.user.id && i.status === 'new';
+  const er = (i, reszl) => { const o = { id: i.id, title: i.title, body: i.body, status: i.status }; if (resz >= 13) o.category_id = i.category_id; Object.assign(o, { category: KAT[i.category_id - 1].name, user: users[i.user_id - 1].name, created: i.d, ...(reszl === 'urlap' ? {} : { votes: i.voters.size }) }); if (resz >= 12) { o.voted = !!S.user && i.voters.has(S.user.id); o.can = { ...(resz >= 15 ? { vote: !!S.user && nyitott(i) } : {}), update: szerk(i), delete: torol(i), changeStatus: !!S.user?.is_admin } } if (reszl === 'lista') o.comments_count = i.comments.length; if (reszl === 'teljes') o.comments = i.comments.map(c => ({ ...c })); return o };
+  const szavrend = (a, b) => b.voters.size - a.voters.size || a.id - b.id;
+  const hiba = (d, sz) => { const h = {}; for (const [m, r] of Object.entries(sz)) { const v = String(d[m] ?? '').trim(), n = MEZO[m]; for (const x of r) { const [k, p] = x.split(':'); let e = null; if (k === 'required' && !v) e = `A(z) ${n} megadása kötelező.`; else if (v) { if (k === 'min' && [...v].length < +p) e = `A(z) ${n} legalább ${p} karakter legyen.`; else if (k === 'max' && [...v].length > +p) e = `A(z) ${n} legfeljebb ${p} karakter lehet.`; else if (k === 'exists' && !KAT.some(c => c.id == v)) e = `A kiválasztott ${n} nem létezik.`; else if (k === 'email' && !/^\S+@\S+\.\S+$/.test(v)) e = `A(z) ${n} nem érvényes e-mail-cím.`; else if (k === 'unique' && users.some(u => u.email === v)) e = `Ez a(z) ${n} már foglalt.`; else if (k === 'confirmed' && d[m + '_confirmation'] !== d[m]) e = `A két ${n} nem egyezik.` } if (e) { h[m] = e; break } } } return Object.keys(h).length ? h : null };
+  const OT = { title: ['required', 'min:5', 'max:100'], category_id: ['required', 'exists'], body: ['required', 'min:10', 'max:2000'] };
+  const at = (hova, mit, uj = {}) => { Object.assign(S.uj, uj); return { status: 302, hova, mit } }, siker = t => ({ flash: { success: t } });
+  // Inertia::render: minden prop függvény vagy érték; részleges kérésnél csak a kértek készülnek el
+  const oldal = (component, props, mit, k, extra = {}) => ({ component, props, mit, ...extra });
+  const kesz = (o, k) => {
+    const kert = k.h['X-Inertia-Partial-Component'] === o.component && k.h['X-Inertia-Partial-Data'] ? k.h['X-Inertia-Partial-Data'].split(',') : null, props = { errors: S.flash.errors ?? {} }, defer = {};
+    const mind = { ...(resz >= 12 ? { auth: { user: S.user && { id: S.user.id, name: S.user.name, is_admin: S.user.is_admin } } } : {}), ...o.props };
+    for (const [n, v] of Object.entries(mind)) { if (kert && !kert.includes(n)) continue; if (v && v.kesve) { if (kert) props[n] = v.kesve(); else (defer[v.csoport || 'default'] ??= []).push(n); continue } props[n] = typeof v === 'function' ? v() : v }
+    const [ut, kerd] = k.url.split('?'), p = { component: o.component, props, url: kerd ? ut + '?' + kerd.split('&').sort((a, b) => a.split('=')[0] < b.split('=')[0] ? -1 : 1).join('&') : ut, version: VER, sharedProps: ['errors', ...(resz >= 12 ? ['auth'] : [])] }; if (Object.keys(defer).length) p.deferredProps = defer; if (S.flash.flash) p.flash = S.flash.flash; return p;
+  };
+  const lapoz = (l, q, per = 5) => { const n = Math.max(1, +q.page || 1), db = Math.max(1, Math.ceil(l.length / per)), u = o => H + '/ideas?' + [...Object.entries(q).filter(([k, v]) => k !== 'page').map(([k, v]) => `${k}=${encodeURIComponent(v)}`), 'page=' + o].join('&'), r = l.slice((n - 1) * per, n * per); return { data: r.map(i => er(i, 'lista')), links: { first: u(1), last: u(db), prev: n > 1 ? u(n - 1) : null, next: n < db ? u(n + 1) : null }, meta: { current_page: n, from: r.length ? (n - 1) * per + 1 : null, last_page: db, links: [{ url: n > 1 ? u(n - 1) : null, label: '&laquo; Previous', page: n > 1 ? n - 1 : null, active: false }, ...Array.from({ length: db }, (_, i) => ({ url: u(i + 1), label: String(i + 1), page: i + 1, active: i + 1 === n })), { url: n < db ? u(n + 1) : null, label: 'Next &raquo;', page: n < db ? n + 1 : null, active: false }], path: H + '/ideas', per_page: per, to: r.length ? (n - 1) * per + r.length : null, total: l.length } } };
+  const keres = q => { let l = [...ideas]; const k = (q.q || '').trim().toLowerCase(); if (k) l = l.filter(i => (i.title + '\n' + i.body).toLowerCase().includes(k)); if (+q.category > 0) l = l.filter(i => i.category_id === +q.category); if (CIMK[q.status]) l = l.filter(i => i.status === q.status); return l.sort({ newest: (a, b) => b.ido - a.ido || a.id - b.id, title: (a, b) => a.title < b.title ? -1 : 1 }[q.sort] || szavrend) };
+  S.keres = keres;
+  const hibalap = (status, k, mit) => resz >= 13 ? { ...oldal('ErrorPage', { status }, mit, k), status } : { status, html: `<h1>${status}</h1>`, mit };
+  // Egy kérés átirányítás nélkül: { status, hova } | { component, props… } | { status, html } | { status, json }
+  S.egy = (m, url, d, h) => {
+    const [p, qs] = url.split('?'), q = Object.fromEntries(new URLSearchParams(qs || '')), k = { url, h }, u = S.user, ref = (h.Referer || '/ideas').replace(H, ''); S.flash = S.uj; S.uj = {};
+    if (S.hibas) { S.uj = S.flash; return { status: 500, html: '<h1>500 | Server Error</h1>', mit: 'váratlan hiba a szerveren' } }
+    if (h['X-Inertia'] && m === 'GET' && S.regi) { S.regi = false; return { status: 409, hely: H + url, mit: 'más a verzió: teljes újratöltés kell' } }
+    const vissza = hh => at(ref, 'hibás adat: vissza, a hibák a session-ben', { errors: hh }), vedett = () => { if (!u) { if (m === 'GET') S.cel = url; return at('/login', 'auth middleware: nincs belépve') } }; let x, v;
+    if (p === '/') return at('/ideas', 'Route::redirect');
+    if (p === '/about' && resz >= 12) return oldal('About', {}, "Route::inertia('/about', 'About')", k);
+    if (p === '/ideas' && m === 'GET') {
+      if (resz < 14) return oldal('ideas/Index', { ideas: () => [...ideas].sort(szavrend).map(i => er(i, 'lista')) }, 'IdeaController@index', k);
+      return oldal('ideas/Index', { ideas: () => lapoz(keres(q), q), filters: { q: (q.q || '').trim(), category: +q.category || '', status: CIMK[q.status] ? q.status : '', sort: q.sort || '' }, categories: () => KATR.map(c => ({ ...c })), stats: { kesve: () => { const o = {}; for (const s of Object.keys(CIMK).sort()) { const n = ideas.filter(i => i.status === s).length; if (n) o[s] = n } return o } } }, 'IdeaController@index', k);
+    }
+    if (resz >= 12) {
+      if (p === '/login' && m === 'GET') return u ? at('/', 'guest middleware') : resz === 12 ? { status: 200, html: 'login', mit: "view('login'): Blade-oldal" } : oldal('auth/Login', {}, 'AuthController@showLogin', k);
+      if (p === '/login') { const hh = hiba(d, { email: ['required', 'email'], password: ['required'] }); if (hh) return vissza(hh); const f = users.find(z => z.email === d.email.trim() && z.password === d.password); if (!f) return vissza({ email: 'Hibás e-mail-cím vagy jelszó.' }); S.user = f; const c = S.cel || '/ideas'; S.cel = null; return at(c, 'AuthController@login: belépve', siker(`Szia, ${f.name}!`)) }
+      if (p === '/logout') { S.user = null; S.cel = null; return at('/ideas', 'AuthController@logout', siker('Kiléptél.')) }
+      if (resz >= 13 && p === '/register') { if (m === 'GET') return u ? at('/', 'guest middleware') : oldal('auth/Register', {}, 'AuthController@showRegister', k); const hh = hiba(d, { name: ['required', 'max:100'], email: ['required', 'email', 'unique'], password: ['required', 'confirmed', 'min:8'] }); if (hh) return vissza(hh); const f = { id: users.length + 1, name: d.name.trim(), email: d.email.trim(), password: d.password, is_admin: false }; users.push(f); S.user = f; return at('/ideas', 'AuthController@register', siker(`Szia, ${f.name}! A regisztráció sikerült.`)) } }
+    if (resz >= 17 && p === '/ideas/similar') { if ((v = vedett())) return v; const sz = (q.title || '').trim().split(/\s+/).filter(w => [...w].length >= 4).map(w => w.toLowerCase()); return { status: 200, json: sz.length ? ideas.filter(i => sz.some(w => i.title.toLowerCase().includes(w))).sort((a, b) => a.title < b.title ? -1 : 1).slice(0, 3).map(i => ({ id: i.id, title: i.title })) : [], mit: 'IdeaController@similar: JSON, nem oldal' } }
+    if (resz >= 13 && p === '/ideas/create') return vedett() || oldal('ideas/Create', { categories: KATR.map(c => ({ ...c })) }, 'IdeaController@create', k);
+    if (resz >= 13 && p === '/ideas' && m === 'POST') { if ((v = vedett())) return v; const hh = hiba(d, OT); if (hh) return vissza(hh); const id = Math.max(...ideas.map(i => i.id)) + 1, ma = new Date(); ideas.push({ id, title: d.title.trim(), body: d.body.trim(), category_id: +d.category_id, user_id: u.id, status: 'new', d: `${ma.getFullYear()}. ${HO[ma.getMonth()]} ${ma.getDate()}.`, ido: ma.getFullYear() * 10000 + (ma.getMonth() + 1) * 100 + ma.getDate(), voters: new Set(), comments: [] }); return at('/ideas/' + id, 'IdeaController@store: mentve', siker('Az ötletet elmentettük.')) }
+    if (resz >= 15 && p === '/board') return vedett() || (u.is_admin ? oldal('Board', { ideas: () => [...ideas].sort(szavrend).map(i => er(i)) }, 'IdeaStatusController@index', k) : hibalap(403, k, 'IdeaPolicy::moderate: false'));
+    if ((x = /^\/ideas\/(\d+)(\/\w+)?$/.exec(p))) {
+      const i = ideas.find(z => z.id === +x[1]), al = x[2] || ''; if (m === 'GET' && !al) return i ? oldal('ideas/Show', { idea: er(i, 'teljes') }, 'IdeaController@show', k) : hibalap(404, k, 'nincs ilyen ötlet');
+      if (resz < 12) return hibalap(404, k, 'nincs ilyen útvonal'); if ((v = vedett())) return v; if (!i) return hibalap(404, k, 'nincs ilyen ötlet'); const tilt = (ok, mit) => ok ? null : hibalap(403, k, `IdeaPolicy::${mit}: false`);
+      if (al === '/edit' && resz >= 13) return tilt(szerk(i), 'update') || oldal('ideas/Edit', { idea: er(i, 'urlap'), categories: KATR.map(c => ({ ...c })) }, 'IdeaController@edit', k);
+      if (!al && m === 'PUT' && resz >= 13) { if ((v = tilt(szerk(i), 'update'))) return v; const hh = hiba(d, OT); if (hh) return vissza(hh); Object.assign(i, { title: d.title.trim(), body: d.body.trim(), category_id: +d.category_id }); return at('/ideas/' + i.id, 'IdeaController@update: mentve', siker('A módosítást elmentettük.')) }
+      if (!al && m === 'DELETE') { if ((v = tilt(torol(i), 'delete'))) return v; ideas = ideas.filter(z => z !== i); return at('/ideas', 'IdeaController@destroy: törölve', siker('Az ötletet töröltük.')) }
+      if (al === '/vote') { if (resz >= 15 && !nyitott(i)) return vissza({ vote: 'Lezárt ötletre már nem lehet szavazni.' }); const van = i.voters.has(u.id); van ? i.voters.delete(u.id) : i.voters.add(u.id); return at(ref, `VoteController@toggle: ${van ? 'sor törölve' : 'sor beszúrva'}`) }
+      if (al === '/comments' && resz >= 13) { const hh = hiba(d, { comment: ['required', 'min:3', 'max:500'] }); if (hh) return vissza(hh); i.comments.push({ id: ++kid, body: d.comment.trim(), user: u.name, created: '1 másodperce' }); return at(ref, 'CommentController@store: mentve', siker('A hozzászólást elmentettük.')) }
+      if (al === '/status' && resz >= 13) { if ((v = tilt(u.is_admin, 'changeStatus'))) return v; i.status = d.status; return at(ref, 'IdeaStatusController@update', siker(`Új állapot: ${CIMK[d.status]}.`)) } }
+    return hibalap(404, k, 'nincs ilyen útvonal');
+  };
+  // Egy kérés az átirányításokkal együtt; a napló minden lépést megkap
+  S.keres_mind = (m, url, d, h, naplo = () => {}) => {
+    let r, n = 0; url = url.replace(H, '');
+    while (true) { r = S.egy(m, url, d, h); const inertia = !!h['X-Inertia']; let st = r.status ?? 200; if (st === 302 && ['PUT', 'PATCH', 'DELETE'].includes(m)) st = 303;
+      if (r.component) r.page = kesz(r, { url, h }); if (r.html === 'login') r.hibak = S.flash.errors;
+      naplo({ m, url, st, mit: r.mit, hova: r.hova, h: { ...h }, d: m === 'GET' ? null : d, page: r.page, json: r.json, inertia }); if (!r.hova || n++ > 4) return { ...r, st, url }; m = 'GET'; url = r.hova; d = {}; h = { ...h, Referer: url } } };
+  S.H = H; return S;
+}
+
+{ const s = $('rtS'); s.innerHTML = [['php', 'A szerveren'], ['js', 'A Vue-komponensben']].map(([k, n]) => `<optgroup label="${n}">${RONT.map((r, i) => r.ny === k ? `<option value="${i}">${esc(r.nev)}</option>` : '').join('')}</optgroup>`).join(''); const ki = () => { const r = RONT[s.value]; $('rtF').textContent = r.fajl; $('rtK').textContent = r.regi.split('\n').map(x => '- ' + x).join('\n') + (r.uj ? '\n' + r.uj.split('\n').map(x => '+ ' + x).join('\n') : ''); $('rtO').textContent = `${r.ki}\n\nPest:   ${r.po}\nVitest: ${r.jo}` }; s.onchange = ki; ki() }
+{ /* mini assertInertia */
+  const ertek = s => { s = s.trim(); if (/^'.*'$/s.test(s)) return s.slice(1, -1); if (/^-?\d+(\.\d+)?$/.test(s)) return +s; if (s === 'true') return true; if (s === 'false') return false; if (s === 'null') return null; throw `Ezt az értéket a keret nem ismeri: ${s}` }, el = (o, p) => p.split('.').reduce((a, k) => a === undefined || a === null ? undefined : a[k], o), van = (o, p) => { const k = p.split('.'), u = k.pop(), x = k.length ? el(o, k.join('.')) : o; return x !== undefined && x !== null && u in Object(x) }, php = v => typeof v === 'string' ? `'${v}'` : JSON.stringify(v);
+  const fut = () => { const t = $('aiT').value; let page = null; try { const m = /\$this(?:->actingAs\(\$(\w+)\))?\s*->get\('([^']*)'\)/.exec(t); if (!m) throw "A teszt így kezdődjön: $this->get('/ideas')"; const S = ISzerver(17, { user: m[1] }); if (m[1] && !S.user) throw `Nincs ilyen felhasználó: $${m[1]}. Használható: $anna, $bence, $admin.`; const r = S.keres_mind('GET', m[2], {}, { 'X-Inertia': 'true' }); page = r.page; const L = [...t.slice(t.indexOf('=> $page') + 8).matchAll(/->(\w+)\(([^)]*)\)/g)]; if (!L.length) throw 'Nincs egyetlen ellenőrzés sem.'; let db = 0;
+      for (const [sor, n, a] of L) { const v = a.match(/'[^']*'|[^,\s][^,]*/g)?.map(ertek) || []; db++; let e = null; const P = page.props;
+        if (n === 'component') { if (page.component !== v[0]) e = `Unexpected Inertia page component.\nFailed asserting that two strings are identical.\n-'${v[0]}'\n+'${page.component}'` } else if (n === 'url') { if (page.url !== v[0]) e = `Unexpected Inertia page url.\n-'${v[0]}'\n+'${page.url}'` } else if (n === 'has') { if (!van(P, v[0])) e = `Property [${v[0]}] does not exist.\nFailed asserting that false is true.`; else if (v.length > 1) { const h = Object.keys(el(P, v[0])).length; if (h !== v[1]) e = `Property [${v[0]}] does not have the expected size.\nFailed asserting that actual size ${h} matches expected size ${v[1]}.` } } else if (n === 'missing') { if (van(P, v[0])) e = `Property [${v[0]}] was found while it was expected to be missing.\nFailed asserting that true is not true.` } else if (n === 'where') { const x = el(P, v[0]); if (!van(P, v[0])) e = `Property [${v[0]}] does not exist.\nFailed asserting that false is true.`; else if (JSON.stringify(x) !== JSON.stringify(v[1])) e = `Property [${v[0]}] does not match the expected value.\n-${php(v[1])}\n+${php(x)}` } else throw `Ezt a hívást a keret nem ismeri: ${n}()`;
+        if (e) { $('aiO').textContent = `✗ FAILED\n\n${e}\n\n➜ ${sor}`; $('aiP').textContent = JSON.stringify(page, null, 2); return } } $('aiO').textContent = `✓ PASS, ${db} ellenőrzés` } catch (x) { $('aiO').textContent = typeof x === 'string' ? x : x.message } $('aiP').textContent = page ? JSON.stringify(page, null, 2) : '' };
+  $('aiK').onclick = fut; seg('aiM', v => { $('aiT').value = TESZT[v]; fut() }); $('aiT').value = TESZT.lista; fut() }
+{ const K = [['A controller elfelejti átadni a kategóriákat', 'p', "Egy has('categories', 5) azonnal elbukik."], ['A gomb látszik, de kattintásra nem hív meg semmit', 'v', 'A komponens tesztje kattint, és ellenőrzi, meghívódott-e a függvény.'], ['Rossz sorrendben jön a lista', 'p', 'A sorrend a szerveren dől el, a propokban látszik.'], ['A controller „votes” néven küldi a számot, a Vue „voteCount” néven várja', 'b', 'Külön-külön mindkét teszt zöld lehet. Csak együtt derül ki, hogy nem illenek össze.'], ['Vendég is elérheti a /board oldalt', 'p', 'Belépés nélkül lekérjük, és átirányítást várunk.'], ['A szűrősáv nem jelzi a szülőnek a beírt szöveget', 'v', "emitted('update:q')"]], N = { p: 'Pest, assertInertia', v: 'Vitest', b: 'csak a böngészős' }; let i = 0; const ki = () => { $('meK').textContent = `${i + 1}/${K.length}. ${K[i][0]}` }; $('meG').addEventListener('click', e => { const v = e.target.closest('[data-v]')?.dataset.v; if (!v) return; const k = K[i]; $('meO').textContent = `${v === k[1] ? 'Jó' : 'Inkább: ' + N[k[1]]}. ${k[0]}: ${k[2]}`; i = (i + 1) % K.length; ki() }); $('meO').textContent = 'Válassz!'; ki() }
+
+</script>
+</body>
+</html>

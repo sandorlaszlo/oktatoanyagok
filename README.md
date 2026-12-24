@@ -76,7 +76,7 @@ Backend fejlesztés Laravellel: adatbázistól az éles üzemig, egy Jegyzetfüz
 
 ### Laravel fullstack
 
-Weboldalak Laravellel: a megoldások áttekintésétől a Blade-en át az Inertia + Vue párosig, egy Ötletláda példán. A Laravel REST API sorozatra épül. A sorozat folyamatosan bővül.
+Weboldalak Laravellel: a megoldások áttekintésétől a Blade-en át az Inertia + Vue párosig, egy Ötletláda példán. A Laravel REST API sorozatra épül. A sorozat 18 részes, teljes.
 
 | # | Rész | Mintaprojekt |
 |---|---|---|
@@ -90,6 +90,14 @@ Weboldalak Laravellel: a megoldások áttekintésétől a Blade-en át az Inerti
 | 8 | [Az első Vue-komponens](anyagok/laravel-fullstack/08-elso-vue-komponens/jegyzet.html) | [vue-alapok](anyagok/laravel-fullstack/mintaprojektek/vue-alapok/) |
 | 9 | [Listák, feltételek, v-model](anyagok/laravel-fullstack/09-listak-es-v-model/jegyzet.html) | [vue-alapok](anyagok/laravel-fullstack/mintaprojektek/vue-alapok/) |
 | 10 | [Komponensek egymás között](anyagok/laravel-fullstack/10-komponensek-egymas-kozott/jegyzet.html) | [vue-alapok](anyagok/laravel-fullstack/mintaprojektek/vue-alapok/) |
+| 11 | [Inertia: Laravel és Vue összekötve](anyagok/laravel-fullstack/11-inertia-bekotese/jegyzet.html) | [otletlada-inertia](anyagok/laravel-fullstack/mintaprojektek/otletlada-inertia/) |
+| 12 | [Elrendezés, közös adatok, jogosultság](anyagok/laravel-fullstack/12-elrendezes-es-kozos-adatok/jegyzet.html) | [otletlada-inertia](anyagok/laravel-fullstack/mintaprojektek/otletlada-inertia/) |
+| 13 | [Űrlapok Inertiával](anyagok/laravel-fullstack/13-inertia-urlapok/jegyzet.html) | [otletlada-inertia](anyagok/laravel-fullstack/mintaprojektek/otletlada-inertia/) |
+| 14 | [Szűrés, lapozás, részleges újratöltés](anyagok/laravel-fullstack/14-szures-es-reszleges-ujratoltes/jegyzet.html) | [otletlada-inertia](anyagok/laravel-fullstack/mintaprojektek/otletlada-inertia/) |
+| 15 | [Azonnali felület](anyagok/laravel-fullstack/15-azonnali-felulet/jegyzet.html) | [otletlada-inertia](anyagok/laravel-fullstack/mintaprojektek/otletlada-inertia/) |
+| 16 | [Tesztelés](anyagok/laravel-fullstack/16-teszteles/jegyzet.html) | [otletlada-inertia](anyagok/laravel-fullstack/mintaprojektek/otletlada-inertia/) |
+| 17 | [API az alkalmazás mellett](anyagok/laravel-fullstack/17-api-az-alkalmazas-mellett/jegyzet.html) | [otletlada-inertia](anyagok/laravel-fullstack/mintaprojektek/otletlada-inertia/) |
+| 18 | [Kezdőcsomag, SSR, élesítés](anyagok/laravel-fullstack/18-kezdocsomag-es-elesites/jegyzet.html) | [otletlada-inertia](anyagok/laravel-fullstack/mintaprojektek/otletlada-inertia/) |
 
 ### C# WPF
 
