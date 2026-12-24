@@ -87,6 +87,9 @@ Weboldalak Laravellel: a megoldások áttekintésétől a Blade-en át az Inerti
 | 5 | [Lista: szűrés és lapozás](anyagok/laravel-fullstack/05-lista-szures-lapozas/jegyzet.html) | [otletlada-teljes](anyagok/laravel-fullstack/mintaprojektek/otletlada-teljes/) |
 | 6 | [Belépés, szavazás, jogosultság](anyagok/laravel-fullstack/06-belepes-es-jogosultsag/jegyzet.html) | [otletlada-teljes](anyagok/laravel-fullstack/mintaprojektek/otletlada-teljes/) |
 | 7 | [Alpine.js és Livewire](anyagok/laravel-fullstack/07-alpine-es-livewire/jegyzet.html) | [otletlada-teljes](anyagok/laravel-fullstack/mintaprojektek/otletlada-teljes/) |
+| 8 | [Az első Vue-komponens](anyagok/laravel-fullstack/08-elso-vue-komponens/jegyzet.html) | [vue-alapok](anyagok/laravel-fullstack/mintaprojektek/vue-alapok/) |
+| 9 | [Listák, feltételek, v-model](anyagok/laravel-fullstack/09-listak-es-v-model/jegyzet.html) | [vue-alapok](anyagok/laravel-fullstack/mintaprojektek/vue-alapok/) |
+| 10 | [Komponensek egymás között](anyagok/laravel-fullstack/10-komponensek-egymas-kozott/jegyzet.html) | [vue-alapok](anyagok/laravel-fullstack/mintaprojektek/vue-alapok/) |
 
 ### C# WPF
 

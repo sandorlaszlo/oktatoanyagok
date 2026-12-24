@@ -1,6 +1,6 @@
 # Ötletláda – teljes Blade-változat
 
-A „Laravel fullstack” sorozat 4–7. részének mintaprojektje. Az [otletlada-blade](../otletlada-blade/) folytatása: be lehet lépni, ötletet beküldeni, módosítani, szavazni, hozzászólni, és van élő kereső.
+A „Laravel fullstack” sorozat 4–7. részének mintaprojektje. Az otletlada-blade projekt folytatása: be lehet lépni, ötletet beküldeni, módosítani, szavazni, hozzászólni, és van élő kereső.
 
 | Rész | Téma | Főbb fájlok |
 |---|---|---|
