@@ -35,7 +35,7 @@ Adatbázis-kezelés és SQL a nulláról, fejlesztőknek és üzemeltetőknek, e
 
 ### Angular
 
-Angular frontend az alapoktól a REST API-ig, egy Társasjáték-gyűjtemény példaalkalmazáson.
+Angular frontend az alapoktól az élesítésig, egy Társasjáték-gyűjtemény példaalkalmazáson. A 12–15. rész json-serverrel, a 16. résztől Laravel backenddel dolgozik. A sorozat 19 részes, teljes.
 
 | # | Rész | Mintaprojekt |
 |---|---|---|
@@ -52,6 +52,12 @@ Angular frontend az alapoktól a REST API-ig, egy Társasjáték-gyűjtemény p�
 | 11 | [Routing](anyagok/angular/11-routing/jegyzet.html) | [tarsasjatek-minta-13](anyagok/angular/mintaprojektek/tarsasjatek-minta-13/) |
 | 12 | [HttpClient és REST API](anyagok/angular/12-httpclient-es-rest-api/jegyzet.html) | [tarsasjatek-minta-13](anyagok/angular/mintaprojektek/tarsasjatek-minta-13/) |
 | 13 | [Reaktív űrlapok](anyagok/angular/13-reaktiv-urlapok/jegyzet.html) | [tarsasjatek-minta-13](anyagok/angular/mintaprojektek/tarsasjatek-minta-13/) |
+| 14 | [Signalos adatlekérés](anyagok/angular/14-signalos-adatlekeres/jegyzet.html) | [tarsasjatek-minta-15](anyagok/angular/mintaprojektek/tarsasjatek-minta-15/) |
+| 15 | [Signal Forms](anyagok/angular/15-signal-forms/jegyzet.html) | [tarsasjatek-minta-15](anyagok/angular/mintaprojektek/tarsasjatek-minta-15/) |
+| 16 | [Laravel backend](anyagok/angular/16-laravel-backend/jegyzet.html) | [tarsasjatek-api](anyagok/angular/mintaprojektek/tarsasjatek-api/) + [tarsasjatek-minta-19](anyagok/angular/mintaprojektek/tarsasjatek-minta-19/) |
+| 17 | [Bejelentkezés és jogosultság](anyagok/angular/17-bejelentkezes-es-jogosultsag/jegyzet.html) | [tarsasjatek-api-auth](anyagok/angular/mintaprojektek/tarsasjatek-api-auth/) + [tarsasjatek-minta-19](anyagok/angular/mintaprojektek/tarsasjatek-minta-19/) |
+| 18 | [Tesztelés](anyagok/angular/18-teszteles/jegyzet.html) | [tarsasjatek-minta-19](anyagok/angular/mintaprojektek/tarsasjatek-minta-19/) |
+| 19 | [Élesítés](anyagok/angular/19-elesites/jegyzet.html) | [tarsasjatek-minta-19](anyagok/angular/mintaprojektek/tarsasjatek-minta-19/) |
 
 ### Laravel REST API
 
@@ -189,7 +195,7 @@ docs/
 
 Minden mintaprojekt mappájában van egy `README.md` a pontos lépésekkel. Röviden:
 
-- **Angular:** `npm install`, majd `npm start`
+- **Angular:** `npm install`, majd `npm start` (a 12–15. részhez előtte `npm run api`, a 16. résztől a mellette lévő Laravel API: `php artisan serve`)
 - **Laravel:** `composer install`, `.env.example` → `.env`, `php artisan key:generate`, `php artisan serve`
 - **Laravel fullstack:** ugyanez, és a `serve` előtt `npm install`, majd `npm run build`
 - **Adatbázis I.:** a `szerviz.sql` importálása phpMyAdminban vagy parancssorból

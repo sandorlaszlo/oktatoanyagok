@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angular 18. rész: Tesztelés – jegyzet</title>
+<meta name="claude:search" content="Angular 18. rész: tesztelés, Vitest, jsdom, ng test, describe, it, expect, TestBed, HttpTestingController, provideHttpClientTesting, mock, vi.spyOn, komponens teszt, httpResource teszt, Signal Forms teszt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<style>
+
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Tesztelés</h1>
+    <p class="lead">Automatikus tesztek Vitesttel: pipe, sima függvény, HTTP kérések kitalált szerverrel, interceptor, guard, komponens, httpResource és Signal Forms szabályok.</p>
+    <p class="meta">Angular · 18. rész · Angular 22 · Tailwind CSS 4 · példa: Társasjáték-gyűjtemény</p>
+    <div class="term"><div class="bar"><i></i><i></i><i></i><span>npm test -- --watch=false</span></div><pre><span class="t-dim"> RUN  v5.1.2 board-games</span>
+<span class="t-ok"> ✓</span> pipes/play-time.pipe.spec.ts <span class="t-dim">&gt;</span> PlayTimePipe <span class="t-dim">&gt;</span> 75 perc → 1 óra 15 perc
+<span class="t-ok"> ✓</span> services/game-api.service.spec.ts <span class="t-dim">&gt;</span> a getAll() kicsomagolja a data tömböt
+<span class="t-ok"> ✓</span> services/auth.service.spec.ts <span class="t-dim">&gt;</span> más címre nem küldi a tokent
+<span class="t-ok"> ✓</span> guards/auth.guard.spec.ts <span class="t-dim">&gt;</span> vendéget a belépésre irányít, a returnUrl-lel
+<span class="t-ok"> ✓</span> components/game-card/game-card.spec.ts <span class="t-dim">&gt;</span> vendégnek nem mutat módosító gombot
+<span class="t-ok"> ✓</span> forms/game-form.schema.spec.ts <span class="t-dim">&gt;</span> a foglalt nevet a szerver válasza alapján jelzi
+<span class="t-dim">   …</span>
+ Test Files  <span class="t-ok">9 passed</span> (9)
+      Tests  <span class="t-ok">33 passed</span> (33)
+<span class="t-dim">   Duration  1.17s</span></pre></div><p class="sample">A Társasjáték 9 tesztfájlja és 33 tesztje (részlet). A teljes futás kb. egy másodperc, böngésző és szerver nélkül.</p>
+  </div>
+</header>
+<style>
+
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. expect, flush, setInput)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#elso">2. Első teszt</a><a href="#fuggvenyek">3. Függvények</a><a href="#http">4. HTTP</a><a href="#guard">5. Guard</a><a href="#komponens">6. Komponens</a><a href="#resource">7. httpResource</a><a href="#urlap">8. Űrlap szabályai</a><a href="#mire">9. Mire jó?</a><a href="#kerdesek">10. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+
+.proba{border-left:4px solid var(--teal);padding:2px 0 2px 16px;margin:0 0 22px}
+.proba li{margin:3px 0}
+.ref{border:1px dashed var(--teal);border-radius:10px;padding:12px 16px;margin:16px 0;max-width:78ch}
+.ref p{margin:4px 0}
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab p{margin:6px 0}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab select,.lab input[type=number]{font:15px Inter,sans-serif;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;max-width:100%}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab label{font-size:15px}
+.lab .err{color:var(--pink);font-size:14px}
+.lab .out{font:13.5px/1.5 "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto;overflow-wrap:anywhere}
+.outw{white-space:pre-wrap!important}
+.cap{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 6px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:light-dark(#fff,#06222e)}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.btn{font:600 14px Inter,system-ui,sans-serif;border:1.5px solid var(--teal);background:var(--teal);color:light-dark(#fff,#06222e);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}
+.btn.alt{background:transparent;color:var(--teal)}
+.btn:disabled{opacity:.45;cursor:default;filter:none}
+.btn:focus-visible,.seg button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 320px;min-width:0}
+.pill{display:inline-block;font:600 13px "JetBrains Mono",monospace;padding:2px 10px;border-radius:999px;background:var(--ice);border:1px solid var(--line)}
+.pill.ok{background:#9fe0bb;color:#06222e;border-color:#9fe0bb}.pill.bad{background:#ffb3cf;color:#06222e;border-color:#ffb3cf}.pill.run{background:#9fd3e6;color:#06222e;border-color:#9fd3e6}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font:14px "JetBrains Mono",monospace;margin:8px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+
+</style>
+<main>
+<section class="sec" id="attekintes"><div class="wrap">
+<h2>1. Miért és mit tesztelünk?</h2>
+<p class="point">Egy automatikus teszt egy kis program, amely lefuttatja az alkalmazás egy darabját, és ellenőrzi az eredményt. Ha később valaki elront valamit, a teszt jelez, mielőtt a hiba a felhasználóhoz kerülne.</p>
+<p>Az Angular 22 új projektjében a tesztfuttató a <b>Vitest</b>, a böngészőt a <b>jsdom</b> helyettesíti (egy böngészőt utánzó JavaScript könyvtár). A tesztfájlok neve <code>.spec.ts</code>-re végződik, és a tesztelt fájl mellett vannak. Az <code>ng generate</code> is készít mindegyikhez egy üres tesztet.</p><div class="tbl"><table class="stack"><thead><tr><th>Parancs</th><th>Mit csinál?</th></tr></thead><tbody><tr><td><code>npm test</code> (<code>ng test</code>)</td><td>lefuttatja a teszteket, és figyeli a fájlokat: mentéskor újrafut</td></tr><tr><td><code>ng test --watch=false</code></td><td>egyszer fut le (pl. a beadás előtt)</td></tr><tr><td><code>ng test --include src/app/pipes</code></td><td>csak egy mappa vagy fájl tesztjei</td></tr><tr><td><code>ng test --filter PlayTime</code></td><td>csak a nevükben ezt tartalmazó tesztek</td></tr></tbody></table></div><div class="tbl"><table class="stack"><thead><tr><th>Tesztfájl</th><th>Mit tesztel?</th><th>Fajta</th></tr></thead><tbody><tr><td><code>pipes/*.pipe.spec.ts</code></td><td>a pipe-ok szövegét</td><td>egység, Angular nélkül</td></tr><tr><td><code>forms/game-form.model.spec.ts</code></td><td>az űrlapmodell átalakításait</td><td>egység, Angular nélkül</td></tr><tr><td><code>forms/game-form.schema.spec.ts</code></td><td>az űrlap szabályait (Signal Forms)</td><td>egység, TestBed-del</td></tr><tr><td><code>services/game-api.service.spec.ts</code></td><td>a HTTP kéréseket</td><td>HTTP, kitalált szerverrel</td></tr><tr><td><code>services/auth.service.spec.ts</code></td><td>a bejelentkezést és az interceptort</td><td>HTTP</td></tr><tr><td><code>guards/auth.guard.spec.ts</code></td><td>a guardot</td><td>egység, TestBed-del</td></tr><tr><td><code>components/game-card/game-card.spec.ts</code></td><td>a kártya megjelenését és gombjait</td><td>komponens</td></tr><tr><td><code>pages/game-details-page/…spec.ts</code></td><td>az oldalt a httpResource-szal</td><td>komponens + HTTP</td></tr></tbody></table></div><div class="note"><p>A projektet a sorozat elején tesztek nélkül hozták létre. A tesztekhez az <code>angular.json</code> <code>test</code> célpontja (<code>"builder": "@angular/build:unit-test"</code>) és két fejlesztői csomag kell: <code>npm install -D vitest jsdom</code>. Egy új <code>ng new</code> projektben ezek eleve megvannak.</p></div>
+</div></section>
+<section class="sec" id="elso"><div class="wrap">
+<h2>2. Az első teszt: egy pipe</h2>
+<p class="point">A pipe egy sima osztály egy transform() metódussal. Angular nélkül is létrehozható és meghívható, ezért ez a legegyszerűbb teszt.</p>
+<div class="cb"><div class="fn">src/app/pipes/play-time.pipe.spec.ts</div><pre><code class="language-typescript">import { PlayTimePipe } from './play-time.pipe';
+
+// A pipe egy sima osztály: Angular nélkül, közvetlenül tesztelhető
+describe('PlayTimePipe', () =&gt; {
+  const pipe = new PlayTimePipe();
+
+  it('egy óránál rövidebb időt percben ír ki', () =&gt; {
+    expect(pipe.transform(45)).toBe('45 perc');
+  });
+
+  // Ugyanaz a teszt több bemenettel: táblázatos teszt
+  it.each([
+    [60, '1 óra'],
+    [75, '1 óra 15 perc'],
+    [120, '2 óra'],
+    [0, '0 perc'],
+  ])('%i perc → %s', (minutes, expected) =&gt; {
+    expect(pipe.transform(minutes)).toBe(expected);
+  });
+});</code></pre></div><div class="tbl"><table class="stack"><thead><tr><th>Függvény</th><th>Jelentése</th></tr></thead><tbody><tr><td><code>describe('név', () =&gt; { … })</code></td><td>a tesztek csoportja (általában egy osztályé)</td></tr><tr><td><code>it('mit csinál', () =&gt; { … })</code></td><td>egy teszt; a neve egy mondat arról, amit ellenőriz</td></tr><tr><td><code>it.each([...])('%i → %s', …)</code></td><td>ugyanaz a teszt több bemenettel; a <code>%i</code>, <code>%s</code> helyére kerülnek az értékek</td></tr><tr><td><code>expect(érték)</code></td><td>amit ellenőrzünk</td></tr><tr><td><code>beforeEach</code>, <code>afterEach</code></td><td>minden teszt előtt / után lefut</td></tr></tbody></table></div><div class="tbl"><table class="stack"><thead><tr><th>Ellenőrzés (matcher)</th><th>Mikor teljesül?</th></tr></thead><tbody><tr><td><code>toBe(x)</code></td><td>pontosan ugyanaz (számok, szövegek, ugyanaz az objektum)</td></tr><tr><td><code>toEqual(x)</code></td><td>ugyanolyan tartalmú (objektumok, tömbök)</td></tr><tr><td><code>toContain(x)</code></td><td>a szöveg vagy tömb tartalmazza</td></tr><tr><td><code>toMatch(/…/)</code></td><td>a szöveg illeszkedik a reguláris kifejezésre</td></tr><tr><td><code>toBeNull()</code>, <code>toBeTruthy()</code></td><td>null / igaznak számító érték</td></tr><tr><td><code>toBeInstanceOf(Osztály)</code></td><td>az osztály példánya</td></tr><tr><td><code>toHaveBeenCalledWith(…)</code></td><td>a kémkedett függvényt ezekkel hívták (lásd lent)</td></tr><tr><td><code>not.toBe(x)</code></td><td>bármelyik tagadása</td></tr></tbody></table></div><h3>Ha egy teszt elbukik</h3><p>A jegyzet készítésekor a pipe-ból próbaképp kikerült a „kerek óra” ág. Két teszt bukott el, ez a kimenet:</p><div class="term"><div class="bar"><i></i><i></i><i></i><span>npm test</span></div><pre><span class="t-x"> FAIL  src/app/pipes/play-time.pipe.spec.ts &gt; PlayTimePipe &gt; 60 perc → 1 óra</span>
+<span class="t-x">AssertionError: expected '1 óra 0 perc' to be '1 óra' // Object.is equality</span>
+<span class="t-ok">Expected: "1 óra"</span>
+<span class="t-x">Received: "1 óra 0 perc"</span>
+ <span class="t-dim">❯ src/app/pipes/play-time.pipe.spec.ts:18:37</span>
+<span class="t-dim">     18|     expect(pipe.transform(minutes)).toBe(expected);</span>
+
+      Tests  <span class="t-x">2 failed</span> | <span class="t-ok">31 passed</span> (33)</pre></div><p>A kimenet megmondja, melyik teszt bukott el, mit várt, mit kapott, és melyik sorban. A teszt neve egy mondat, ezért a hiba a kód megnyitása nélkül is érthető.</p>
+</div></section>
+<section class="sec" id="fuggvenyek"><div class="wrap">
+<h2>3. Sima függvények tesztje</h2>
+<p class="point">A 15. rész űrlapmodelljének átalakító függvényei sem használnak Angulart. Ezeknél könnyű elfelejteni egy esetet, ezért különösen megéri tesztelni őket.</p>
+<div class="cb"><div class="fn">src/app/testing/test-data.ts</div><pre><code class="language-typescript">import { BoardGame } from '../models/board-game.model';
+
+// Tesztadat: egy játék, amelynek bármelyik mezője felülírható
+export function makeGame(changes: Partial&lt;BoardGame&gt; = {}): BoardGame {
+  return {
+    id: 1,
+    name: 'Catan',
+    category: 'Stratégiai',
+    minPlayers: 3,
+    maxPlayers: 4,
+    playTime: 75,
+    rating: 4,
+    tags: ['kocka', 'kereskedés'],
+    lent: false,
+    price: 14990,
+    purchasedAt: '2021-12-24',
+    ...changes,
+  };
+}</code></pre></div><div class="cb"><div class="fn">src/app/forms/game-form.model.spec.ts (részlet)</div><pre><code class="language-typescript">it('a játékból űrlapmodell, és vissza ugyanaz lesz', () =&gt; {
+  const game = makeGame();
+  const { id, ...rest } = game;
+  expect(toNewGame(toGameForm(game), game.lent)).toEqual(rest);
+});
+
+it('mentéskor levágja a név körüli szóközöket', () =&gt; {
+  const model = { ...toGameForm(makeGame()), name: '  Azul ' };
+  expect(toNewGame(model, false).name).toBe('Azul');
+});
+
+it('a címkék tömbjéről másolatot készít', () =&gt; {
+  const game = makeGame();
+  const model = toGameForm(game);
+  model.tags.push('új');
+  expect(game.tags).toEqual(['kocka', 'kereskedés']);
+});</code></pre></div><p>A <code>makeGame()</code> egy tesztadat-készítő: minden teszt egy teljes, érvényes játékot kap, és csak azt írja át, ami neki fontos (<code>makeGame({ id: 2, name: 'Azul' })</code>). Így a tesztek rövidek maradnak.</p><p>Az utolsó teszt egy valódi hibát véd ki: ha a <code>toGameForm()</code> <code>[...game.tags]</code> helyett <code>game.tags</code>-et adna, a címkék kipipálása az űrlapon a betöltött játék tömbjét is módosítaná. A jegyzet próbájában ezzel a változtatással pontosan ez a teszt bukott el.</p>
+</div></section>
+<section class="sec" id="http"><div class="wrap">
+<h2>4. HTTP kérések tesztje szerver nélkül</h2>
+<p class="point">Egy teszt ne függjön egy futó szervertől. A provideHttpClientTesting() a valódi kérések helyére egy kitalált szervert tesz: a HttpTestingController elkapja a kérést, a teszt megnézi, és megadja rá a választ.</p>
+<div class="cb"><div class="fn">src/app/services/game-api.service.spec.ts (részlet)</div><pre><code class="language-typescript">describe('GameApiService', () =&gt; {
+  let api: GameApiService;
+  let http: HttpTestingController;
+
+  beforeEach(() =&gt; {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    api = TestBed.inject(GameApiService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  // Minden teszt után: nem maradt megválaszolatlan vagy váratlan kérés
+  afterEach(() =&gt; http.verify());
+
+  it('a getAll() kicsomagolja a data tömböt', () =&gt; {
+    let result: unknown;
+    api.getAll().subscribe((games) =&gt; (result = games));
+
+    const req = http.expectOne(`${API_URL}/games`);
+    expect(req.request.method).toBe('GET');
+    req.flush({ data: [makeGame(), makeGame({ id: 2, name: 'Azul' })] });
+
+    expect(result).toEqual([makeGame(), makeGame({ id: 2, name: 'Azul' })]);
+  });</code></pre></div><div class="tbl"><table class="stack"><thead><tr><th>Kód</th><th>Jelentése</th></tr></thead><tbody><tr><td><code>TestBed.configureTestingModule({ providers })</code></td><td>egy kis Angular alkalmazás csak a tesztnek, ugyanolyan providerekkel, mint az <code>app.config.ts</code></td></tr><tr><td><code>TestBed.inject(GameApiService)</code></td><td>a service példánya, mint egy <code>inject()</code></td></tr><tr><td><code>http.expectOne(url)</code></td><td>pontosan egy ilyen kérés ment el, különben a teszt elbukik</td></tr><tr><td><code>req.request.method</code>, <code>.body</code>, <code>.params</code>, <code>.headers</code></td><td>a kérés adatai</td></tr><tr><td><code>req.flush(törzs)</code></td><td>a válasz (alapból 200)</td></tr><tr><td><code>req.flush(törzs, { status: 422, statusText })</code></td><td>hibás válasz</td></tr><tr><td><code>http.verify()</code></td><td>nem maradt megválaszolatlan kérés</td></tr></tbody></table></div><div class="cb"><div class="fn">src/app/services/game-api.service.spec.ts (részlet)</div><pre><code class="language-typescript">it('a create() POST-ot küld a játékkal, és a mentett játékot adja', () =&gt; {
+  const { id, ...newGame } = makeGame();
+  let saved: unknown;
+  api.create(newGame).subscribe((game) =&gt; (saved = game));
+
+  const req = http.expectOne(`${API_URL}/games`);
+  expect(req.request.method).toBe('POST');
+  expect(req.request.body).toEqual(newGame);
+  req.flush({ data: makeGame({ id: 13 }) }, { status: 201, statusText: 'Created' });
+
+  expect(saved).toEqual(makeGame({ id: 13 }));
+});</code></pre></div><h3>Az interceptor</h3><div class="cb"><div class="fn">src/app/services/auth.service.spec.ts (részlet)</div><pre><code class="language-typescript">beforeEach(() =&gt; {
+  localStorage.clear();
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      provideHttpClient(withInterceptors([authInterceptor])),
+      provideHttpClientTesting(),
+    ],
+  });
+  auth = TestBed.inject(AuthService);
+  http = TestBed.inject(HttpTestingController);
+  client = TestBed.inject(HttpClient);
+});
+
+afterEach(() =&gt; http.verify());
+
+function login(): void {
+  auth.login('test@example.com', 'password').subscribe();
+  http.expectOne(`${API_URL}/login`).flush({ user, token: '1|abc' });
+}</code></pre></div><div class="cb"><div class="fn">src/app/services/auth.service.spec.ts (részlet)</div><pre><code class="language-typescript">it('401-es válaszra kijelentkeztet, és a belépésre navigál', () =&gt; {
+  const router = TestBed.inject(Router);
+  const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+  login();
+
+  client.patch(`${API_URL}/games/5`, { lent: true }).subscribe({ error: () =&gt; {} });
+  http.expectOne(`${API_URL}/games/5`).flush({ message: 'Authentication required.' }, { status: 401, statusText: 'Unauthorized' });
+
+  expect(auth.isLoggedIn()).toBe(false);
+  expect(localStorage.getItem('tarsasjatek-auth')).toBeNull();
+  expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/' } });
+});</code></pre></div><p>A <code>vi.spyOn(router, 'navigate')</code> egy <b>kém</b>: lecseréli a metódust, és megjegyzi, hogyan hívták. A <code>mockResolvedValue(true)</code> miatt valódi navigálás nem történik. Utána a <code>toHaveBeenCalledWith</code> ellenőrzi a hívás paramétereit.</p>
+</div></section>
+<section class="sec" id="guard"><div class="wrap">
+<h2>5. Egy guard tesztje</h2>
+<p class="point">A guard egy függvény, amely inject()-et használ. A TestBed.runInInjectionContext() egy olyan környezetben futtatja, ahol az inject() működik.</p>
+<div class="cb"><div class="fn">src/app/guards/auth.guard.spec.ts</div><pre><code class="language-typescript">import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import { authGuard } from './auth.guard';
+import { AuthService } from '../services/auth.service';
+
+describe('authGuard', () =&gt; {
+  // A guard egy függvény, amely inject()-et használ: injektálási környezetben kell hívni
+  function runGuard(url: string) {
+    return TestBed.runInInjectionContext(() =&gt;
+      authGuard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
+    );
+  }
+
+  beforeEach(() =&gt; {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+
+  it('bejelentkezve átengedi', () =&gt; {
+    // Csak a guard által olvasott signalt cseréljük le
+    TestBed.overrideProvider(AuthService, { useValue: { isLoggedIn: () =&gt; true } });
+    expect(runGuard('/games/new')).toBe(true);
+  });
+
+  it('vendéget a belépésre irányít, a returnUrl-lel', () =&gt; {
+    TestBed.overrideProvider(AuthService, { useValue: { isLoggedIn: () =&gt; false } });
+    const result = runGuard('/games/new');
+    expect(result).toBeInstanceOf(UrlTree);
+    expect(result.toString()).toBe('/login?returnUrl=%2Fgames%2Fnew');
+  });
+});</code></pre></div><p>A <code>TestBed.overrideProvider(AuthService, { useValue: … })</code> a valódi service helyére egy kitalált objektumot ad (<b>mock</b>). Ennek csak annyi kell, amennyit a guard használ: egy <code>isLoggedIn()</code> függvény. A teszt így nem függ attól, hogyan jelentkezik be valaki.</p>
+</div></section>
+<section class="sec" id="komponens"><div class="wrap">
+<h2>6. Egy komponens tesztje</h2>
+<p class="point">A komponens tesztje létrehozza a komponenst a jsdom „böngészőjében”, beállítja a bemeneteit, és a megjelenő HTML-t ellenőrzi, mintha egy felhasználó nézné.</p>
+<div class="cb"><div class="fn">src/app/components/game-card/game-card.spec.ts (részlet)</div><pre><code class="language-typescript">describe('GameCard', () =&gt; {
+  // Egy kitalált AuthService: a teszt állítja, ki van bejelentkezve
+  const loggedIn = signal(false);
+  const admin = signal(false);
+
+  beforeEach(() =&gt; {
+    loggedIn.set(false);
+    admin.set(false);
+    TestBed.configureTestingModule({
+      imports: [GameCard],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LOCALE_ID, useValue: 'hu' },
+        { provide: AuthService, useValue: { isLoggedIn: loggedIn, isAdmin: admin } },
+      ],
+    });
+  });
+
+  async function render(game = makeGame()) {
+    const fixture = TestBed.createComponent(GameCard);
+    // A bemenet beállítása kívülről, ahogy a szülő sablonja tenné
+    fixture.componentRef.setInput('game', game);
+    fixture.detectChanges();
+    // A kártya az EveningService-en át a GameService listáját is használja: az a
+    // httpResource elküldi a GET /api/games kérést. Amíg nincs rá válasz, az alkalmazás
+    // „dolgozik”, és a whenStable() nem térne vissza. Ezért válaszolunk rá.
+    TestBed.inject(HttpTestingController).expectOne(`${API_URL}/games`).flush({ data: [] });
+    await fixture.whenStable();
+    return fixture;
+  }</code></pre></div><div class="cb"><div class="fn">src/app/components/game-card/game-card.spec.ts (részlet)</div><pre><code class="language-typescript">it('bejelentkezve szerkeszthet, de törölni csak az admin tud', async () =&gt; {
+  loggedIn.set(true);
+  const fixture = await render();
+  expect(buttons(fixture.nativeElement)).toEqual(['Catan', 'Csere', 'Játékestre', 'Szerkesztés']);
+
+  admin.set(true);
+  await fixture.whenStable();
+  expect(buttons(fixture.nativeElement)).toContain('Törlés');
+});</code></pre></div><div class="tbl"><table class="stack"><thead><tr><th>Kód</th><th>Jelentése</th></tr></thead><tbody><tr><td><code>TestBed.createComponent(GameCard)</code></td><td>a komponens létrehozása; a <code>fixture</code> a tesztelő „fogantyúja”</td></tr><tr><td><code>fixture.componentRef.setInput('game', g)</code></td><td>bemenet beállítása, ahogy a szülő sablonja tenné</td></tr><tr><td><code>fixture.detectChanges()</code></td><td>változásészlelés most</td></tr><tr><td><code>await fixture.whenStable()</code></td><td>megvárja, amíg minden lefutott és frissült</td></tr><tr><td><code>fixture.nativeElement</code></td><td>a komponens HTML eleme: <code>querySelector</code>, <code>textContent</code>, <code>click()</code></td></tr></tbody></table></div><p>Az <code>AuthService</code> helyén itt is egy kitalált objektum van, de ennek a mezői igazi signalok. A teszt átállítja őket (<code>admin.set(true)</code>), és a kártya frissül, ahogy egy bejelentkezésnél.</p><h3>Két meglepetés a tesztírás közben</h3><div class="two"><div class="card"><h4>A whenStable() nem tért vissza</h4><p>Az első változatban minden kártyateszt 5 másodperc után elbukott (<code>Test timed out in 5000ms</code>). Ok: a kártya az <code>EveningService</code>-en át a <code>GameService</code>-t is használja, annak <code>httpResource</code>-a elküldi a <code>GET /api/games</code>-t. Amíg arra nincs válasz, az alkalmazás „dolgozik”, és a <code>whenStable()</code> vár. Megoldás: válaszolni rá (<code>expectOne(…).flush(…)</code>).</p></div><div class="card"><h4>A „14 990 Ft” nem egyezett</h4><p>A kiírt szövegben a szám és a pénznem között nem sima szóköz van, hanem nem törő szóköz. A <code>toContain('14 990 Ft')</code> ezért elbukott, pedig a képernyőn ugyanaz látszik. Megoldás: <code>toMatch(/14\s990\sFt/)</code>, mert a <code>\s</code> minden szóközfélére illeszkedik.</p></div></div>
+</div></section>
+<section class="sec" id="resource"><div class="wrap">
+<h2>7. Egy oldal tesztje httpResource-szal</h2>
+<p class="point">A httpResource is a HttpClient-et használja, ezért a HttpTestingController ennek a kéréseit is elkapja. A részletek oldalán a láncolt resource (14. rész) miatt a kérések egymás után jönnek.</p>
+<div class="cb"><div class="fn">src/app/pages/game-details-page/game-details-page.spec.ts (részlet)</div><pre><code class="language-typescript">async function open(id: string) {
+  const fixture = TestBed.createComponent(GameDetailsPage);
+  // Az útvonal paramétere szövegként érkezne: /games/1
+  fixture.componentRef.setInput('id', id);
+  // A resource a változásészleléskor küldi a kérést
+  fixture.detectChanges();
+  // Az oldal a GameService-t is használja (hibaüzenet, törlés), annak a listája
+  // is egy httpResource: erre a kérésre is válaszolni kell
+  http.expectOne(`${API_URL}/games`).flush({ data: [] });
+  return fixture;
+}
+
+it('betöltés közben a Betöltés… szöveget mutatja, utána a játékot', async () =&gt; {
+  const fixture = await open('1');
+  expect(fixture.nativeElement.textContent).toContain('Betöltés…');
+
+  http.expectOne(`${API_URL}/games/1`).flush({ data: makeGame() });
+  // A httpResource a választ egy mikrotaszkkal később adja át (await Promise.resolve()),
+  // a tick() pedig lefuttatja a változásészlelést. A whenStable() itt még nem térne
+  // vissza, mert a láncolt resource kérése válaszra vár.
+  await Promise.resolve();
+  TestBed.tick();
+
+  expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Catan');
+  // A láncolt resource csak most, a játék után kérdez a kategóriára
+  const similar = http.expectOne((r) =&gt; r.url === `${API_URL}/games` &amp;&amp; r.params.get('category') === 'Stratégiai');
+  similar.flush({ data: [makeGame(), makeGame({ id: 7, name: 'Splendor' })] });
+  await fixture.whenStable();
+
+  expect(fixture.nativeElement.textContent).toContain('Splendor');
+});</code></pre></div><ol class="steps"><li>A <code>setInput('id', '1')</code> és a <code>detectChanges()</code> után elmegy a <code>GET /api/games/1</code> (és a <code>GameService</code> listája).</li><li>A <code>flush()</code> megadja a játékot. A <code>httpResource</code> ezt egy mikrotaszkkal később adja tovább, ezért kell az <code>await Promise.resolve()</code>, a <code>TestBed.tick()</code> pedig frissíti a nézetet.</li><li>Most már látszik a játék neve, és elment a láncolt kérés: <code>GET /api/games?category=Stratégiai</code>.</li><li>Erre is válaszolunk; ezután nincs több függő kérés, a <code>whenStable()</code> visszatér.</li></ol><p>A jegyzet tesztjében a <code>TestBed.tick()</code> nélkül, és az <code>await Promise.resolve()</code> nélkül is üres maradt a <code>h1</code>. Mindkét lépés kell.</p>
+</div></section>
+<section class="sec" id="urlap"><div class="wrap">
+<h2>8. Signal Forms szabályok tesztje sablon nélkül</h2>
+<p class="point">A Signal Forms űrlapja egy signalból készül, a sablon nem kell hozzá. A szabályok így közvetlenül tesztelhetők: a teszt beállít egy értéket, és megnézi a mező hibáit.</p>
+<div class="cb"><div class="fn">src/app/forms/game-form.schema.spec.ts (részlet)</div><pre><code class="language-typescript">// A form() injektálási környezetet kér (a validateHttp miatt is)
+function createForm(model = emptyGameForm(), exceptId: number | null = null) {
+  return TestBed.runInInjectionContext(() =&gt; form(signal(model), gameFormSchema(() =&gt; exceptId)));
+}
+
+const kinds = (errors: { kind: string }[]) =&gt; errors.map((e) =&gt; e.kind);
+
+it('az üres űrlap érvénytelen, a név kötelező', () =&gt; {
+  const f = createForm();
+  expect(f().valid()).toBe(false);
+  expect(kinds(f.name().errors())).toEqual(['required']);
+});
+
+it('a maximum nem lehet kisebb a minimumnál', () =&gt; {
+  const f = createForm();
+  f.players.min().value.set(4);
+  f.players.max().value.set(2);
+  expect(kinds(f.players.max().errors())).toEqual(['playersRange']);
+});</code></pre></div><div class="cb"><div class="fn">src/app/forms/game-form.schema.spec.ts (részlet)</div><pre><code class="language-typescript">it('a foglalt nevet a szerver válasza alapján jelzi', async () =&gt; {
+  const f = createForm({ ...toGameForm(makeGame()), name: 'catan' });
+  TestBed.tick();
+
+  const req = TestBed.inject(HttpTestingController).expectOne((r) =&gt; r.url === `${API_URL}/games`);
+  expect(req.request.params.get('name')).toBe('catan');
+  expect(f.name().pending()).toBe(true);
+
+  req.flush({ data: [makeGame({ id: 1, name: 'Catan' })] });
+  await Promise.resolve();
+
+  expect(kinds(f.name().errors())).toEqual(['nameTaken']);
+  expect(f().valid()).toBe(false);
+});</code></pre></div><p>A <code>validateHttp</code> egy <code>httpResource</code>, ezért ugyanúgy kell kezelni, mint az előző pontban: <code>tick()</code>, <code>expectOne</code>, <code>flush</code>, <code>await Promise.resolve()</code>. Közben a mező <code>pending()</code> értéke igaz.</p>
+</div></section>
+<section class="sec" id="mire"><div class="wrap">
+<h2>9. Mit fognak meg ezek a tesztek?</h2>
+<p class="point">Egy teszt annyit ér, amennyi hibát megfog. A jegyzet készítésekor hat szándékos hibát tettek a kódba, egyenként, és lefuttatták a teszteket.</p>
+<div class="lab" id="mu"><h4>Próbáld ki: tegyél hibát a kódba</h4>
+<p class="cap">Válassz egy hibát: a lista azt mutatja, mi történt a jegyzet próbájában.</p>
+<div class="ctl"><select id="muSel" aria-label="Hiba">
+<option value="A">PlayTimePipe: kimarad a „kerek óra” ág</option>
+<option value="B">authInterceptor: a tokent minden címre elküldi</option>
+<option value="C">GameApiService.getAll(): nincs map(res =&gt; res.data)</option>
+<option value="D">GameCard: a Törlés gomb nem csak adminnak látszik</option>
+<option value="E">authGuard: UrlTree helyett false</option>
+<option value="F">toGameForm(): game.tags másolat nélkül</option>
+</select></div>
+<div class="out outw" id="muOut"></div></div><p>Mind a hat hibát pontosan az a teszt fogta meg, amelyik arra a viselkedésre vonatkozott. Fordítva is igaz: amit egyik teszt sem ellenőriz (pl. a játékest stopperje), azt a tesztek nem védik.</p><div class="note"><p>A <code>ng test --coverage</code> megmutatja, a kód mely sorait futtatták a tesztek. Ehhez még egy csomag kell (<code>npm install -D @vitest/coverage-v8</code>). A lefedettség csak azt mondja meg, mi futott le, azt nem, hogy a teszt ellenőrizte-e az eredményt.</p></div>
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>10. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a Vitest és mi a jsdom szerepe?</summary><p>A Vitest a tesztfuttató; a jsdom egy böngészőt utánzó könyvtár, ebben jön létre a komponensek HTML-je.</p></details><details><summary>Mi a különbség a toBe és a toEqual között?</summary><p>A toBe pontos egyezést néz (ugyanaz az érték vagy objektum), a toEqual a tartalmat hasonlítja össze.</p></details><details><summary>Miért nem kell TestBed egy pipe teszteléséhez?</summary><p>Mert a pipe egy sima osztály, Angular nélkül is létrehozható és meghívható.</p></details><details><summary>Mit csinál a HttpTestingController?</summary><p>Elkapja a HttpClient kéréseit; a teszt megnézi őket (expectOne), és megadja a választ (flush).</p></details><details><summary>Mire való a http.verify() az afterEach-ben?</summary><p>Ellenőrzi, hogy nem maradt megválaszolatlan vagy váratlan kérés.</p></details><details><summary>Mi az a mock és mi az a kém (spy)?</summary><p>A mock egy kitalált helyettes objektum (pl. egy AuthService isLoggedIn függvénnyel). A kém egy valódi metódust figyel (és cserél le), és megjegyzi, hogyan hívták.</p></details><details><summary>Miért kell runInInjectionContext a guard teszteléséhez?</summary><p>Mert a guard inject()-et használ, ami csak injektálási környezetben működik.</p></details><details><summary>Hogyan kap egy komponens bemenetet a tesztben?</summary><p>A fixture.componentRef.setInput('game', érték) hívással.</p></details><details><summary>Miért nem tért vissza a whenStable() a kártya tesztjében?</summary><p>Mert a GameService httpResource kérése válaszra várt; amíg van függő kérés, az alkalmazás nem stabil.</p></details><details><summary>Hogyan tesztelhetők a Signal Forms szabályai sablon nélkül?</summary><p>Injektálási környezetben form()-ot kell készíteni egy signalból, beállítani a mezők értékét (value.set), és megnézni az errors()-t.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+</style>
+<footer><div class="wrap"><p>Társasjáték-gyűjtemény példa · Angular 22.3 · Tailwind CSS 4 · a kódok egy futó projektben lefordultak, és böngészőben ki lettek próbálva. Következő rész: Élesítés.</p><p>A sorozat: <a href="../01-projekt-es-felepites/jegyzet.html" style="color:var(--teal)">1. Projekt és felépítés</a> · <a href="../02-sablon-es-adatkotes/jegyzet.html" style="color:var(--teal)">2. Sablon és adatkötés</a> · <a href="../03-vezerlesi-szerkezetek-es-modellek/jegyzet.html" style="color:var(--teal)">3. @if, @for és modellek</a> · <a href="../04-komponensek-kommunikacioja/jegyzet.html" style="color:var(--teal)">4. Komponensek kommunikációja</a> · <a href="../05-valtozasfigyeles-es-signalok/jegyzet.html" style="color:var(--teal)">5. Változásfigyelés és signalok</a> · <a href="../06-urlapok-es-szures/jegyzet.html" style="color:var(--teal)">6. Űrlapok ngModel-lel és szűrés</a> · <a href="../07-urlap-validalas/jegyzet.html" style="color:var(--teal)">7. Űrlap-validálás</a> · <a href="../08-service-ek-es-crud/jegyzet.html" style="color:var(--teal)">8. Service-ek és CRUD</a> · <a href="../09-pipe-ok/jegyzet.html" style="color:var(--teal)">9. Pipe-ok</a> · <a href="../10-tartalomvetites-eletciklus-direktivak/jegyzet.html" style="color:var(--teal)">10. Tartalomvetítés, életciklus, direktívák</a> · <a href="../11-routing/jegyzet.html" style="color:var(--teal)">11. Routing</a> · <a href="../12-httpclient-es-rest-api/jegyzet.html" style="color:var(--teal)">12. HttpClient és REST API</a> · <a href="../13-reaktiv-urlapok/jegyzet.html" style="color:var(--teal)">13. Reaktív űrlapok</a> · <a href="../14-signalos-adatlekeres/jegyzet.html" style="color:var(--teal)">14. Signalos adatlekérés</a> · <a href="../15-signal-forms/jegyzet.html" style="color:var(--teal)">15. Signal Forms</a> · <a href="../16-laravel-backend/jegyzet.html" style="color:var(--teal)">16. Laravel backend</a> · <a href="../17-bejelentkezes-es-jogosultsag/jegyzet.html" style="color:var(--teal)">17. Bejelentkezés és jogosultság</a> · <b>18. Tesztelés</b> · <a href="../19-elesites/jegyzet.html" style="color:var(--teal)">19. Élesítés</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree, .lab').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script><script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const R = {
+    A: { fail: ['PlayTimePipe > 60 perc → 1 óra', 'PlayTimePipe > 120 perc → 2 óra'], msg: "AssertionError: expected '1 óra 0 perc' to be '1 óra'" },
+    B: { fail: ['AuthService és authInterceptor > más címre nem küldi a tokent'], msg: 'expected true to be false (a kérésnek volt Authorization fejléce)' },
+    C: { fail: ['GameApiService > a getAll() kicsomagolja a data tömböt'], msg: 'a getAll() a teljes { data: [...] } objektumot adta, nem a tömböt' },
+    D: { fail: ['GameCard > bejelentkezve szerkeszthet, de törölni csak az admin tud'], msg: "a gombok között már adminság nélkül is ott volt a 'Törlés'" },
+    E: { fail: ['authGuard > vendéget a belépésre irányít, a returnUrl-lel'], msg: 'expected false to be an instance of UrlTree' },
+    F: { fail: ['game-form.model > a címkék tömbjéről másolatot készít'], msg: "a játék címkéi között megjelent az 'új' címke" },
+  };
+  const render = () => {
+    const r = R[$('muSel').value];
+    $('muOut').textContent = r.fail.map((f) => ' × ' + f).join('\n') + '\n   ' + r.msg + `\n\n      Tests  ${r.fail.length} failed | ${33 - r.fail.length} passed (33)`;
+  };
+  $('muSel').addEventListener('change', render);
+  render();
+})();
+</script>
+</body>
+</html>

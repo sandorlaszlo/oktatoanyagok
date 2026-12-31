@@ -1,0 +1,79 @@
+@base = http://localhost:8000/api
+
+# A Társasjáték API kérései bejelentkezéssel (VS Code REST Client), Angular 17. rész.
+# Előbb a két bejelentkezés fusson le: a tokenek a többi kéréshez innen jönnek.
+
+### Bejelentkezés sima felhasználóként: 200 (test@example.com / password)
+# @name login
+POST {{base}}/login
+Accept: application/json
+Content-Type: application/json
+
+{
+    "email": "test@example.com",
+    "password": "password"
+}
+
+### Bejelentkezés adminként
+# @name admin
+POST {{base}}/login
+Accept: application/json
+Content-Type: application/json
+
+{
+    "email": "admin@example.com",
+    "password": "password"
+}
+
+### Rossz jelszó: 401
+POST {{base}}/login
+Accept: application/json
+Content-Type: application/json
+
+{
+    "email": "test@example.com",
+    "password": "rossz"
+}
+
+### A lista token nélkül is olvasható: 200
+GET {{base}}/games
+Accept: application/json
+
+### Módosítás token nélkül: 401
+PATCH {{base}}/games/2
+Accept: application/json
+Content-Type: application/json
+
+{
+    "lent": true
+}
+
+### Módosítás tokennel: 200
+PATCH {{base}}/games/2
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+    "lent": true
+}
+
+### Ki vagyok? 200
+GET {{base}}/user
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### Törlés sima felhasználóként: 403
+DELETE {{base}}/games/12
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### Törlés adminként: 204
+DELETE {{base}}/games/12
+Accept: application/json
+Authorization: Bearer {{admin.response.body.token}}
+
+### Kijelentkezés: 204 (utána ez a token 401-et kap)
+POST {{base}}/logout
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}

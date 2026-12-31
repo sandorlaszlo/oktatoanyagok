@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angular 19. rész: Élesítés – jegyzet</title>
+<meta name="claude:search" content="Angular 19. rész: élesítés, ng build, production konfiguráció, budgets, environment.ts, fileReplacements, base href, SPA visszairányítás, nginx try_files, Apache .htaccess, Laravel CORS élesben.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<style>
+
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shot{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 30px #06222e1f}
+.shot .bar{display:flex;gap:7px;align-items:center;padding:9px 14px;background:#06222e}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.shot .bar span{margin-left:10px;color:#9cc0cc;font:13px "JetBrains Mono",monospace;background:#0b3343;padding:2px 12px;border-radius:6px}
+.shot img{display:block;width:100%;height:auto}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.dia svg{display:block;min-width:640px;width:100%;height:auto}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Élesítés</h1>
+    <p class="lead">ng build, környezeti beállítások, base href, a webszerver visszairányítása (nginx, Apache) és a Laravel CORS élesben.</p>
+    <p class="meta">Angular · 19. rész · Angular 22 · Tailwind CSS 4 · példa: Társasjáték-gyűjtemény</p>
+    <div class="term"><div class="bar"><i></i><i></i><i></i><span>ng build</span></div><pre><span class="t-ok">✔ Building...</span>
+Initial chunk files | Names          |  Raw size | Estimated transfer size
+chunk-XJDIWXEU.js   | -              | 386.30 kB |               101.35 kB
+main-FLAQERXS.js    | main           |  30.45 kB |                 7.92 kB
+styles-KPH5LLBD.css | styles         |  16.53 kB |                 3.42 kB
+                    | Initial total  | <span class="t-ok">433.28 kB</span> |               <span class="t-ok">112.69 kB</span>
+Lazy chunk files    | Names          |  Raw size | Estimated transfer size
+chunk-TUMYNBPW.js   | game-form-page |  12.62 kB |                 4.04 kB
+<span class="t-dim">Output location: dist/board-games</span></pre></div><p class="sample">A Társasjáték éles buildje. Fejlesztői buildben ugyanez az alkalmazás 1,85 MB volt.</p>
+  </div>
+</header>
+<style>
+
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+</style>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. environment, base href, try_files)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#attekintes">1. Áttekintés</a><a href="#build">2. ng build</a><a href="#kornyezetek">3. Környezetek</a><a href="#basehref">4. base href</a><a href="#szerver">5. Webszerver</a><a href="#backend">6. Backend élesben</a><a href="#lista">7. Ellenőrző lista</a><a href="#kerdesek">8. Kérdések</a></div>
+  </div>
+</nav>
+<style>
+
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+
+.proba{border-left:4px solid var(--teal);padding:2px 0 2px 16px;margin:0 0 22px}
+.proba li{margin:3px 0}
+.ref{border:1px dashed var(--teal);border-radius:10px;padding:12px 16px;margin:16px 0;max-width:78ch}
+.ref p{margin:4px 0}
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab p{margin:6px 0}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab select,.lab input[type=number]{font:15px Inter,sans-serif;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;max-width:100%}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab label{font-size:15px}
+.lab .err{color:var(--pink);font-size:14px}
+.lab .out{font:13.5px/1.5 "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto;overflow-wrap:anywhere}
+.outw{white-space:pre-wrap!important}
+.cap{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 6px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:light-dark(#fff,#06222e)}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.btn{font:600 14px Inter,system-ui,sans-serif;border:1.5px solid var(--teal);background:var(--teal);color:light-dark(#fff,#06222e);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}
+.btn.alt{background:transparent;color:var(--teal)}
+.btn:disabled{opacity:.45;cursor:default;filter:none}
+.btn:focus-visible,.seg button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 320px;min-width:0}
+.pill{display:inline-block;font:600 13px "JetBrains Mono",monospace;padding:2px 10px;border-radius:999px;background:var(--ice);border:1px solid var(--line)}
+.pill.ok{background:#9fe0bb;color:#06222e;border-color:#9fe0bb}.pill.bad{background:#ffb3cf;color:#06222e;border-color:#ffb3cf}.pill.run{background:#9fd3e6;color:#06222e;border-color:#9fd3e6}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font:14px "JetBrains Mono",monospace;margin:8px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+
+</style>
+<main>
+<section class="sec" id="attekintes"><div class="wrap">
+<h2>1. A fejlesztői szervertől az éles weboldalig</h2>
+<p class="point">Az ng serve fejlesztésre való: memóriában fordít, minden mentéskor újratölt, és nem optimalizál. Élesben az ng build készít kész, kicsi, statikus fájlokat, amelyeket bármilyen webszerver kiszolgálhat.</p>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th><code>ng serve</code></th><th><code>ng build</code></th></tr></thead><tbody><tr><td>Konfiguráció</td><td><code>development</code></td><td><code>production</code> (alapértelmezés)</td></tr><tr><td>Kimenet</td><td>memóriában</td><td>a <code>dist/board-games/browser</code> mappában</td></tr><tr><td>Méret (Társasjáték, kezdő fájlok)</td><td>1,85 MB</td><td>433 kB, tömörítve kb. 113 kB</td></tr><tr><td>Fájlnevek</td><td><code>main.js</code></td><td><code>main-FLAQERXS.js</code> (tartalomtól függő kód)</td></tr><tr><td>Környezeti fájl</td><td><code>environment.development.ts</code></td><td><code>environment.ts</code></td></tr><tr><td>Mire való?</td><td>fejlesztés</td><td>feltöltés a szerverre</td></tr></tbody></table></div><ol class="steps"><li>A backend címe környezeti beállításba kerül (<code>environment.ts</code>).</li><li>Ha az alkalmazás nem a domain gyökerébe kerül, a <code>--base-href</code> megadja a mappát.</li><li><code>ng build</code>, majd a <code>dist/board-games/browser</code> tartalmának feltöltése.</li><li>A webszerver beállítása: minden ismeretlen cím az <code>index.html</code>-t kapja.</li><li>A Laravel oldalon a CORS az éles frontend címére szűkül, a hibakeresés kikapcsol.</li></ol>
+</div></section>
+<section class="sec" id="build"><div class="wrap">
+<h2>2. ng build: mi történik?</h2>
+<p class="point">Az éles build lefordítja a TypeScriptet, kidobja a nem használt kódot, összetömöríti a fájlokat, és a nevükbe egy, a tartalmukból számolt kódot tesz.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Lépés</th><th>Miért jó?</th></tr></thead><tbody><tr><td>AOT fordítás (a sablonok is előre lefordulnak)</td><td>a böngészőnek nem kell fordítania; a sablonhibák már buildkor kiderülnek</td></tr><tr><td>tree shaking (a nem használt kód kihagyása)</td><td>csak az kerül a fájlba, amit az alkalmazás tényleg használ</td></tr><tr><td>minifikálás (rövid nevek, szóközök nélkül)</td><td>kisebb fájl, gyorsabb letöltés</td></tr><tr><td>tartalomfüggő fájlnév (<code>main-FLAQERXS.js</code>)</td><td>a böngésző sokáig tárolhatja; új verziónál új név, így a régi nem ragad be</td></tr><tr><td>lusta betöltés (<code>game-form-page</code> külön fájl)</td><td>az űrlap kódja csak akkor töltődik le, ha kell (11. rész)</td></tr></tbody></table></div><div class="tree">dist/board-games/browser/
+├── index.html             ← ezt kéri a böngésző először
+├── main-FLAQERXS.js       ← az alkalmazás
+├── chunk-XJDIWXEU.js      ← az Angular és a közös kód
+├── chunk-TUMYNBPW.js      ← az űrlap oldal (lusta)
+├── styles-KPH5LLBD.css
+├── favicon.ico            ← a public mappából
+└── .htaccess              ← a public mappából (lásd lent)</div><h3>Méretkorlátok (budgets)</h3><div class="cb"><div class="fn">angular.json (részlet: architect.build)</div><pre><code class="language-json">"production": {
+  "budgets": [
+    {
+      "type": "initial",
+      "maximumWarning": "500kB",
+      "maximumError": "1MB"
+    },
+    {
+      "type": "anyComponentStyle",
+      "maximumWarning": "4kB",
+      "maximumError": "8kB"
+    }
+  ],
+  "outputHashing": "all"
+},</code></pre></div><p>Ha a kezdő fájlok együtt 500 kB fölé nőnek, a build figyelmeztet, 1 MB fölött hibával leáll. A Társasjáték 433 kB-tal belefér. Egy komponens saját CSS-e 4 kB-nál figyelmeztet.</p><div class="note"><p>Az <code>ng build</code> alapból a <code>production</code> konfigurációt használja (<code>defaultConfiguration</code>), az <code>ng serve</code> a <code>development</code>-et. Az éles build helyben is kipróbálható: <code>ng serve --configuration production</code>.</p></div>
+</div></section>
+<section class="sec" id="kornyezetek"><div class="wrap">
+<h2>3. Környezeti beállítások: environment.ts</h2>
+<p class="point">A backend címe fejlesztéskor localhost, élesben egy valódi domain. Hogy ne kelljen buildelés előtt kézzel átírni, a címet környezeti fájlok tárolják, és a build a konfigurációtól függően cseréli őket.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>a projekt mappájában</span></div><pre><span class="t-dim">$</span> ng generate environments
+<span class="t-ok">CREATE src/environments/environment.ts</span>
+<span class="t-ok">CREATE src/environments/environment.development.ts</span>
+<span class="t-ok">UPDATE angular.json</span></pre></div><div class="pair"><div class="cb"><div class="fn">src/environments/environment.ts</div><pre><code class="language-typescript">// Éles beállítások: ezt használja az ng build (production konfiguráció).
+// A címet a valódi szerver címére kell átírni.
+export const environment = {
+  production: true,
+  apiUrl: 'https://api.tarsasjatek.example.hu/api',
+};</code></pre></div><div class="cb"><div class="fn">src/environments/environment.development.ts</div><pre><code class="language-typescript">// Fejlesztői beállítások: az ng serve (development konfiguráció) ezzel cseréli le
+// az environment.ts-t (fileReplacements az angular.json-ban).
+export const environment = {
+  production: false,
+  apiUrl: 'http://localhost:8000/api',
+};</code></pre></div></div><div class="cb"><div class="fn">angular.json (részlet: a development konfiguráció)</div><pre><code class="language-json">"fileReplacements": [
+  {
+    "replace": "src/environments/environment.ts",
+    "with": "src/environments/environment.development.ts"
+  }
+]</code></pre></div><p>A kód mindig az <code>environment.ts</code>-t importálja. Fejlesztői buildnél ennek a helyére az <code>environment.development.ts</code> kerül. A Társasjátékban csak egy fájl változik, mert a cím eddig is egy helyen volt (16. rész):</p><div class="cb"><div class="fn">src/app/api.config.ts</div><pre><code class="language-typescript">import { environment } from '../environments/environment';
+
+// A backend címe a környezeti beállításból jön:
+// ng serve → environment.development.ts (localhost), ng build → environment.ts (éles cím)
+export const API_URL = environment.apiUrl;</code></pre></div><p>A jegyzet próbájában az éles build fájljaiban megvolt a <code>api.tarsasjatek.example.hu/api</code> szöveg, a <code>localhost:8000</code> pedig egyszer sem szerepelt. Böngészőben megnyitva a lista a <code>https://api.tarsasjatek.example.hu/api/games</code> címet kérte.</p><div class="note warn"><p>A környezeti fájl tartalma a böngészőbe letöltött JavaScriptbe kerül: bárki elolvashatja. Jelszót, titkos API-kulcsot soha nem szabad ide tenni. A backend címe nem titok.</p></div><div class="tbl"><table class="stack"><thead><tr><th>Saját konfiguráció</th><th>Hogyan?</th></tr></thead><tbody><tr><td>pl. egy tesztszerverhez (<code>staging</code>)</td><td>új fájl (<code>environment.staging.ts</code>), új konfiguráció az <code>angular.json</code>-ban a <code>fileReplacements</code>-szel</td></tr><tr><td>futtatás</td><td><code>ng build --configuration staging</code></td></tr></tbody></table></div>
+</div></section>
+<section class="sec" id="basehref"><div class="wrap">
+<h2>4. Ha az alkalmazás egy mappába kerül: base href</h2>
+<p class="point">Az index.html-ben a &lt;base href="/"&gt; mondja meg, honnan számolódnak a relatív címek: a JS és CSS fájloké, és a router útvonalai is. Ha az alkalmazás nem a domain gyökerébe, hanem pl. a /tarsasjatek/ mappába kerül, ezt buildeléskor kell megadni.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>ng build</span></div><pre><span class="t-dim">$</span> ng build --base-href /tarsasjatek/
+<span class="t-dim">$</span> grep base dist/board-games/browser/index.html
+<span class="t-ok">&lt;base href="/tarsasjatek/"&gt;</span></pre></div><div class="lab" id="bh"><h4>Próbáld ki: base href és visszairányítás</h4>
+<div class="ctl"><span class="lbl">Feltöltve ide</span><span class="seg sm" id="bhF"><button type="button" data-v="/" aria-pressed="false">/ (gyökér)</button><button type="button" data-v="/tarsasjatek/" aria-pressed="true">/tarsasjatek/</button></span></div>
+<div class="ctl"><span class="lbl">--base-href</span><span class="seg sm" id="bhB"><button type="button" data-v="/" aria-pressed="true">/ (alap)</button><button type="button" data-v="/tarsasjatek/" aria-pressed="false">/tarsasjatek/</button></span></div>
+<div class="ctl"><span class="lbl">A szerveren</span><span class="seg sm" id="bhS"><button type="button" data-v="0" aria-pressed="true">nincs visszairányítás</button><button type="button" data-v="1" aria-pressed="false">try_files / .htaccess</button></span></div>
+<div class="btnrow"><button type="button" class="btn alt" id="bhHome">Megnyitja a főoldalt</button><button type="button" class="btn alt" id="bhDeep">Megnyit egy könyvjelzőt: …/games/3</button><button type="button" class="btn alt" id="bhNav">Kattint egy játékra az oldalon</button></div>
+<div class="out outw" id="bhOut"></div></div><p>A rossz base href tipikus tünete a fehér oldal. A konzolban a JS fájlok 404-es hibája áll, vagy ha a szerver mindenre az <code>index.html</code>-t adja, egy „MIME type” hiba: a böngésző JavaScriptet várt, de HTML-t kapott.</p>
+</div></section>
+<section class="sec" id="szerver"><div class="wrap">
+<h2>5. A webszerver beállítása: minden útvonal az index.html-t kapja</h2>
+<p class="point">Az Angular routere a böngészőben dolgozik: a /games/3 cím a szerveren nem létezik, nincs ilyen fájl. Amíg a felhasználó az alkalmazásban kattintgat, ez nem baj. De ha egy könyvjelzőből vagy frissítéssel nyitja meg, a szerver 404-et adna.</p>
+<p>A megoldás: a szerver minden olyan kérésre, amelyhez nincs fájl, az <code>index.html</code>-t adja ki. Onnan az Angular router már tudja, mit kell mutatni. A jegyzet próbájában beállítás nélkül a <code>/tarsasjatek/games/3</code> 404-et adott, beállítással 200-at, és a 3-as játék oldala nyílt meg.</p><h3>nginx</h3><div class="cb"><div class="fn">/etc/nginx/sites-available/tarsasjatek</div><pre><code class="language-bash">server {
+    listen 8820;
+    root /var/www/tarsasjatek;
+    index index.html;
+
+    location / {
+        # Ha nincs ilyen fájl vagy mappa, az index.html megy ki: az Angular router dönt
+        try_files $uri $uri/ /index.html;
+    }
+}</code></pre></div><h3>Apache (pl. tárhelyszolgáltatónál): .htaccess</h3><div class="cb"><div class="fn">public/.htaccess</div><pre><code class="language-bash"># Apache: az Angular útvonalai (pl. /games/3) is az index.html-t kapják.
+# A létező fájlokat (js, css, képek) változatlanul adja ki.
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+RewriteRule ^ index.html [L]</code></pre></div><p>A <code>public</code> mappa tartalma változtatás nélkül a build kimenetébe kerül, a ponttal kezdődő <code>.htaccess</code> is. Így minden build után ott van az <code>index.html</code> mellett. A jegyzet próbájában Apache-csal a <code>/tarsasjatek/</code> mappában a főoldal, a <code>/tarsasjatek/games/3</code> és a JS fájlok is 200-at adtak.</p><div class="tbl"><table class="stack"><thead><tr><th>Kérés</th><th>Mit kap?</th></tr></thead><tbody><tr><td><code>/tarsasjatek/main-FLAQERXS.js</code></td><td>a fájlt (létezik)</td></tr><tr><td><code>/tarsasjatek/games/3</code></td><td>az <code>index.html</code>-t (nincs ilyen fájl)</td></tr><tr><td><code>/tarsasjatek/nincs.js</code></td><td>az <code>index.html</code>-t is, 200-zal; ez a beállítás mellékhatása</td></tr></tbody></table></div><div class="note"><p>A GitHub Pages és több statikus tárhely nem futtat ilyen szabályt. Ott egy gyakori kerülőút, hogy az <code>index.html</code> másolata <code>404.html</code> néven is felkerül: a szerver ezt adja minden ismeretlen címre (404-es kóddal, de a böngésző megjeleníti).</p></div>
+</div></section>
+<section class="sec" id="backend"><div class="wrap">
+<h2>6. A Laravel oldal élesben</h2>
+<p class="point">Élesben a frontend és a backend általában két külön címen van (pl. tarsasjatek.example.hu és api.tarsasjatek.example.hu). A CORS ilyenkor már ne engedjen meg minden címet.</p>
+<p>A <code>php artisan config:publish cors</code> létrehozza a <code>config/cors.php</code>-t. Az engedélyezett cím a <code>.env</code>-ből olvasható, így fejlesztéskor marad a <code>*</code>:</p><div class="cb"><div class="fn">config/cors.php (részlet)</div><pre><code class="language-php">// config/cors.php (részlet)
+'allowed_origins' =&gt; explode(',', env('CORS_ALLOWED_ORIGINS', '*')),</code></pre></div><div class="cb"><div class="fn">.env az éles szerveren</div><pre><code class="language-bash">CORS_ALLOWED_ORIGINS=https://tarsasjatek.example.hu</code></pre></div><div class="term"><div class="bar"><i></i><i></i><i></i><span>OPTIONS /api/games, Origin: http://localhost:4200</span></div><pre><span class="t-ok">HTTP/1.0 204 No Content</span>
+Access-Control-Allow-Origin: <span class="t-x">https://tarsasjatek.example.hu</span></pre></div><p>A jegyzet próbájában ezzel a beállítással a Laravel minden kérésre az engedélyezett címet küldte vissza, egy másik originről érkezőre is. A böngésző hasonlítja össze az oldal címével, és nem egyezésnél nem adja oda a választ.</p><div class="tbl"><table class="stack"><thead><tr><th>Beállítás (.env)</th><th>Élesben</th></tr></thead><tbody><tr><td><code>APP_ENV</code></td><td><code>production</code></td></tr><tr><td><code>APP_DEBUG</code></td><td><code>false</code>: a hibaüzenet ne mutassa a kódot és a beállításokat</td></tr><tr><td><code>APP_URL</code></td><td>az API valódi címe</td></tr><tr><td><code>CORS_ALLOWED_ORIGINS</code></td><td>a frontend címe</td></tr></tbody></table></div><p>A Sanctum tokenes bejelentkezése (17. rész) két külön domainen is működik, mert a token fejlécben megy, nem sütiben.</p><div class="ref"><p><b>A Laravel REST API sorozatban:</b> <a href="../../laravel-api/11-biztonsag-elesben/jegyzet.html">11. Biztonság élesben</a> · <a href="../../laravel-api/14-telepites-es-uzemeltetes/jegyzet.html">14. Telepítés és üzemeltetés</a></p></div>
+</div></section>
+<section class="sec" id="lista"><div class="wrap">
+<h2>7. Ellenőrző lista feltöltés előtt</h2>
+<p class="point">Ezeket érdemes végignézni minden élesítés előtt.</p>
+<ol class="steps"><li>A tesztek sikeresek: <code>ng test --watch=false</code> (18. rész).</li><li>Az <code>environment.ts</code>-ben a valódi backend címe van, titok nincs benne.</li><li>A build hiba és figyelmeztetés nélkül lefut: <code>ng build</code> (vagy <code>ng build --base-href /mappa/</code>).</li><li>A <code>dist/board-games/browser</code> <b>tartalma</b> kerül fel, nem maga a mappa.</li><li>A szerveren be van állítva a visszairányítás: egy belső cím frissítése nem ad 404-et.</li><li>A Laravel <code>.env</code>-jében <code>APP_DEBUG=false</code>, a CORS a frontend címére szűkítve.</li><li>Kipróbálva élesben: lista, bejelentkezés, mentés, és egy könyvjelzőből megnyitott adatlap.</li></ol>
+</div></section>
+<section class="sec" id="kerdesek"><div class="wrap">
+<h2>8. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a különbség az ng serve és az ng build között?</summary><p>Az ng serve fejlesztésre való, memóriában fordít és optimalizálás nélkül. Az ng build kész, optimalizált fájlokat készít a dist mappába, amelyeket fel lehet tölteni.</p></details><details><summary>Miért van a fájlnevekben egy kód (main-FLAQERXS.js)?</summary><p>A kód a tartalomból számolódik: új verziónál új név, így a böngésző nem a régi, eltárolt fájlt használja.</p></details><details><summary>Hogyan kerül a megfelelő backend cím a buildbe?</summary><p>Az environment.ts (éles) és az environment.development.ts (fejlesztői) közül a build a fileReplacements alapján választ.</p></details><details><summary>Miért nem szabad titkot tenni az environment.ts-be?</summary><p>Mert a tartalma a böngészőbe letöltött JavaScriptbe kerül, bárki elolvashatja.</p></details><details><summary>Mikor kell a --base-href?</summary><p>Ha az alkalmazás nem a domain gyökerébe, hanem egy mappába kerül, pl. /tarsasjatek/.</p></details><details><summary>Mi a rossz base href tipikus tünete?</summary><p>Fehér oldal; a konzolban a JS fájlok 404-es vagy MIME type hibája.</p></details><details><summary>Miért ad 404-et egy belső cím frissítése visszairányítás nélkül?</summary><p>Mert a /games/3 csak az Angular routerében létezik, a szerveren nincs ilyen fájl.</p></details><details><summary>Mit csinál a try_files $uri $uri/ /index.html?</summary><p>Ha a kért fájl vagy mappa létezik, azt adja ki, különben az index.html-t.</p></details><details><summary>Hogyan kerül a .htaccess a build kimenetébe?</summary><p>A public mappába kell tenni: annak tartalma változatlanul a dist mappába másolódik.</p></details><details><summary>Mit kell élesben átállítani a Laravel oldalon?</summary><p>APP_DEBUG=false, APP_ENV=production, és a CORS engedélyezett címét a frontend címére.</p></details>
+</div></section>
+
+</main>
+<style>
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+</style>
+<footer><div class="wrap"><p>Társasjáték-gyűjtemény példa · Angular 22.3 · Tailwind CSS 4 · a kódok egy futó projektben lefordultak, és böngészőben ki lettek próbálva. Ez a sorozat utolsó része.</p><p>A sorozat: <a href="../01-projekt-es-felepites/jegyzet.html" style="color:var(--teal)">1. Projekt és felépítés</a> · <a href="../02-sablon-es-adatkotes/jegyzet.html" style="color:var(--teal)">2. Sablon és adatkötés</a> · <a href="../03-vezerlesi-szerkezetek-es-modellek/jegyzet.html" style="color:var(--teal)">3. @if, @for és modellek</a> · <a href="../04-komponensek-kommunikacioja/jegyzet.html" style="color:var(--teal)">4. Komponensek kommunikációja</a> · <a href="../05-valtozasfigyeles-es-signalok/jegyzet.html" style="color:var(--teal)">5. Változásfigyelés és signalok</a> · <a href="../06-urlapok-es-szures/jegyzet.html" style="color:var(--teal)">6. Űrlapok ngModel-lel és szűrés</a> · <a href="../07-urlap-validalas/jegyzet.html" style="color:var(--teal)">7. Űrlap-validálás</a> · <a href="../08-service-ek-es-crud/jegyzet.html" style="color:var(--teal)">8. Service-ek és CRUD</a> · <a href="../09-pipe-ok/jegyzet.html" style="color:var(--teal)">9. Pipe-ok</a> · <a href="../10-tartalomvetites-eletciklus-direktivak/jegyzet.html" style="color:var(--teal)">10. Tartalomvetítés, életciklus, direktívák</a> · <a href="../11-routing/jegyzet.html" style="color:var(--teal)">11. Routing</a> · <a href="../12-httpclient-es-rest-api/jegyzet.html" style="color:var(--teal)">12. HttpClient és REST API</a> · <a href="../13-reaktiv-urlapok/jegyzet.html" style="color:var(--teal)">13. Reaktív űrlapok</a> · <a href="../14-signalos-adatlekeres/jegyzet.html" style="color:var(--teal)">14. Signalos adatlekérés</a> · <a href="../15-signal-forms/jegyzet.html" style="color:var(--teal)">15. Signal Forms</a> · <a href="../16-laravel-backend/jegyzet.html" style="color:var(--teal)">16. Laravel backend</a> · <a href="../17-bejelentkezes-es-jogosultsag/jegyzet.html" style="color:var(--teal)">17. Bejelentkezés és jogosultság</a> · <a href="../18-teszteles/jegyzet.html" style="color:var(--teal)">18. Tesztelés</a> · <b>19. Élesítés</b></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree, .lab').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script><script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const seg = (el, fn) => el.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    fn(b.dataset.v);
+  });
+  let F = '/tarsasjatek/', B = '/', fb = false, loaded = false;
+  const host = 'https://tarsasjatek.example.hu';
+  const loadApp = (lines) => {
+    lines.push(`   a <base href="${B}"> miatt: GET ${B}main-FLAQERXS.js`);
+    if (B === F) { lines.push('   ← 200, a fájl ott van'); return true; }
+    // A visszairányítás csak abban a mappában működik, ahová az alkalmazás került
+    if (fb && B.startsWith(F)) lines.push('   ← 200, de az index.html jön (nincs ilyen fájl, a szerver visszairányít)\n   ✘ Konzol: Failed to load module script: … MIME type of "text/html"');
+    else lines.push('   ← 404 Not Found\n   ✘ Konzol: GET … main-FLAQERXS.js net::ERR_ABORTED 404');
+    lines.push('   → fehér oldal');
+    return false;
+  };
+  const show = (lines) => { $('bhOut').textContent = lines.join('\n'); };
+  const home = () => {
+    const l = [`GET ${host}${F}`, '   ← 200, index.html'];
+    loaded = loadApp(l);
+    if (loaded) l.push(`   ✔ A lista megjelenik (a router a ${B} utáni részt nézi: games)`);
+    show(l);
+  };
+  const deep = () => {
+    const url = `${F}games/3`;
+    const l = [`GET ${host}${url}   (könyvjelző vagy frissítés)`];
+    if (!fb) { l.push('   ← 404 Not Found: a szerveren nincs ilyen fájl'); loaded = false; show(l); return; }
+    l.push('   ← 200, index.html (visszairányítás)');
+    loaded = loadApp(l);
+    if (loaded) l.push('   ✔ A 3-as játék adatlapja nyílik meg');
+    show(l);
+  };
+  const nav = () => {
+    if (!loaded) { show(['Előbb nyisd meg az oldalt (és működjön).']); return; }
+    show([`Kattintás: a router a címsort ${F}games/7-re írja (history API)`, '   nincs kérés az oldalért, csak az API felé: GET …/api/games/7', '   ✔ működik, akármi a szerver beállítása']);
+  };
+  seg($('bhF'), (v) => { F = v; loaded = false; show(['(Változott a beállítás. Nyisd meg újra az oldalt.)']); });
+  seg($('bhB'), (v) => { B = v; loaded = false; show(['(Változott a beállítás. Nyisd meg újra az oldalt.)']); });
+  seg($('bhS'), (v) => { fb = v === '1'; show(['(Változott a beállítás. Nyisd meg újra az oldalt.)']); });
+  $('bhHome').addEventListener('click', home);
+  $('bhDeep').addEventListener('click', deep);
+  $('bhNav').addEventListener('click', nav);
+  home();
+})();
+</script>
+</body>
+</html>
