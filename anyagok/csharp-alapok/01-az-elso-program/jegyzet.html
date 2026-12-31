@@ -205,6 +205,24 @@ kbd{font:600 12.5px "JetBrains Mono",monospace;background:var(--bg);border:1.5px
 .nevki{font:15px/1.5 Inter,sans-serif;margin:0}
 .nevki li{margin:3px 0;list-style:none}
 .nevki .y{color:var(--green)}.nevki .n{color:light-dark(#b3264f,#ff8fa3)}.nevki .w{color:light-dark(#9a5b00,#ffd28a)}
+/* melyik ág fut le? */
+.agak{display:grid;gap:6px;margin:10px 0}
+.agak div{display:grid;grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:7px 12px;font:14px "JetBrains Mono",monospace;transition:all .15s}
+.agak div span:nth-child(2){font:600 13px Inter,sans-serif;color:var(--mute)}
+.agak div.ig{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33;background:light-dark(#f6fbec,#0d2f2a)}
+.agak div.ki{opacity:.45}
+@media(max-width:600px){.agak div{grid-template-columns:1fr}}
+.igt td:not(:first-child),.igt th:not(:first-child){text-align:center}
+.igt .on td{background:var(--ice)}
+.szal{display:grid;gap:3px;justify-content:start}
+.szal div{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 13px "JetBrains Mono",monospace;background:var(--bg);color:transparent}
+.szal div.k{background:var(--ice);color:var(--ink)}
+.szal div.a{background:#ffd28a;color:#06222e;border-color:#c98a1d}
+.hiszt{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1.5px solid var(--line);margin:10px 0 0}
+.hiszt div{flex:1;background:var(--teal);border-radius:5px 5px 0 0;min-height:1px;position:relative;transition:height .2s}
+.hiszt div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+.hcim{display:flex;gap:8px;font:13px "JetBrains Mono",monospace;color:var(--mute);margin:4px 0 0}
+.hcim span{flex:1;text-align:center}
 </style>
 </head>
 <body>
@@ -635,7 +653,7 @@ Hobbi:	társasjátékozni
 <details><summary>Miben más a hiba (error) és a figyelmeztetés (warning)?</summary><p>Hibával a program nem fordul le. Figyelmeztetéssel lefordul és fut, a fordító csak jelzi, hogy valami gyanús.</p></details>
 </div></section>
 </main>
-<footer><div class="wrap"><p>Következő rész: <a href="../02-visual-studio/jegyzet.html" style="color:var(--teal)">2. Ismerkedés a Visual Studióval</a>.</p><p>A sorozat eddig elkészült részei: <b>1. Az első program</b> · <a href="../02-visual-studio/jegyzet.html" style="color:var(--teal)">2. Ismerkedés a Visual Studióval</a> · <a href="../03-valtozok-es-tipusok/jegyzet.html" style="color:var(--teal)">3. Változók és típusok</a></p></div></footer>
+<footer><div class="wrap"><p>Következő rész: <a href="../02-visual-studio/jegyzet.html" style="color:var(--teal)">2. Ismerkedés a Visual Studióval</a>.</p><p>A sorozat eddig elkészült részei: <b>1. Az első program</b> · <a href="../02-visual-studio/jegyzet.html" style="color:var(--teal)">2. Ismerkedés a Visual Studióval</a> · <a href="../03-valtozok-es-tipusok/jegyzet.html" style="color:var(--teal)">3. Változók és típusok</a> · <a href="../04-szamolas-es-atalakitas/jegyzet.html" style="color:var(--teal)">4. Számolás és típusátalakítás</a> · <a href="../05-elagazasok/jegyzet.html" style="color:var(--teal)">5. Elágazások</a> · <a href="../06-for-ciklus-es-veletlenszamok/jegyzet.html" style="color:var(--teal)">6. A for ciklus és a véletlenszámok</a></p></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
@@ -671,7 +689,7 @@ function lepteto(id, code, steps) {
   upd(); window.addEventListener('load', upd);
 }
 
-/* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, uzenet, magy}] */
+/* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, sor2 (a fordító által jelzett sor), uzenet, magy}] */
 function hibakereso(id, esetek) {
   const el = document.getElementById(id);
   el.classList.add('lab', 'hk');
@@ -684,7 +702,7 @@ function hibakereso(id, esetek) {
     say.innerHTML = '<p>Melyik sorban van a hiba? Kattints rá!</p>';
     lc.querySelectorAll('div').forEach(d => {
       const f = () => {
-        if (+d.dataset.s === e.sor) {
+        if (+d.dataset.s === e.sor || +d.dataset.s === e.sor2) {
           d.className = 'jo';
           say.innerHTML = `<p><b>Megvan!</b> ${e.magy}</p><p>A fordító üzenete: <code>${escH(e.uzenet)}</code></p>`;
         } else if (!lc.querySelector('.jo')) { d.className = 'rossz'; say.innerHTML = '<p>Ez a sor rendben van, keresd tovább.</p>'; }
@@ -736,7 +754,7 @@ function hibalista(id, allomasok) {
 }
 
 lepteto("hero", "Console.WriteLine(\"Szia! Én egy program vagyok.\");\nConsole.Write(\"Hogy hívnak? \");\nstring nev = Console.ReadLine();\nConsole.WriteLine($\"Örülök, {nev}!\");\nConsole.WriteLine(\"Viszlát!\");", [[1, "Szia! Én egy program vagyok.\n", null, "A <code>Console.WriteLine</code> kiírja a szöveget, és a végén új sort kezd."], [2, "Hogy hívnak? ", null, "A <code>Console.Write</code> is kiír, de a kurzor a sor végén marad: ide fog írni a felhasználó."], [3, "«Anna»\n", {"nev": ["string", "\"Anna\""]}, "A <code>Console.ReadLine</code> megállítja a programot, és megvárja, amíg a felhasználó beír valamit, és Entert nyom. A beírt szöveg a <code>nev</code> nevű változóba kerül."], [4, "Örülök, Anna!\n", null, "A <code>$</code> jeles szövegben a <code>{nev}</code> helyére a változó tartalma kerül."], [5, "Viszlát!\n", null, "Az utolsó sor is lefutott, a program véget ér."]]);
-hibakereso("hkElso", [{"code": "Console.WriteLine(\"Indul a program.\");\nConsole.Writeline(\"Töltés…\");\nConsole.WriteLine(\"Kész.\");", "sor": 2, "uzenet": "CS0117: 'Console' does not contain a definition for 'Writeline'", "magy": "A <code>WriteLine</code> nagy L-lel írandó: a C# megkülönbözteti a kis- és nagybetűt."}, {"code": "Console.Write(\"Neved: \")\nstring nev = Console.ReadLine();\nConsole.WriteLine($\"Szia, {nev}!\");", "sor": 1, "uzenet": "CS1002: ; expected", "magy": "A sor végéről hiányzik a pontosvessző."}, {"code": "Console.WriteLine(\"Menü\");\nConsole.WriteLine(\"1 - Új játék\");\nConsole.WriteLine(\"2 - Kilépés);\nConsole.WriteLine(\"Válassz!\");", "sor": 3, "uzenet": "CS1010: Newline in constant", "magy": "A szöveg végén nincs záró idézőjel, így a fordító szerint a szöveg nem ér véget."}, {"code": "Console.Write(\"Hol laksz? \");\nstring varos = Console.ReadLine();\nConsole.WriteLine($\"{város} szép hely.\");", "sor": 3, "uzenet": "CS0103: The name 'város' does not exist in the current context", "magy": "A változó neve <code>varos</code>, itt viszont <code>város</code> szerepel. A fordítónak ez egy másik, nem létező név."}, {"code": "Console.WriteLine(\"Üdvözlet:\");\nConsole.WriteLine(Szia);\nConsole.WriteLine(\"Vége\");", "sor": 2, "uzenet": "CS0103: The name 'Szia' does not exist in the current context", "magy": "A <code>Szia</code> körül nincs idézőjel, ezért a fordító változónak nézi, és ilyen nevű változó nincs."}]);
+hibakereso("hkElso", [{"code": "Console.WriteLine(\"Indul a program.\");\nConsole.Writeline(\"Töltés…\");\nConsole.WriteLine(\"Kész.\");", "sor": 2, "sor2": 2, "uzenet": "CS0117: 'Console' does not contain a definition for 'Writeline'", "magy": "A <code>WriteLine</code> nagy L-lel írandó: a C# megkülönbözteti a kis- és nagybetűt."}, {"code": "Console.Write(\"Neved: \")\nstring nev = Console.ReadLine();\nConsole.WriteLine($\"Szia, {nev}!\");", "sor": 1, "sor2": 1, "uzenet": "CS1002: ; expected", "magy": "A sor végéről hiányzik a pontosvessző."}, {"code": "Console.WriteLine(\"Menü\");\nConsole.WriteLine(\"1 - Új játék\");\nConsole.WriteLine(\"2 - Kilépés);\nConsole.WriteLine(\"Válassz!\");", "sor": 3, "sor2": 3, "uzenet": "CS1010: Newline in constant", "magy": "A szöveg végén nincs záró idézőjel, így a fordító szerint a szöveg nem ér véget."}, {"code": "Console.Write(\"Hol laksz? \");\nstring varos = Console.ReadLine();\nConsole.WriteLine($\"{város} szép hely.\");", "sor": 3, "sor2": 3, "uzenet": "CS0103: The name 'város' does not exist in the current context", "magy": "A változó neve <code>varos</code>, itt viszont <code>város</code> szerepel. A fordítónak ez egy másik, nem létező név."}, {"code": "Console.WriteLine(\"Üdvözlet:\");\nConsole.WriteLine(Szia);\nConsole.WriteLine(\"Vége\");", "sor": 2, "sor2": 2, "uzenet": "CS0103: The name 'Szia' does not exist in the current context", "magy": "A <code>Szia</code> körül nincs idézőjel, ezért a fordító változónak nézi, és ilyen nevű változó nincs."}]);
 kviz("kvReszek", [{"k": "Ha a kódban több sor van, a program mindig a fájl legelső sorával kezd.", "o": ["Igaz", "Hamis"], "j": 1, "m": "A <code>Main</code> első utasításával kezd, bárhol is van a <code>Main</code> a fájlban."}, {"k": "Két utasítás állhat ugyanabban a sorban, ha mindkettő után ott a pontosvessző.", "o": ["Igaz", "Hamis"], "j": 0, "m": "Működik, de nehéz olvasni. Írj minden utasítást külön sorba."}, {"k": "A <code>Console.writeline(\"Szia\");</code> ugyanaz, mint a <code>Console.WriteLine(\"Szia\");</code>.", "o": ["Igaz", "Hamis"], "j": 1, "m": "Számít a kis- és nagybetű: a <code>writeline</code> nevű metódus nem létezik, ezért fordítási hiba lesz."}]);
 kviz("kvDollar", [{"k": "<code>Console.WriteLine($\"Szia, {nev}!\");</code>", "o": ["Szia, nev!", "Szia, Anna!", "Szia, {nev}!"], "j": 1, "m": "A <code>$</code> miatt a <code>{nev}</code> helyére a változó tartalma kerül."}, {"k": "<code>Console.WriteLine(\"Szia, {nev}!\");</code>", "o": ["Szia, Anna!", "Szia, nev!", "Szia, {nev}!"], "j": 2, "m": "Hiányzik a <code>$</code>, ezért a kapcsos zárójel egyszerű szöveg. Ez gyakori hiba, és a fordító nem szól érte."}, {"k": "<code>Console.WriteLine(\"nev\");</code>", "o": ["nev", "Anna", "nem fordul le"], "j": 0, "m": "Az idézőjelek között szöveg van, nem változónév. A változó idézőjel nélkül: <code>Console.WriteLine(nev);</code>"}]);
 {

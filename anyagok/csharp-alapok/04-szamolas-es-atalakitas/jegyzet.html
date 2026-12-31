@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# alapok 4. rész: Számolás és típusátalakítás – jegyzet</title>
+<meta name="claude:search" content="C# alapok 4. rész: műveletek és sorrendjük, egészosztás és maradék (%), += és ++, implicit és explicit típusátalakítás, cast, Convert, Parse, ToString, Math osztály (Round, Ceiling, Floor, Sqrt, Pow), számok kiírása F2, N0 formátummal és igazítással. Szemléltetőkkel és gyakorlatokkal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* konzol-kimenet a kód alatt */
+.con{background:#0c0c0c;color:#d6d6d6;border-radius:8px;margin:-6px 0 18px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;overflow-x:auto}
+.con .ct{font:600 12px Inter,sans-serif;color:#9a9a9a;padding:7px 14px 0}
+.con pre{margin:0;padding:6px 14px 12px;white-space:pre;font:inherit;min-height:1.55em}
+.ti{color:#ffd28a;font-weight:600}
+.cur{display:inline-block;width:.55em;height:1.05em;background:#d6d6d6;vertical-align:-.18em;animation:blk 1s steps(1) infinite}
+@keyframes blk{50%{opacity:0}}
+/* gyakorlat a jegyzetben */
+.gy{border:2px solid #65a30d;border-radius:12px;padding:14px 18px 10px;margin:22px 0;max-width:none;background:light-dark(#f6fbec,#0d2f2a)}
+.gy>h4{font:700 18px "Space Grotesk",sans-serif;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.gy>h4 span{font:700 12px Inter,sans-serif;background:#65a30d;color:#fff;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.gy .con{margin:10px 0 12px}
+.gy details{background:var(--bg);max-width:none}
+.gy details .cb{margin-bottom:8px}
+/* lépésenként futó kód */
+.stp .lab-row{align-items:stretch}
+.stp .lc{min-height:100%}
+.stp .lc div{border-left:4px solid transparent;padding-left:6px}
+.stp .lc .on{border-left-color:#ffd28a}
+.stp .lc i{display:inline-block;width:24px;color:#5f8593;font-style:normal;user-select:none}
+.mem{display:flex;flex-wrap:wrap;gap:8px;min-height:62px;margin:0 0 10px}
+.mem div{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;font:13px "JetBrains Mono",monospace;min-width:84px;background:var(--bg)}
+.mem div b{display:block;background:var(--ice);padding:3px 9px;font-weight:600}
+.mem div b small{color:var(--mute);font-weight:400}
+.mem div span{display:block;padding:5px 9px;white-space:pre}
+.mem div.new{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33}
+.mem p{margin:0;color:var(--mute);font-size:14px;align-self:center}
+.stp .con{margin:0;min-height:92px}
+.stp .say{min-height:3.2em;margin:12px 0 0}
+.bt{font:600 14px Inter,sans-serif;background:var(--teal);color:light-dark(#fff,#06222e);border:0;border-radius:8px;padding:9px 16px;min-height:40px;cursor:pointer}
+.bt.g{background:var(--ice);color:var(--ink)}
+.bt:disabled{opacity:.4;cursor:default}
+.bt:focus-visible,.seg button:focus-visible,.presets button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+/* hibakereső: kattints a hibás sorra */
+.hk .lc div{cursor:pointer}
+.hk .lc div:hover{background:#17404d}
+.hk .lc .jo{background:#1f6a3f}.hk .lc .rossz{background:#7a2a45}
+.hk .say{min-height:4.8em;margin:12px 0 0}
+.kv{list-style:none;padding:0;margin:0}
+.kv>li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;max-width:none}
+.kv .o{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.kv .o button{font:14px "JetBrains Mono",monospace;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+.kv .o .jo{background:#1f7a45;border-color:#1f7a45;color:#fff}.kv .o .rossz{background:#b3264f;border-color:#b3264f;color:#fff}
+.kv .m{margin:8px 0 0;font-size:15px}
+kbd{font:600 12.5px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.lab input[type=text]:focus-visible{outline:2px solid var(--teal)}
+.elist{border:1px solid var(--line);border-radius:8px;margin:10px 0 0;overflow:hidden;font-size:14px}
+.elist .eh{background:var(--ice);padding:6px 12px;font-weight:600}
+.elist .eh b{color:light-dark(#b3264f,#ff8fa3);margin-left:10px;font-weight:600}
+.elist button{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:7px 12px;min-height:34px;cursor:pointer}
+.elist button:hover,.elist button:focus-visible{background:var(--ice);outline:none}
+.elist button span:first-child{color:light-dark(#b3264f,#ff8fa3)}
+.elist p{margin:0;padding:8px 12px;color:var(--green)}
+/* Visual Studio-makett */
+.vs{border:1px solid #3b3b44;border-radius:10px;overflow:hidden;background:#1f1f24;color:#d6d6dc;font:13px/1.45 "Segoe UI",Inter,sans-serif;display:grid;grid-template:"m m" auto "t t" auto "e s" minmax(210px,auto) "l l" auto/minmax(0,1fr) minmax(150px,230px);gap:5px;padding:5px;box-shadow:0 10px 30px #06222e2e}
+.vs button{all:unset;box-sizing:border-box;background:#2b2b31;border:2px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer;overflow:hidden}
+.vs button:hover{border-color:#7a7ae0}
+.vs button:focus-visible{border-color:#fff}
+.vs button[aria-pressed=true]{border-color:#ffd28a;box-shadow:0 0 0 2px #ffd28a55}
+.vs .m{grid-area:m;white-space:nowrap}
+.vs .t{grid-area:t;display:flex;flex-wrap:wrap;gap:5px;padding:0}
+.vs .t button{background:#2b2b31}
+.vs .e{grid-area:e;display:flex;flex-direction:column;gap:5px}
+.vs .e .tab{padding:3px 12px;align-self:flex-start;border-radius:6px 6px 0 0}
+.vs .e .ed{flex:1;font:12.5px/1.6 "JetBrains Mono",monospace;white-space:pre;overflow:auto;background:#1a1a1e}
+.vs .s{grid-area:s;font-size:12.5px;white-space:pre;display:flex;flex-direction:column;justify-content:flex-start;padding-top:8px}
+.vs .s .fa{display:block;margin-top:6px}
+.vs .l{grid-area:l;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vs .k{color:#569cd6}.vs .tp{color:#4ec9b0}.vs .st{color:#d69d85}.vs .fz{color:#dcdcaa}.vs .zo{color:#7bd88f}
+.vs .hd{color:#9d9dab;display:block;font:600 11.5px "Segoe UI",Inter,sans-serif}
+.vsay{min-height:5.2em;margin:12px 0 0}
+@media(max-width:640px){.vs{grid-template:"m" auto "t" auto "e" auto "s" auto "l" auto/minmax(0,1fr)}.vs .l{grid-template-columns:1fr}.vs .m{white-space:normal}}
+.sx{border:1px solid var(--line);border-radius:8px;padding:8px;font:14px "Segoe UI",Inter,sans-serif}
+.sx button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:6px 10px 6px 22px;border-radius:5px;cursor:pointer;min-height:34px}
+.sx button[aria-pressed=true]{background:var(--ice);outline:1px solid var(--teal)}
+.sx button.fo{font-weight:700}
+.dlg{background:#f7f7f7;color:#111;border:1px solid #888;border-radius:8px;padding:14px 16px;font:14px "Segoe UI",Inter,sans-serif;max-width:430px;box-shadow:0 8px 24px #0004}
+.dlg p{margin:0 0 12px}
+.dlg button{font:inherit;border:1px solid #888;background:#e6e6e6;color:#111;border-radius:4px;padding:5px 22px;min-height:32px;margin-right:8px;cursor:pointer}
+.dlg button:hover{border-color:#0067c0;background:#e0eef9}
+.lc .kj{background:#2f5f86;border-radius:2px}
+.oszto{height:26px;border-radius:13px;background:linear-gradient(90deg,var(--teal) var(--p),var(--ice) var(--p));margin:6px 0 10px}
+.nevki{font:15px/1.5 Inter,sans-serif;margin:0}
+.nevki li{margin:3px 0;list-style:none}
+.nevki .y{color:var(--green)}.nevki .n{color:light-dark(#b3264f,#ff8fa3)}.nevki .w{color:light-dark(#9a5b00,#ffd28a)}
+/* melyik ág fut le? */
+.agak{display:grid;gap:6px;margin:10px 0}
+.agak div{display:grid;grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:7px 12px;font:14px "JetBrains Mono",monospace;transition:all .15s}
+.agak div span:nth-child(2){font:600 13px Inter,sans-serif;color:var(--mute)}
+.agak div.ig{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33;background:light-dark(#f6fbec,#0d2f2a)}
+.agak div.ki{opacity:.45}
+@media(max-width:600px){.agak div{grid-template-columns:1fr}}
+.igt td:not(:first-child),.igt th:not(:first-child){text-align:center}
+.igt .on td{background:var(--ice)}
+.szal{display:grid;gap:3px;justify-content:start}
+.szal div{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 13px "JetBrains Mono",monospace;background:var(--bg);color:transparent}
+.szal div.k{background:var(--ice);color:var(--ink)}
+.szal div.a{background:#ffd28a;color:#06222e;border-color:#c98a1d}
+.hiszt{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1.5px solid var(--line);margin:10px 0 0}
+.hiszt div{flex:1;background:var(--teal);border-radius:5px 5px 0 0;min-height:1px;position:relative;transition:height .2s}
+.hiszt div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+.hcim{display:flex;gap:8px;font:13px "JetBrains Mono",monospace;color:var(--mute);margin:4px 0 0}
+.hcim span{flex:1;text-align:center}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Számolás és típusátalakítás</h1>
+    <p class="lead">Műveletek, osztás, maradék, kerekítés és szép kiírás. Kiderül, miért lesz a 7 / 2 eredménye 3, és mit lehet ellene tenni.</p>
+    <p class="meta">C# alapok · 4. rész · .NET 10 · Visual Studio 2026 · példa: Útiköltség</p>
+<div id="hero"><h4>Hány doboz kell, és mennyi marad ki?</h4></div>
+<p class="sample">Az osztás a C#-ban kétféle lehet. A rész nagy része erről szól.</p>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. %, cast, Round, F2)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#muveletek">1. Műveletek</a><a href="#osztas">2. Osztás</a><a href="#maradek">3. Maradék</a><a href="#rovid">4. Rövidítések</a><a href="#atalakitas">5. Típusátalakítás</a><a href="#math">6. A Math osztály</a><a href="#formatum">7. Szép kiírás</a><a href="#pelda">8. Teljes példa</a><a href="#hibak">9. Gyakori hibák</a><a href="#kerdesek">10. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+</div></section>
+
+<section class="sec" id="muveletek" data-toc="1. Műveletek"><div class="wrap">
+<h2>1. Műveletek és sorrendjük</h2>
+<p class="point">Öt alapművelet van. A sorrend ugyanaz, mint matekórán: előbb a szorzás és az osztás, aztán az összeadás és a kivonás.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Jel</th><th>Művelet</th><th>Példa</th><th>Eredmény</th></tr></thead><tbody>
+<tr><td><code>+</code></td><td>összeadás</td><td><code>7 + 2</code></td><td>9</td></tr>
+<tr><td><code>-</code></td><td>kivonás</td><td><code>7 - 2</code></td><td>5</td></tr>
+<tr><td><code>*</code></td><td>szorzás</td><td><code>7 * 2</code></td><td>14</td></tr>
+<tr><td><code>/</code></td><td>osztás</td><td><code>7 / 2</code>, <code>7.0 / 2</code></td><td>3, illetve 3,5</td></tr>
+<tr><td><code>%</code></td><td>maradék</td><td><code>7 % 2</code></td><td>1</td></tr>
+</tbody></table></div>
+<div><div class="cb"><pre><code class="language-csharp">Console.WriteLine(2 + 3 * 4);
+Console.WriteLine((2 + 3) * 4);
+Console.WriteLine(20 - 6 / 2 + 1);
+Console.WriteLine("Összeg: " + 2 + 3);
+Console.WriteLine("Összeg: " + (2 + 3));</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>14
+20
+18
+Összeg: 23
+Összeg: 5</pre></div></div>
+<p>Az utolsó két sor tanulságos: ha szöveggel kezdődik, a <code>+</code> balról jobbra összefűz. A zárójel, vagy még inkább a <code>$</code>-os szöveg megoldja: <code>$"Összeg: {2 + 3}"</code>.</p>
+<div class="note"><p>A C#-ban nincs <code>**</code> hatványozás és nincs <code>//</code> egészosztás, mint a Pythonban. A hatvány a <code>Math.Pow</code> (6. fejezet), az egészosztás pedig a két egész közötti <code>/</code>.</p></div>
+<div class="gy"><h4><span>Gyakorlat 4.1</span>Téglalap</h4>
+<p>Kérj be két egész számot: egy téglalap két oldalát. Írd ki a kerületét, a területét és a két oldal összegének a négyzetét. Figyelj a zárójelekre!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>a: <b class="ti">6</b>
+b: <b class="ti">4</b>
+Kerület: 20
+Terület: 24
+Az összeg négyzete: 100</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">Console.Write("a: ");
+int a = int.Parse(Console.ReadLine());
+Console.Write("b: ");
+int b = int.Parse(Console.ReadLine());
+
+Console.WriteLine($"Kerület: {2 * (a + b)}");
+Console.WriteLine($"Terület: {a * b}");
+Console.WriteLine($"Az összeg négyzete: {(a + b) * (a + b)}");</code></pre></div>
+<p>A <code>2 * a + b</code> hibás lenne: csak az <code>a</code>-t szorozná kettővel.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="osztas" data-toc="2. Osztás"><div class="wrap">
+<h2>2. Osztás: egész vagy tört?</h2>
+<p class="point">Az eredmény típusát a két szám típusa dönti el. Két int hányadosa int, a tört rész elvész.</p>
+<div class="lab"><h4>Próbáld ki: melyik osztás lesz pontos?</h4>
+<div class="ctl"><label>a = <input type="text" id="osA" value="7" inputmode="numeric" style="width:80px"></label><span class="seg sm" id="osTa"><button type="button" data-v="int" aria-pressed="true">int</button><button type="button" data-v="double" aria-pressed="false">double</button></span>
+<label>b = <input type="text" id="osB" value="2" inputmode="numeric" style="width:80px"></label><span class="seg sm" id="osTb"><button type="button" data-v="int" aria-pressed="true">int</button><button type="button" data-v="double" aria-pressed="false">double</button></span></div>
+<div class="lc" id="osC"></div><div class="con" style="margin:10px 0 0"><div class="ct">Konzol</div><pre id="osO"></pre></div><p id="osM" aria-live="polite" style="min-height:3.2em"></p></div>
+<h3>Hogyan lesz pontos az osztás?</h3>
+<div><div class="cb"><pre><code class="language-csharp">int osszeg = 17;
+int db = 4;
+
+double rossz = osszeg / db;              // előbb int / int = 4, és csak utána lesz belőle 4.0
+double jo1 = (double)osszeg / db;        // az egyik számot átalakítjuk
+double jo2 = osszeg / 4.0;               // vagy eleve tört számmal osztunk
+
+Console.WriteLine($"{rossz}  {jo1}  {jo2}");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>4  4,25  4,25</pre></div></div>
+<div class="note warn"><p><b>A leggyakoribb hiba:</b> hiába <code>double</code> típusú változóba teszed az eredményt, a jobb oldal <b>előbb</b> kiszámolódik, két <code>int</code>-tel. Mire a <code>double</code>-be kerül, a tört rész már nincs meg.</p></div>
+<div class="gy"><h4><span>Gyakorlat 4.2</span>Tesztátlag</h4>
+<p>Kérj be három, egész számú dolgozatpontot, és írd ki az átlagukat törtként. Próbáld ki ezekkel: 7, 8, 8.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>1. pont: <b class="ti">7</b>
+2. pont: <b class="ti">8</b>
+3. pont: <b class="ti">8</b>
+Átlag: 7,666666666666667</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">Console.Write("1. pont: ");
+int p1 = int.Parse(Console.ReadLine());
+Console.Write("2. pont: ");
+int p2 = int.Parse(Console.ReadLine());
+Console.Write("3. pont: ");
+int p3 = int.Parse(Console.ReadLine());
+
+double atlag = (p1 + p2 + p3) / 3.0;
+Console.WriteLine($"Átlag: {atlag}");</code></pre></div>
+<p>Két csapda van benne: a zárójel nélkül csak a harmadik pontot osztanád el, a <code>3.0</code> helyett <code>3</code>-mal pedig 7 lenne az eredmény.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="maradek" data-toc="3. Maradék"><div class="wrap">
+<h2>3. A maradék: %</h2>
+<p class="point">Meglepően sok feladat kulcsa: párosság, idő átváltása, számjegyek, körbe járó sorszámok.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Mire jó?</th><th>Hogyan?</th><th>Példa</th></tr></thead><tbody>
+<tr><td>páros-e a szám</td><td><code>szam % 2 == 0</code></td><td><code>14 % 2</code> → 0, páros</td></tr>
+<tr><td>osztható-e 5-tel</td><td><code>szam % 5 == 0</code></td><td><code>35 % 5</code> → 0, osztható</td></tr>
+<tr><td>az utolsó számjegy</td><td><code>szam % 10</code></td><td><code>748 % 10</code> → 8</td></tr>
+<tr><td>az utolsó számjegy nélkül</td><td><code>szam / 10</code></td><td><code>748 / 10</code> → 74</td></tr>
+<tr><td>percből óra és perc</td><td><code>p / 60</code> és <code>p % 60</code></td><td>135 perc → 2 óra 15 perc</td></tr>
+</tbody></table></div>
+<div id="ido"><h4>Másodpercből óra, perc, másodperc</h4></div>
+<div class="note"><p>Negatív számnál a maradék is negatív: <code>-7 % 2</code> értéke <code>-1</code>. A páratlanságot ezért így vizsgáld: <code>szam % 2 != 0</code>, és ne így: <code>szam % 2 == 1</code>.</p></div>
+<div class="gy"><h4><span>Gyakorlat 4.3</span>Pénzkiadó automata</h4>
+<p>Kérj be egy összeget (egész forint, 100-zal osztható), és számold ki, hány darab 1000, 500 és 100 forintos kell hozzá, a lehető legkevesebb darabbal.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Összeg: <b class="ti">3800</b>
+1000 Ft: 3 db
+ 500 Ft: 1 db
+ 100 Ft: 3 db</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">Console.Write("Összeg: ");
+int osszeg = int.Parse(Console.ReadLine());
+
+int ezres = osszeg / 1000;
+osszeg = osszeg % 1000;        // ennyit kell még kifizetni
+int otszazas = osszeg / 500;
+osszeg = osszeg % 500;
+int szazas = osszeg / 100;
+
+Console.WriteLine($"1000 Ft: {ezres} db");
+Console.WriteLine($" 500 Ft: {otszazas} db");
+Console.WriteLine($" 100 Ft: {szazas} db");</code></pre></div>
+<p>Ugyanaz a minta, mint az időnél: egészosztás, majd a maradékkal tovább.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="rovid" data-toc="4. Rövidítések"><div class="wrap">
+<h2>4. +=, -=, ++ és társaik</h2>
+<p class="point">Egy változó értékének módosítására van rövidebb írásmód is.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Hosszan</th><th>Röviden</th><th>Jelentése</th></tr></thead><tbody>
+<tr><td><code>pont = pont + 10;</code></td><td><code>pont += 10;</code></td><td>növelés 10-zel</td></tr>
+<tr><td><code>pont = pont - 3;</code></td><td><code>pont -= 3;</code></td><td>csökkentés 3-mal</td></tr>
+<tr><td><code>ar = ar * 2;</code></td><td><code>ar *= 2;</code></td><td>kétszerezés</td></tr>
+<tr><td><code>ar = ar / 2;</code></td><td><code>ar /= 2;</code></td><td>felezés</td></tr>
+<tr><td><code>db = db + 1;</code></td><td><code>db++;</code></td><td>növelés eggyel</td></tr>
+<tr><td><code>db = db - 1;</code></td><td><code>db--;</code></td><td>csökkentés eggyel</td></tr>
+</tbody></table></div>
+<p>A <code>+=</code> szöveggel is működik, ilyenkor a végéhez fűz: <code>nev += "!";</code></p>
+<div id="rov"><h4>Kövesd végig: mennyi lesz a végén?</h4></div>
+<div class="note"><p>A <code>db++</code> és a <code>++db</code> önálló utasításként ugyanaz. Egy kifejezésen belül viszont eltérnek: a <code>db++</code> a <b>régi</b> értéket adja vissza, a <code>++db</code> az <b>újat</b>. Írd külön sorba a növelést, és nem kell ezen gondolkodni.</p></div>
+<div class="gy"><h4><span>Gyakorlat 4.4</span>Raktár</h4>
+<p>Egy raktárban 40 doboz van. Érkezik 25, elvisznek 18-at, a maradék megduplázódik, végül egy doboz összetörik. Kövesd a készletet egyetlen változóval, minden lépésnél a <b>rövid</b> írásmóddal, és minden lépés után írd ki.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Reggel: 40
+Szállítmány érkezett: 65
+Elvittek 18-at: 47
+Megduplázódott: 94
+Egy összetört: 93</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">int keszlet = 40;
+Console.WriteLine($"Reggel: {keszlet}");
+keszlet += 25;
+Console.WriteLine($"Szállítmány érkezett: {keszlet}");
+keszlet -= 18;
+Console.WriteLine($"Elvittek 18-at: {keszlet}");
+keszlet *= 2;
+Console.WriteLine($"Megduplázódott: {keszlet}");
+keszlet--;
+Console.WriteLine($"Egy összetört: {keszlet}");</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="atalakitas" data-toc="5. Típusátalakítás"><div class="wrap">
+<h2>5. Típusátalakítás (konverzió)</h2>
+<p class="point">Ami biztonságos, azt a C# magától átalakítja. Ahol adat veszhet el, ott neked kell kérned.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Miből → mibe</th><th>Hogyan?</th><th>Példa</th><th>Eredmény</th></tr></thead><tbody>
+<tr><td><code>int</code> → <code>double</code></td><td>magától (implicit)</td><td><code>double d = 5;</code></td><td>5,0</td></tr>
+<tr><td><code>double</code> → <code>int</code></td><td>cast: <b>levágja</b> a tört részt</td><td><code>(int)5.9</code></td><td>5</td></tr>
+<tr><td><code>double</code> → <code>int</code></td><td><code>Convert</code>: <b>kerekít</b></td><td><code>Convert.ToInt32(5.9)</code></td><td>6</td></tr>
+<tr><td><code>string</code> → szám</td><td><code>Parse</code> vagy <code>Convert</code></td><td><code>int.Parse("42")</code></td><td>42</td></tr>
+<tr><td>bármi → <code>string</code></td><td><code>ToString()</code></td><td><code>42.ToString()</code></td><td>"42"</td></tr>
+<tr><td><code>char</code> → <code>int</code></td><td>magától: a karakter kódja</td><td><code>int k = 'A';</code></td><td>65</td></tr>
+</tbody></table></div>
+<p>A <b>cast</b> (ejtsd: „kászt”) az érték elé, zárójelbe írt típusnév. Csak rokon típusok között működik: szövegből nem lehet vele számot csinálni, az <code>(int)"42"</code> nem fordul le.</p>
+<div class="lab"><h4>Próbáld ki: levágás vagy kerekítés?</h4>
+<div class="ctl"><input type="range" id="kvR" min="-40" max="60" value="27" aria-label="A szám"><output id="kvX" style="font-size:20px">2,7</output><span class="presets" style="margin:0" id="kvP"><button type="button">2.5</button><button type="button">3.5</button><button type="button">5.9</button><button type="button">-2.7</button></span></div>
+<div class="tbl" style="margin:0"><table><tbody id="kvT"></tbody></table></div><p class="sample" id="kvM" aria-live="polite" style="min-height:3em"></p></div>
+<div class="note warn"><p><b>2,5 kerekítve 2?</b> Igen. A .NET alapból a „bankár kerekítést” használja: pontosan félnél a páros szám felé kerekít, hogy sok adatnál ne torzuljon az összeg. Ha az iskolában tanult módon szeretnéd: <code>Math.Round(2.5, MidpointRounding.AwayFromZero)</code>, ez 3.</p></div>
+<div id="kvKonv"><h4>Próbáld ki: mi lesz az eredmény?</h4></div>
+<div class="gy"><h4><span>Gyakorlat 4.5</span>Hány százalék?</h4>
+<p>Kérd be, hány kérdésből állt egy kvíz, és hányra válaszoltál jól (mindkettő egész). Írd ki az eredményt százalékban háromféleképpen: teljes pontossággal, levágva és kerekítve.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Kérdések száma: <b class="ti">24</b>
+Jó válaszok: <b class="ti">17</b>
+Pontosan:  70,83333333333334%
+Levágva:   70%
+Kerekítve: 71%</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">Console.Write("Kérdések száma: ");
+int kerdes = int.Parse(Console.ReadLine());
+Console.Write("Jó válaszok: ");
+int jo = int.Parse(Console.ReadLine());
+
+double szazalek = (double)jo / kerdes * 100;
+Console.WriteLine($"Pontosan:  {szazalek}%");
+Console.WriteLine($"Levágva:   {(int)szazalek}%");
+Console.WriteLine($"Kerekítve: {Convert.ToInt32(szazalek)}%");</code></pre></div>
+<p>A cast nélkül <code>17 / 24</code> értéke 0, és a végeredmény is 0% lenne.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="math" data-toc="6. A Math osztály"><div class="wrap">
+<h2>6. A Math osztály</h2>
+<p class="point">Kész matematikai függvények. Írd be, hogy Math., és nézd végig a listát.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Függvény</th><th>Mit ad?</th><th>Példa</th></tr></thead><tbody>
+<tr><td><code>Math.Round(x, 2)</code></td><td>kerekítés 2 tizedesre</td><td><code>Math.Round(3.14159, 2)</code> → 3,14</td></tr>
+<tr><td><code>Math.Ceiling(x)</code></td><td>felfelé kerekítés</td><td><code>Math.Ceiling(4.1)</code> → 5</td></tr>
+<tr><td><code>Math.Floor(x)</code></td><td>lefelé kerekítés</td><td><code>Math.Floor(4.9)</code> → 4</td></tr>
+<tr><td><code>Math.Pow(a, b)</code></td><td>hatvány</td><td><code>Math.Pow(2, 10)</code> → 1024</td></tr>
+<tr><td><code>Math.Sqrt(x)</code></td><td>négyzetgyök</td><td><code>Math.Sqrt(81)</code> → 9</td></tr>
+<tr><td><code>Math.Abs(x)</code></td><td>abszolút érték</td><td><code>Math.Abs(-5)</code> → 5</td></tr>
+<tr><td><code>Math.Max(a, b)</code>, <code>Math.Min(a, b)</code></td><td>a nagyobb, a kisebb</td><td><code>Math.Max(3, 8)</code> → 8</td></tr>
+<tr><td><code>Math.PI</code></td><td>a pi értéke</td><td>3,14159265…</td></tr>
+</tbody></table></div>
+<p>A <code>Pow</code>, a <code>Sqrt</code>, a <code>Ceiling</code> és a <code>Round</code> eredménye <code>double</code>, akkor is, ha egész számnak látszik. Ha <code>int</code>-re van szükség, cast kell: <code>int doboz = (int)Math.Ceiling(x);</code></p>
+<div><div class="cb"><div class="fn">Milyen hosszú létra kell?</div><pre><code class="language-csharp">double magassag = 3.6;     // ilyen magasra kell felérni
+double tavolsag = 1.5;     // ilyen messze áll a létra alja a faltól
+
+double letra = Math.Sqrt(Math.Pow(magassag, 2) + Math.Pow(tavolsag, 2));
+Console.WriteLine($"Legalább {Math.Round(letra, 2)} m hosszú létra kell.");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Legalább 3,9 m hosszú létra kell.</pre></div></div>
+<div class="gy"><h4><span>Gyakorlat 4.6</span>Festés</h4>
+<p>Egy fal szélessége és magassága méterben adott (tört szám is lehet). Egy doboz festék 14 m²-re elég. Számold ki a fal területét, és hogy hány <b>egész</b> dobozt kell venni.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Szélesség (m): <b class="ti">8,5</b>
+Magasság (m): <b class="ti">2,7</b>
+A fal 23 m², ehhez 2 doboz festék kell.</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">const double KIADOSSAG = 14;      // m² dobozonként
+
+Console.Write("Szélesség (m): ");
+double szelesseg = double.Parse(Console.ReadLine());
+Console.Write("Magasság (m): ");
+double magassag = double.Parse(Console.ReadLine());
+
+double terulet = szelesseg * magassag;
+int doboz = (int)Math.Ceiling(terulet / KIADOSSAG);
+Console.WriteLine($"A fal {Math.Round(terulet, 1)} m², ehhez {doboz} doboz festék kell.");</code></pre></div>
+<p>Itt a <code>Math.Ceiling</code> a jó választás: 1,64 doboz festékhez kettőt kell venni. A <code>Math.Round</code> 1,2 doboznál 1-et mondana, és elfogyna a festék.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="formatum" data-toc="7. Szép kiírás"><div class="wrap">
+<h2>7. Számok formázott kiírása</h2>
+<p class="point">A kapcsos zárójelben, a kettőspont után adod meg, hogyan jelenjen meg a szám. A változó értéke nem változik.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Forma</th><th>Jelentése</th><th>Példa</th><th>Kimenet</th></tr></thead><tbody>
+<tr><td><code>:F2</code></td><td>pontosan 2 tizedes</td><td><code>{3.5:F2}</code></td><td>3,50</td></tr>
+<tr><td><code>:N0</code></td><td>ezres tagolás, tizedes nélkül</td><td><code>{1250000:N0}</code></td><td>1 250 000</td></tr>
+<tr><td><code>:N2</code></td><td>ezres tagolás, 2 tizedes</td><td><code>{1234.5:N2}</code></td><td>1 234,50</td></tr>
+<tr><td><code>:P1</code></td><td>százalék (100-zal szoroz!)</td><td><code>{0.275:P1}</code></td><td>27,5%</td></tr>
+<tr><td><code>:D3</code></td><td>egész szám legalább 3 jeggyel</td><td><code>{7:D3}</code></td><td>007</td></tr>
+<tr><td><code>,8</code></td><td>8 karakter széles, <b>jobbra</b> igazítva</td><td><code>{42,8}</code></td><td><code style="white-space:pre">|      42|</code></td></tr>
+<tr><td><code>,-8</code></td><td>8 karakter széles, <b>balra</b> igazítva</td><td><code>{"alma",-8}</code></td><td><code style="white-space:pre">|alma    |</code></td></tr>
+</tbody></table></div>
+<p>A kettő együtt is használható, előbb a szélesség, aztán a formátum: <code>{ar,10:N0}</code>. Táblázathoz ez jobb, mint a <code>\t</code>: a hosszabb szavak sem csúsznak el.</p>
+<div><div class="cb"><pre><code class="language-csharp">Console.WriteLine($"{"Termék",-14}{"Db",4}{"Ár",12}");
+Console.WriteLine("------------------------------");
+Console.WriteLine($"{"Egér",-14}{3,4}{4990,12:N0}");
+Console.WriteLine($"{"Billentyűzet",-14}{12,4}{129900,12:N0}");
+Console.WriteLine($"{"USB-kábel",-14}{100,4}{95000,12:N0}");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Termék          Db          Ár
+------------------------------
+Egér             3       4 990
+Billentyűzet    12     129 900
+USB-kábel      100      95 000</pre></div></div>
+<div class="lab"><h4>Próbáld ki: formátum-összerakó</h4>
+<div class="ctl"><label>szám: <input type="text" id="foN" value="12345.678" style="width:130px"></label><span class="lbl" style="min-width:0">formátum:</span><span class="seg sm" id="foF"><button type="button" data-v="">nincs</button><button type="button" data-v="F0">F0</button><button type="button" data-v="F2" aria-pressed="true">F2</button><button type="button" data-v="N0">N0</button><button type="button" data-v="N2">N2</button></span></div>
+<div class="ctl"><label>szélesség: <input type="range" id="foW" min="-18" max="18" value="12"></label><output id="foWo"></output></div>
+<div class="lc" id="foC"></div><div class="con" style="margin:10px 0 0"><div class="ct">Konzol</div><pre id="foO"></pre></div></div>
+<div class="note"><p><b>Kerekítés vagy formázás?</b> Ha csak a <b>kiírás</b> legyen szép: <code>:F2</code>. Ha a kerekített értékkel <b>tovább is számolsz</b>: <code>Math.Round</code>. Különbség az is, hogy 3,5-ből az <code>:F2</code> 3,50-et ír, a <code>Math.Round(3.5, 2)</code> pedig 3,5-et.</p></div>
+<div class="gy"><h4><span>Gyakorlat 4.7</span>Benzinkút</h4>
+<p>Kérd be a tankolt mennyiséget literben és a literenkénti árat (mindkettő lehet tört). Írd ki a blokkot a minta szerint: a számok egymás alatt, jobbra igazítva.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Liter: <b class="ti">38,45</b>
+Egységár: <b class="ti">612,9</b>
+
+Mennyiség:       38,45 l
+Egységár:       612,90 Ft/l
+Fizetendő:      23 566 Ft</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">Console.Write("Liter: ");
+double liter = double.Parse(Console.ReadLine());
+Console.Write("Egységár: ");
+double egysegar = double.Parse(Console.ReadLine());
+
+Console.WriteLine();
+Console.WriteLine($"{"Mennyiség:",-12}{liter,10:F2} l");
+Console.WriteLine($"{"Egységár:",-12}{egysegar,10:F2} Ft/l");
+Console.WriteLine($"{"Fizetendő:",-12}{liter * egysegar,10:N0} Ft");</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="8. Teljes példa"><div class="wrap">
+<h2>8. Teljes példa: Útiköltség</h2>
+<p class="point">Egy autós kirándulás költsége: egész és tört számok, kerekítés, maradék és formázás egy programban.</p>
+<div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">namespace Utikoltseg
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            // Adatok bekérése
+            Console.WriteLine("=== ÚTIKÖLTSÉG ===");
+            Console.Write("Távolság egy irányban (km): ");
+            int tavolsag = int.Parse(Console.ReadLine());
+            Console.Write("Fogyasztás (l/100 km): ");
+            double fogyasztas = double.Parse(Console.ReadLine());
+            Console.Write("Üzemanyag ára (Ft/l): ");
+            double literAr = double.Parse(Console.ReadLine());
+            Console.Write("Utasok száma: ");
+            int utas = int.Parse(Console.ReadLine());
+            Console.Write("Átlagsebesség (km/h): ");
+            int sebesseg = int.Parse(Console.ReadLine());
+
+            // Számítás: oda-vissza út
+            int osszesKm = tavolsag * 2;
+            double liter = osszesKm / 100.0 * fogyasztas;      // 100.0: így nem egészosztás
+            double koltseg = liter * literAr;
+            int fejenkent = (int)Math.Ceiling(koltseg / utas); // felfelé, hogy kijöjjön a teljes ár
+
+            // Menetidő percben, majd óra és perc
+            int percek = (int)Math.Round((double)osszesKm / sebesseg * 60);
+            int ora = percek / 60;
+            int perc = percek % 60;
+
+            // Kiírás
+            Console.WriteLine();
+            Console.WriteLine($"{"Összes út:",-14}{osszesKm,10:N0} km");
+            Console.WriteLine($"{"Üzemanyag:",-14}{liter,10:F1} l");
+            Console.WriteLine($"{"Költség:",-14}{koltseg,10:N0} Ft");
+            Console.WriteLine($"{"Fejenként:",-14}{fejenkent,10:N0} Ft");
+            Console.WriteLine($"{"Menetidő:",-14}{ora,7}:{perc:D2} óra");
+        }
+    }
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>=== ÚTIKÖLTSÉG ===
+Távolság egy irányban (km): <b class="ti">187</b>
+Fogyasztás (l/100 km): <b class="ti">6,4</b>
+Üzemanyag ára (Ft/l): <b class="ti">618,5</b>
+Utasok száma: <b class="ti">4</b>
+Átlagsebesség (km/h): <b class="ti">85</b>
+
+Összes út:           374 km
+Üzemanyag:          23,9 l
+Költség:          14 804 Ft
+Fejenként:         3 702 Ft
+Menetidő:           4:24 óra</pre></div></div>
+<h3>Fejleszd tovább</h3>
+<ul>
+<li>Kérd be az autópálya-matrica árát is, és add hozzá a költséghez.</li>
+<li>Írd ki, hányszor kell tankolni, ha a tank 45 literes. (Felfelé kerekíts!)</li>
+<li>Írd ki, mennyi marad a közös kasszában, ha mindenki a felfelé kerekített összeget fizeti be.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="9. Gyakori hibák"><div class="wrap">
+<h2>9. Gyakori hibák</h2>
+<p class="point">Az itt felsoroltak közül több lefordul, csak rossz eredményt ad. Ezért ellenőrizd mindig fejben is számolható adatokkal.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>az átlag mindig egész szám</td><td><code>int / int</code> osztás</td><td><code>(double)osszeg / db</code> vagy <code>/ 3.0</code></td></tr>
+<tr><td>a százalék mindig 0</td><td><code>jo / osszes * 100</code>: az első osztás már 0</td><td><code>(double)jo / osszes * 100</code></td></tr>
+<tr><td><code>CS0266: Cannot implicitly convert type 'double' to 'int'</code></td><td>tört eredmény kerülne <code>int</code>-be</td><td><code>double</code> változó, vagy cast: <code>(int)…</code></td></tr>
+<tr><td>leáll: <code>System.DivideByZeroException: Attempted to divide by zero.</code></td><td>egész szám osztása nullával</td><td>osztás előtt ellenőrizd az osztót (5. rész)</td></tr>
+<tr><td>az eredmény <code>NaN</code> vagy <code>∞</code></td><td>negatív szám gyöke, illetve <code>double</code> osztása nullával</td><td>a bemenet ellenőrzése</td></tr>
+<tr><td>rossz átlag: csak az utolsó számot osztja</td><td>hiányzik a zárójel</td><td><code>(a + b + c) / 3.0</code></td></tr>
+<tr><td>a <code>Math.Round(2.5)</code> eredménye 2</td><td>félnél a páros szám felé kerekít</td><td><code>MidpointRounding.AwayFromZero</code></td></tr>
+<tr><td>2750% jelenik meg 27,5% helyett</td><td>a <code>:P1</code> maga is szoroz 100-zal</td><td>a 0 és 1 közötti arányt add meg neki</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="10. Kérdések"><div class="wrap">
+<h2>10. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mennyi 17 / 5, 17 % 5 és 17 / 5.0?</summary><p>3, 2 és 3,4.</p></details>
+<details><summary>Miért ad rossz eredményt a double atlag = osszeg / db;, ha mindkettő int?</summary><p>Mert előbb az egészosztás fut le, és a tört rész már ekkor elvész. Az egyik számot még az osztás előtt <code>double</code>-lé kell alakítani.</p></details>
+<details><summary>Hogyan döntöd el egy számról, hogy páros-e?</summary><p>A kettővel való osztás maradéka 0: <code>szam % 2 == 0</code>.</p></details>
+<details><summary>Mi a különbség az (int)4.8 és a Convert.ToInt32(4.8) között?</summary><p>A cast levágja a tört részt (4), a <code>Convert</code> kerekít (5).</p></details>
+<details><summary>Mit csinál a keszlet -= 3; utasítás?</summary><p>Hárommal csökkenti a <code>keszlet</code> értékét, ugyanaz, mint a <code>keszlet = keszlet - 3;</code>.</p></details>
+<details><summary>Mikor kell Math.Ceiling?</summary><p>Ha felfelé kell kerekíteni: hány doboz, hány busz, hány csomag kell ahhoz, hogy minden beleférjen.</p></details>
+<details><summary>Mi a különbség a Math.Round(x, 2) és az {x:F2} között?</summary><p>A <code>Math.Round</code> új, kerekített számot ad, amellyel tovább lehet számolni. Az <code>:F2</code> csak a kiírást változtatja meg, és mindig kiírja mindkét tizedesjegyet.</p></details>
+<details><summary>Mit jelent a {nev,-15}?</summary><p>A <code>nev</code> 15 karakter széles helyre kerül, balra igazítva, a végén szóközökkel kiegészítve.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Előző rész: <a href="../03-valtozok-es-tipusok/jegyzet.html" style="color:var(--teal)">3. Változók és típusok</a>. Következő rész: <a href="../05-elagazasok/jegyzet.html" style="color:var(--teal)">5. Elágazások</a>.</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-program/jegyzet.html" style="color:var(--teal)">1. Az első program</a> · <a href="../02-visual-studio/jegyzet.html" style="color:var(--teal)">2. Ismerkedés a Visual Studióval</a> · <a href="../03-valtozok-es-tipusok/jegyzet.html" style="color:var(--teal)">3. Változók és típusok</a> · <b>4. Számolás és típusátalakítás</b> · <a href="../05-elagazasok/jegyzet.html" style="color:var(--teal)">5. Elágazások</a> · <a href="../06-for-ciklus-es-veletlenszamok/jegyzet.html" style="color:var(--teal)">6. A for ciklus és a véletlenszámok</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+/* ---- A kurzus közös szemléltetői ---- */
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const conH = s => escH(s).replace(/«([^»]*)»/g, '<b class="ti">$1</b>');
+const szinez = l => (window.Prism && Prism.languages.csharp) ? Prism.highlight(l, Prism.languages.csharp, 'csharp') : escH(l);
+
+/* Lépésenként futó kód. steps: [sor, konzolra kerülő szöveg, {változó: [típus, érték]} vagy null = törlés, magyarázat] */
+function lepteto(id, code, steps) {
+  const el = document.getElementById(id), lines = code.split('\n');
+  el.classList.add('lab', 'stp');
+  el.insertAdjacentHTML('beforeend', `<div class="lab-row"><div class="lc"></div><div><div class="mem"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>
+<p class="say" aria-live="polite"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Következő sor ▶</button><button class="bt g" type="button">Elölről</button></div>`);
+  const [bp, bn, br] = el.querySelectorAll('.btnrow button');
+  let i = 0;
+  const upd = () => {
+    const on = i ? steps[i - 1][0] : 0;
+    el.querySelector('.lc').innerHTML = lines.map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i>${k + 1}</i>${szinez(l) || ' '}</div>`).join('');
+    let out = '', vars = {}, last = {};
+    steps.slice(0, i).forEach((s, k) => { out += s[1]; last = s[2] || {}; for (const v in last) { if (last[v]) vars[v] = last[v]; else delete vars[v]; } });
+    el.querySelector('.con pre').innerHTML = conH(out) + '<span class="cur"></span>';
+    const n = Object.keys(vars);
+    el.querySelector('.mem').innerHTML = n.length ? n.map(v => `<div class="${last[v] ? 'new' : ''}"><b>${escH(v)} <small>${escH(vars[v][0])}</small></b><span>${escH(vars[v][1])}</span></div>`).join('') : '<p>Még nincs változó a memóriában.</p>';
+    el.querySelector('.mem').style.display = steps.some(s => s[2]) ? '' : 'none';
+    el.querySelector('.say').innerHTML = i ? steps[i - 1][3] : 'Kattints a „Következő sor” gombra, és figyeld, melyik sor mit csinál.';
+    bp.disabled = br.disabled = i === 0; bn.disabled = i === steps.length;
+  };
+  bn.addEventListener('click', () => { i++; upd(); });
+  bp.addEventListener('click', () => { i--; upd(); });
+  br.addEventListener('click', () => { i = 0; upd(); });
+  upd(); window.addEventListener('load', upd);
+}
+
+/* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, sor2 (a fordító által jelzett sor), uzenet, magy}] */
+function hibakereso(id, esetek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'hk');
+  el.insertAdjacentHTML('beforeend', `<div class="presets">${esetek.map((e, k) => `<button type="button">${k + 1}. program</button>`).join('')}</div><div class="lc"></div><div class="say" aria-live="polite"></div>`);
+  const bt = el.querySelectorAll('.presets button'), lc = el.querySelector('.lc'), say = el.querySelector('.say');
+  const load = k => {
+    const e = esetek[k];
+    bt.forEach((b, j) => b.setAttribute('aria-pressed', j === k));
+    lc.innerHTML = e.code.split('\n').map((l, j) => `<div data-s="${j + 1}" role="button" tabindex="0">${escH(l) || ' '}</div>`).join('');
+    say.innerHTML = '<p>Melyik sorban van a hiba? Kattints rá!</p>';
+    lc.querySelectorAll('div').forEach(d => {
+      const f = () => {
+        if (+d.dataset.s === e.sor || +d.dataset.s === e.sor2) {
+          d.className = 'jo';
+          say.innerHTML = `<p><b>Megvan!</b> ${e.magy}</p><p>A fordító üzenete: <code>${escH(e.uzenet)}</code></p>`;
+        } else if (!lc.querySelector('.jo')) { d.className = 'rossz'; say.innerHTML = '<p>Ez a sor rendben van, keresd tovább.</p>'; }
+      };
+      d.addEventListener('click', f);
+      d.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } });
+    });
+  };
+  bt.forEach((b, k) => b.addEventListener('click', () => load(k)));
+  load(0);
+}
+
+/* Gyors kérdések: [{k: kérdés (HTML), o: [lehetőségek], j: jó sorszáma, m: magyarázat}] */
+function kviz(id, kerdesek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  const ul = document.createElement('ul'); ul.className = 'kv'; el.appendChild(ul);
+  kerdesek.forEach(q => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div>${q.k}</div><div class="o">${q.o.map(o => `<button type="button">${escH(o)}</button>`).join('')}</div><p class="m" aria-live="polite"></p>`;
+    const b = li.querySelectorAll('button');
+    b.forEach((x, k) => x.addEventListener('click', () => {
+      b.forEach(y => y.classList.remove('rossz'));
+      if (k === q.j) { x.className = 'jo'; li.querySelector('.m').innerHTML = q.m; }
+      else if (!li.querySelector('.jo')) { x.className = 'rossz'; li.querySelector('.m').textContent = 'Nem ez az, próbáld újra.'; }
+    }));
+    ul.appendChild(li);
+  });
+}
+
+/* Error List-makett: állomásonként a valódi fordítói hibák. allomasok: [{sz, code, h: [[sor, kód, üzenet]]}] */
+function hibalista(id, allomasok) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  el.insertAdjacentHTML('beforeend', `<div class="lc"></div><div class="elist"></div><p class="say" aria-live="polite" style="min-height:3.2em"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Javítom ▶</button></div>`);
+  const [bp, bn] = el.querySelectorAll('.btnrow button');
+  let i = 0, on = 0;
+  const upd = () => {
+    const a = allomasok[i], sorok = a.h.map(h => h[0]);
+    el.querySelector('.lc').innerHTML = a.code.split('\n').map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i style="display:inline-block;width:26px;color:#5f8593;font-style:normal">${k + 1}</i><span style="${sorok.includes(k + 1) ? 'text-decoration:underline wavy #ff5c7a 1px;text-underline-offset:4px' : ''}">${escH(l) || ' '}</span></div>`).join('');
+    el.querySelector('.elist').innerHTML = `<div class="eh">Error List <b>⊗ ${a.h.length} Errors</b></div>` + (a.h.length ? a.h.map(h => `<button type="button" data-s="${h[0]}"><span>⊗ ${h[1]}</span><span>${escH(h[2])}</span><span>${h[0]}</span></button>`).join('') : '<p>Nincs hiba, a program elindítható.</p>');
+    el.querySelectorAll('.elist button').forEach(b => b.addEventListener('click', () => { on = +b.dataset.s; upd(); }));
+    el.querySelector('.say').innerHTML = a.sz;
+    bp.disabled = i === 0; bn.disabled = i === allomasok.length - 1;
+  };
+  bn.addEventListener('click', () => { i++; on = 0; upd(); });
+  bp.addEventListener('click', () => { i--; on = 0; upd(); });
+  upd();
+}
+
+lepteto("hero", "int tojas = 50;\nint dobozMeret = 12;\nint teleDoboz = tojas / dobozMeret;\nint maradek = tojas % dobozMeret;\ndouble pontos = tojas / (double)dobozMeret;\nConsole.WriteLine($\"{teleDoboz} tele doboz, {maradek} tojás marad\");\nConsole.WriteLine($\"Pontosan: {pontos:F2} doboz\");", [[1, "", {"tojas": ["int", "50"]}, "50 tojást kell becsomagolni."], [2, "", {"dobozMeret": ["int", "12"]}, "Egy dobozba 12 fér."], [3, "", {"teleDoboz": ["int", "4"]}, "Két egész szám osztása: az eredmény is egész. A 4,1666… tört része elvész, <b>nem kerekítés</b> történik."], [4, "", {"maradek": ["int", "2"]}, "A <code>%</code> az osztás maradéka: 50 = 4 · 12 + <b>2</b>."], [5, "", {"pontos": ["double", "4.166666666666667"]}, "A <code>(double)</code> az egyik számot törtté alakítja, ezért az osztás is pontos lesz."], [6, "4 tele doboz, 2 tojás marad\n", null, "Csomagolásnál éppen az egész részre és a maradékra van szükség."], [7, "Pontosan: 4,17 doboz\n", null, "Az <code>:F2</code> két tizedesre kerekítve írja ki. A változóban az eredeti érték marad."]]);
+lepteto("ido", "int ido = 7384;\nint ora = ido / 3600;\nido = ido % 3600;\nint perc = ido / 60;\nint mp = ido % 60;\nConsole.WriteLine($\"{ora}:{perc:D2}:{mp:D2}\");", [[1, "", {"ido": ["int", "7384"]}, "Ennyi másodperc telt el."], [2, "", {"ora": ["int", "2"]}, "Egy órában 3600 másodperc van. 7384 / 3600: kétszer fér bele egészben."], [3, "", {"ido": ["int", "184"]}, "A maradék: ennyi másodperc nem fért bele az egész órákba."], [4, "", {"perc": ["int", "3"]}, "A 184 másodpercben háromszor van meg a 60."], [5, "", {"mp": ["int", "4"]}, "Ami ezután marad, az a másodperc."], [6, "2:03:04\n", null, "A <code>:D2</code> két számjegyre egészíti ki nullával, ahogy egy órán szokás."]]);
+lepteto("rov", "int arany = 10;\narany += 5;\narany *= 3;\narany--;\narany /= 2;\narany %= 5;\nConsole.WriteLine(arany);", [[1, "", {"arany": ["int", "10"]}, "Kezdőérték."], [2, "", {"arany": ["int", "15"]}, "10 + 5"], [3, "", {"arany": ["int", "45"]}, "15 · 3"], [4, "", {"arany": ["int", "44"]}, "Eggyel kevesebb."], [5, "", {"arany": ["int", "22"]}, "44 / 2, itt nincs maradék."], [6, "", {"arany": ["int", "2"]}, "22 osztva 5-tel: 4, és marad 2. A <code>%=</code> a maradékot teszi vissza a változóba."], [7, "2\n", null, "A végeredmény."]]);
+kviz("kvKonv", [{"k": "<code>(int)3.99</code>", "o": ["3", "4", "nem fordul le"], "j": 0, "m": "A cast nem kerekít, egyszerűen elhagyja a tört részt."}, {"k": "<code>int x = 7.0 / 2;</code>", "o": ["3", "3,5", "nem fordul le"], "j": 2, "m": "A jobb oldal <code>double</code> (3,5), és ez nem kerülhet magától <code>int</code>-be: CS0266."}, {"k": "<code>double x = 7 / 2;</code>", "o": ["3,5", "3", "nem fordul le"], "j": 1, "m": "Lefordul, de előbb <code>int / int = 3</code> számolódik ki, és ebből lesz 3,0."}, {"k": "<code>(double)(7 / 2)</code>", "o": ["3,5", "3"], "j": 1, "m": "A zárójel miatt előbb az egészosztás fut le, a cast már a 3-at alakítja át. Így lenne jó: <code>(double)7 / 2</code>."}]);
+{
+  const t = { a: 'int', b: 'int' }, $ = i => document.getElementById(i);
+  const hu = x => Number.isFinite(x) ? String(x).replace('.', ',') : (Number.isNaN(x) ? 'NaN' : x > 0 ? '∞' : '-∞');
+  const upd = () => {
+    const a = parseInt($('osA').value) || 0, b = parseInt($('osB').value) || 0, egesz = t.a === 'int' && t.b === 'int';
+    ['a', 'b'].forEach(k => document.querySelectorAll(k === 'a' ? '#osTa button' : '#osTb button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === t[k])));
+    $('osC').innerHTML = [`${t.a} a = ${a};`, `${t.b} b = ${b};`, 'Console.WriteLine(a / b);'].map(l => `<div>${szinez(l)}</div>`).join('');
+    if (egesz && b === 0) { $('osO').innerHTML = '<span style="color:#ff8fa3">Unhandled exception. System.DivideByZeroException: Attempted to divide by zero.</span>'; $('osM').innerHTML = 'Egész számot nullával osztani nem lehet: a program <b>leáll</b>.'; return; }
+    $('osO').textContent = egesz ? Math.trunc(a / b) : hu(a / b);
+    $('osM').innerHTML = egesz ? `Mindkét szám <code>int</code>, ezért az eredmény is <code>int</code>.${a % b ? ` A pontos érték ${hu(Math.round(a / b * 1000) / 1000)} volna, a tört rész elveszett.` : ' Most nincs maradék, így nem veszett el semmi.'}`
+      : b === 0 ? 'Tört számnál a nullával osztás nem állítja le a programot, de az eredménnyel nem lehet mit kezdeni.' : 'Elég, ha az <b>egyik</b> szám <code>double</code>: a másik is törtté alakul, és az osztás pontos.';
+  };
+  ['osA', 'osB'].forEach(i => $(i).addEventListener('input', upd));
+  document.querySelectorAll('#osTa button').forEach(b => b.addEventListener('click', () => { t.a = b.dataset.v; upd(); }));
+  document.querySelectorAll('#osTb button').forEach(b => b.addEventListener('click', () => { t.b = b.dataset.v; upd(); }));
+  window.addEventListener('load', upd); upd();
+}
+
+{
+  const R = document.getElementById('kvR');
+  const bank = x => { const f = Math.floor(x), d = Math.round((x - f) * 10) / 10; return d === .5 ? (f % 2 === 0 ? f : f + 1) : Math.round(x); };
+  const n = v => Object.is(v, -0) ? 0 : v;
+  const upd = () => {
+    const x = R.value / 10, s = x.toFixed(1), k = String(s).replace('.', ',');
+    document.getElementById('kvX').textContent = k;
+    document.getElementById('kvT').innerHTML = [[`(int)${s}`, Math.trunc(x), 'levágja a tört részt'], [`Convert.ToInt32(${s})`, bank(x), 'kerekít'], [`Math.Round(${s})`, bank(x), 'kerekít'], [`Math.Floor(${s})`, Math.floor(x), 'lefelé, a kisebb egész felé'], [`Math.Ceiling(${s})`, Math.ceil(x), 'felfelé, a nagyobb egész felé']].map(r => `<tr><td><code>${r[0]}</code></td><td><b>${n(r[1])}</b></td><td>${r[2]}</td></tr>`).join('');
+    document.getElementById('kvM').innerHTML = Math.abs(Math.round(x * 10) % 10) === 5 ? 'Pontosan középen a <code>Convert</code> és a <code>Math.Round</code> a <b>páros</b> szomszédot választja: 2,5 → 2, de 3,5 → 4.' : '';
+  };
+  R.addEventListener('input', upd);
+  document.querySelectorAll('#kvP button').forEach(b => b.addEventListener('click', () => { R.value = parseFloat(b.textContent) * 10; upd(); }));
+  upd();
+}
+
+{
+  let f = 'F2'; const $ = i => document.getElementById(i);
+  const upd = () => {
+    const x = parseFloat($('foN').value.replace(',', '.')), w = +$('foW').value;
+    document.querySelectorAll('#foF button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === f));
+    $('foWo').textContent = w === 0 ? 'nincs' : w > 0 ? `${w}, jobbra` : `${w}, balra`;
+    $('foC').innerHTML = `<div>${escH(`Console.WriteLine($"[{szam${w ? ',' + w : ''}${f ? ':' + f : ''}}]");`)}</div>`;
+    if (Number.isNaN(x)) { $('foO').textContent = '(írj be egy számot)'; return; }
+    let s = f === '' ? String(x).replace('.', ',') : x.toFixed(+f[1]).replace('.', ',');
+    if (f[0] === 'N') { const [e, t] = s.split(','); s = e.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (t ? ',' + t : ''); }
+    $('foO').textContent = '[' + (w > 0 ? s.padStart(w) : s.padEnd(-w)) + ']';
+  };
+  $('foN').addEventListener('input', upd); $('foW').addEventListener('input', upd);
+  document.querySelectorAll('#foF button').forEach(b => b.addEventListener('click', () => { f = b.dataset.v; upd(); }));
+  upd();
+}
+</script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>
