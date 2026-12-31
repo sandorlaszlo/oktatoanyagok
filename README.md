@@ -120,6 +120,9 @@ Programozás C# nyelven a nulláról, konzolos programokkal: sok rövid gyakorla
 | 7 | [A while ciklus és az ellenőrzött bekérés](anyagok/csharp-alapok/07-while-ciklus/jegyzet.html) | [holdraszallas](anyagok/csharp-alapok/mintaprojektek/holdraszallas/) |
 | 8 | [Metódusok](anyagok/csharp-alapok/08-metodusok/jegyzet.html) | [mertekvalto](anyagok/csharp-alapok/mintaprojektek/mertekvalto/) |
 | 9 | [Hibakeresés a Visual Studióban](anyagok/csharp-alapok/09-hibakereses/jegyzet.html) | [nyomozas](anyagok/csharp-alapok/mintaprojektek/nyomozas/) |
+| 10 | [Tömbök](anyagok/csharp-alapok/10-tombok/jegyzet.html) | [helyfoglalas](anyagok/csharp-alapok/mintaprojektek/helyfoglalas/) |
+| 11 | [Programozási tételek I.](anyagok/csharp-alapok/11-programozasi-tetelek-1/jegyzet.html) | [lejatszasilista](anyagok/csharp-alapok/mintaprojektek/lejatszasilista/) |
+| 12 | [Programozási tételek II.: kiválogatás és rendezés](anyagok/csharp-alapok/12-programozasi-tetelek-2/jegyzet.html) | [toplista](anyagok/csharp-alapok/mintaprojektek/toplista/) |
 
 ### C# WPF
 
