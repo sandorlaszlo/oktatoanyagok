@@ -126,6 +126,9 @@ Programozás C# nyelven a nulláról, konzolos programokkal: sok rövid gyakorla
 | 13 | [Szövegek feldolgozása](anyagok/csharp-alapok/13-szovegek/jegyzet.html) | [menetrend](anyagok/csharp-alapok/mintaprojektek/menetrend/) |
 | 14 | [A List: a rugalmas tömb](anyagok/csharp-alapok/14-list/jegyzet.html) | [bevasarlolista](anyagok/csharp-alapok/mintaprojektek/bevasarlolista/) |
 | 15 | [Az első osztály](anyagok/csharp-alapok/15-az-elso-osztaly/jegyzet.html) | [menhely](anyagok/csharp-alapok/mintaprojektek/menhely/) |
+| 16 | [Kivételkezelés](anyagok/csharp-alapok/16-kivetelkezeles/jegyzet.html) | [csomagautomata](anyagok/csharp-alapok/mintaprojektek/csomagautomata/) |
+| 17 | [Tulajdonságok](anyagok/csharp-alapok/17-tulajdonsagok/jegyzet.html) | [rollerflotta](anyagok/csharp-alapok/mintaprojektek/rollerflotta/) |
+| 18 | [Több osztály együtt](anyagok/csharp-alapok/18-tobb-osztaly/jegyzet.html) | [iskolakonyvtar](anyagok/csharp-alapok/mintaprojektek/iskolakonyvtar/) |
 
 ### C# WPF
 
