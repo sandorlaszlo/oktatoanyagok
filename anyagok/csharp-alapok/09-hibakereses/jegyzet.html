@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# alapok 9. rész: Hibakeresés a Visual Studióban – jegyzet</title>
+<meta name="claude:search" content="C# alapok 9. rész: hibakeresés, debug, töréspont, F9, F5, F10, F11, léptetés, Locals, Autos, Watch, DataTip, Call Stack, feltételes töréspont, kivétel, logikai hiba. Kipróbálható hibakereső-makettekkel és hibás gyakorlóprogramokkal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* konzol-kimenet a kód alatt */
+.con{background:#0c0c0c;color:#d6d6d6;border-radius:8px;margin:-6px 0 18px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;overflow-x:auto}
+.con .ct{font:600 12px Inter,sans-serif;color:#9a9a9a;padding:7px 14px 0}
+.con pre{margin:0;padding:6px 14px 12px;white-space:pre;font:inherit;min-height:1.55em}
+.ti{color:#ffd28a;font-weight:600}
+.cur{display:inline-block;width:.55em;height:1.05em;background:#d6d6d6;vertical-align:-.18em;animation:blk 1s steps(1) infinite}
+@keyframes blk{50%{opacity:0}}
+/* gyakorlat a jegyzetben */
+.gy{border:2px solid #65a30d;border-radius:12px;padding:14px 18px 10px;margin:22px 0;max-width:none;background:light-dark(#f6fbec,#0d2f2a)}
+.gy>h4{font:700 18px "Space Grotesk",sans-serif;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.gy>h4 span{font:700 12px Inter,sans-serif;background:#65a30d;color:#fff;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.gy .con{margin:10px 0 12px}
+.gy details{background:var(--bg);max-width:none}
+.gy details .cb{margin-bottom:8px}
+/* lépésenként futó kód */
+.stp .lab-row{align-items:stretch}
+.stp .lc{min-height:100%}
+.stp .lc div{border-left:4px solid transparent;padding-left:6px}
+.stp .lc .on{border-left-color:#ffd28a}
+.stp .lc i{display:inline-block;width:24px;color:#5f8593;font-style:normal;user-select:none}
+.mem{display:flex;flex-wrap:wrap;gap:8px;min-height:62px;margin:0 0 10px}
+.mem div{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;font:13px "JetBrains Mono",monospace;min-width:84px;background:var(--bg)}
+.mem div b{display:block;background:var(--ice);padding:3px 9px;font-weight:600}
+.mem div b small{color:var(--mute);font-weight:400}
+.mem div span{display:block;padding:5px 9px;white-space:pre}
+.mem div.new{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33}
+.mem p{margin:0;color:var(--mute);font-size:14px;align-self:center}
+.stp .con{margin:0;min-height:92px}
+.stp .say{min-height:3.2em;margin:12px 0 0}
+.bt{font:600 14px Inter,sans-serif;background:var(--teal);color:light-dark(#fff,#06222e);border:0;border-radius:8px;padding:9px 16px;min-height:40px;cursor:pointer}
+.bt.g{background:var(--ice);color:var(--ink)}
+.bt:disabled{opacity:.4;cursor:default}
+.bt:focus-visible,.seg button:focus-visible,.presets button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+/* hibakereső: kattints a hibás sorra */
+.hk .lc div{cursor:pointer}
+.hk .lc div:hover{background:#17404d}
+.hk .lc .jo{background:#1f6a3f}.hk .lc .rossz{background:#7a2a45}
+.hk .say{min-height:4.8em;margin:12px 0 0}
+.kv{list-style:none;padding:0;margin:0}
+.kv>li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;max-width:none}
+.kv .o{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.kv .o button{font:14px "JetBrains Mono",monospace;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+.kv .o .jo{background:#1f7a45;border-color:#1f7a45;color:#fff}.kv .o .rossz{background:#b3264f;border-color:#b3264f;color:#fff}
+.kv .m{margin:8px 0 0;font-size:15px}
+kbd{font:600 12.5px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.lab input[type=text]:focus-visible{outline:2px solid var(--teal)}
+.elist{border:1px solid var(--line);border-radius:8px;margin:10px 0 0;overflow:hidden;font-size:14px}
+.elist .eh{background:var(--ice);padding:6px 12px;font-weight:600}
+.elist .eh b{color:light-dark(#b3264f,#ff8fa3);margin-left:10px;font-weight:600}
+.elist button{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:7px 12px;min-height:34px;cursor:pointer}
+.elist button:hover,.elist button:focus-visible{background:var(--ice);outline:none}
+.elist button span:first-child{color:light-dark(#b3264f,#ff8fa3)}
+.elist p{margin:0;padding:8px 12px;color:var(--green)}
+/* Visual Studio-makett */
+.vs{border:1px solid #3b3b44;border-radius:10px;overflow:hidden;background:#1f1f24;color:#d6d6dc;font:13px/1.45 "Segoe UI",Inter,sans-serif;display:grid;grid-template:"m m" auto "t t" auto "e s" minmax(210px,auto) "l l" auto/minmax(0,1fr) minmax(150px,230px);gap:5px;padding:5px;box-shadow:0 10px 30px #06222e2e}
+.vs button{all:unset;box-sizing:border-box;background:#2b2b31;border:2px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer;overflow:hidden}
+.vs button:hover{border-color:#7a7ae0}
+.vs button:focus-visible{border-color:#fff}
+.vs button[aria-pressed=true]{border-color:#ffd28a;box-shadow:0 0 0 2px #ffd28a55}
+.vs .m{grid-area:m;white-space:nowrap}
+.vs .t{grid-area:t;display:flex;flex-wrap:wrap;gap:5px;padding:0}
+.vs .t button{background:#2b2b31}
+.vs .e{grid-area:e;display:flex;flex-direction:column;gap:5px}
+.vs .e .tab{padding:3px 12px;align-self:flex-start;border-radius:6px 6px 0 0}
+.vs .e .ed{flex:1;font:12.5px/1.6 "JetBrains Mono",monospace;white-space:pre;overflow:auto;background:#1a1a1e}
+.vs .s{grid-area:s;font-size:12.5px;white-space:pre;display:flex;flex-direction:column;justify-content:flex-start;padding-top:8px}
+.vs .s .fa{display:block;margin-top:6px}
+.vs .l{grid-area:l;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vs .k{color:#569cd6}.vs .tp{color:#4ec9b0}.vs .st{color:#d69d85}.vs .fz{color:#dcdcaa}.vs .zo{color:#7bd88f}
+.vs .hd{color:#9d9dab;display:block;font:600 11.5px "Segoe UI",Inter,sans-serif}
+.vsay{min-height:5.2em;margin:12px 0 0}
+@media(max-width:640px){.vs{grid-template:"m" auto "t" auto "e" auto "s" auto "l" auto/minmax(0,1fr)}.vs .l{grid-template-columns:1fr}.vs .m{white-space:normal}}
+.sx{border:1px solid var(--line);border-radius:8px;padding:8px;font:14px "Segoe UI",Inter,sans-serif}
+.sx button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:6px 10px 6px 22px;border-radius:5px;cursor:pointer;min-height:34px}
+.sx button[aria-pressed=true]{background:var(--ice);outline:1px solid var(--teal)}
+.sx button.fo{font-weight:700}
+.dlg{background:#f7f7f7;color:#111;border:1px solid #888;border-radius:8px;padding:14px 16px;font:14px "Segoe UI",Inter,sans-serif;max-width:430px;box-shadow:0 8px 24px #0004}
+.dlg p{margin:0 0 12px}
+.dlg button{font:inherit;border:1px solid #888;background:#e6e6e6;color:#111;border-radius:4px;padding:5px 22px;min-height:32px;margin-right:8px;cursor:pointer}
+.dlg button:hover{border-color:#0067c0;background:#e0eef9}
+.lc .kj{background:#2f5f86;border-radius:2px}
+.oszto{height:26px;border-radius:13px;background:linear-gradient(90deg,var(--teal) var(--p),var(--ice) var(--p));margin:6px 0 10px}
+.nevki{font:15px/1.5 Inter,sans-serif;margin:0}
+.nevki li{margin:3px 0;list-style:none}
+.nevki .y{color:var(--green)}.nevki .n{color:light-dark(#b3264f,#ff8fa3)}.nevki .w{color:light-dark(#9a5b00,#ffd28a)}
+/* melyik ág fut le? */
+.agak{display:grid;gap:6px;margin:10px 0}
+.agak div{display:grid;grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:7px 12px;font:14px "JetBrains Mono",monospace;transition:all .15s}
+.agak div span:nth-child(2){font:600 13px Inter,sans-serif;color:var(--mute)}
+.agak div.ig{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33;background:light-dark(#f6fbec,#0d2f2a)}
+.agak div.ki{opacity:.45}
+@media(max-width:600px){.agak div{grid-template-columns:1fr}}
+.igt td:not(:first-child),.igt th:not(:first-child){text-align:center}
+.igt .on td{background:var(--ice)}
+.szal{display:grid;gap:3px;justify-content:start}
+.szal div{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 13px "JetBrains Mono",monospace;background:var(--bg);color:transparent}
+.szal div.k{background:var(--ice);color:var(--ink)}
+.szal div.a{background:#ffd28a;color:#06222e;border-color:#c98a1d}
+.hiszt{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1.5px solid var(--line);margin:10px 0 0}
+.hiszt div{flex:1;background:var(--teal);border-radius:5px 5px 0 0;min-height:1px;position:relative;transition:height .2s}
+.hiszt div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+.hcim{display:flex;gap:8px;font:13px "JetBrains Mono",monospace;color:var(--mute);margin:4px 0 0}
+.hcim span{flex:1;text-align:center}
+/* hibakereső-makett */
+.dbtn small{font-weight:400;opacity:.85}
+.dgr2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.dgr2{grid-template-columns:minmax(0,1fr)}}
+.dcode{background:#1a1a1e;color:#e6eef2;border-radius:8px;padding:8px 0;font:13px/1.6 "JetBrains Mono",monospace;overflow-x:auto}
+.dcode div{display:flex;align-items:center;white-space:pre;padding-right:14px;width:max-content;min-width:100%}
+.dcode div button{all:unset;flex:none;width:26px;height:21px;cursor:pointer;background:#2b2b31;display:grid;place-items:center}
+.dcode div button:disabled{cursor:default}
+.dcode div button::before{content:"";width:12px;height:12px;border-radius:50%;background:transparent}
+.dcode div button:not(:disabled):hover::before,.dcode div button:focus-visible::before{background:#7a3b46}
+.dcode div button.bp::before{background:#e5334b!important}
+.dcode i{font-style:normal;color:#6f7f88;width:30px;text-align:right;margin-right:12px;flex:none;user-select:none}
+.dcode .most span{background:#ffe08a;color:#111;border-radius:2px}.dcode .most span *{color:#111!important}
+.dcode .most button{position:relative}.dcode .most button::after{content:"➜";position:absolute;left:8px;top:0;color:#ffd84d;font-size:15px;line-height:21px}
+.dpan{display:flex;flex-direction:column;gap:8px}
+.dpan .con{margin:0;min-height:80px}
+.dt{font:600 12px Inter,sans-serif;background:var(--ice);padding:4px 10px;border-radius:6px 6px 0 0;margin-top:2px}
+.dlist table{font:13px "JetBrains Mono",monospace;margin:0 0 6px;border:1px solid var(--line)}
+.dlist td{padding:4px 10px}.dlist td:first-child{width:48%;border-right:1px solid var(--line)}
+.dlist .valt td:last-child{color:light-dark(#c8102e,#ff8fa3);font-weight:600}
+.ures{color:var(--mute)}
+.dstack{font:13px/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px}.dstack:empty{display:none}.dstack>div:not(.dt){padding:0 10px}
+.dcode .most.kiv span{background:#ffb3bd}
+.exc{margin-top:8px;border:1px solid #e5334b;border-left-width:5px;border-radius:6px;padding:8px 12px;font-size:14px}.exc:empty{display:none}
+.dcode u{text-decoration:none}.dbg .con pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Hibakeresés a Visual Studióban</h1>
+    <p class="lead">A program lefordul, elindul, és rossz eredményt ír ki. Ilyenkor nem találgatunk: megállítjuk futás közben, és megnézzük, mi van a változókban.</p>
+    <p class="meta">C# alapok · 9. rész · .NET 10 · Visual Studio 2026 · példa: Nyomozás (hibás programok)</p>
+<div id="dbNyito"><h4>Próbáld ki: állítsd meg a programot!</h4></div>
+<p class="sample" style="margin-top:10px">Ez egy makett: a színek és a nevek olyanok, mint a Visual Studióban, de egy kicsit egyszerűsít. A kapcsos zárójeleken nem áll meg, és az <code>args</code> változót sem mutatja.</p>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. F10, töréspont, Watch)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#fajtak">1. Háromféle hiba</a><a href="#torespont">2. Töréspont</a><a href="#leptetes">3. Léptetés</a><a href="#ablakok">4. A változók értéke</a><a href="#felteteles">5. Feltételes töréspont</a><a href="#kivetel">6. Kivétel és lefagyás</a><a href="#modszer">7. A nyomozás módszere</a><a href="#elakadas">8. Gyakori elakadások</a><a href="#kerdesek">9. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+</div></section>
+
+<section class="sec" id="fajtak" data-toc="1. Háromféle hiba"><div class="wrap">
+<h2>1. Háromféle hiba</h2>
+<p class="point">A fordító csak az elsőt találja meg. A másik kettőhöz kell a hibakereső (debugger).</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Fajta</th><th>Mikor derül ki?</th><th>Példa</th><th>Mi segít?</th></tr></thead><tbody>
+<tr><td><b>fordítási</b> hiba</td><td>el sem indul</td><td>hiányzó <code>;</code>, elgépelt név</td><td>Error List (2. rész)</td></tr>
+<tr><td><b>futásidejű</b> hiba (kivétel)</td><td>futás közben leáll</td><td>osztás nullával, <code>int.Parse("abc")</code></td><td>a debugger megáll a hibás sornál</td></tr>
+<tr><td><b>logikai</b> hiba</td><td>végigfut, de rossz az eredmény</td><td><code><</code> a <code><=</code> helyett, egészosztás</td><td>töréspont és léptetés</td></tr>
+</tbody></table></div>
+<div id="kvFaj"><h4>Próbáld ki: melyik fajta hiba?</h4></div>
+</div></section>
+
+<section class="sec" id="torespont" data-toc="2. Töréspont"><div class="wrap">
+<h2>2. Töréspont: állj meg itt!</h2>
+<p class="point">Megjelölsz egy sort, és a program ott megáll, mielőtt a sort végrehajtaná.</p>
+<ol>
+<li>Kattints a kódszerkesztő <b>bal szélére</b>, a sorszám elé, vagy állj a sorra, és nyomd meg az <kbd>F9</kbd> billentyűt. Megjelenik a <b>piros pont</b>.</li>
+<li>Indítsd el a programot: <kbd>F5</kbd>.</li>
+<li>A program fut, amíg a törésponthoz nem ér. Ott megáll, a sort <b>sárga</b> háttér és nyíl jelöli.</li>
+<li>Nézd meg a változókat, aztán lépj tovább: <kbd>F5</kbd> a következő töréspontig fut.</li>
+<li>Törlés: újra kattintasz a piros pontra, vagy újra <kbd>F9</kbd>.</li>
+</ol>
+<div class="note warn"><p><b>A sárga sor még NEM futott le.</b> Ő a következő. Ha a sárga soron az áll, hogy <code>osszeg += 10;</code>, akkor az <code>osszeg</code> még a régi értékét mutatja. Ez a leggyakoribb félreértés.</p></div>
+<ul>
+<li>Üres sorra, megjegyzésre nem kerülhet töréspont, csak végrehajtható utasításra.</li>
+<li>A <kbd>Ctrl</kbd>+<kbd>F5</kbd> (zöld, <b>üres</b> háromszög) hibakereső <b>nélkül</b> indít: a töréspontoknál nem áll meg.</li>
+<li>Leállítás: <kbd>Shift</kbd>+<kbd>F5</kbd> vagy a piros négyzet.</li>
+</ul>
+<div class="gy"><h4><span>Gyakorlat 9.1</span>Az első töréspontod</h4>
+<p>Töltsd le a <b>Nyomozas</b> mintaprojektet (vagy másold be a kódot), és a <code>Toltes</code> programmal dolgozz. Tegyél töréspontot az <code>ora++;</code> sorra, és indítsd el <kbd>F5</kbd>-tel.</p>
+<div><div class="cb"><div class="fn">Toltes</div><pre><code class="language-csharp">int toltottseg = 15;
+int ora = 0;
+while (toltottseg &lt; 80)
+{
+    toltottseg += 18;
+    ora++;
+}
+Console.WriteLine($"{ora} óra után {toltottseg}%");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>4 óra után 87%</pre></div></div>
+<ol>
+<li>Hányszor áll meg a program?</li>
+<li>Mennyi a <code>toltottseg</code> és az <code>ora</code> az <b>első</b> megálláskor?</li>
+<li>Miért nem egyezik a kettő „köre”?</li>
+</ol>
+<details><summary>Válaszok</summary>
+<p>1. Négyszer. 2. <code>toltottseg</code> = 33, <code>ora</code> = 0. 3. Mert a sárga <code>ora++</code> sor még nem futott le, az előtte lévő növelés viszont már igen.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="leptetes" data-toc="3. Léptetés"><div class="wrap">
+<h2>3. Léptetés: F10 és F11</h2>
+<p class="point">Ha már áll a program, soronként is haladhatsz. A két billentyű csak metódushívásnál különbözik.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Billentyű</th><th>Neve</th><th>Mit csinál?</th></tr></thead><tbody>
+<tr><td><kbd>F10</kbd></td><td>Step Over</td><td>lefuttatja a sort, a benne hívott metódussal <b>együtt</b>, és a következő soron áll meg</td></tr>
+<tr><td><kbd>F11</kbd></td><td>Step Into</td><td>ha a sorban saját metódus hívása van, <b>belép</b> oda</td></tr>
+<tr><td><kbd>Shift</kbd>+<kbd>F11</kbd></td><td>Step Out</td><td>befejezi az aktuális metódust, és visszatér a hívóhoz</td></tr>
+<tr><td><kbd>F5</kbd></td><td>Continue</td><td>fut tovább a következő töréspontig vagy a program végéig</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>F10</kbd></td><td>Run To Cursor</td><td>elfut addig a sorig, ahol a kurzor áll, töréspont nélkül is</td></tr>
+</tbody></table></div>
+<div id="dbLep"><h4>Próbáld ki: menj végig F10-zel, aztán F11-gyel is!</h4></div>
+<p>A <b>Call Stack</b> (hívási verem) megmutatja, hol tartasz: legfelül az éppen futó metódus, alatta az, amelyik hívta. Az <kbd>F11</kbd> a <code>Console.WriteLine</code> és a többi gyári metódus belsejébe alapbeállítás szerint nem lép be.</p>
+<div class="note"><p><b>Eltűnt a sárga sor, és semmi nem történik?</b> Valószínűleg egy <code>Console.ReadLine()</code> soron léptél át: a program a beírásra vár. Válts át a <b>konzolablakra</b>, írd be az adatot, nyomj <kbd>Enter</kbd>-t, és a hibakereső folytatja.</p></div>
+<div class="gy"><h4><span>Gyakorlat 9.2</span>Csalj a hibakeresővel!</h4>
+<p>Írd meg ezt a kitalálós játékot, vagy használd a <code>Kitalalos</code> projektet. Nyerj <b>elsőre</b>, a kód átírása nélkül!</p>
+<div class="cb"><div class="fn">Kitalalos</div><pre><code class="language-csharp">Random veletlen = new Random();
+int gondolt = veletlen.Next(1, 1001);
+Console.Write("Melyik számra gondoltam 1 és 1000 között? ");
+int tipp = int.Parse(Console.ReadLine());
+Console.WriteLine(tipp == gondolt ? "Elsőre! Hogy csináltad?" : $"Nem, a szám {gondolt} volt.");</code></pre></div>
+<details><summary>Megoldás</summary>
+<p>Töréspont a <code>Console.Write</code> sorra, <kbd>F5</kbd>. Vidd az egeret a <code>gondolt</code> változó fölé, vagy nézd meg a <i>Locals</i> ablakban: ott a megoldás. <kbd>F5</kbd> a folytatáshoz, majd a konzolablakban írd be a számot.</p>
+<p>Ha a töréspont a <code>int gondolt = …</code> sorra kerül, még 0 látszik: a sorsolás a sárga sorban csak ezután történik meg.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="ablakok" data-toc="4. A változók értéke"><div class="wrap">
+<h2>4. Mi van a változókban?</h2>
+<p class="point">A hibakeresés lényege: összeveted, mi VAN a változóban, és minek KELLENE lennie.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Hol?</th><th>Mit mutat?</th><th>Mikor jó?</th></tr></thead><tbody>
+<tr><td><b>Egér a változó fölött</b> (DataTip)</td><td>a változó pillanatnyi értékét</td><td>gyors pillantáshoz</td></tr>
+<tr><td><b>Locals</b></td><td>az aktuális metódus <b>összes</b> változóját</td><td>alapnak, ezt nézd először</td></tr>
+<tr><td><b>Autos</b></td><td>csak az aktuális és az előző sorok változóit</td><td>ha sok a változó</td></tr>
+<tr><td><b>Watch</b></td><td>amit <b>te</b> írsz be, akár kifejezést is: <code>osszeg / db</code></td><td>feltételek, részeredmények ellenőrzéséhez</td></tr>
+<tr><td><b>Call Stack</b></td><td>melyik metódusból jutottunk ide</td><td>metódusos programnál</td></tr>
+</tbody></table></div>
+<ul>
+<li>Ha egy ablak nem látszik: <b>Debug → Windows</b> menü (csak akkor kínálja mindet, ha a program éppen áll).</li>
+<li>Ami az utolsó lépésben megváltozott, az <b>piros</b>.</li>
+<li>Az értékek a kódsorok végén, halványan is megjelennek. A Visual Studio 2026 azt is kiírja, hogy az <code>if</code> feltétele igaz vagy hamis lett-e.</li>
+<li>Az érték <b>át is írható</b>: kattints rá duplán a <i>Locals</i> ablakban. Így kipróbálhatod, mi történne más adattal.</li>
+</ul>
+<div class="note warn"><p>Amíg egy változó sora nem futott le, a <i>Locals</i> 0-t (szövegnél <code>null</code>-t) mutat. Ez nem hiba, csak még nem kapott értéket.</p></div>
+<div id="dbWat"><h4>Próbáld ki: miért nem jut soha 50%-hoz a kedvezmény?</h4></div>
+<p>A <i>Watch</i> szerint mindkét feltétel igaz, de az <code>else if</code> ág csak akkor kerül sorra, ha az első <b>hamis</b>. Léptetve látszik, hogy a program átugorja. Megoldás: a szigorúbb feltétel kerüljön előre.</p>
+<div class="gy"><h4><span>Gyakorlat 9.3</span>Az eltűnt tizedesek</h4>
+<p>A <code>JegyAtlag</code> program átlaga 4,00 lesz, pedig 4,33-nak kellene lennie. Tegyél töréspontot az <code>atlag</code> kiszámítására, lépj egyet, és nézd meg az értékét. A <i>Watch</i> ablakba írd be ezt is: <code>osszeg / db</code>, majd ezt: <code>(double)osszeg / db</code></p>
+<div><div class="cb"><div class="fn"><span class="tag bad">logikai hiba</span>JegyAtlag</div><pre><code class="language-csharp">int osszeg = 5 + 4 + 4;
+int db = 3;
+double atlag = osszeg / db;
+Console.WriteLine($"Átlag: {atlag:F2}");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Átlag: 4,00</pre></div></div>
+<details><summary>Megoldás</summary>
+<p>A változó <code>double</code>, az osztás mégis <b>egészosztás</b>, mert mindkét oldalán <code>int</code> áll. A tizedes már az értékadás előtt elvész: a 13 / 3 eredménye 4.</p>
+<div class="cb"><pre><code class="language-csharp">double atlag = (double)osszeg / db;</code></pre></div>
+</details>
+</div>
+<div class="gy"><h4><span>Gyakorlat 9.4</span>A leghidegebb nap</h4>
+<p>A <code>Leghidegebb</code> program négy mérés közül a legkisebbet írná ki. A mérések: 4, 2, 7, 3. Az eredmény mégis 0. Keresd meg léptetéssel, <b>melyik körben</b> és <b>miért</b> romlik el!</p>
+<div><div class="cb"><div class="fn"><span class="tag bad">logikai hiba</span>Leghidegebb</div><pre><code class="language-csharp">int legkisebb = 0;
+for (int i = 1; i &lt;= 4; i++)
+{
+    Console.Write($"{i}. mérés: ");
+    int fok = int.Parse(Console.ReadLine());
+    if (fok &lt; legkisebb)
+    {
+        legkisebb = fok;
+    }
+}
+Console.WriteLine($"Leghidegebb: {legkisebb} °C");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>1. mérés: <b class="ti">4</b>
+2. mérés: <b class="ti">2</b>
+3. mérés: <b class="ti">7</b>
+4. mérés: <b class="ti">3</b>
+Leghidegebb: 0 °C</pre></div></div>
+<details><summary>Tipp</summary>
+<p>Tegyél töréspontot az <code>if</code> sorára, és a <i>Watch</i> ablakba írd be: <code>fok < legkisebb</code>. Hányszor lesz igaz?</p>
+</details>
+<details><summary>Megoldás</summary>
+<p>Egyik körben sem romlik el: már a <b>ciklus előtt</b> rossz. A <code>legkisebb</code> 0-ról indul, és pozitív számok között nincs nála kisebb, ezért a feltétel végig hamis. Jó kezdőérték:</p>
+<div class="cb"><pre><code class="language-csharp">int legkisebb = int.MaxValue;</code></pre></div>
+<p>Tanulság: ha a ciklusban minden rendben van, nézd meg, mivel <b>indul</b>.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="felteteles" data-toc="5. Feltételes töréspont"><div class="wrap">
+<h2>5. Feltételes töréspont</h2>
+<p class="point">Ezer körös ciklusban nem léptetünk ezerszer. Megmondjuk, mikor érdekel minket a sor.</p>
+<ol>
+<li>Tedd ki a töréspontot, majd kattints rá a <b>jobb</b> egérgombbal, és válaszd a <b>Conditions…</b> parancsot. (Vagy eleve jobb gomb a bal szélen: <b>Insert Conditional Breakpoint</b>.)</li>
+<li>Maradjon <i>Conditional Expression</i> és <i>Is true</i>, a mezőbe pedig írd be a feltételt C#-ul: <code>i == 500</code> vagy <code>egyenleg < 0</code>.</li>
+<li><b>Close</b>. A piros pontban egy <b>+</b> jel mutatja, hogy feltétele van.</li>
+</ol>
+<p>A <i>Hit Count</i> beállítással azt is megadhatod, hányadik áthaladáskor álljon meg.</p>
+<div id="dbFel"><h4>Próbáld ki: melyik órában fogy el a víz?</h4></div>
+<p>Vedd le a töréspontot a 6. sorról, tedd át a 7. sorra, és írd be feltételnek: <code>viz < 0</code>. Egyetlen <kbd>F5</kbd> után ott állsz, ahol a baj történik.</p>
+<div class="gy"><h4><span>Gyakorlat 9.5</span>Mikor lett mínuszos a számla?</h4>
+<p>Az <code>Egyenleg</code> program egy év napi pénzmozgását számolja. Feltételes törésponttal derítsd ki, <b>hányadik napon</b> ment először nulla alá az egyenleg, és mennyi volt akkor! A kódot nem kell módosítani.</p>
+<div><div class="cb"><div class="fn">Egyenleg</div><pre><code class="language-csharp">int egyenleg = 200;
+for (int nap = 1; nap &lt;= 365; nap++)
+{
+    int mozgas = nap * 37 % 101 - 52;
+    egyenleg += mozgas;
+    if (nap % 30 == 0)
+    {
+        egyenleg += 25;
+    }
+}
+Console.WriteLine($"Év végén: {egyenleg} euró");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Év végén: -153 euró</pre></div></div>
+<details><summary>Megoldás</summary>
+<p>Töréspont az <code>if (nap % 30 == 0)</code> sorra, feltétele: <code>egyenleg < 0</code>. Az első megálláskor a <i>Locals</i> szerint <code>nap</code> = 115, <code>egyenleg</code> = −2.</p>
+<p>Ha az <code>egyenleg += mozgas;</code> sorra teszed, egy nappal később áll meg, mert ott még az előző napi egyenleg látszik.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="kivetel" data-toc="6. Kivétel és lefagyás"><div class="wrap">
+<h2>6. Ha a program leáll vagy lefagy</h2>
+<p class="point">Kivételnél a hibakereső magától megáll a hibás sornál. Végtelen ciklusnál neked kell megállítani.</p>
+<div id="dbKiv"><h4>Próbáld ki: indítsd el töréspont nélkül!</h4></div>
+<p>Három adatot olvass le az <b>Exception Unhandled</b> ablakból:</p>
+<ul>
+<li>a <b>típusát</b>: <code>System.DivideByZeroException</code>,</li>
+<li>az <b>üzenetét</b>: <i>Attempted to divide by zero.</i>,</li>
+<li>és azt, <b>melyik sor</b> mellett áll. A <i>Locals</i> pedig megmondja, milyen értékekkel: itt <code>csapat</code> = 0.</li>
+</ul>
+<div class="tbl"><table class="stack"><thead><tr><th>Kivétel</th><th>Mit jelent?</th></tr></thead><tbody>
+<tr><td><code>FormatException</code></td><td>nem számot próbáltál számmá alakítani (<code>int.Parse</code>)</td></tr>
+<tr><td><code>DivideByZeroException</code></td><td>egész osztás nullával</td></tr>
+<tr><td><code>OverflowException</code></td><td>a szám nem fér el a típusban, például <code>int.Parse("99999999999")</code></td></tr>
+<tr><td><code>ArgumentOutOfRangeException</code></td><td>nem megengedett érték egy metódusnak, például <code>Next(10, 5)</code></td></tr>
+<tr><td><code>IndexOutOfRangeException</code></td><td>nincs ilyen sorszámú elem (a tömböknél, a 10. részben jön elő)</td></tr>
+</tbody></table></div>
+<h3>Lefagyott? Állítsd meg!</h3>
+<p>Ha a program nem csinál semmit, vagy vég nélkül ír, nyomd meg a <b>Break All</b> gombot (⏸, <i>Debug → Break All</i>). A program ott áll meg, ahol éppen tart. Léptess néhányat <kbd>F10</kbd>-zel, és figyeld a ciklus feltételét: melyik változónak kellene változnia, és miért nem változik?</p>
+<div class="gy"><h4><span>Gyakorlat 9.6</span>Leálló program</h4>
+<p>A <code>Szazalek</code> program a szavazatok arányát írja ki három kérdéshez. Az elsőnél jól működik, aztán leáll. Indítsd el <kbd>F5</kbd>-tel, és olvasd le: melyik sor, milyen kivétel, milyen értékekkel? Javítsd ki úgy, hogy ilyenkor „nincs szavazat” jelenjen meg!</p>
+<div class="cb"><div class="fn"><span class="tag bad">kivétel</span>Szazalek</div><pre><code class="language-csharp">static void Main(string[] args)
+{
+    KiirArany("Legyen tanulmányi kirándulás?", 21, 7);
+    KiirArany("Legyen hétfőn nulladik óra?", 0, 0);
+    KiirArany("Legyen büfé az udvaron?", 15, 3);
+}
+
+static void KiirArany(string kerdes, int igen, int nem)
+{
+    int szazalek = igen * 100 / (igen + nem);
+    Console.WriteLine($"{kerdes} {szazalek}% igen");
+}</code></pre></div>
+<details><summary>Megoldás</summary>
+<p><code>DivideByZeroException</code> a <code>szazalek</code> kiszámításánál: <code>igen</code> = 0 és <code>nem</code> = 0. A <i>Call Stack</i> második sorára duplán kattintva az is látszik, hogy a <code>Main</code> melyik hívásából jutottunk ide.</p>
+<div><div class="cb"><pre><code class="language-csharp">static void Main(string[] args)
+{
+    KiirArany("Legyen tanulmányi kirándulás?", 21, 7);
+    KiirArany("Legyen hétfőn nulladik óra?", 0, 0);
+    KiirArany("Legyen büfé az udvaron?", 15, 3);
+}
+
+static void KiirArany(string kerdes, int igen, int nem)
+{
+    int osszes = igen + nem;
+    if (osszes == 0)
+    {
+        Console.WriteLine($"{kerdes} nincs szavazat");
+        return;
+    }
+    int szazalek = igen * 100 / osszes;
+    Console.WriteLine($"{kerdes} {szazalek}% igen");
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Legyen tanulmányi kirándulás? 75% igen
+Legyen hétfőn nulladik óra? nincs szavazat
+Legyen büfé az udvaron? 83% igen</pre></div></div>
+<p>A <code>void</code> metódusban a <code>return;</code> érték nélkül áll: csak kilép.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="modszer" data-toc="7. A nyomozás módszere"><div class="wrap">
+<h2>7. A nyomozás módszere</h2>
+<p class="point">A jó hibakereső nem ír át találomra sorokat. Feltételez valamit, és ellenőrzi.</p>
+<div class="flow"><div><b>1. Ismételd meg</b>melyik bemenetre rossz?</div><i>→</i><div><b>2. Mondd ki</b>mit vártál, és mit kaptál?</div><i>→</i><div><b>3. Szűkítsd</b>meddig jó még az adat?</div><i>→</i><div><b>4. Javítsd</b>egyszerre egy dolgot</div><i>→</i><div><b>5. Ellenőrizd</b>a régi példákkal is</div></div>
+<p>A harmadik lépés a legfontosabb: tegyél töréspontot a program <b>közepére</b>. Ha ott még jó minden érték, a hiba utána van, ha már rossz, előtte. Így néhány lépésben megvan a hibás sor.</p>
+<h3>Teljes példa: a kerékpárkölcsönző</h3>
+<p>A szabály: az első óra 800 Ft, minden további <b>megkezdett</b> óra 500 Ft, de egy nap legfeljebb 3000 Ft. A <code>Kolcsonzo</code> program három hibát rejt, és hibaüzenetet egyszer sem ad.</p>
+<div><div class="cb"><div class="fn"><span class="tag bad">3 logikai hiba</span>Kolcsonzo – Program.cs</div><pre><code class="language-csharp">namespace Kolcsonzo
+{
+    internal class Program
+    {
+        const int ELSO_ORA = 800;
+        const int TOVABBI_ORA = 500;
+        const int NAPI_MAX = 3000;
+
+        static void Main(string[] args)
+        {
+            Teszt(45, 800);
+            Teszt(60, 800);
+            Teszt(61, 1300);
+            Teszt(150, 1800);
+            Teszt(600, 3000);
+        }
+
+        static void Teszt(int perc, int vart)
+        {
+            int kapott = Dij(perc);
+            string jel = kapott == vart ? "OK  " : "HIBA";
+            Console.WriteLine($"{jel} {perc,4} perc: várt {vart}, kapott {kapott}");
+        }
+
+        static int Dij(int perc)
+        {
+            int orak = perc / 60;
+            int dij = ELSO_ORA;
+            for (int i = 1; i &lt;= orak; i++)
+            {
+                dij += TOVABBI_ORA;
+            }
+            if (dij &gt; NAPI_MAX)
+            {
+                dij = ELSO_ORA;
+            }
+            return dij;
+        }
+    }
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>OK     45 perc: várt 800, kapott 800
+HIBA   60 perc: várt 800, kapott 1300
+OK     61 perc: várt 1300, kapott 1300
+OK    150 perc: várt 1800, kapott 1800
+HIBA  600 perc: várt 3000, kapott 800</pre></div></div>
+<p>Figyeld meg a <code>Teszt</code> metódust: összeveti a várt és a kapott értéket. Így minden javítás után egyetlen futtatásból látszik, mi jó már, és nem rontottál-e el valamit, ami addig működött.</p>
+<div class="gy"><h4><span>Gyakorlat 9.7</span>Javítsd meg a kölcsönzőt!</h4>
+<p>Keresd meg mindhárom hibát a hibakeresővel! Kezdd a 60 perces esettel: tegyél feltételes töréspontot a <code>Dij</code> első sorára (<code>perc == 60</code>), és léptess végig rajta. Csak akkor nézd meg a tippeket, ha elakadtál.</p>
+<details><summary>1. tipp</summary>
+<p>60 percnél: mennyi az <code>orak</code>, és hányszor fut le a ciklus? Hány <b>további</b> óra van valójában?</p>
+</details>
+<details><summary>2. tipp</summary>
+<p>Az első javítás után a 61 és a 150 perc is „HIBA” lesz. Nem rontottad el: eddig egy másik hiba takarta. A <code>perc / 60</code> egészosztás. Mennyi lesz, és mennyi <b>megkezdett</b> óra van? Felfelé kerekítés: <code>Math.Ceiling</code> (4. rész).</p>
+</details>
+<details><summary>3. tipp</summary>
+<p>600 percnél: állj meg az utolsó <code>if</code> soránál. Mennyi a <code>dij</code> előtte, és mennyi utána?</p>
+</details>
+<details><summary>Megoldás</summary>
+<div><div class="cb"><pre><code class="language-csharp">const int ELSO_ORA = 800;
+const int TOVABBI_ORA = 500;
+const int NAPI_MAX = 3000;
+
+static void Main(string[] args)
+{
+    Teszt(45, 800);
+    Teszt(60, 800);
+    Teszt(61, 1300);
+    Teszt(150, 1800);
+    Teszt(600, 3000);
+}
+
+static void Teszt(int perc, int vart)
+{
+    int kapott = Dij(perc);
+    string jel = kapott == vart ? "OK  " : "HIBA";
+    Console.WriteLine($"{jel} {perc,4} perc: várt {vart}, kapott {kapott}");
+}
+
+static int Dij(int perc)
+{
+    int orak = (int)Math.Ceiling(perc / 60.0);     // 1. megkezdett óra: felfelé kerekítünk
+    int dij = ELSO_ORA;
+    for (int i = 1; i &lt; orak; i++)                 // 2. az első óra ára már benne van
+    {
+        dij += TOVABBI_ORA;
+    }
+    if (dij &gt; NAPI_MAX)
+    {
+        dij = NAPI_MAX;                            // 3. rossz állandó állt itt
+    }
+    return dij;
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>OK     45 perc: várt 800, kapott 800
+OK     60 perc: várt 800, kapott 800
+OK     61 perc: várt 1300, kapott 1300
+OK    150 perc: várt 1800, kapott 1800
+OK    600 perc: várt 3000, kapott 3000</pre></div></div>
+<p>A hibás program 45, 61 és 150 percnél is „OK” volt, mert ott az első két hiba éppen kioltotta egymást. Ezért kell <b>több</b> tesztadat, és ezért nem elég egyszer kipróbálni egy programot.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="elakadas" data-toc="8. Gyakori elakadások"><div class="wrap">
+<h2>8. Gyakori elakadások</h2>
+<p class="point">Nem a program hibás, csak a hibakereső viselkedik szokatlanul.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>nem áll meg a töréspontnál</td><td><kbd>Ctrl</kbd>+<kbd>F5</kbd>-tel indítottad, vagy a sorra soha nem kerül sor</td><td><kbd>F5</kbd>; tegyél töréspontot feljebb, és léptess</td></tr>
+<tr><td>másik program indul el</td><td>nem az a projekt az indítandó</td><td><i>Current selection</i> vagy <i>Set as Startup Project</i> (2. rész)</td></tr>
+<tr><td>üres a piros karika, felkiáltójellel</td><td>futás közben módosítottad a kódot, vagy nem fordult le az új változat</td><td><kbd>Shift</kbd>+<kbd>F5</kbd>, majd újra <kbd>F5</kbd></td></tr>
+<tr><td>a sárga sor eltűnt</td><td>a program beírásra vár</td><td>válts a konzolablakra</td></tr>
+<tr><td>nincs <i>Locals</i> ablak</td><td>bezártad, vagy nem fut a hibakereső</td><td>álló programnál: <i>Debug → Windows → Locals</i></td></tr>
+<tr><td>idegen kódba kerültél</td><td><kbd>F11</kbd>-gyel olyan helyre léptél be, ami nem érdekel</td><td><kbd>Shift</kbd>+<kbd>F11</kbd></td></tr>
+<tr><td>tele van a kód piros pontokkal</td><td>bennmaradtak a régi töréspontok</td><td><i>Debug → Delete All Breakpoints</i></td></tr>
+</tbody></table></div>
+<div class="note"><p><b>És a <code>Console.WriteLine</code>?</b> Egy-egy ideiglenes kiírás is jó hibakereső eszköz, például ha sok kör adatát akarod egymás mellett látni. Utána ne felejtsd el törölni.</p></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="9. Kérdések"><div class="wrap">
+<h2>9. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a három hibafajta?</summary><p>Fordítási (el sem indul), futásidejű (kivétellel leáll) és logikai (végigfut, de rossz az eredmény).</p></details>
+<details><summary>Lefutott-e már a sárgával jelölt sor?</summary><p>Nem. Az a következő végrehajtandó sor, a változók az előtte lévő állapotot mutatják.</p></details>
+<details><summary>Mi a különbség az F10 és az F11 között?</summary><p>Az F10 a sorban lévő metódushívást egyben lefuttatja. Az F11 belép a metódusba.</p></details>
+<details><summary>Hogyan jutsz ki gyorsan egy metódusból, ha véletlenül beléptél?</summary><p>Shift+F11 (Step Out).</p></details>
+<details><summary>Mire jó a Watch ablak, ha a Locals is mutatja a változókat?</summary><p>Kifejezést is lehet bele írni, például egy feltételt vagy részeredményt, és minden lépésnél újraszámolja.</p></details>
+<details><summary>Mikor használsz feltételes töréspontot?</summary><p>Ha egy sor sokszor lefut, de csak egy bizonyos eset érdekel, például <code>i == 500</code> vagy <code>egyenleg &lt; 0</code>.</p></details>
+<details><summary>Mit olvasol le először egy kivételnél?</summary><p>A típusát, az üzenetét, azt, hogy melyik sornál áll a program, és a változók értékét.</p></details>
+<details><summary>Mit teszel, ha a program végtelen ciklusba került, és tudni akarod, hol?</summary><p>Break All (⏸), majd F10-zel léptetek, és figyelem a ciklus feltételében lévő változókat.</p></details>
+<details><summary>Miért nem áll meg a program a töréspontnál, ha Ctrl+F5-tel indítod?</summary><p>Mert az hibakereső nélkül indítja el.</p></details>
+<details><summary>Miért jó, ha a tesztadatokhoz a várt eredményt is leírod?</summary><p>Mert így azonnal látszik az eltérés, és az is, ha egy javítás valami mást elrontott.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Előző rész: <a href="../08-metodusok/jegyzet.html" style="color:var(--teal)">8. Metódusok</a>. Következő rész: 10. Tömbök (készül).</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-program/jegyzet.html" style="color:var(--teal)">1. Az első program</a> · <a href="../02-visual-studio/jegyzet.html" style="color:var(--teal)">2. Ismerkedés a Visual Studióval</a> · <a href="../03-valtozok-es-tipusok/jegyzet.html" style="color:var(--teal)">3. Változók és típusok</a> · <a href="../04-szamolas-es-atalakitas/jegyzet.html" style="color:var(--teal)">4. Számolás és típusátalakítás</a> · <a href="../05-elagazasok/jegyzet.html" style="color:var(--teal)">5. Elágazások</a> · <a href="../06-for-ciklus-es-veletlenszamok/jegyzet.html" style="color:var(--teal)">6. A for ciklus és a véletlenszámok</a> · <a href="../07-while-ciklus/jegyzet.html" style="color:var(--teal)">7. A while ciklus és az ellenőrzött bekérés</a> · <a href="../08-metodusok/jegyzet.html" style="color:var(--teal)">8. Metódusok</a> · <b>9. Hibakeresés a Visual Studióban</b></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+/* ---- A kurzus közös szemléltetői ---- */
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const conH = s => escH(s).replace(/«([^»]*)»/g, '<b class="ti">$1</b>');
+const szinez = l => (window.Prism && Prism.languages.csharp) ? Prism.highlight(l, Prism.languages.csharp, 'csharp') : escH(l);
+
+/* Lépésenként futó kód. steps: [sor, konzolra kerülő szöveg, {változó: [típus, érték]} vagy null = törlés, magyarázat] */
+function lepteto(id, code, steps) {
+  const el = document.getElementById(id), lines = code.split('\n');
+  el.classList.add('lab', 'stp');
+  el.insertAdjacentHTML('beforeend', `<div class="lab-row"><div class="lc"></div><div><div class="mem"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>
+<p class="say" aria-live="polite"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Következő sor ▶</button><button class="bt g" type="button">Elölről</button></div>`);
+  const [bp, bn, br] = el.querySelectorAll('.btnrow button');
+  let i = 0;
+  const upd = () => {
+    const on = i ? steps[i - 1][0] : 0;
+    el.querySelector('.lc').innerHTML = lines.map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i>${k + 1}</i>${szinez(l) || ' '}</div>`).join('');
+    let out = '', vars = {}, last = {};
+    steps.slice(0, i).forEach((s, k) => { out += s[1]; last = s[2] || {}; for (const v in last) { if (last[v]) vars[v] = last[v]; else delete vars[v]; } });
+    el.querySelector('.con pre').innerHTML = conH(out) + '<span class="cur"></span>';
+    const n = Object.keys(vars);
+    el.querySelector('.mem').innerHTML = n.length ? n.map(v => `<div class="${last[v] ? 'new' : ''}"><b>${escH(v)} <small>${escH(vars[v][0])}</small></b><span>${escH(vars[v][1])}</span></div>`).join('') : '<p>Még nincs változó a memóriában.</p>';
+    el.querySelector('.mem').style.display = steps.some(s => s[2]) ? '' : 'none';
+    el.querySelector('.say').innerHTML = i ? steps[i - 1][3] : 'Kattints a „Következő sor” gombra, és figyeld, melyik sor mit csinál.';
+    bp.disabled = br.disabled = i === 0; bn.disabled = i === steps.length;
+  };
+  bn.addEventListener('click', () => { i++; upd(); });
+  bp.addEventListener('click', () => { i--; upd(); });
+  br.addEventListener('click', () => { i = 0; upd(); });
+  upd(); window.addEventListener('load', upd);
+}
+
+/* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, sor2 (a fordító által jelzett sor), uzenet, magy}] */
+function hibakereso(id, esetek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'hk');
+  el.insertAdjacentHTML('beforeend', `<div class="presets">${esetek.map((e, k) => `<button type="button">${k + 1}. program</button>`).join('')}</div><div class="lc"></div><div class="say" aria-live="polite"></div>`);
+  const bt = el.querySelectorAll('.presets button'), lc = el.querySelector('.lc'), say = el.querySelector('.say');
+  const load = k => {
+    const e = esetek[k];
+    bt.forEach((b, j) => b.setAttribute('aria-pressed', j === k));
+    lc.innerHTML = e.code.split('\n').map((l, j) => `<div data-s="${j + 1}" role="button" tabindex="0">${escH(l) || ' '}</div>`).join('');
+    say.innerHTML = '<p>Melyik sorban van a hiba? Kattints rá!</p>';
+    lc.querySelectorAll('div').forEach(d => {
+      const f = () => {
+        if (+d.dataset.s === e.sor || +d.dataset.s === e.sor2) {
+          d.className = 'jo';
+          say.innerHTML = `<p><b>Megvan!</b> ${e.magy}</p><p>A fordító üzenete: <code>${escH(e.uzenet)}</code></p>`;
+        } else if (!lc.querySelector('.jo')) { d.className = 'rossz'; say.innerHTML = '<p>Ez a sor rendben van, keresd tovább.</p>'; }
+      };
+      d.addEventListener('click', f);
+      d.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } });
+    });
+  };
+  bt.forEach((b, k) => b.addEventListener('click', () => load(k)));
+  load(0);
+}
+
+/* Gyors kérdések: [{k: kérdés (HTML), o: [lehetőségek], j: jó sorszáma, m: magyarázat}] */
+function kviz(id, kerdesek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  const ul = document.createElement('ul'); ul.className = 'kv'; el.appendChild(ul);
+  kerdesek.forEach(q => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div>${q.k}</div><div class="o">${q.o.map(o => `<button type="button">${escH(o)}</button>`).join('')}</div><p class="m" aria-live="polite"></p>`;
+    const b = li.querySelectorAll('button');
+    b.forEach((x, k) => x.addEventListener('click', () => {
+      b.forEach(y => y.classList.remove('rossz'));
+      if (k === q.j) { x.className = 'jo'; li.querySelector('.m').innerHTML = q.m; }
+      else if (!li.querySelector('.jo')) { x.className = 'rossz'; li.querySelector('.m').textContent = 'Nem ez az, próbáld újra.'; }
+    }));
+    ul.appendChild(li);
+  });
+}
+
+/* Error List-makett: állomásonként a valódi fordítói hibák. allomasok: [{sz, code, h: [[sor, kód, üzenet]]}] */
+function hibalista(id, allomasok) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  el.insertAdjacentHTML('beforeend', `<div class="lc"></div><div class="elist"></div><p class="say" aria-live="polite" style="min-height:3.2em"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Javítom ▶</button></div>`);
+  const [bp, bn] = el.querySelectorAll('.btnrow button');
+  let i = 0, on = 0;
+  const upd = () => {
+    const a = allomasok[i], sorok = a.h.map(h => h[0]);
+    el.querySelector('.lc').innerHTML = a.code.split('\n').map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i style="display:inline-block;width:26px;color:#5f8593;font-style:normal">${k + 1}</i><span style="${sorok.includes(k + 1) ? 'text-decoration:underline wavy #ff5c7a 1px;text-underline-offset:4px' : ''}">${escH(l) || ' '}</span></div>`).join('');
+    el.querySelector('.elist').innerHTML = `<div class="eh">Error List <b>⊗ ${a.h.length} Errors</b></div>` + (a.h.length ? a.h.map(h => `<button type="button" data-s="${h[0]}"><span>⊗ ${h[1]}</span><span>${escH(h[2])}</span><span>${h[0]}</span></button>`).join('') : '<p>Nincs hiba, a program elindítható.</p>');
+    el.querySelectorAll('.elist button').forEach(b => b.addEventListener('click', () => { on = +b.dataset.s; upd(); }));
+    el.querySelector('.say').innerHTML = a.sz;
+    bp.disabled = i === 0; bn.disabled = i === allomasok.length - 1;
+  };
+  bn.addEventListener('click', () => { i++; on = 0; upd(); });
+  bp.addEventListener('click', () => { i--; on = 0; upd(); });
+  upd();
+}
+
+/* Hibakereső-makett. nyom: [[sor, mélység, "belső|külső" hívási lista, {változó: érték}, kimenet hossza]], ki: a teljes kimenet */
+function hibakereso_ablak(id, code, nyom, ki, bp0, felt0) {
+  const el = document.getElementById(id), lines = code.split('\n'), futhato = new Set(nyom.map(n => n[0]));
+  el.classList.add('lab', 'dbg');
+  el.insertAdjacentHTML('beforeend', `<div class="btnrow dbtn"><button class="bt" type="button" data-p="f5"></button><button class="bt g" type="button" data-p="f10">F10 <small>átlépés</small></button><button class="bt g" type="button" data-p="f11">F11 <small>belépés</small></button><button class="bt g" type="button" data-p="ki">Shift+F11 <small>kilépés</small></button><button class="bt g" type="button" data-p="stop">Shift+F5 <small>leállítás</small></button></div>
+<div class="dgr2"><div><div class="dcode"></div><div class="exc"></div></div><div class="dpan"><div class="dlist"></div><div class="dstack"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>${felt0 ? `<div class="ctl" style="margin:10px 0 0"><label>A töréspont feltétele: <input type="text" value="${felt0}" spellcheck="false"></label><span class="err"></span></div>` : ''}<p class="say" aria-live="polite" style="min-height:3.2em;margin:10px 0 0"></p>`);
+  const q = s => el.querySelector(s), bp = new Set(bp0); let i = -1, vege = false, kiv = false, uz = '', regi = null, at = false; const [kiSz, hiba] = ki.split('!!');
+  const az = n => /^(1$|5|[aáeéiíoóöőuúüű])/i.test(n) ? 'az ' : 'a ';
+  const felt = v => {                                   /* egyszerű feltétel: valtozo op szám vagy "szöveg" */
+    if (!felt0) return true;
+    const t = q('input').value.trim(), m = t.match(/^(\w+)\s*(==|!=|<=|>=|<|>)\s*(-?[\d.]+|"[^"]*"|true|false)$/), e = q('.err');
+    if (!t) { e.textContent = ''; return true; }
+    if (!m) { e.textContent = 'Ezt a makett nem érti. Forma: i == 7'; return true; }
+    e.textContent = '';
+    if (!(m[1] in v)) return false;
+    const sz = x => isNaN(parseFloat(x)) ? x : parseFloat(String(x).replace(',', '.')), a = sz(v[m[1]]), b = sz(m[3]);
+    return { '==': a === b, '!=': a !== b, '<=': a <= b, '>=': a >= b, '<': a < b, '>': a > b }[m[2]];
+  };
+  const ugrik = (f, sz) => {
+    const mely = i >= 0 ? nyom[i][1] : 0; let j = i + 1; regi = i >= 0 ? nyom[i] : null;
+    while (j < nyom.length && !(f(nyom[j], mely) || (bp.has(nyom[j][0]) && felt(nyom[j][3])))) j++;
+    if (j >= nyom.length && hiba && !kiv) { i = nyom.length - 1; kiv = true; uz = `Kivétel ${az(nyom[i][0])}${nyom[i][0]}. sorban! A program itt áll, megnézheted a változókat. F5-re leáll.`; }
+    else if (j >= nyom.length) { i = nyom.length; vege = true; kiv = false; uz = hiba ? 'A program a kivétel miatt leállt.' : 'A program lefutott, a végéig nem volt több megállás.'; } else { at = nyom.slice(i + 1, j).some(n => n[1] > mely); i = j; uz = sz(nyom[j]); }
+    upd();
+  };
+  const all = n => bp.has(n[0]) ? `A program megállt ${az(n[0])}${n[0]}. sor töréspontjánál.` : `Most ${az(n[0])}${n[0]}. sor következik.`;
+  const P = {
+    f5: () => { if (vege) { i = -1; vege = false; } ugrik(() => false, all); },
+    f10: () => ugrik((n, m) => n[1] <= m, n => all(n) + (at ? ' Az előző sor teljesen lefutott, a benne hívott metódussal együtt.' : '')),
+    f11: () => { const m0 = nyom[i][1]; ugrik(() => true, n => n[1] > m0 ? `Beléptél ${az(n[2])}${n[2].split('|')[0]} metódusba.` : all(n)); },
+    ki: () => ugrik((n, m) => n[1] < m, n => `A metódus végigfutott, visszaértél ide: ${n[2].split('|')[0]}, ${n[0]}. sor.`),
+    stop: () => { i = -1; vege = kiv = false; uz = 'Leállítottad a programot.'; upd(); }
+  };
+  const upd = () => {
+    const fut = i >= 0 && !vege, a = fut ? nyom[i] : null, e = fut && regi && regi[2] === a[2] ? regi[3] : {};
+    q('.dcode').innerHTML = lines.map((l, k) => { const s = k + 1; return `<div class="${a && a[0] === s ? (kiv ? 'most kiv' : 'most') : ''}"><button type="button" ${futhato.has(s) ? '' : 'disabled'} class="${bp.has(s) ? 'bp' : ''}" data-s="${s}" aria-label="Töréspont ${s}. sor"></button><i>${s}</i><u>${l.match(/^ */)[0]}</u><span>${szinez(l.trimStart()) || ' '}</span></div>`; }).join('');
+    el.querySelectorAll('.dcode button').forEach(b => b.addEventListener('click', () => { const s = +b.dataset.s; bp.has(s) ? bp.delete(s) : bp.add(s); upd(); q(`.dcode button[data-s="${s}"]`).focus(); }));
+    const v = a ? Object.entries(a[3]) : [], loc = v.filter(x => x[0][0] !== '~'), w = v.filter(x => x[0][0] === '~');
+    const tab = (c, l) => `<div class="dt">${c}</div><table>${l.map(([n, x]) => `<tr class="${n in e && e[n] !== x ? 'valt' : ''}"><td>${escH(n.replace('~', ''))}</td><td>${escH(x)}</td></tr>`).join('') || '<tr><td colspan="2" class="ures">' + (fut ? 'még nincs változó' : 'csak megállított programnál látszik') + '</td></tr>'}</table>`;
+    q('.dlist').innerHTML = tab('Locals', loc) + (nyom.some(n => Object.keys(n[3]).some(x => x[0] === '~')) ? tab('Watch 1', w) : '');
+    q('.dstack').innerHTML = nyom.some(n => n[1] > 1) ? '<div class="dt">Call Stack</div>' + (a ? a[2].split('|').map((f, k) => `<div>${k ? '&nbsp;&nbsp;' : '➜ '}${escH(f)}</div>`).join('') : '<div class="ures">–</div>') : '';
+    q('.con pre').innerHTML = conH(vege ? kiSz : a ? (kiv ? kiSz : kiSz.slice(0, a[4])) : '') + (vege && hiba ? `<span style="color:#ff8fa3">Unhandled exception. ${escH(hiba)}</span>` : '') + (fut ? '<span class="cur"></span>' : '');
+    q('[data-p=f5]').innerHTML = `F5 <small>${fut ? 'folytatás' : 'indítás'}</small>`;
+    ['f10', 'f11', 'ki', 'stop'].forEach(p => { q(`[data-p=${p}]`).disabled = !fut || kiv && p !== 'stop'; }); if (fut && a[1] < 2) q('[data-p=ki]').disabled = true;
+    q('.exc').innerHTML = kiv ? `<b>Exception Unhandled</b><br>${escH(hiba)}` : '';
+    q('.say').textContent = uz || 'Kattints a sorszám elé: megjelenik a piros pont, a töréspont. Aztán indítsd el a programot (F5).';
+  };
+  el.querySelectorAll('.dbtn button').forEach(b => b.addEventListener('click', () => P[b.dataset.p]()));
+  upd(); window.addEventListener('load', upd);
+}
+
+hibakereso_ablak("dbNyito", "static void Main(string[] args)\n{\n    int osszeg = 0;\n    for (int i = 1; i <= 4; i++)\n    {\n        osszeg += i * 10;\n    }\n    Console.WriteLine($\"Összeg: {osszeg}\");\n}", [[3, 1, "Main", {"osszeg": "0"}, 0], [4, 1, "Main", {"osszeg": "0", "i": "1"}, 0], [6, 1, "Main", {"osszeg": "0", "i": "1"}, 0], [4, 1, "Main", {"osszeg": "10", "i": "2"}, 0], [6, 1, "Main", {"osszeg": "10", "i": "2"}, 0], [4, 1, "Main", {"osszeg": "30", "i": "3"}, 0], [6, 1, "Main", {"osszeg": "30", "i": "3"}, 0], [4, 1, "Main", {"osszeg": "60", "i": "4"}, 0], [6, 1, "Main", {"osszeg": "60", "i": "4"}, 0], [4, 1, "Main", {"osszeg": "100", "i": "5"}, 0], [8, 1, "Main", {"osszeg": "100"}, 0]], "Összeg: 100\n", [6], "");
+hibakereso_ablak("dbLep", "static void Main(string[] args)\n{\n    int ar = 4200;\n    int fizet = Kedvezmenyes(ar);\n    Console.WriteLine($\"Fizetendő: {fizet} Ft\");\n}\n\nstatic int Kedvezmenyes(int osszeg)\n{\n    int szazalek = 0;\n    if (osszeg >= 4000)\n    {\n        szazalek = 10;\n    }\n    int levonas = osszeg * szazalek / 100;\n    return osszeg - levonas;\n}", [[3, 1, "Main", {"ar": "0", "fizet": "0"}, 0], [4, 1, "Main", {"ar": "4200", "fizet": "0"}, 0], [10, 2, "Kedvezmenyes|Main", {"osszeg": "4200", "szazalek": "0", "levonas": "0"}, 0], [11, 2, "Kedvezmenyes|Main", {"osszeg": "4200", "szazalek": "0", "levonas": "0"}, 0], [13, 2, "Kedvezmenyes|Main", {"osszeg": "4200", "szazalek": "0", "levonas": "0"}, 0], [15, 2, "Kedvezmenyes|Main", {"osszeg": "4200", "szazalek": "10", "levonas": "0"}, 0], [16, 2, "Kedvezmenyes|Main", {"osszeg": "4200", "szazalek": "10", "levonas": "420"}, 0], [5, 1, "Main", {"ar": "4200", "fizet": "3780"}, 0]], "Fizetendő: 3780 Ft\n", [4], "");
+hibakereso_ablak("dbWat", "static void Main(string[] args)\n{\n    int vasarlas = 60000;\n    int kedvezmeny = 0;\n    if (vasarlas > 10000)\n    {\n        kedvezmeny = 10;\n    }\n    else if (vasarlas > 50000)\n    {\n        kedvezmeny = 50;\n    }\n    Console.WriteLine($\"Kedvezmény: {kedvezmeny}%\");\n}", [[3, 1, "Main", {"vasarlas": "0", "kedvezmeny": "0"}, 0], [4, 1, "Main", {"vasarlas": "60000", "kedvezmeny": "0", "~vasarlas > 10000": "true", "~vasarlas > 50000": "true"}, 0], [5, 1, "Main", {"vasarlas": "60000", "kedvezmeny": "0", "~vasarlas > 10000": "true", "~vasarlas > 50000": "true"}, 0], [7, 1, "Main", {"vasarlas": "60000", "kedvezmeny": "0", "~vasarlas > 10000": "true", "~vasarlas > 50000": "true"}, 0], [13, 1, "Main", {"vasarlas": "60000", "kedvezmeny": "10", "~vasarlas > 10000": "true", "~vasarlas > 50000": "true"}, 0]], "Kedvezmény: 10%\n", [4], "");
+hibakereso_ablak("dbFel", "static void Main(string[] args)\n{\n    int viz = 500;\n    for (int ora = 1; ora <= 48; ora++)\n    {\n        viz = viz - 23 + ora % 7 * 4;\n        Console.Write($\"{viz} \");\n    }\n}", [[3, 1, "Main", {"viz": "0"}, 0], [4, 1, "Main", {"viz": "500", "ora": "1"}, 0], [6, 1, "Main", {"viz": "500", "ora": "1"}, 0], [7, 1, "Main", {"viz": "481", "ora": "1"}, 0], [4, 1, "Main", {"viz": "481", "ora": "2"}, 4], [6, 1, "Main", {"viz": "481", "ora": "2"}, 4], [7, 1, "Main", {"viz": "466", "ora": "2"}, 4], [4, 1, "Main", {"viz": "466", "ora": "3"}, 8], [6, 1, "Main", {"viz": "466", "ora": "3"}, 8], [7, 1, "Main", {"viz": "455", "ora": "3"}, 8], [4, 1, "Main", {"viz": "455", "ora": "4"}, 12], [6, 1, "Main", {"viz": "455", "ora": "4"}, 12], [7, 1, "Main", {"viz": "448", "ora": "4"}, 12], [4, 1, "Main", {"viz": "448", "ora": "5"}, 16], [6, 1, "Main", {"viz": "448", "ora": "5"}, 16], [7, 1, "Main", {"viz": "445", "ora": "5"}, 16], [4, 1, "Main", {"viz": "445", "ora": "6"}, 20], [6, 1, "Main", {"viz": "445", "ora": "6"}, 20], [7, 1, "Main", {"viz": "446", "ora": "6"}, 20], [4, 1, "Main", {"viz": "446", "ora": "7"}, 24], [6, 1, "Main", {"viz": "446", "ora": "7"}, 24], [7, 1, "Main", {"viz": "423", "ora": "7"}, 24], [4, 1, "Main", {"viz": "423", "ora": "8"}, 28], [6, 1, "Main", {"viz": "423", "ora": "8"}, 28], [7, 1, "Main", {"viz": "404", "ora": "8"}, 28], [4, 1, "Main", {"viz": "404", "ora": "9"}, 32], [6, 1, "Main", {"viz": "404", "ora": "9"}, 32], [7, 1, "Main", {"viz": "389", "ora": "9"}, 32], [4, 1, "Main", {"viz": "389", "ora": "10"}, 36], [6, 1, "Main", {"viz": "389", "ora": "10"}, 36], [7, 1, "Main", {"viz": "378", "ora": "10"}, 36], [4, 1, "Main", {"viz": "378", "ora": "11"}, 40], [6, 1, "Main", {"viz": "378", "ora": "11"}, 40], [7, 1, "Main", {"viz": "371", "ora": "11"}, 40], [4, 1, "Main", {"viz": "371", "ora": "12"}, 44], [6, 1, "Main", {"viz": "371", "ora": "12"}, 44], [7, 1, "Main", {"viz": "368", "ora": "12"}, 44], [4, 1, "Main", {"viz": "368", "ora": "13"}, 48], [6, 1, "Main", {"viz": "368", "ora": "13"}, 48], [7, 1, "Main", {"viz": "369", "ora": "13"}, 48], [4, 1, "Main", {"viz": "369", "ora": "14"}, 52], [6, 1, "Main", {"viz": "369", "ora": "14"}, 52], [7, 1, "Main", {"viz": "346", "ora": "14"}, 52], [4, 1, "Main", {"viz": "346", "ora": "15"}, 56], [6, 1, "Main", {"viz": "346", "ora": "15"}, 56], [7, 1, "Main", {"viz": "327", "ora": "15"}, 56], [4, 1, "Main", {"viz": "327", "ora": "16"}, 60], [6, 1, "Main", {"viz": "327", "ora": "16"}, 60], [7, 1, "Main", {"viz": "312", "ora": "16"}, 60], [4, 1, "Main", {"viz": "312", "ora": "17"}, 64], [6, 1, "Main", {"viz": "312", "ora": "17"}, 64], [7, 1, "Main", {"viz": "301", "ora": "17"}, 64], [4, 1, "Main", {"viz": "301", "ora": "18"}, 68], [6, 1, "Main", {"viz": "301", "ora": "18"}, 68], [7, 1, "Main", {"viz": "294", "ora": "18"}, 68], [4, 1, "Main", {"viz": "294", "ora": "19"}, 72], [6, 1, "Main", {"viz": "294", "ora": "19"}, 72], [7, 1, "Main", {"viz": "291", "ora": "19"}, 72], [4, 1, "Main", {"viz": "291", "ora": "20"}, 76], [6, 1, "Main", {"viz": "291", "ora": "20"}, 76], [7, 1, "Main", {"viz": "292", "ora": "20"}, 76], [4, 1, "Main", {"viz": "292", "ora": "21"}, 80], [6, 1, "Main", {"viz": "292", "ora": "21"}, 80], [7, 1, "Main", {"viz": "269", "ora": "21"}, 80], [4, 1, "Main", {"viz": "269", "ora": "22"}, 84], [6, 1, "Main", {"viz": "269", "ora": "22"}, 84], [7, 1, "Main", {"viz": "250", "ora": "22"}, 84], [4, 1, "Main", {"viz": "250", "ora": "23"}, 88], [6, 1, "Main", {"viz": "250", "ora": "23"}, 88], [7, 1, "Main", {"viz": "235", "ora": "23"}, 88], [4, 1, "Main", {"viz": "235", "ora": "24"}, 92], [6, 1, "Main", {"viz": "235", "ora": "24"}, 92], [7, 1, "Main", {"viz": "224", "ora": "24"}, 92], [4, 1, "Main", {"viz": "224", "ora": "25"}, 96], [6, 1, "Main", {"viz": "224", "ora": "25"}, 96], [7, 1, "Main", {"viz": "217", "ora": "25"}, 96], [4, 1, "Main", {"viz": "217", "ora": "26"}, 100], [6, 1, "Main", {"viz": "217", "ora": "26"}, 100], [7, 1, "Main", {"viz": "214", "ora": "26"}, 100], [4, 1, "Main", {"viz": "214", "ora": "27"}, 104], [6, 1, "Main", {"viz": "214", "ora": "27"}, 104], [7, 1, "Main", {"viz": "215", "ora": "27"}, 104], [4, 1, "Main", {"viz": "215", "ora": "28"}, 108], [6, 1, "Main", {"viz": "215", "ora": "28"}, 108], [7, 1, "Main", {"viz": "192", "ora": "28"}, 108], [4, 1, "Main", {"viz": "192", "ora": "29"}, 112], [6, 1, "Main", {"viz": "192", "ora": "29"}, 112], [7, 1, "Main", {"viz": "173", "ora": "29"}, 112], [4, 1, "Main", {"viz": "173", "ora": "30"}, 116], [6, 1, "Main", {"viz": "173", "ora": "30"}, 116], [7, 1, "Main", {"viz": "158", "ora": "30"}, 116], [4, 1, "Main", {"viz": "158", "ora": "31"}, 120], [6, 1, "Main", {"viz": "158", "ora": "31"}, 120], [7, 1, "Main", {"viz": "147", "ora": "31"}, 120], [4, 1, "Main", {"viz": "147", "ora": "32"}, 124], [6, 1, "Main", {"viz": "147", "ora": "32"}, 124], [7, 1, "Main", {"viz": "140", "ora": "32"}, 124], [4, 1, "Main", {"viz": "140", "ora": "33"}, 128], [6, 1, "Main", {"viz": "140", "ora": "33"}, 128], [7, 1, "Main", {"viz": "137", "ora": "33"}, 128], [4, 1, "Main", {"viz": "137", "ora": "34"}, 132], [6, 1, "Main", {"viz": "137", "ora": "34"}, 132], [7, 1, "Main", {"viz": "138", "ora": "34"}, 132], [4, 1, "Main", {"viz": "138", "ora": "35"}, 136], [6, 1, "Main", {"viz": "138", "ora": "35"}, 136], [7, 1, "Main", {"viz": "115", "ora": "35"}, 136], [4, 1, "Main", {"viz": "115", "ora": "36"}, 140], [6, 1, "Main", {"viz": "115", "ora": "36"}, 140], [7, 1, "Main", {"viz": "96", "ora": "36"}, 140], [4, 1, "Main", {"viz": "96", "ora": "37"}, 143], [6, 1, "Main", {"viz": "96", "ora": "37"}, 143], [7, 1, "Main", {"viz": "81", "ora": "37"}, 143], [4, 1, "Main", {"viz": "81", "ora": "38"}, 146], [6, 1, "Main", {"viz": "81", "ora": "38"}, 146], [7, 1, "Main", {"viz": "70", "ora": "38"}, 146], [4, 1, "Main", {"viz": "70", "ora": "39"}, 149], [6, 1, "Main", {"viz": "70", "ora": "39"}, 149], [7, 1, "Main", {"viz": "63", "ora": "39"}, 149], [4, 1, "Main", {"viz": "63", "ora": "40"}, 152], [6, 1, "Main", {"viz": "63", "ora": "40"}, 152], [7, 1, "Main", {"viz": "60", "ora": "40"}, 152], [4, 1, "Main", {"viz": "60", "ora": "41"}, 155], [6, 1, "Main", {"viz": "60", "ora": "41"}, 155], [7, 1, "Main", {"viz": "61", "ora": "41"}, 155], [4, 1, "Main", {"viz": "61", "ora": "42"}, 158], [6, 1, "Main", {"viz": "61", "ora": "42"}, 158], [7, 1, "Main", {"viz": "38", "ora": "42"}, 158], [4, 1, "Main", {"viz": "38", "ora": "43"}, 161], [6, 1, "Main", {"viz": "38", "ora": "43"}, 161], [7, 1, "Main", {"viz": "19", "ora": "43"}, 161], [4, 1, "Main", {"viz": "19", "ora": "44"}, 164], [6, 1, "Main", {"viz": "19", "ora": "44"}, 164], [7, 1, "Main", {"viz": "4", "ora": "44"}, 164], [4, 1, "Main", {"viz": "4", "ora": "45"}, 166], [6, 1, "Main", {"viz": "4", "ora": "45"}, 166], [7, 1, "Main", {"viz": "-7", "ora": "45"}, 166], [4, 1, "Main", {"viz": "-7", "ora": "46"}, 169], [6, 1, "Main", {"viz": "-7", "ora": "46"}, 169], [7, 1, "Main", {"viz": "-14", "ora": "46"}, 169], [4, 1, "Main", {"viz": "-14", "ora": "47"}, 173], [6, 1, "Main", {"viz": "-14", "ora": "47"}, 173], [7, 1, "Main", {"viz": "-17", "ora": "47"}, 173], [4, 1, "Main", {"viz": "-17", "ora": "48"}, 177], [6, 1, "Main", {"viz": "-17", "ora": "48"}, 177], [7, 1, "Main", {"viz": "-16", "ora": "48"}, 177], [4, 1, "Main", {"viz": "-16", "ora": "49"}, 181]], "481 466 455 448 445 446 423 404 389 378 371 368 369 346 327 312 301 294 291 292 269 250 235 224 217 214 215 192 173 158 147 140 137 138 115 96 81 70 63 60 61 38 19 4 -7 -14 -17 -16 ", [6], "ora == 40");
+hibakereso_ablak("dbKiv", "static void Main(string[] args)\n{\n    int fo = 60;\n    for (int csapat = 3; csapat >= 0; csapat--)\n    {\n        int letszam = fo / csapat;\n        Console.WriteLine($\"{csapat} csapat: {letszam} fő\");\n    }\n}", [[3, 1, "Main", {"fo": "0"}, 0], [4, 1, "Main", {"fo": "60", "csapat": "3"}, 0], [6, 1, "Main", {"fo": "60", "csapat": "3", "letszam": "0"}, 0], [7, 1, "Main", {"fo": "60", "csapat": "3", "letszam": "20"}, 0], [4, 1, "Main", {"fo": "60", "csapat": "2"}, 16], [6, 1, "Main", {"fo": "60", "csapat": "2", "letszam": "0"}, 16], [7, 1, "Main", {"fo": "60", "csapat": "2", "letszam": "30"}, 16], [4, 1, "Main", {"fo": "60", "csapat": "1"}, 32], [6, 1, "Main", {"fo": "60", "csapat": "1", "letszam": "0"}, 32], [7, 1, "Main", {"fo": "60", "csapat": "1", "letszam": "60"}, 32], [4, 1, "Main", {"fo": "60", "csapat": "0"}, 48], [6, 1, "Main", {"fo": "60", "csapat": "0", "letszam": "0"}, 48]], "3 csapat: 20 fő\n2 csapat: 30 fő\n1 csapat: 60 fő\n!!System.DivideByZeroException: Attempted to divide by zero.", [], "");
+kviz("kvFaj", [{"k": "<code>int atlag = 7 / 2;</code> és a program 3-at ír ki 3,5 helyett.", "o": ["fordítási", "futásidejű", "logikai"], "j": 2, "m": "Lefordul és lefut, csak az eredmény rossz."}, {"k": "<code>string nev = 'Anna';</code>", "o": ["fordítási", "futásidejű", "logikai"], "j": 0, "m": "Szöveghez idézőjel kell, a fordító azonnal jelzi."}, {"k": "<code>int kor = int.Parse(Console.ReadLine());</code> és a felhasználó azt írja be: tizenöt.", "o": ["fordítási", "futásidejű", "logikai"], "j": 1, "m": "Szám beírásával jól működne. Csak ennél a bemenetnél áll le, FormatException kivétellel."}, {"k": "A ciklus 1-től 10-ig adná össze a számokat, de <code>i &lt; 10</code> a feltétele.", "o": ["fordítási", "futásidejű", "logikai"], "j": 2, "m": "A 10 kimarad, 45 jön ki 55 helyett. Hibaüzenet nincs."}]);
+</script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

@@ -117,6 +117,9 @@ Programozás C# nyelven a nulláról, konzolos programokkal: sok rövid gyakorla
 | 4 | [Számolás és típusátalakítás](anyagok/csharp-alapok/04-szamolas-es-atalakitas/jegyzet.html) | [utikoltseg](anyagok/csharp-alapok/mintaprojektek/utikoltseg/) |
 | 5 | [Elágazások](anyagok/csharp-alapok/05-elagazasok/jegyzet.html) | [csomagkuldo](anyagok/csharp-alapok/mintaprojektek/csomagkuldo/) |
 | 6 | [A for ciklus és a véletlenszámok](anyagok/csharp-alapok/06-for-ciklus-es-veletlenszamok/jegyzet.html) | [horgaszverseny](anyagok/csharp-alapok/mintaprojektek/horgaszverseny/) |
+| 7 | [A while ciklus és az ellenőrzött bekérés](anyagok/csharp-alapok/07-while-ciklus/jegyzet.html) | [holdraszallas](anyagok/csharp-alapok/mintaprojektek/holdraszallas/) |
+| 8 | [Metódusok](anyagok/csharp-alapok/08-metodusok/jegyzet.html) | [mertekvalto](anyagok/csharp-alapok/mintaprojektek/mertekvalto/) |
+| 9 | [Hibakeresés a Visual Studióban](anyagok/csharp-alapok/09-hibakereses/jegyzet.html) | [nyomozas](anyagok/csharp-alapok/mintaprojektek/nyomozas/) |
 
 ### C# WPF
 
