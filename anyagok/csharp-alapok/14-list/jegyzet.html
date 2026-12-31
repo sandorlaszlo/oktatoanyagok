@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# alapok 14. rész: A List – jegyzet</title>
+<meta name="claude:search" content="C# alapok 14. rész: List létrehozása, Add, Insert, Remove, RemoveAt, Count, Contains, IndexOf, Sort, elemek törlése bejárás közben, lista metódusban, tömb vagy lista, sorsolás ismétlődés nélkül. Kipróbálható szemléltetőkkel és gyakorlatokkal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* konzol-kimenet a kód alatt */
+.con{background:#0c0c0c;color:#d6d6d6;border-radius:8px;margin:-6px 0 18px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;overflow-x:auto}
+.con .ct{font:600 12px Inter,sans-serif;color:#9a9a9a;padding:7px 14px 0}
+.con pre{margin:0;padding:6px 14px 12px;white-space:pre;font:inherit;min-height:1.55em}
+.ti{color:#ffd28a;font-weight:600}
+.cur{display:inline-block;width:.55em;height:1.05em;background:#d6d6d6;vertical-align:-.18em;animation:blk 1s steps(1) infinite}
+@keyframes blk{50%{opacity:0}}
+/* gyakorlat a jegyzetben */
+.gy{border:2px solid #65a30d;border-radius:12px;padding:14px 18px 10px;margin:22px 0;max-width:none;background:light-dark(#f6fbec,#0d2f2a)}
+.gy>h4{font:700 18px "Space Grotesk",sans-serif;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.gy>h4 span{font:700 12px Inter,sans-serif;background:#65a30d;color:#fff;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.gy .con{margin:10px 0 12px}
+.gy details{background:var(--bg);max-width:none}
+.gy details .cb{margin-bottom:8px}
+/* lépésenként futó kód */
+.stp .lab-row{align-items:stretch}
+.stp .lc{min-height:100%}
+.stp .lc div{border-left:4px solid transparent;padding-left:6px}
+.stp .lc .on{border-left-color:#ffd28a}
+.stp .lc i{display:inline-block;width:24px;color:#5f8593;font-style:normal;user-select:none}
+.mem{display:flex;flex-wrap:wrap;gap:8px;min-height:62px;margin:0 0 10px}
+.mem div{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;font:13px "JetBrains Mono",monospace;min-width:84px;background:var(--bg)}
+.mem div b{display:block;background:var(--ice);padding:3px 9px;font-weight:600}
+.mem div b small{color:var(--mute);font-weight:400}
+.mem div span{display:block;padding:5px 9px;white-space:pre}
+.mem div.new{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33}
+.mem p{margin:0;color:var(--mute);font-size:14px;align-self:center}
+.stp .con{margin:0;min-height:92px}
+.stp .say{min-height:3.2em;margin:12px 0 0}
+.bt{font:600 14px Inter,sans-serif;background:var(--teal);color:light-dark(#fff,#06222e);border:0;border-radius:8px;padding:9px 16px;min-height:40px;cursor:pointer}
+.bt.g{background:var(--ice);color:var(--ink)}
+.bt:disabled{opacity:.4;cursor:default}
+.bt:focus-visible,.seg button:focus-visible,.presets button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+/* hibakereső: kattints a hibás sorra */
+.hk .lc div{cursor:pointer}
+.hk .lc div:hover{background:#17404d}
+.hk .lc .jo{background:#1f6a3f}.hk .lc .rossz{background:#7a2a45}
+.hk .say{min-height:4.8em;margin:12px 0 0}
+.kv{list-style:none;padding:0;margin:0}
+.kv>li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;max-width:none}
+.kv .o{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.kv .o button{font:14px "JetBrains Mono",monospace;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+.kv .o .jo{background:#1f7a45;border-color:#1f7a45;color:#fff}.kv .o .rossz{background:#b3264f;border-color:#b3264f;color:#fff}
+.kv .m{margin:8px 0 0;font-size:15px}
+kbd{font:600 12.5px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.lab input[type=text]:focus-visible{outline:2px solid var(--teal)}
+.elist{border:1px solid var(--line);border-radius:8px;margin:10px 0 0;overflow:hidden;font-size:14px}
+.elist .eh{background:var(--ice);padding:6px 12px;font-weight:600}
+.elist .eh b{color:light-dark(#b3264f,#ff8fa3);margin-left:10px;font-weight:600}
+.elist button{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:7px 12px;min-height:34px;cursor:pointer}
+.elist button:hover,.elist button:focus-visible{background:var(--ice);outline:none}
+.elist button span:first-child{color:light-dark(#b3264f,#ff8fa3)}
+.elist p{margin:0;padding:8px 12px;color:var(--green)}
+/* Visual Studio-makett */
+.vs{border:1px solid #3b3b44;border-radius:10px;overflow:hidden;background:#1f1f24;color:#d6d6dc;font:13px/1.45 "Segoe UI",Inter,sans-serif;display:grid;grid-template:"m m" auto "t t" auto "e s" minmax(210px,auto) "l l" auto/minmax(0,1fr) minmax(150px,230px);gap:5px;padding:5px;box-shadow:0 10px 30px #06222e2e}
+.vs button{all:unset;box-sizing:border-box;background:#2b2b31;border:2px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer;overflow:hidden}
+.vs button:hover{border-color:#7a7ae0}
+.vs button:focus-visible{border-color:#fff}
+.vs button[aria-pressed=true]{border-color:#ffd28a;box-shadow:0 0 0 2px #ffd28a55}
+.vs .m{grid-area:m;white-space:nowrap}
+.vs .t{grid-area:t;display:flex;flex-wrap:wrap;gap:5px;padding:0}
+.vs .t button{background:#2b2b31}
+.vs .e{grid-area:e;display:flex;flex-direction:column;gap:5px}
+.vs .e .tab{padding:3px 12px;align-self:flex-start;border-radius:6px 6px 0 0}
+.vs .e .ed{flex:1;font:12.5px/1.6 "JetBrains Mono",monospace;white-space:pre;overflow:auto;background:#1a1a1e}
+.vs .s{grid-area:s;font-size:12.5px;white-space:pre;display:flex;flex-direction:column;justify-content:flex-start;padding-top:8px}
+.vs .s .fa{display:block;margin-top:6px}
+.vs .l{grid-area:l;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vs .k{color:#569cd6}.vs .tp{color:#4ec9b0}.vs .st{color:#d69d85}.vs .fz{color:#dcdcaa}.vs .zo{color:#7bd88f}
+.vs .hd{color:#9d9dab;display:block;font:600 11.5px "Segoe UI",Inter,sans-serif}
+.vsay{min-height:5.2em;margin:12px 0 0}
+@media(max-width:640px){.vs{grid-template:"m" auto "t" auto "e" auto "s" auto "l" auto/minmax(0,1fr)}.vs .l{grid-template-columns:1fr}.vs .m{white-space:normal}}
+.sx{border:1px solid var(--line);border-radius:8px;padding:8px;font:14px "Segoe UI",Inter,sans-serif}
+.sx button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:6px 10px 6px 22px;border-radius:5px;cursor:pointer;min-height:34px}
+.sx button[aria-pressed=true]{background:var(--ice);outline:1px solid var(--teal)}
+.sx button.fo{font-weight:700}
+.dlg{background:#f7f7f7;color:#111;border:1px solid #888;border-radius:8px;padding:14px 16px;font:14px "Segoe UI",Inter,sans-serif;max-width:430px;box-shadow:0 8px 24px #0004}
+.dlg p{margin:0 0 12px}
+.dlg button{font:inherit;border:1px solid #888;background:#e6e6e6;color:#111;border-radius:4px;padding:5px 22px;min-height:32px;margin-right:8px;cursor:pointer}
+.dlg button:hover{border-color:#0067c0;background:#e0eef9}
+.lc .kj{background:#2f5f86;border-radius:2px}
+.oszto{height:26px;border-radius:13px;background:linear-gradient(90deg,var(--teal) var(--p),var(--ice) var(--p));margin:6px 0 10px}
+.nevki{font:15px/1.5 Inter,sans-serif;margin:0}
+.nevki li{margin:3px 0;list-style:none}
+.nevki .y{color:var(--green)}.nevki .n{color:light-dark(#b3264f,#ff8fa3)}.nevki .w{color:light-dark(#9a5b00,#ffd28a)}
+/* melyik ág fut le? */
+.agak{display:grid;gap:6px;margin:10px 0}
+.agak div{display:grid;grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:7px 12px;font:14px "JetBrains Mono",monospace;transition:all .15s}
+.agak div span:nth-child(2){font:600 13px Inter,sans-serif;color:var(--mute)}
+.agak div.ig{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33;background:light-dark(#f6fbec,#0d2f2a)}
+.agak div.ki{opacity:.45}
+@media(max-width:600px){.agak div{grid-template-columns:1fr}}
+.igt td:not(:first-child),.igt th:not(:first-child){text-align:center}
+.igt .on td{background:var(--ice)}
+.szal{display:grid;gap:3px;justify-content:start}
+.szal div{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 13px "JetBrains Mono",monospace;background:var(--bg);color:transparent}
+.szal div.k{background:var(--ice);color:var(--ink)}
+.szal div.a{background:#ffd28a;color:#06222e;border-color:#c98a1d}
+.hiszt{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1.5px solid var(--line);margin:10px 0 0}
+.hiszt div{flex:1;background:var(--teal);border-radius:5px 5px 0 0;min-height:1px;position:relative;transition:height .2s}
+.hiszt div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+.hcim{display:flex;gap:8px;font:13px "JetBrains Mono",monospace;color:var(--mute);margin:4px 0 0}
+.hcim span{flex:1;text-align:center}
+/* hibakereső-makett */
+.dbtn small{font-weight:400;opacity:.85}
+.dgr2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.dgr2{grid-template-columns:minmax(0,1fr)}}
+.dcode{background:#1a1a1e;color:#e6eef2;border-radius:8px;padding:8px 0;font:13px/1.6 "JetBrains Mono",monospace;overflow-x:auto}
+.dcode div{display:flex;align-items:center;white-space:pre;padding-right:14px;width:max-content;min-width:100%}
+.dcode div button{all:unset;flex:none;width:26px;height:21px;cursor:pointer;background:#2b2b31;display:grid;place-items:center}
+.dcode div button:disabled{cursor:default}
+.dcode div button::before{content:"";width:12px;height:12px;border-radius:50%;background:transparent}
+.dcode div button:not(:disabled):hover::before,.dcode div button:focus-visible::before{background:#7a3b46}
+.dcode div button.bp::before{background:#e5334b!important}
+.dcode i{font-style:normal;color:#6f7f88;width:30px;text-align:right;margin-right:12px;flex:none;user-select:none}
+.dcode .most span{background:#ffe08a;color:#111;border-radius:2px}.dcode .most span *{color:#111!important}
+.dcode .most button{position:relative}.dcode .most button::after{content:"➜";position:absolute;left:8px;top:0;color:#ffd84d;font-size:15px;line-height:21px}
+.dpan{display:flex;flex-direction:column;gap:8px}
+.dpan .con{margin:0;min-height:80px}
+.dt{font:600 12px Inter,sans-serif;background:var(--ice);padding:4px 10px;border-radius:6px 6px 0 0;margin-top:2px}
+.dlist table{font:13px "JetBrains Mono",monospace;margin:0 0 6px;border:1px solid var(--line)}
+.dlist td{padding:4px 10px}.dlist td:first-child{width:48%;border-right:1px solid var(--line)}
+.dlist .valt td:last-child{color:light-dark(#c8102e,#ff8fa3);font-weight:600}
+.ures{color:var(--mute)}
+.dstack{font:13px/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px}.dstack:empty{display:none}.dstack>div:not(.dt){padding:0 10px}
+.dcode .most.kiv span{background:#ffb3bd}
+.exc{margin-top:8px;border:1px solid #e5334b;border-left-width:5px;border-radius:6px;padding:8px 12px;font-size:14px}.exc:empty{display:none}
+.dcode u{text-decoration:none}.dbg .con pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>A List: a rugalmas tömb</h1>
+    <p class="lead">A tömb méretét előre meg kell mondani. A lista akkora, amennyi elem éppen van benne: bővül, zsugorodik, és közben ugyanúgy indexelhető.</p>
+    <p class="meta">C# alapok · 14. rész · .NET 10 · Visual Studio 2026 · példa: Bevásárlólista</p>
+<div class="lab"><h4>Próbáld ki: módosítsd a listát!</h4>
+<div class="tomb" id="liT" style="min-height:66px;margin:6px 0 10px"></div>
+<div class="ctl"><label>érték: <input type="text" id="liV" value="füge" style="width:110px" spellcheck="false" autocomplete="off"></label><label>index: <input type="text" id="liI" value="1" style="width:56px" inputmode="numeric"></label></div>
+<div class="presets" id="liP"></div>
+<div class="con" style="margin:0"><div class="ct">A lefuttatott sorok</div><pre id="liO" style="max-height:150px;overflow-y:auto;white-space:pre-wrap"></pre></div><p id="liM" aria-live="polite" style="min-height:3.2em;margin:10px 0 0"></p></div>
+<style>
+.tomb{display:flex;gap:5px;flex-wrap:wrap}
+.tomb>div{display:grid;justify-items:center;gap:3px;font:600 15px "JetBrains Mono",monospace}
+.tomb>div>b{min-width:46px;height:42px;padding:0 9px;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:6px;background:var(--ice)}
+.tomb>div>i{font:400 12px "JetBrains Mono",monospace;color:var(--mute)}
+.tomb>div.a>b{background:#ffd28a;color:#06222e;border-color:#c98a1d}
+@keyframes be{from{transform:translateY(-14px);opacity:0}}.tomb>div.uj>b{animation:be .3s}
+</style>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. Add, RemoveAt, Count)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#letrehoz">1. A List</a><a href="#muveletek">2. Műveletek</a><a href="#tetelek">3. Tételek listával</a><a href="#torles">4. Törlés bejárás közben</a><a href="#sorsolas">5. Sorsolás</a><a href="#metodus">6. Lista és metódus</a><a href="#pelda">7. Teljes példa</a><a href="#hibak">8. Gyakori hibák</a><a href="#kerdesek">9. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+</div></section>
+
+<section class="sec" id="letrehoz" data-toc="1. A List"><div class="wrap">
+<h2>1. Lista létrehozása és feltöltése</h2>
+<p class="point">A kacsacsőrök közé írjuk, milyen típusú elemek lesznek benne. Kezdetben üres, méretet nem kell megadni.</p>
+<div><div class="cb"><pre><code class="language-csharp">List&lt;int&gt; homerseklet = new List&lt;int&gt;();      // üres lista
+
+homerseklet.Add(12);
+homerseklet.Add(15);
+homerseklet.Add(9);
+
+Console.WriteLine($"{homerseklet.Count} mérés, az első: {homerseklet[0]}");
+
+List&lt;string&gt; varosok = new List&lt;string&gt; { "Győr", "Pápa", "Tata" };       // rögtön értékekkel
+varosok.Add("Mór");
+foreach (string varos in varosok)
+{
+    Console.Write($"{varos} ");
+}
+Console.WriteLine();</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>3 mérés, az első: 12
+Győr Pápa Tata Mór </pre></div></div>
+<div class="flow"><div><b>List</b>a gyűjtemény típusa</div><i>·</i><div><b>&lt;int&gt;</b>ilyen elemek lesznek benne</div><i>·</i><div><b>new …()</b>elkészíti az üres listát, a zárójel kell</div><i>·</i><div><b>.Add(x)</b>új elem a végére</div></div>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>Tömb</th><th>List</th></tr></thead><tbody>
+<tr><td>létrehozás</td><td><code>int[] t = new int[5];</code></td><td><code>List&lt;int&gt; l = new List&lt;int&gt;();</code></td></tr>
+<tr><td>elemek száma</td><td><code>t.Length</code>, végig ugyanannyi</td><td><code>l.Count</code>, folyton változhat</td></tr>
+<tr><td>elem elérése</td><td><code>t[i]</code></td><td><code>l[i]</code></td></tr>
+<tr><td>új elem</td><td>nem lehet</td><td><code>l.Add(x)</code>, <code>l.Insert(i, x)</code></td></tr>
+<tr><td>törlés</td><td>nem lehet</td><td><code>l.Remove(x)</code>, <code>l.RemoveAt(i)</code></td></tr>
+<tr><td>mikor?</td><td>a méret adott: 12 hónap, 32 mező</td><td>minden más esetben</td></tr>
+</tbody></table></div>
+<div class="note"><p><b>Python-párhuzam:</b> <code>append</code> → <code>Add</code>, <code>len(l)</code> → <code>l.Count</code>, <code>x in l</code> → <code>l.Contains(x)</code>, <code>pop(i)</code> → <code>RemoveAt(i)</code>. A C# listában viszont minden elem azonos típusú.</p></div>
+<div class="gy"><h4><span>Gyakorlat 14.1</span>Mérések végjelig</h4>
+<p>Kérj be hőmérsékleteket üres sorig egy listába. Írd ki a mérések számát, az átlagot, és azokat, amelyek az átlag fölött vannak. Ha egy sem volt, azt jelezd. Emlékezz: a 12. részben ehhez még 30 elemű tömb és <code>db</code> változó kellett!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Mérés: <b class="ti">12</b>
+Mérés: <b class="ti">15</b>
+Mérés: <b class="ti">9</b>
+Mérés: <b class="ti">16</b>
+Mérés: <b class="ti"></b>
+4 mérés, átlag: 13,0, fölötte: 15 16 </pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">List&lt;int&gt; meresek = new List&lt;int&gt;();
+Console.Write("Mérés: ");
+string sor = Console.ReadLine();
+while (sor != "")
+{
+    meresek.Add(int.Parse(sor));
+    Console.Write("Mérés: ");
+    sor = Console.ReadLine();
+}
+
+if (meresek.Count == 0)
+{
+    Console.WriteLine("Nem volt mérés.");
+}
+else
+{
+    int osszeg = 0;
+    foreach (int m in meresek)
+    {
+        osszeg += m;
+    }
+    double atlag = (double)osszeg / meresek.Count;
+
+    Console.Write($"{meresek.Count} mérés, átlag: {atlag:F1}, fölötte: ");
+    foreach (int m in meresek)
+    {
+        if (m &gt; atlag)
+        {
+            Console.Write($"{m} ");
+        }
+    }
+    Console.WriteLine();
+}</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="muveletek" data-toc="2. Műveletek"><div class="wrap">
+<h2>2. Beszúrás, törlés, keresés</h2>
+<p class="point">Törölni kétféleképpen lehet: érték szerint vagy index szerint. Ne keverd össze őket!</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Művelet</th><th>Mit csinál?</th><th>Visszaad</th></tr></thead><tbody>
+<tr><td><code>l.Add(x)</code></td><td>a végére teszi</td><td>semmit</td></tr>
+<tr><td><code>l.Insert(i, x)</code></td><td>az <code>i</code>. indexre szúrja be</td><td>semmit</td></tr>
+<tr><td><code>l.Remove(x)</code></td><td>törli az első <code>x</code> <b>értékű</b> elemet</td><td><code>bool</code>: volt-e ilyen</td></tr>
+<tr><td><code>l.RemoveAt(i)</code></td><td>törli az <code>i</code>. <b>indexű</b> elemet</td><td>semmit</td></tr>
+<tr><td><code>l.Clear()</code></td><td>kiüríti</td><td>semmit</td></tr>
+<tr><td><code>l.Contains(x)</code></td><td>benne van-e</td><td><code>bool</code></td></tr>
+<tr><td><code>l.IndexOf(x)</code></td><td>hol van az első</td><td>index, vagy −1</td></tr>
+<tr><td><code>l.Sort()</code>, <code>l.Reverse()</code></td><td>helyben rendezi, megfordítja</td><td>semmit</td></tr>
+<tr><td><code>l.AddRange(masik)</code></td><td>egy másik lista vagy tömb minden elemét hozzáfűzi</td><td>semmit</td></tr>
+</tbody></table></div>
+<div id="lis"><h4>Lépésről lépésre: figyeld az indexeket!</h4></div>
+<div id="kvLis"><h4>Próbáld ki: List&lt;int&gt; l = new List&lt;int&gt; { 5, 3, 8, 3 };</h4></div>
+<div class="gy"><h4><span>Gyakorlat 14.2</span>Vendéglista</h4>
+<p>Kérj be neveket üres sorig egy listába. Ha egy név már szerepel, ne vedd fel még egyszer, hanem jelezd. A végén írd ki a névsort ábécérendben, sorszámozva.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Név: <b class="ti">Rita</b>
+Név: <b class="ti">Ádám</b>
+Név: <b class="ti">Rita</b>
+  Ő már rajta van a listán.
+Név: <b class="ti">Zsolt</b>
+Név: <b class="ti"></b>
+1. Ádám
+2. Rita
+3. Zsolt</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">List&lt;string&gt; vendegek = new List&lt;string&gt;();
+Console.Write("Név: ");
+string nev = Console.ReadLine();
+while (nev != "")
+{
+    if (vendegek.Contains(nev))
+    {
+        Console.WriteLine("  Ő már rajta van a listán.");
+    }
+    else
+    {
+        vendegek.Add(nev);
+    }
+    Console.Write("Név: ");
+    nev = Console.ReadLine();
+}
+
+vendegek.Sort();
+for (int i = 0; i &lt; vendegek.Count; i++)
+{
+    Console.WriteLine($"{i + 1}. {vendegek[i]}");
+}</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="tetelek" data-toc="3. Tételek listával"><div class="wrap">
+<h2>3. Programozási tételek listával</h2>
+<p class="point">Minden ugyanúgy megy, mint a tömbnél, csak Length helyett Count. A kiválogatás viszont sokkal egyszerűbb lett.</p>
+<div><div class="cb"><pre><code class="language-csharp">static void Main(string[] args)
+{
+    List&lt;int&gt; pontok = new List&lt;int&gt; { 34, 71, 55, 90, 12, 68 };
+    List&lt;int&gt; sikeres = Legalabb(pontok, 55);
+    Console.WriteLine($"{sikeres.Count} sikeres: {string.Join(", ", sikeres)}");
+}
+
+static List&lt;int&gt; Legalabb(List&lt;int&gt; lista, int hatar)
+{
+    List&lt;int&gt; uj = new List&lt;int&gt;();
+    foreach (int elem in lista)
+    {
+        if (elem &gt;= hatar)
+        {
+            uj.Add(elem);            // nem kell előre megszámolni, és nem kell hova index
+        }
+    }
+    return uj;
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>4 sikeres: 71, 55, 90, 68</pre></div></div>
+<p>A <code>Contains</code>, az <code>IndexOf</code> és a <code>Sort</code> kész eldöntés, keresés és rendezés. Összetett feltételhez („van-e 60 fölötti”) továbbra is ciklus kell.</p>
+<div class="gy"><h4><span>Gyakorlat 14.3</span>Közös barátok</h4>
+<p>Írj <code>Kozos(List&lt;string&gt; a, List&lt;string&gt; b)</code> metódust: új listában adja vissza azokat, akik mindkettőben szerepelnek. Próbáld ki: <code>Anna, Bogi, Csaba, Dénes</code> és <code>Dénes, Fanni, Bogi</code>.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Közös barátok: Bogi, Dénes</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">static void Main(string[] args)
+{
+    List&lt;string&gt; enyem = new List&lt;string&gt; { "Anna", "Bogi", "Csaba", "Dénes" };
+    List&lt;string&gt; tied = new List&lt;string&gt; { "Dénes", "Fanni", "Bogi" };
+    Console.WriteLine($"Közös barátok: {string.Join(", ", Kozos(enyem, tied))}");
+}
+
+static List&lt;string&gt; Kozos(List&lt;string&gt; a, List&lt;string&gt; b)
+{
+    List&lt;string&gt; uj = new List&lt;string&gt;();
+    foreach (string nev in a)
+    {
+        if (b.Contains(nev))
+        {
+            uj.Add(nev);
+        }
+    }
+    return uj;
+}</code></pre></div>
+<p>Hogyan írnád át, hogy azokat adja vissza, akik <b>csak</b> az első listában vannak? Egyetlen <code>!</code> elég.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="torles" data-toc="4. Törlés bejárás közben"><div class="wrap">
+<h2>4. Törlés bejárás közben: a nagy csapda</h2>
+<p class="point">Törléskor minden mögötte lévő elem indexe eggyel csökken. Ha előrefelé haladsz, átugrasz egyet.</p>
+<div class="lab"><h4>Próbáld ki: töröljük az összes párosat!</h4>
+<div class="ctl"><span class="seg sm" id="toM"><button type="button" aria-pressed="true">előre: i++</button><button type="button">hátulról: i--</button></span><button class="bt" type="button" id="toL">Egy lépés ▶</button><button class="bt g" type="button" id="toR">Elölről</button></div>
+<div class="lab-row"><div class="lc" id="toC"></div><div><div class="tomb" id="toG" style="min-height:66px"></div><p id="toS" aria-live="polite" style="min-height:4.6em"></p></div></div></div>
+<ul>
+<li><b>Jó megoldás:</b> <code>for</code> ciklus <b>hátulról</b> előrefelé.</li>
+<li>A <code>foreach</code> közben egyáltalán nem szabad a listát módosítani: a következő körnél <code>InvalidOperationException</code> (<i>Collection was modified…</i>) állítja le a programot.</li>
+<li>Másik jó megoldás: új listába válogatod azokat, amelyek <b>maradnak</b>.</li>
+</ul>
+<div class="gy"><h4><span>Gyakorlat 14.4</span>Takarítás</h4>
+<p>Adott a <code>{ "macska", "", "kutya", "", "", "hal", " " }</code> lista. Töröld belőle az üres és a csak szóközből álló elemeket (<code>Trim</code>), az eredeti listában. Írd ki, hányat töröltél.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>4 törölve, maradt: macska, kutya, hal</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">List&lt;string&gt; l = new List&lt;string&gt; { "macska", "", "kutya", "", "", "hal", " " };
+
+int db = 0;
+for (int i = l.Count - 1; i &gt;= 0; i--)
+{
+    if (l[i].Trim() == "")
+    {
+        l.RemoveAt(i);
+        db++;
+    }
+}
+Console.WriteLine($"{db} törölve, maradt: {string.Join(", ", l)}");</code></pre></div>
+<p>Próbáld ki előrefelé is! Az egymás melletti két üres elem közül az egyik bennmarad.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="sorsolas" data-toc="5. Sorsolás"><div class="wrap">
+<h2>5. Sorsolás ismétlődés nélkül: húzd ki a kalapból</h2>
+<p class="point">Aki kikerül a listából, azt nem lehet még egyszer kihúzni. Nincs szükség ellenőrzésre és újrasorsolásra.</p>
+<div><div class="cb"><pre><code class="language-csharp">List&lt;string&gt; kalap = new List&lt;string&gt; { "Anna", "Bogi", "Csaba", "Dénes", "Edit" };
+Random veletlen = new Random();
+
+for (int i = 1; i &lt;= 3; i++)
+{
+    int hely = veletlen.Next(kalap.Count);       // mindig az aktuális darabszámból
+    Console.WriteLine($"{i}. nyertes: {kalap[hely]}");
+    kalap.RemoveAt(hely);                        // kihúztuk, többé nincs benne
+}
+Console.WriteLine($"A kalapban maradt: {string.Join(", ", kalap)}");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>1. nyertes: Bogi
+2. nyertes: Anna
+3. nyertes: Csaba
+A kalapban maradt: Dénes, Edit</pre></div></div>
+<div class="gy"><h4><span>Gyakorlat 14.5</span>Lottó, másképp</h4>
+<p>Tegyél egy listába minden számot 1-től 90-ig, és húzz ki belőle ötöt. Az eredményt rendezve írd ki. Hasonlítsd össze a tömbös megoldással: melyik az egyszerűbb?</p>
+<div class="con"><div class="ct">Így fusson</div><pre>A nyerőszámok: 3, 12, 79, 80, 81</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">List&lt;int&gt; gomb = new List&lt;int&gt;();
+for (int i = 1; i &lt;= 90; i++)
+{
+    gomb.Add(i);
+}
+
+Random veletlen = new Random();
+List&lt;int&gt; nyero = new List&lt;int&gt;();
+while (nyero.Count &lt; 5)
+{
+    int hely = veletlen.Next(gomb.Count);
+    nyero.Add(gomb[hely]);
+    gomb.RemoveAt(hely);
+}
+
+nyero.Sort();
+Console.WriteLine($"A nyerőszámok: {string.Join(", ", nyero)}");</code></pre></div>
+<p>Itt minden húzás sikeres, nem lehet végtelen ciklus. A tömbös változatnál a végén egyre többször kellett volna újrahúzni.</p>
+</details>
+</div>
+<div class="gy"><h4><span>Gyakorlat 14.6</span>Kártyaosztás</h4>
+<p>Készíts 32 lapos magyar kártyapaklit egy listába két tömbből: <code>{ "piros", "zöld", "tök", "makk" }</code> és <code>{ "VII", "VIII", "IX", "X", "alsó", "felső", "király", "ász" }</code>. Ossz két játékosnak 5-5 véletlen lapot, és írd ki, hány lap maradt a pakliban.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>1. játékos: makk VII, piros ász, zöld VIII, tök ász, tök király
+2. játékos: makk alsó, tök IX, zöld X, zöld VII, tök alsó
+A pakliban maradt: 22 lap</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">static void Main(string[] args)
+{
+    List&lt;string&gt; pakli = Pakli();
+    Random veletlen = new Random();
+    for (int j = 1; j &lt;= 2; j++)
+    {
+        List&lt;string&gt; kez = Oszt(pakli, 5, veletlen);
+        Console.WriteLine($"{j}. játékos: {string.Join(", ", kez)}");
+    }
+    Console.WriteLine($"A pakliban maradt: {pakli.Count} lap");
+}
+
+static List&lt;string&gt; Pakli()
+{
+    string[] szinek = { "piros", "zöld", "tök", "makk" };
+    string[] ertekek = { "VII", "VIII", "IX", "X", "alsó", "felső", "király", "ász" };
+    List&lt;string&gt; pakli = new List&lt;string&gt;();
+    foreach (string szin in szinek)
+    {
+        foreach (string ertek in ertekek)
+        {
+            pakli.Add($"{szin} {ertek}");
+        }
+    }
+    return pakli;
+}
+
+static List&lt;string&gt; Oszt(List&lt;string&gt; pakli, int db, Random veletlen)
+{
+    List&lt;string&gt; kez = new List&lt;string&gt;();
+    for (int i = 0; i &lt; db; i++)
+    {
+        int hely = veletlen.Next(pakli.Count);
+        kez.Add(pakli[hely]);
+        pakli.RemoveAt(hely);                 // az eredeti pakliból tűnik el
+    }
+    return kez;
+}</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="metodus" data-toc="6. Lista és metódus"><div class="wrap">
+<h2>6. Lista átadása, másolása, átalakítása</h2>
+<p class="point">Ugyanaz a szabály, mint a tömbnél: a metódus az eredeti listát kapja, nem másolatot.</p>
+<div><div class="cb"><pre><code class="language-csharp">static void Main(string[] args)
+{
+    List&lt;int&gt; a = new List&lt;int&gt; { 3, 1, 2 };
+    List&lt;int&gt; b = a;                             // NEM másolat, ugyanaz a lista
+    List&lt;int&gt; masolat = new List&lt;int&gt;(a);        // valódi másolat
+
+    Bovit(a);
+    Console.WriteLine($"a: {a.Count} elem, b: {b.Count} elem, másolat: {masolat.Count} elem");
+
+    int[] tomb = a.ToArray();                    // listából tömb
+    List&lt;int&gt; ujra = new List&lt;int&gt;(tomb);        // tömbből lista
+    Console.WriteLine($"{tomb.Length} {ujra.Count}");
+}
+
+static void Bovit(List&lt;int&gt; lista)
+{
+    lista.Add(99);
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>a: 4 elem, b: 4 elem, másolat: 3 elem
+4 4</pre></div></div>
+<p>Ha a metódus <b>megváltoztatja</b> a listát (töröl, rendez), azt a nevéből is lehessen tudni: <code>Rendez</code>, <code>TorolUreseket</code>. Ha csak kérdez, ne módosítson rajta semmit.</p>
+<div class="gy"><h4><span>Gyakorlat 14.7</span>Szétosztás</h4>
+<p>Írj <code>Szetoszt(List&lt;string&gt; nevek, List&lt;string&gt; a, List&lt;string&gt; b)</code> metódust: a neveket felváltva teszi a két listába, az eredeti lista maradjon érintetlen. Oszd két csapatra a <code>{ "Réka", "Soma", "Tímea", "Ubul", "Vera" }</code> listát!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>A csapat: Réka, Tímea, Vera
+B csapat: Soma, Ubul
+Az eredeti: 5 név</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">static void Main(string[] args)
+{
+    List&lt;string&gt; nevek = new List&lt;string&gt; { "Réka", "Soma", "Tímea", "Ubul", "Vera" };
+    List&lt;string&gt; a = new List&lt;string&gt;();
+    List&lt;string&gt; b = new List&lt;string&gt;();
+    Szetoszt(nevek, a, b);
+    Console.WriteLine($"A csapat: {string.Join(", ", a)}");
+    Console.WriteLine($"B csapat: {string.Join(", ", b)}");
+    Console.WriteLine($"Az eredeti: {nevek.Count} név");
+}
+
+static void Szetoszt(List&lt;string&gt; nevek, List&lt;string&gt; a, List&lt;string&gt; b)
+{
+    for (int i = 0; i &lt; nevek.Count; i++)
+    {
+        if (i % 2 == 0)
+        {
+            a.Add(nevek[i]);
+        }
+        else
+        {
+            b.Add(nevek[i]);
+        }
+    }
+}</code></pre></div>
+<p>A metódusnak két eredménye van, <code>return</code> viszont csak egyet tud visszaadni. Mivel a listák nem másolatok, a hívó két üres listáját töltjük fel.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="7. Teljes példa"><div class="wrap">
+<h2>7. Teljes példa: Bevásárlólista</h2>
+<p class="point">Két lista: ami még kell, és ami már a kosárban van. A tételek az egyikből a másikba vándorolnak.</p>
+<div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">namespace Bevasarlolista
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            List&lt;string&gt; kell = new List&lt;string&gt;();
+            List&lt;string&gt; kosar = new List&lt;string&gt;();
+
+            char valasz;
+            do
+            {
+                Console.Clear();
+                Kiir("Még kell", kell);
+                Kiir("A kosárban", kosar);
+                Console.WriteLine("\n1 – felvétel   2 – kosárba   3 – vissza a polcra   0 – kilépés");
+                valasz = Console.ReadKey(true).KeyChar;
+                switch (valasz)
+                {
+                    case '1': Felvesz(kell, kosar); break;
+                    case '2': Athelyez(kell, kosar); break;
+                    case '3': Athelyez(kosar, kell); break;
+                }
+                if (valasz != '0')
+                {
+                    Console.WriteLine("Tovább: bármelyik billentyű…");
+                    Console.ReadKey(true);
+                }
+            } while (valasz != '0');
+        }
+
+        static void Kiir(string cim, List&lt;string&gt; lista)
+        {
+            Console.WriteLine($"{cim} ({lista.Count}):");
+            for (int i = 0; i &lt; lista.Count; i++)
+            {
+                Console.WriteLine($"  {i + 1}. {lista[i]}");
+            }
+        }
+
+        static void Felvesz(List&lt;string&gt; kell, List&lt;string&gt; kosar)
+        {
+            Console.Write("Mit vegyünk? (több is lehet, vesszővel) ");
+            foreach (string darab in Console.ReadLine().Split(','))
+            {
+                string aru = darab.Trim().ToLower();
+                if (aru == "")
+                {
+                    continue;
+                }
+                if (kell.Contains(aru) || kosar.Contains(aru))
+                {
+                    Console.WriteLine($"  {aru}: már szerepel.");
+                }
+                else
+                {
+                    kell.Add(aru);
+                }
+            }
+            kell.Sort();
+        }
+
+        static void Athelyez(List&lt;string&gt; honnan, List&lt;string&gt; hova)
+        {
+            if (honnan.Count == 0)
+            {
+                Console.WriteLine("Ez a lista üres.");
+                return;
+            }
+            Console.Write("Hányas tétel? ");
+            if (int.TryParse(Console.ReadLine(), out int sorszam) &amp;&amp; sorszam &gt;= 1 &amp;&amp; sorszam &lt;= honnan.Count)
+            {
+                hova.Add(honnan[sorszam - 1]);         // előbb átmásoljuk,
+                honnan.RemoveAt(sorszam - 1);          // csak utána töröljük
+            }
+            else
+            {
+                Console.WriteLine("Nincs ilyen sorszám.");
+            }
+        }
+    }
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>~~~~~ képernyőtörlés ~~~~~
+Még kell (0):
+A kosárban (0):
+
+1 – felvétel   2 – kosárba   3 – vissza a polcra   0 – kilépés
+<b class="ti">[1]</b>
+Mit vegyünk? (több is lehet, vesszővel) <b class="ti">tej, kenyér ,alma,tej</b>
+  tej: már szerepel.
+Tovább: bármelyik billentyű…
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+Még kell (3):
+  1. alma
+  2. kenyér
+  3. tej
+A kosárban (0):
+
+1 – felvétel   2 – kosárba   3 – vissza a polcra   0 – kilépés
+<b class="ti">[2]</b>
+Hányas tétel? <b class="ti">2</b>
+Tovább: bármelyik billentyű…
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+Még kell (2):
+  1. alma
+  2. tej
+A kosárban (1):
+  1. kenyér
+
+1 – felvétel   2 – kosárba   3 – vissza a polcra   0 – kilépés
+<b class="ti">[0]</b></pre></div></div>
+<p>Az <code>Athelyez</code> mindkét irányra jó, csak fordított sorrendben kapja a két listát. Ezért érdemes a listákat paraméterként átadni.</p>
+<h3>Fejleszd tovább</h3>
+<ul>
+<li>Legyen menüpont, amely a kosár tartalmát törli (fizetés).</li>
+<li>A „Felvétel” kérdezzen rá a már szereplő árunál: kell-e belőle még egy?</li>
+<li>Rendezd a kosarat a tételek hossza szerint, saját rendezéssel.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="8. Gyakori hibák"><div class="wrap">
+<h2>8. Gyakori hibák</h2>
+<p class="point">A tömbnél tanultak itt is igazak, plusz néhány új csapda.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td><code>ArgumentOutOfRangeException</code></td><td>nem létező index: üres listánál a <code>l[0]</code> is az</td><td>előbb <code>if (l.Count > 0)</code></td></tr>
+<tr><td><code>ArgumentOutOfRangeException</code> feltöltéskor</td><td><code>l[i] = x;</code> új elem helyett</td><td><code>l.Add(x);</code></td></tr>
+<tr><td><code>InvalidOperationException: Collection was modified</code></td><td><code>Add</code> vagy <code>Remove</code> a <code>foreach</code> belsejében</td><td>hátulról induló <code>for</code>, vagy új lista</td></tr>
+<tr><td>törlés után bennmarad néhány elem</td><td>előrefelé haladó <code>for</code> és <code>RemoveAt</code></td><td>hátulról előre</td></tr>
+<tr><td>más elemet töröl, mint amit szerettél volna</td><td><code>List&lt;int&gt;</code> esetén a <code>Remove(3)</code> értéket töröl, a <code>RemoveAt(3)</code> indexet</td><td>a kettő megkülönböztetése</td></tr>
+<tr><td><code>System.Collections.Generic.List`1[…]</code> jelenik meg</td><td>magát a listát írtad ki</td><td>ciklus vagy <code>string.Join</code></td></tr>
+<tr><td><code>CS1061: 'List&lt;int&gt;' does not contain a definition for 'Length'</code></td><td>tömbös szokás</td><td><code>Count</code></td></tr>
+</tbody></table></div>
+<div id="hkLi"><h4>Hibavadászat: melyik sor hibás?</h4></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="9. Kérdések"><div class="wrap">
+<h2>9. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a legfontosabb különbség a tömb és a List között?</summary><p>A tömb mérete létrehozás után állandó, a listához bármikor lehet elemet hozzáadni, és törölni is lehet belőle.</p></details>
+<details><summary>Hogyan hozol létre egy üres, szövegeket tároló listát?</summary><p><code>List&lt;string&gt; l = new List&lt;string&gt;();</code></p></details>
+<details><summary>Miben különbözik a Remove és a RemoveAt?</summary><p>A <code>Remove</code> az értéket keresi meg és törli (az elsőt), a <code>RemoveAt</code> a megadott indexű elemet.</p></details>
+<details><summary>Mit ad vissza a Remove, ha nincs ilyen elem?</summary><p>Hamis értéket. Kivétel nem keletkezik.</p></details>
+<details><summary>Miért hátulról kell törölni egy ciklusban?</summary><p>Mert törléskor a mögötte lévő elemek indexe csökken. Hátulról haladva ezeket már megnéztük, így nem ugrunk át senkit.</p></details>
+<details><summary>Mi történik, ha foreach közben törölsz a listából?</summary><p>A következő körnél <code>InvalidOperationException</code> állítja le a programot.</p></details>
+<details><summary>Hogyan sorsolsz ismétlődés nélkül egy listából?</summary><p>Véletlen indexet választok 0 és Count között, elteszem az elemet, majd <code>RemoveAt</code>-tal kiveszem a listából.</p></details>
+<details><summary>Hogyan készítesz valódi másolatot egy listáról?</summary><p><code>new List&lt;int&gt;(regi)</code>. A <code>b = a;</code> csak egy második név ugyanarra a listára.</p></details>
+<details><summary>Mikor maradsz inkább tömbnél?</summary><p>Ha az elemek száma adott és nem változik, például 12 hónap vagy számláló tömb.</p></details>
+<details><summary>Miért nem írhatod, hogy l[l.Count] = x;?</summary><p>Mert ilyen indexű elem még nincs. Új elemet az <code>Add</code> vesz fel.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Előző rész: <a href="../13-szovegek/jegyzet.html" style="color:var(--teal)">13. Szövegek feldolgozása</a>. Következő rész: <a href="../15-az-elso-osztaly/jegyzet.html" style="color:var(--teal)">15. Az első osztály</a>.</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-program/jegyzet.html" style="color:var(--teal)">1. Az első program</a> · <a href="../02-visual-studio/jegyzet.html" style="color:var(--teal)">2. Ismerkedés a Visual Studióval</a> · <a href="../03-valtozok-es-tipusok/jegyzet.html" style="color:var(--teal)">3. Változók és típusok</a> · <a href="../04-szamolas-es-atalakitas/jegyzet.html" style="color:var(--teal)">4. Számolás és típusátalakítás</a> · <a href="../05-elagazasok/jegyzet.html" style="color:var(--teal)">5. Elágazások</a> · <a href="../06-for-ciklus-es-veletlenszamok/jegyzet.html" style="color:var(--teal)">6. A for ciklus és a véletlenszámok</a> · <a href="../07-while-ciklus/jegyzet.html" style="color:var(--teal)">7. A while ciklus és az ellenőrzött bekérés</a> · <a href="../08-metodusok/jegyzet.html" style="color:var(--teal)">8. Metódusok</a> · <a href="../09-hibakereses/jegyzet.html" style="color:var(--teal)">9. Hibakeresés a Visual Studióban</a> · <a href="../10-tombok/jegyzet.html" style="color:var(--teal)">10. Tömbök</a> · <a href="../11-programozasi-tetelek-1/jegyzet.html" style="color:var(--teal)">11. Programozási tételek I.</a> · <a href="../12-programozasi-tetelek-2/jegyzet.html" style="color:var(--teal)">12. Programozási tételek II.: kiválogatás és rendezés</a> · <a href="../13-szovegek/jegyzet.html" style="color:var(--teal)">13. Szövegek feldolgozása</a> · <b>14. A List: a rugalmas tömb</b> · <a href="../15-az-elso-osztaly/jegyzet.html" style="color:var(--teal)">15. Az első osztály</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+/* ---- A kurzus közös szemléltetői ---- */
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const conH = s => escH(s).replace(/«([^»]*)»/g, '<b class="ti">$1</b>');
+const szinez = l => (window.Prism && Prism.languages.csharp) ? Prism.highlight(l, Prism.languages.csharp, 'csharp') : escH(l);
+
+/* Lépésenként futó kód. steps: [sor, konzolra kerülő szöveg, {változó: [típus, érték]} vagy null = törlés, magyarázat] */
+function lepteto(id, code, steps) {
+  const el = document.getElementById(id), lines = code.split('\n');
+  el.classList.add('lab', 'stp');
+  el.insertAdjacentHTML('beforeend', `<div class="lab-row"><div class="lc"></div><div><div class="mem"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>
+<p class="say" aria-live="polite"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Következő sor ▶</button><button class="bt g" type="button">Elölről</button></div>`);
+  const [bp, bn, br] = el.querySelectorAll('.btnrow button');
+  let i = 0;
+  const upd = () => {
+    const on = i ? steps[i - 1][0] : 0;
+    el.querySelector('.lc').innerHTML = lines.map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i>${k + 1}</i>${szinez(l) || ' '}</div>`).join('');
+    let out = '', vars = {}, last = {};
+    steps.slice(0, i).forEach((s, k) => { out += s[1]; last = s[2] || {}; for (const v in last) { if (last[v]) vars[v] = last[v]; else delete vars[v]; } });
+    el.querySelector('.con pre').innerHTML = conH(out) + '<span class="cur"></span>';
+    const n = Object.keys(vars);
+    el.querySelector('.mem').innerHTML = n.length ? n.map(v => `<div class="${last[v] ? 'new' : ''}"><b>${escH(v)} <small>${escH(vars[v][0])}</small></b><span>${escH(vars[v][1])}</span></div>`).join('') : '<p>Még nincs változó a memóriában.</p>';
+    el.querySelector('.mem').style.display = steps.some(s => s[2]) ? '' : 'none';
+    el.querySelector('.say').innerHTML = i ? steps[i - 1][3] : 'Kattints a „Következő sor” gombra, és figyeld, melyik sor mit csinál.';
+    bp.disabled = br.disabled = i === 0; bn.disabled = i === steps.length;
+  };
+  bn.addEventListener('click', () => { i++; upd(); });
+  bp.addEventListener('click', () => { i--; upd(); });
+  br.addEventListener('click', () => { i = 0; upd(); });
+  upd(); window.addEventListener('load', upd);
+}
+
+/* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, sor2 (a fordító által jelzett sor), uzenet, magy}] */
+function hibakereso(id, esetek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'hk');
+  el.insertAdjacentHTML('beforeend', `<div class="presets">${esetek.map((e, k) => `<button type="button">${k + 1}. program</button>`).join('')}</div><div class="lc"></div><div class="say" aria-live="polite"></div>`);
+  const bt = el.querySelectorAll('.presets button'), lc = el.querySelector('.lc'), say = el.querySelector('.say');
+  const load = k => {
+    const e = esetek[k];
+    bt.forEach((b, j) => b.setAttribute('aria-pressed', j === k));
+    lc.innerHTML = e.code.split('\n').map((l, j) => `<div data-s="${j + 1}" role="button" tabindex="0">${escH(l) || ' '}</div>`).join('');
+    say.innerHTML = '<p>Melyik sorban van a hiba? Kattints rá!</p>';
+    lc.querySelectorAll('div').forEach(d => {
+      const f = () => {
+        if (+d.dataset.s === e.sor || +d.dataset.s === e.sor2) {
+          d.className = 'jo';
+          say.innerHTML = `<p><b>Megvan!</b> ${e.magy}</p><p>A fordító üzenete: <code>${escH(e.uzenet)}</code></p>`;
+        } else if (!lc.querySelector('.jo')) { d.className = 'rossz'; say.innerHTML = '<p>Ez a sor rendben van, keresd tovább.</p>'; }
+      };
+      d.addEventListener('click', f);
+      d.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } });
+    });
+  };
+  bt.forEach((b, k) => b.addEventListener('click', () => load(k)));
+  load(0);
+}
+
+/* Gyors kérdések: [{k: kérdés (HTML), o: [lehetőségek], j: jó sorszáma, m: magyarázat}] */
+function kviz(id, kerdesek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  const ul = document.createElement('ul'); ul.className = 'kv'; el.appendChild(ul);
+  kerdesek.forEach(q => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div>${q.k}</div><div class="o">${q.o.map(o => `<button type="button">${escH(o)}</button>`).join('')}</div><p class="m" aria-live="polite"></p>`;
+    const b = li.querySelectorAll('button');
+    b.forEach((x, k) => x.addEventListener('click', () => {
+      b.forEach(y => y.classList.remove('rossz'));
+      if (k === q.j) { x.className = 'jo'; li.querySelector('.m').innerHTML = q.m; }
+      else if (!li.querySelector('.jo')) { x.className = 'rossz'; li.querySelector('.m').textContent = 'Nem ez az, próbáld újra.'; }
+    }));
+    ul.appendChild(li);
+  });
+}
+
+/* Error List-makett: állomásonként a valódi fordítói hibák. allomasok: [{sz, code, h: [[sor, kód, üzenet]]}] */
+function hibalista(id, allomasok) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  el.insertAdjacentHTML('beforeend', `<div class="lc"></div><div class="elist"></div><p class="say" aria-live="polite" style="min-height:3.2em"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Javítom ▶</button></div>`);
+  const [bp, bn] = el.querySelectorAll('.btnrow button');
+  let i = 0, on = 0;
+  const upd = () => {
+    const a = allomasok[i], sorok = a.h.map(h => h[0]);
+    el.querySelector('.lc').innerHTML = a.code.split('\n').map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i style="display:inline-block;width:26px;color:#5f8593;font-style:normal">${k + 1}</i><span style="${sorok.includes(k + 1) ? 'text-decoration:underline wavy #ff5c7a 1px;text-underline-offset:4px' : ''}">${escH(l) || ' '}</span></div>`).join('');
+    el.querySelector('.elist').innerHTML = `<div class="eh">Error List <b>⊗ ${a.h.length} Errors</b></div>` + (a.h.length ? a.h.map(h => `<button type="button" data-s="${h[0]}"><span>⊗ ${h[1]}</span><span>${escH(h[2])}</span><span>${h[0]}</span></button>`).join('') : '<p>Nincs hiba, a program elindítható.</p>');
+    el.querySelectorAll('.elist button').forEach(b => b.addEventListener('click', () => { on = +b.dataset.s; upd(); }));
+    el.querySelector('.say').innerHTML = a.sz;
+    bp.disabled = i === 0; bn.disabled = i === allomasok.length - 1;
+  };
+  bn.addEventListener('click', () => { i++; on = 0; upd(); });
+  bp.addEventListener('click', () => { i--; on = 0; upd(); });
+  upd();
+}
+
+/* Hibakereső-makett. nyom: [[sor, mélység, "belső|külső" hívási lista, {változó: érték}, kimenet hossza]], ki: a teljes kimenet */
+function hibakereso_ablak(id, code, nyom, ki, bp0, felt0) {
+  const el = document.getElementById(id), lines = code.split('\n'), futhato = new Set(nyom.map(n => n[0]));
+  el.classList.add('lab', 'dbg');
+  el.insertAdjacentHTML('beforeend', `<div class="btnrow dbtn"><button class="bt" type="button" data-p="f5"></button><button class="bt g" type="button" data-p="f10">F10 <small>átlépés</small></button><button class="bt g" type="button" data-p="f11">F11 <small>belépés</small></button><button class="bt g" type="button" data-p="ki">Shift+F11 <small>kilépés</small></button><button class="bt g" type="button" data-p="stop">Shift+F5 <small>leállítás</small></button></div>
+<div class="dgr2"><div><div class="dcode"></div><div class="exc"></div></div><div class="dpan"><div class="dlist"></div><div class="dstack"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>${felt0 ? `<div class="ctl" style="margin:10px 0 0"><label>A töréspont feltétele: <input type="text" value="${felt0}" spellcheck="false"></label><span class="err"></span></div>` : ''}<p class="say" aria-live="polite" style="min-height:3.2em;margin:10px 0 0"></p>`);
+  const q = s => el.querySelector(s), bp = new Set(bp0); let i = -1, vege = false, kiv = false, uz = '', regi = null, at = false; const [kiSz, hiba] = ki.split('!!');
+  const az = n => /^(1$|5|[aáeéiíoóöőuúüű])/i.test(n) ? 'az ' : 'a ';
+  const felt = v => {                                   /* egyszerű feltétel: valtozo op szám vagy "szöveg" */
+    if (!felt0) return true;
+    const t = q('input').value.trim(), m = t.match(/^(\w+)\s*(==|!=|<=|>=|<|>)\s*(-?[\d.]+|"[^"]*"|true|false)$/), e = q('.err');
+    if (!t) { e.textContent = ''; return true; }
+    if (!m) { e.textContent = 'Ezt a makett nem érti. Forma: i == 7'; return true; }
+    e.textContent = '';
+    if (!(m[1] in v)) return false;
+    const sz = x => isNaN(parseFloat(x)) ? x : parseFloat(String(x).replace(',', '.')), a = sz(v[m[1]]), b = sz(m[3]);
+    return { '==': a === b, '!=': a !== b, '<=': a <= b, '>=': a >= b, '<': a < b, '>': a > b }[m[2]];
+  };
+  const ugrik = (f, sz) => {
+    const mely = i >= 0 ? nyom[i][1] : 0; let j = i + 1; regi = i >= 0 ? nyom[i] : null;
+    while (j < nyom.length && !(f(nyom[j], mely) || (bp.has(nyom[j][0]) && felt(nyom[j][3])))) j++;
+    if (j >= nyom.length && hiba && !kiv) { i = nyom.length - 1; kiv = true; uz = `Kivétel ${az(nyom[i][0])}${nyom[i][0]}. sorban! A program itt áll, megnézheted a változókat. F5-re leáll.`; }
+    else if (j >= nyom.length) { i = nyom.length; vege = true; kiv = false; uz = hiba ? 'A program a kivétel miatt leállt.' : 'A program lefutott, a végéig nem volt több megállás.'; } else { at = nyom.slice(i + 1, j).some(n => n[1] > mely); i = j; uz = sz(nyom[j]); }
+    upd();
+  };
+  const all = n => bp.has(n[0]) ? `A program megállt ${az(n[0])}${n[0]}. sor töréspontjánál.` : `Most ${az(n[0])}${n[0]}. sor következik.`;
+  const P = {
+    f5: () => { if (vege) { i = -1; vege = false; } ugrik(() => false, all); },
+    f10: () => ugrik((n, m) => n[1] <= m, n => all(n) + (at ? ' Az előző sor teljesen lefutott, a benne hívott metódussal együtt.' : '')),
+    f11: () => { const m0 = nyom[i][1]; ugrik(() => true, n => n[1] > m0 ? `Beléptél ${az(n[2])}${n[2].split('|')[0]} metódusba.` : all(n)); },
+    ki: () => ugrik((n, m) => n[1] < m, n => `A metódus végigfutott, visszaértél ide: ${n[2].split('|')[0]}, ${n[0]}. sor.`),
+    stop: () => { i = -1; vege = kiv = false; uz = 'Leállítottad a programot.'; upd(); }
+  };
+  const upd = () => {
+    const fut = i >= 0 && !vege, a = fut ? nyom[i] : null, e = fut && regi && regi[2] === a[2] ? regi[3] : {};
+    q('.dcode').innerHTML = lines.map((l, k) => { const s = k + 1; return `<div class="${a && a[0] === s ? (kiv ? 'most kiv' : 'most') : ''}"><button type="button" ${futhato.has(s) ? '' : 'disabled'} class="${bp.has(s) ? 'bp' : ''}" data-s="${s}" aria-label="Töréspont ${s}. sor"></button><i>${s}</i><u>${l.match(/^ */)[0]}</u><span>${szinez(l.trimStart()) || ' '}</span></div>`; }).join('');
+    el.querySelectorAll('.dcode button').forEach(b => b.addEventListener('click', () => { const s = +b.dataset.s; bp.has(s) ? bp.delete(s) : bp.add(s); upd(); q(`.dcode button[data-s="${s}"]`).focus(); }));
+    const v = a ? Object.entries(a[3]) : [], loc = v.filter(x => x[0][0] !== '~'), w = v.filter(x => x[0][0] === '~');
+    const tab = (c, l) => `<div class="dt">${c}</div><table>${l.map(([n, x]) => `<tr class="${n in e && e[n] !== x ? 'valt' : ''}"><td>${escH(n.replace('~', ''))}</td><td>${escH(x)}</td></tr>`).join('') || '<tr><td colspan="2" class="ures">' + (fut ? 'még nincs változó' : 'csak megállított programnál látszik') + '</td></tr>'}</table>`;
+    q('.dlist').innerHTML = tab('Locals', loc) + (nyom.some(n => Object.keys(n[3]).some(x => x[0] === '~')) ? tab('Watch 1', w) : '');
+    q('.dstack').innerHTML = nyom.some(n => n[1] > 1) ? '<div class="dt">Call Stack</div>' + (a ? a[2].split('|').map((f, k) => `<div>${k ? '&nbsp;&nbsp;' : '➜ '}${escH(f)}</div>`).join('') : '<div class="ures">–</div>') : '';
+    q('.con pre').innerHTML = conH(vege ? kiSz : a ? (kiv ? kiSz : kiSz.slice(0, a[4])) : '') + (vege && hiba ? `<span style="color:#ff8fa3">Unhandled exception. ${escH(hiba)}</span>` : '') + (fut ? '<span class="cur"></span>' : '');
+    q('[data-p=f5]').innerHTML = `F5 <small>${fut ? 'folytatás' : 'indítás'}</small>`;
+    ['f10', 'f11', 'ki', 'stop'].forEach(p => { q(`[data-p=${p}]`).disabled = !fut || kiv && p !== 'stop'; }); if (fut && a[1] < 2) q('[data-p=ki]').disabled = true;
+    q('.exc').innerHTML = kiv ? `<b>Exception Unhandled</b><br>${escH(hiba)}` : '';
+    q('.say').textContent = uz || 'Kattints a sorszám elé: megjelenik a piros pont, a töréspont. Aztán indítsd el a programot (F5).';
+  };
+  el.querySelectorAll('.dbtn button').forEach(b => b.addEventListener('click', () => P[b.dataset.p]()));
+  upd(); window.addEventListener('load', upd);
+}
+
+lepteto("lis", "List<string> sor = new List<string> { \"Ági\", \"Béla\" };\nsor.Add(\"Cili\");\nsor.Insert(0, \"Dani\");\nsor.Remove(\"Béla\");\nConsole.WriteLine(sor[1]);\nsor.RemoveAt(0);\nConsole.WriteLine($\"{sor[0]}, {sor.Count} fő\");", [[1, "", {"sor": ["List<string>", "{ Ági, Béla }"]}, "Ketten állnak a sorban."], [2, "", {"sor": ["List<string>", "{ Ági, Béla, Cili }"]}, "Az <code>Add</code> a végére tesz."], [3, "", {"sor": ["List<string>", "{ Dani, Ági, Béla, Cili }"]}, "Az <code>Insert</code> az elejére szúr be. Mindenki más indexe eggyel nőtt."], [4, "", {"sor": ["List<string>", "{ Dani, Ági, Cili }"]}, "Béla kilépett, Cili előrébb csúszott."], [5, "Ági\n", null, "Az 1-es indexen most Ági áll."], [6, "", {"sor": ["List<string>", "{ Ági, Cili }"]}, "Az első ember sorra került."], [7, "Ági, 2 fő\n", null, "A 0-s index mindig a sor eleje."]]);
+hibakereso("hkLi", [{"code": "List<int> szamok = new List();\nszamok.Add(5);\nConsole.WriteLine(szamok[0]);", "sor": 1, "sor2": 1, "uzenet": "CS0305: Using the generic type 'List<T>' requires 1 type arguments", "magy": "A <code>new</code> után is ki kell írni a típust és a zárójelet: <code>new List&lt;int&gt;()</code>"}, {"code": "List<int> szamok = new List<int>();\nszamok.Add(\"5\");\nConsole.WriteLine(szamok.Count);", "sor": 2, "sor2": 2, "uzenet": "CS1503: Argument 1: cannot convert from 'string' to 'int'", "magy": "Az elem típusa nem egyezik: ebbe a listába csak egész szám kerülhet."}, {"code": "List<string> nevek = new List<string> { \"Ági\", \"Béla\" };\nfor (int i = 0; i < nevek.Length; i++)\n{\n    Console.WriteLine(nevek[i]);\n}", "sor": 2, "sor2": 2, "uzenet": "CS1061: 'List<string>' does not contain a definition for 'Length' and no accessible extension method 'Length' accepting a first argument of type 'List<string>' could be found (are you missing a using directive or an assembly reference?)", "magy": "Listánál <code>Count</code> van, nem <code>Length</code>."}, {"code": "List<string> nevek = new List<string> { \"Zoé\", \"Ági\" };\nList<string> rendezett = nevek.Sort();\nConsole.WriteLine(rendezett[0]);", "sor": 2, "sor2": 2, "uzenet": "CS0029: Cannot implicitly convert type 'void' to 'System.Collections.Generic.List<string>'", "magy": "A <code>Sort</code> helyben rendez, nem ad vissza semmit. Elég: <code>nevek.Sort();</code>"}]);
+kviz("kvLis", [{"k": "Mi marad <code>l.Remove(3);</code> után?", "o": ["5, 8", "5, 8, 3", "5, 3, 8"], "j": 1, "m": "Csak az első 3-ast törli. (És nem a 3-as indexűt!)"}, {"k": "Mi marad <code>l.RemoveAt(3);</code> után?", "o": ["5, 3, 8", "5, 8, 3", "5, 8"], "j": 0, "m": "A 3-as indexű, vagyis a negyedik elem tűnik el."}, {"k": "Mennyi <code>l.IndexOf(8)</code>?", "o": ["1", "2", "8"], "j": 1, "m": "A 8 a 2-es indexen van."}, {"k": "Mi történik: <code>l[4] = 7;</code>", "o": ["bekerül a végére", "a program leáll", "semmi"], "j": 1, "m": "Nincs 4-es index. Új elemhez az <code>Add</code> kell."}, {"k": "Mit ír ki: <code>Console.WriteLine(l.Remove(10));</code>", "o": ["True", "False", "a program leáll"], "j": 1, "m": "Nincs ilyen elem, ezt a <code>Remove</code> hamis értékkel jelzi, nem kivétellel."}]);
+{
+  const $ = i => document.getElementById(i), KEZD = ['alma', 'körte', 'szilva']; let L = [...KEZD], log = [], jel = -1;
+  const q = s => `"${s}"`, hiba = 'System.ArgumentOutOfRangeException';
+  const M = {
+    'Add': (v, i) => { L.push(v); jel = L.length - 1; return [`gyumolcsok.Add(${q(v)});`, 'A lista <b>végére</b> kerül. A hely magától bővül.']; },
+    'Insert': (v, i) => { const k = `gyumolcsok.Insert(${i}, ${q(v)});`; if (i < 0 || i > L.length) return [k, `Csak 0 és ${L.length} közé lehet beszúrni.`, hiba]; L.splice(i, 0, v); jel = i; return [k, 'A megadott <b>helyre</b> kerül, a mögötte lévők eggyel hátrébb csúsznak.']; },
+    'Remove': v => { const i = L.indexOf(v); if (i >= 0) L.splice(i, 1); jel = -1; return [`gyumolcsok.Remove(${q(v)});`, i >= 0 ? '<b>Érték</b> szerint töröl, az első előfordulást. Visszatérési értéke most <code>true</code>.' : 'Nincs ilyen elem. Nem hiba, csak <code>false</code> a visszatérési értéke.']; },
+    'RemoveAt': (v, i) => { const k = `gyumolcsok.RemoveAt(${i});`; if (i < 0 || i >= L.length) return [k, 'Nincs ilyen indexű elem.', hiba]; const e = L.splice(i, 1)[0]; jel = -1; return [k, `<b>Index</b> szerint töröl: a „${escH(e)}” eltűnt, a mögötte lévők indexe eggyel csökkent.`]; },
+    'értékadás': (v, i) => { const k = `gyumolcsok[${i}] = ${q(v)};`; if (i < 0 || i >= L.length) return [k, 'Indexszel csak <b>meglévő</b> elemet lehet felülírni, újat felvenni nem.', hiba]; L[i] = v; jel = i; return [k, 'Ugyanúgy, mint a tömbnél: felülírja a régi értéket.']; },
+    'Contains': v => { jel = L.indexOf(v); return [`gyumolcsok.Contains(${q(v)})   → ${jel >= 0 ? 'True' : 'False'}`, 'Eldöntés egyetlen hívással.']; },
+    'IndexOf': v => { jel = L.indexOf(v); return [`gyumolcsok.IndexOf(${q(v)})   → ${jel}`, 'Keresés: az első előfordulás indexe, vagy −1.']; },
+    'Sort': () => { L.sort((a, b) => a.localeCompare(b, 'hu')); jel = -1; return ['gyumolcsok.Sort();', 'Helyben rendez, ábécérendbe.']; },
+    'Clear': () => { L = []; jel = -1; return ['gyumolcsok.Clear();', 'Kiürül, <code>Count</code> értéke 0.']; }
+  };
+  const rajz = uj => { $('liT').innerHTML = L.map((x, i) => `<div class="${i === jel ? 'a' : ''} ${uj && i === jel ? 'uj' : ''}"><b>${escH(x)}</b><i>[${i}]</i></div>`).join('') || '<span style="color:var(--mute)">(üres lista)</span>'; $('liO').innerHTML = log.join('\n'); $('liO').scrollTop = 9999; };
+  $('liP').innerHTML = Object.keys(M).map(k => `<button type="button">${k}</button>`).join('') + '<button type="button">Elölről</button>';
+  document.querySelectorAll('#liP button').forEach(b => b.addEventListener('click', () => {
+    if (b.textContent === 'Elölről') { L = [...KEZD]; log = []; jel = -1; kezd(); return; }
+    const e = L.length, [k, sz, h] = M[b.textContent]($('liV').value, parseInt($('liI').value) || 0);
+    log.push(escH(k) + (h ? `\n<span style="color:#ff8fa3">${h}</span>` : '')); $('liM').innerHTML = `${sz} <b>Count = ${L.length}</b>`; rajz(L.length > e);
+  }));
+  const kezd = () => { log.push(escH('List<string> gyumolcsok = new List<string> { "alma", "körte", "szilva" };')); $('liM').innerHTML = 'Válassz egy műveletet! Az érték és az index mezőt is átírhatod. <b>Count = 3</b>'; rajz(); };
+  kezd();
+}
+
+{
+  const $ = i => document.getElementById(i); let m = 0, S = [], n = 0;
+  const lep = () => {
+    let L = [7, 4, 6, 9, 2, 8], i = m ? L.length - 1 : 0; const out = [{ L: [...L], i: null, s: 'Cél: a 4, a 6, a 2 és a 8 törlése.' }]; const at = [];
+    while (m ? i >= 0 : i < L.length) {
+      out.push({ L: [...L], i, s: `i = ${i}, itt a ${L[i]} áll. ${L[i] % 2 ? 'Páratlan, marad.' : 'Páros, töröljük!'}` });
+      if (L[i] % 2 === 0) { const e = L[i], kov = L[i + 1]; L.splice(i, 1); if (!m && kov !== undefined && kov % 2 === 0) at.push(kov); out.push({ L: [...L], i: null, s: m ? `A ${e} törölve. Ami mögötte volt, azt már megnéztük, így nem baj, hogy elmozdult.` : kov === undefined ? `A ${e} törölve.` : `A ${e} törölve, a <b>${kov} a helyére csúszott</b>. De az <code>i++</code> miatt a következő indexszel folytatjuk!` }); }
+      i += m ? -1 : 1;
+    }
+    out.push({ L: [...L], i: null, s: L.some(x => x % 2 === 0) ? `Vége, de <b>bennmaradt</b>: ${L.filter(x => x % 2 === 0).join(', ')}. Őt egyszer sem vizsgáltuk meg.` : 'Vége, minden páros eltűnt.' }); return out;
+  };
+  const rajz = () => { const s = S[n]; $('toC').innerHTML = [m ? 'for (int i = l.Count - 1; i >= 0; i--)' : 'for (int i = 0; i < l.Count; i++)', '{', '    if (l[i] % 2 == 0)', '    {', '        l.RemoveAt(i);', '    }', '}'].map(x => `<div>${szinez(x)}</div>`).join(''); $('toG').innerHTML = s.L.map((x, i) => `<div class="${i === s.i ? 'a' : ''}"><b>${x}</b><i>[${i}]</i></div>`).join(''); $('toS').innerHTML = s.s; $('toL').disabled = n === S.length - 1; document.querySelectorAll('#toM button').forEach((b, k) => b.setAttribute('aria-pressed', k === m)); };
+  const kezd = () => { S = lep(); n = 0; rajz(); };
+  document.querySelectorAll('#toM button').forEach((b, k) => b.addEventListener('click', () => { m = k; kezd(); }));
+  $('toL').addEventListener('click', () => { n++; rajz(); }); $('toR').addEventListener('click', kezd); window.addEventListener('load', rajz); kezd();
+}
+</script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

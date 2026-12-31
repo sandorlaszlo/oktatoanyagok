@@ -123,6 +123,9 @@ Programozás C# nyelven a nulláról, konzolos programokkal: sok rövid gyakorla
 | 10 | [Tömbök](anyagok/csharp-alapok/10-tombok/jegyzet.html) | [helyfoglalas](anyagok/csharp-alapok/mintaprojektek/helyfoglalas/) |
 | 11 | [Programozási tételek I.](anyagok/csharp-alapok/11-programozasi-tetelek-1/jegyzet.html) | [lejatszasilista](anyagok/csharp-alapok/mintaprojektek/lejatszasilista/) |
 | 12 | [Programozási tételek II.: kiválogatás és rendezés](anyagok/csharp-alapok/12-programozasi-tetelek-2/jegyzet.html) | [toplista](anyagok/csharp-alapok/mintaprojektek/toplista/) |
+| 13 | [Szövegek feldolgozása](anyagok/csharp-alapok/13-szovegek/jegyzet.html) | [menetrend](anyagok/csharp-alapok/mintaprojektek/menetrend/) |
+| 14 | [A List: a rugalmas tömb](anyagok/csharp-alapok/14-list/jegyzet.html) | [bevasarlolista](anyagok/csharp-alapok/mintaprojektek/bevasarlolista/) |
+| 15 | [Az első osztály](anyagok/csharp-alapok/15-az-elso-osztaly/jegyzet.html) | [menhely](anyagok/csharp-alapok/mintaprojektek/menhely/) |
 
 ### C# WPF
 
