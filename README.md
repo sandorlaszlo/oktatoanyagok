@@ -143,6 +143,16 @@ Programozás C# nyelven a nulláról, konzolos programokkal: sok rövid gyakorla
 | 20 | [Dictionary és statisztika](anyagok/csharp-alapok/20-dictionary/jegyzet.html) | [bufeforgalom](anyagok/csharp-alapok/mintaprojektek/bufeforgalom/) |
 | 21 | [Vizsgafeladat lépésről lépésre](anyagok/csharp-alapok/21-vizsgafeladat/jegyzet.html) | [madargyuruzes](anyagok/csharp-alapok/mintaprojektek/madargyuruzes/) |
 
+### C# OOP
+
+Objektumorientált programozás C# nyelven: az osztályok ismétlésétől az osztálydiagramon és az öröklődésen át az interfészekig és a tervezési elvekig. Kiegészítő sorozat, a C# alapok 1–18. részére épül. Kilenc részesre tervezett, folyamatosan bővül.
+
+| # | Rész | Mintaprojekt |
+|---|---|---|
+| 1 | [Osztályok ismétlése](anyagok/csharp-oop/01-osztalyok-ismetles/jegyzet.html) | [kartyabolt](anyagok/csharp-oop/mintaprojektek/kartyabolt/) |
+| 2 | [Osztálydiagram és kapcsolatok](anyagok/csharp-oop/02-osztalydiagram/jegyzet.html) | [kempingfoglalas](anyagok/csharp-oop/mintaprojektek/kempingfoglalas/) |
+| 3 | [Öröklődés](anyagok/csharp-oop/03-oroklodes/jegyzet.html) | [okosotthon](anyagok/csharp-oop/mintaprojektek/okosotthon/) |
+
 ### C# WPF
 
 Ablakos alkalmazások C#-ban a nulláról: XAML, elrendezés, vezérlők, fájlból beolvasott adatok és LINQ, az adatbázis előtti lépésig. A sorozat folyamatosan bővül.
@@ -238,7 +248,7 @@ Minden mintaprojekt mappájában van egy `README.md` a pontos lépésekkel. Röv
 - **Laravel fullstack:** ugyanez, és a `serve` előtt `npm install`, majd `npm run build`
 - **Python alapok:** a mappa megnyitása VS Code-ban, majd a `main.py` futtatása a ▷ gombbal
 - **Adatbázis I.:** a `szerviz.sql` importálása phpMyAdminban vagy parancssorból
-- **C# alapok:** a `.slnx` megnyitása Visual Studióban, majd F5
+- **C# alapok, C# OOP:** a `.slnx` megnyitása Visual Studióban, majd F5
 - **C# WPF:** a `.slnx` megnyitása Visual Studióban, majd F5; adatbázis nem kell hozzá
 - **C# WPF + MySQL:** `konyvtar.sql` importálása phpMyAdminban, majd a `.slnx` megnyitása Visual Studióban (a `konyvtar`, a `konyvtar-dapper` és a `konyvtar-ef` ugyanazt az adatbázist használja; a `konyvtar-ef-codefirst` induláskor maga hozza létre a sajátját)
 

@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# OOP 2. rész: Osztálydiagram és kapcsolatok – jegyzet</title>
+<meta name="claude:search" content="C# OOP 2. rész: UML osztálydiagram, láthatóság jele, asszociáció, számosság 1, 0..1, *, egyirányú és kétirányú kapcsolat, aggregáció, kompozíció, diagramból kód, szövegből diagram. Kipróbálható szemléltetőkkel és gyakorlatokkal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* konzol-kimenet a kód alatt */
+.con{background:#0c0c0c;color:#d6d6d6;border-radius:8px;margin:-6px 0 18px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;overflow-x:auto}
+.con .ct{font:600 12px Inter,sans-serif;color:#9a9a9a;padding:7px 14px 0}
+.con pre{margin:0;padding:6px 14px 12px;white-space:pre;font:inherit;min-height:1.55em}
+.ti{color:#ffd28a;font-weight:600}
+.cur{display:inline-block;width:.55em;height:1.05em;background:#d6d6d6;vertical-align:-.18em;animation:blk 1s steps(1) infinite}
+@keyframes blk{50%{opacity:0}}
+/* gyakorlat a jegyzetben */
+.gy{border:2px solid #65a30d;border-radius:12px;padding:14px 18px 10px;margin:22px 0;max-width:none;background:light-dark(#f6fbec,#0d2f2a)}
+.gy>h4{font:700 18px "Space Grotesk",sans-serif;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.gy>h4 span{font:700 12px Inter,sans-serif;background:#65a30d;color:#fff;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.gy .con{margin:10px 0 12px}
+.gy details{background:var(--bg);max-width:none}
+.gy details .cb{margin-bottom:8px}
+/* lépésenként futó kód */
+.stp .lab-row{align-items:stretch}
+.stp .lc{min-height:100%}
+.stp .lc div{border-left:4px solid transparent;padding-left:6px}
+.stp .lc .on{border-left-color:#ffd28a}
+.stp .lc i{display:inline-block;width:24px;color:#5f8593;font-style:normal;user-select:none}
+.mem{display:flex;flex-wrap:wrap;gap:8px;min-height:62px;margin:0 0 10px}
+.mem div{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;font:13px "JetBrains Mono",monospace;min-width:84px;background:var(--bg)}
+.mem div b{display:block;background:var(--ice);padding:3px 9px;font-weight:600}
+.mem div b small{color:var(--mute);font-weight:400}
+.mem div span{display:block;padding:5px 9px;white-space:pre}
+.mem div.new{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33}
+.mem p{margin:0;color:var(--mute);font-size:14px;align-self:center}
+.stp .con{margin:0;min-height:92px}
+.stp .say{min-height:3.2em;margin:12px 0 0}
+.bt{font:600 14px Inter,sans-serif;background:var(--teal);color:light-dark(#fff,#06222e);border:0;border-radius:8px;padding:9px 16px;min-height:40px;cursor:pointer}
+.bt.g{background:var(--ice);color:var(--ink)}
+.bt:disabled{opacity:.4;cursor:default}
+.bt:focus-visible,.seg button:focus-visible,.presets button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+/* hibakereső: kattints a hibás sorra */
+.hk .lc div{cursor:pointer}
+.hk .lc div:hover{background:#17404d}
+.hk .lc .jo{background:#1f6a3f}.hk .lc .rossz{background:#7a2a45}
+.hk .say{min-height:4.8em;margin:12px 0 0}
+.kv{list-style:none;padding:0;margin:0}
+.kv>li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;max-width:none}
+.kv .o{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.kv .o button{font:14px "JetBrains Mono",monospace;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+.kv .o .jo{background:#1f7a45;border-color:#1f7a45;color:#fff}.kv .o .rossz{background:#b3264f;border-color:#b3264f;color:#fff}
+.kv .m{margin:8px 0 0;font-size:15px}
+kbd{font:600 12.5px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.lab input[type=text]:focus-visible{outline:2px solid var(--teal)}
+.elist{border:1px solid var(--line);border-radius:8px;margin:10px 0 0;overflow:hidden;font-size:14px}
+.elist .eh{background:var(--ice);padding:6px 12px;font-weight:600}
+.elist .eh b{color:light-dark(#b3264f,#ff8fa3);margin-left:10px;font-weight:600}
+.elist button{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:7px 12px;min-height:34px;cursor:pointer}
+.elist button:hover,.elist button:focus-visible{background:var(--ice);outline:none}
+.elist button span:first-child{color:light-dark(#b3264f,#ff8fa3)}
+.elist p{margin:0;padding:8px 12px;color:var(--green)}
+/* Visual Studio-makett */
+.vs{border:1px solid #3b3b44;border-radius:10px;overflow:hidden;background:#1f1f24;color:#d6d6dc;font:13px/1.45 "Segoe UI",Inter,sans-serif;display:grid;grid-template:"m m" auto "t t" auto "e s" minmax(210px,auto) "l l" auto/minmax(0,1fr) minmax(150px,230px);gap:5px;padding:5px;box-shadow:0 10px 30px #06222e2e}
+.vs button{all:unset;box-sizing:border-box;background:#2b2b31;border:2px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer;overflow:hidden}
+.vs button:hover{border-color:#7a7ae0}
+.vs button:focus-visible{border-color:#fff}
+.vs button[aria-pressed=true]{border-color:#ffd28a;box-shadow:0 0 0 2px #ffd28a55}
+.vs .m{grid-area:m;white-space:nowrap}
+.vs .t{grid-area:t;display:flex;flex-wrap:wrap;gap:5px;padding:0}
+.vs .t button{background:#2b2b31}
+.vs .e{grid-area:e;display:flex;flex-direction:column;gap:5px}
+.vs .e .tab{padding:3px 12px;align-self:flex-start;border-radius:6px 6px 0 0}
+.vs .e .ed{flex:1;font:12.5px/1.6 "JetBrains Mono",monospace;white-space:pre;overflow:auto;background:#1a1a1e}
+.vs .s{grid-area:s;font-size:12.5px;white-space:pre;display:flex;flex-direction:column;justify-content:flex-start;padding-top:8px}
+.vs .s .fa{display:block;margin-top:6px}
+.vs .l{grid-area:l;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vs .k{color:#569cd6}.vs .tp{color:#4ec9b0}.vs .st{color:#d69d85}.vs .fz{color:#dcdcaa}.vs .zo{color:#7bd88f}
+.vs .hd{color:#9d9dab;display:block;font:600 11.5px "Segoe UI",Inter,sans-serif}
+.vsay{min-height:5.2em;margin:12px 0 0}
+@media(max-width:640px){.vs{grid-template:"m" auto "t" auto "e" auto "s" auto "l" auto/minmax(0,1fr)}.vs .l{grid-template-columns:1fr}.vs .m{white-space:normal}}
+.sx{border:1px solid var(--line);border-radius:8px;padding:8px;font:14px "Segoe UI",Inter,sans-serif}
+.sx button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:6px 10px 6px 22px;border-radius:5px;cursor:pointer;min-height:34px}
+.sx button[aria-pressed=true]{background:var(--ice);outline:1px solid var(--teal)}
+.sx button.fo{font-weight:700}
+.dlg{background:#f7f7f7;color:#111;border:1px solid #888;border-radius:8px;padding:14px 16px;font:14px "Segoe UI",Inter,sans-serif;max-width:430px;box-shadow:0 8px 24px #0004}
+.dlg p{margin:0 0 12px}
+.dlg button{font:inherit;border:1px solid #888;background:#e6e6e6;color:#111;border-radius:4px;padding:5px 22px;min-height:32px;margin-right:8px;cursor:pointer}
+.dlg button:hover{border-color:#0067c0;background:#e0eef9}
+.lc .kj{background:#2f5f86;border-radius:2px}
+.oszto{height:26px;border-radius:13px;background:linear-gradient(90deg,var(--teal) var(--p),var(--ice) var(--p));margin:6px 0 10px}
+.nevki{font:15px/1.5 Inter,sans-serif;margin:0}
+.nevki li{margin:3px 0;list-style:none}
+.nevki .y{color:var(--green)}.nevki .n{color:light-dark(#b3264f,#ff8fa3)}.nevki .w{color:light-dark(#9a5b00,#ffd28a)}
+/* melyik ág fut le? */
+.agak{display:grid;gap:6px;margin:10px 0}
+.agak div{display:grid;grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:7px 12px;font:14px "JetBrains Mono",monospace;transition:all .15s}
+.agak div span:nth-child(2){font:600 13px Inter,sans-serif;color:var(--mute)}
+.agak div.ig{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33;background:light-dark(#f6fbec,#0d2f2a)}
+.agak div.ki{opacity:.45}
+@media(max-width:600px){.agak div{grid-template-columns:1fr}}
+.igt td:not(:first-child),.igt th:not(:first-child){text-align:center}
+.igt .on td{background:var(--ice)}
+.szal{display:grid;gap:3px;justify-content:start}
+.szal div{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 13px "JetBrains Mono",monospace;background:var(--bg);color:transparent}
+.szal div.k{background:var(--ice);color:var(--ink)}
+.szal div.a{background:#ffd28a;color:#06222e;border-color:#c98a1d}
+.hiszt{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1.5px solid var(--line);margin:10px 0 0}
+.hiszt div{flex:1;background:var(--teal);border-radius:5px 5px 0 0;min-height:1px;position:relative;transition:height .2s}
+.hiszt div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+.hcim{display:flex;gap:8px;font:13px "JetBrains Mono",monospace;color:var(--mute);margin:4px 0 0}
+.hcim span{flex:1;text-align:center}
+/* hibakereső-makett */
+.dbtn small{font-weight:400;opacity:.85}
+.dgr2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.dgr2{grid-template-columns:minmax(0,1fr)}}
+.dcode{background:#1a1a1e;color:#e6eef2;border-radius:8px;padding:8px 0;font:13px/1.6 "JetBrains Mono",monospace;overflow-x:auto}
+.dcode div{display:flex;align-items:center;white-space:pre;padding-right:14px;width:max-content;min-width:100%}
+.dcode div button{all:unset;flex:none;width:26px;height:21px;cursor:pointer;background:#2b2b31;display:grid;place-items:center}
+.dcode div button:disabled{cursor:default}
+.dcode div button::before{content:"";width:12px;height:12px;border-radius:50%;background:transparent}
+.dcode div button:not(:disabled):hover::before,.dcode div button:focus-visible::before{background:#7a3b46}
+.dcode div button.bp::before{background:#e5334b!important}
+.dcode i{font-style:normal;color:#6f7f88;width:30px;text-align:right;margin-right:12px;flex:none;user-select:none}
+.dcode .most span{background:#ffe08a;color:#111;border-radius:2px}.dcode .most span *{color:#111!important}
+.dcode .most button{position:relative}.dcode .most button::after{content:"➜";position:absolute;left:8px;top:0;color:#ffd84d;font-size:15px;line-height:21px}
+.dpan{display:flex;flex-direction:column;gap:8px}
+.dpan .con{margin:0;min-height:80px}
+.dt{font:600 12px Inter,sans-serif;background:var(--ice);padding:4px 10px;border-radius:6px 6px 0 0;margin-top:2px}
+.dlist table{font:13px "JetBrains Mono",monospace;margin:0 0 6px;border:1px solid var(--line)}
+.dlist td{padding:4px 10px}.dlist td:first-child{width:48%;border-right:1px solid var(--line)}
+.dlist .valt td:last-child{color:light-dark(#c8102e,#ff8fa3);font-weight:600}
+.ures{color:var(--mute)}
+.dstack{font:13px/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px}.dstack:empty{display:none}.dstack>div:not(.dt){padding:0 10px}
+.dcode .most.kiv span{background:#ffb3bd}
+.exc{margin-top:8px;border:1px solid #e5334b;border-left-width:5px;border-radius:6px;padding:8px 12px;font-size:14px}.exc:empty{display:none}
+.dcode u{text-decoration:none}.dbg .con pre{white-space:pre-wrap;overflow-wrap:anywhere}
+/* osztálydiagram */
+.umlk{margin:16px 0 20px;overflow-x:auto;padding:4px 2px}
+.umlk svg{display:block;font-family:"JetBrains Mono",Consolas,monospace}
+.umlk figcaption{font-size:14px;color:var(--mute);margin:8px 0 0}
+.ub{fill:var(--bg);stroke:var(--teal);stroke-width:1.8}.uj{fill:var(--ice)}
+.uv{fill:none;stroke:var(--teal);stroke-width:1.6}.usz{stroke-dasharray:6 5}
+.uh{fill:var(--bg);stroke:var(--teal);stroke-width:1.6}.ut{fill:var(--teal);stroke:var(--teal)}
+.umlk text{fill:var(--ink);font-size:13px}.un{font-weight:700;font-size:14px!important}.us{fill:var(--mute)!important;font-size:12px!important}
+.um{font-weight:700}.uf{font-family:Inter,sans-serif;fill:var(--mute)!important}.ud{font-style:italic}.ua{text-decoration:underline}
+.details .umlk{margin:8px 0}
+/* kódnagyító: gomb vagy diagramsor ↔ kódsorok */
+.ngy .lab-row>*:first-child{flex:1 1 250px;max-width:330px}@media(max-width:760px){.ngy .lab-row>*:first-child{max-width:100%}}.ngy .lab-row>*:last-child{flex:1 1 420px}
+.ngy .lc div{border-left:4px solid transparent;padding-left:10px}.ngy .lc .on{border-left-color:#ffd28a}
+.ngy .lc.van div:not(.on){opacity:.5}
+.ngb{display:flex;flex-direction:column;gap:6px;min-width:190px}
+.ngb button{font:600 14px Inter,sans-serif;text-align:left;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:38px;cursor:pointer}
+.ngb button:hover{border-color:var(--teal)}.ngb button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:light-dark(#fff,#06222e)}
+.ngu{border:2px solid var(--teal);border-radius:6px;overflow:hidden;width:max-content;max-width:100%}
+.ngu>b{display:block;text-align:center;background:var(--ice);padding:6px 14px;font:700 14px "JetBrains Mono",monospace}
+.ngu hr{border:0;border-top:1.5px solid var(--teal);margin:0}
+.ngu button{display:block;width:100%;text-align:left;border:0;background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:6px 12px;min-height:30px;cursor:pointer}
+.ngu button:hover{background:var(--ice)}.ngu button[aria-pressed=true]{background:var(--teal);color:light-dark(#fff,#06222e)}
+.ngu u{text-underline-offset:3px}
+.ngy .say{min-height:6.4em;margin:12px 0 0}
+.ngb button:focus-visible,.ngu button:focus-visible{outline:3px solid var(--pink);outline-offset:-2px}
+.lab select{font:15px Inter,sans-serif;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Osztálydiagram és kapcsolatok</h1>
+    <p class="lead">Egy ház sem úgy épül, hogy elkezdik rakni a téglát. Az osztálydiagramon egyetlen pillantással látszik, milyen osztályok vannak, mit tudnak, és melyik ismeri a másikat. Közben átismételjük, hogyan dolgoznak együtt.</p>
+    <p class="meta">C# OOP · 2. rész · .NET 10 · Visual Studio 2026 · példa: KempingFoglalas</p>
+<div id="ngPr"><h4>Próbáld ki: ugyanaz diagramon és kódban</h4></div>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. számosság, nyíl, kompozíció)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#doboz">1. Egy osztály, egy doboz</a><a href="#kapcsolat">2. Kapcsolat és számosság</a><a href="#irany">3. Egy irány vagy kettő?</a><a href="#resze">4. Rész és egész</a><a href="#szovegbol">5. Szövegből diagram</a><a href="#pelda">6. Teljes példa</a><a href="#hibak">7. Gyakori hibák</a><a href="#kerdesek">8. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+</div></section>
+
+<section class="sec" id="doboz" data-toc="1. Egy osztály, egy doboz"><div class="wrap">
+<h2>1. Egy osztály, egy doboz</h2>
+<p class="point">Az UML (Unified Modeling Language) közös rajzjelei bármely nyelvnél ugyanazok. Aki Javában vagy PHP-ban dolgozik, a te diagramodat is érti.</p>
+<div class="pair">
+<figure class="umlk"><svg viewBox="0 0 258 193" width="258" height="193" role="img" aria-label="Osztálydiagram: Termosz"><g transform="translate(10,10)"><rect class="ub" width="234" height="169" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H229a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="117" y="19" text-anchor="middle">Termosz</text><line class="uv" x1="0" x2="234" y1="28" y2="28"/><line class="uv" x1="0" x2="234" y1="98" y2="98"/><text class="ul" x="10" y="47">- _szint : int</text><text class="ul" x="10" y="67">+ Urtartalom : int</text><text class="ul" x="10" y="87">+ Ures : bool</text><text class="ul" x="10" y="117">+ Termosz(urtartalom : int)</text><text class="ul" x="10" y="137">+ Tolt(ml : int)</text><text class="ul" x="10" y="157">+ Iszik(ml : int) : int</text></g></svg></figure>
+<div class="tbl"><table><thead><tr><th>Jel</th><th>Jelentése</th></tr></thead><tbody>
+<tr><td>felső rész</td><td>az osztály neve</td></tr>
+<tr><td>középső rész</td><td>mezők és tulajdonságok</td></tr>
+<tr><td>alsó rész</td><td>konstruktor és metódusok</td></tr>
+<tr><td><code>+</code></td><td><code>public</code></td></tr>
+<tr><td><code>-</code></td><td><code>private</code></td></tr>
+<tr><td><u>aláhúzva</u></td><td><code>static</code></td></tr>
+<tr><td><code>név : típus</code></td><td>a típus hátul áll</td></tr>
+</tbody></table></div>
+</div>
+<p>A diagram célja az áttekintés, nem a teljesség. Kimaradhat belőle a <code>ToString</code>, az egyszerű segédmetódus, vagy akár az egész középső rész, ha éppen csak az osztályok viszonya érdekes.</p>
+<div class="note"><p><b>Mivel rajzolj?</b> Papír és ceruza tervezéshez a leggyorsabb. Gépen a <b>diagrams.net</b> (draw.io) ingyenes, a bal oldali <b>UML</b> csoportban készen vannak a dobozok és a nyilak. A Visual Studio saját diagramkészítője, a <b>Class Designer</b> a Microsoft leírása szerint csak a régi .NET Framework-projektekkel működik, a mi .NET 10-es projektjeinkkel nem.</p></div>
+<div class="gy"><h4><span>Gyakorlat 2.1</span>Kódból doboz</h4>
+<p>Rajzold le papíron ennek az osztálynak a diagramját! Figyelj a láthatóságra és a static tagra.</p>
+<div class="cb"><div class="fn">Szavazas.cs</div><pre><code class="language-csharp">class Szavazas
+{
+    private const int LegtobbSzavazat = 500;
+    private static int _inditott = 0;
+    private int _igen;
+    private int _nem;
+
+    public string Kerdes { get; }
+    public int Osszes =&gt; _igen + _nem;
+    public static int Inditott =&gt; _inditott;
+
+    public Szavazas(string kerdes)
+    {
+        Kerdes = kerdes;
+        _inditott++;
+    }
+
+    public void Szavaz(bool igen)
+    {
+        Ellenoriz();
+        if (igen) { _igen++; } else { _nem++; }
+    }
+
+    public double IgenArany()
+    {
+        return Osszes == 0 ? 0 : (double)_igen / Osszes;
+    }
+
+    private void Ellenoriz()
+    {
+        if (Osszes &gt;= LegtobbSzavazat)
+        {
+            throw new InvalidOperationException("Lezárult a szavazás.");
+        }
+    }
+}</code></pre></div>
+<details><summary>Megoldás</summary>
+<figure class="umlk"><svg viewBox="0 0 258 293" width="258" height="293" role="img" aria-label="Osztálydiagram: Szavazas"><g transform="translate(10,10)"><rect class="ub" width="234" height="269" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H229a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="117" y="19" text-anchor="middle">Szavazas</text><line class="uv" x1="0" x2="234" y1="28" y2="28"/><line class="uv" x1="0" x2="234" y1="178" y2="178"/><text class="ul ua" x="10" y="47">- LegtobbSzavazat : int</text><text class="ul ua" x="10" y="67">- _inditott : int</text><text class="ul" x="10" y="87">- _igen : int</text><text class="ul" x="10" y="107">- _nem : int</text><text class="ul" x="10" y="127">+ Kerdes : string</text><text class="ul" x="10" y="147">+ Osszes : int</text><text class="ul ua" x="10" y="167">+ Inditott : int</text><text class="ul" x="10" y="197">+ Szavazas(kerdes : string)</text><text class="ul" x="10" y="217">+ Szavaz(igen : bool)</text><text class="ul" x="10" y="237">+ IgenArany() : double</text><text class="ul" x="10" y="257">- Ellenoriz()</text></g></svg></figure>
+<p>A <code>const</code> is az osztályé, ezért az is aláhúzott. A számított tulajdonság (<code>Osszes</code>) ugyanúgy jelenik meg, mint a tárolt.</p>
+</details>
+</div>
+<div class="gy"><h4><span>Gyakorlat 2.2</span>Dobozból kód</h4>
+<p>Írd meg az osztályt a diagram alapján! A kondér üresen indul. A <code>Betolt</code> kivételt dob, ha nem férne bele ennyi, a <code>Kimer</code> pedig a ténylegesen kimért adagok számát adja vissza: ha kevés van benne, kevesebbet.</p>
+<figure class="umlk"><svg viewBox="0 0 352 213" width="352" height="213" role="img" aria-label="Osztálydiagram: Konder"><g transform="translate(10,10)"><rect class="ub" width="328" height="189" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H323a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="164" y="19" text-anchor="middle">Konder</text><line class="uv" x1="0" x2="328" y1="28" y2="28"/><line class="uv" x1="0" x2="328" y1="118" y2="118"/><text class="ul" x="10" y="47">- _adagok : int</text><text class="ul" x="10" y="67">+ Etel : string</text><text class="ul" x="10" y="87">+ Ferohely : int</text><text class="ul" x="10" y="107">+ Ures : bool</text><text class="ul" x="10" y="137">+ Konder(etel : string, ferohely : int)</text><text class="ul" x="10" y="157">+ Betolt(adag : int)</text><text class="ul" x="10" y="177">+ Kimer(adag : int) : int</text></g></svg></figure>
+<div class="con"><div class="ct">Így fusson</div><pre>Kimérve: 25, üres: False
+Kimérve: 5, üres: True</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Konder.cs</div><pre><code class="language-csharp">class Konder
+{
+    private int _adagok;
+
+    public string Etel { get; }
+    public int Ferohely { get; }
+    public bool Ures =&gt; _adagok == 0;
+
+    public Konder(string etel, int ferohely)
+    {
+        Etel = etel;
+        Ferohely = ferohely;
+    }
+
+    public void Betolt(int adag)
+    {
+        if (_adagok + adag &gt; Ferohely)
+        {
+            throw new InvalidOperationException($"{Etel}: már csak {Ferohely - _adagok} adag fér bele.");
+        }
+        _adagok += adag;
+    }
+
+    public int Kimer(int adag)
+    {
+        int kimert = Math.Min(adag, _adagok);
+        _adagok -= kimert;
+        return kimert;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Konder k = new Konder("babgulyás", 40);
+k.Betolt(30);
+Console.WriteLine($"Kimérve: {k.Kimer(25)}, üres: {k.Ures}");
+Console.WriteLine($"Kimérve: {k.Kimer(25)}, üres: {k.Ures}");</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="kapcsolat" data-toc="2. Kapcsolat és számosság"><div class="wrap">
+<h2>2. Nyíl: az egyik osztály ismeri a másikat</h2>
+<p class="point">Ha egy tulajdonság vagy mező típusa saját osztály, a két doboz közé nyíl kerül. A végén álló szám megmondja, hány objektumhoz kapcsolódhat.</p>
+<div class="lab" id="szLab"><h4>Próbáld ki: hány gazdája van a kutyának?</h4>
+<div class="ctl"><span class="seg" id="szS"><button type="button">1</button><button type="button">0..1</button><button type="button">*</button><button type="button">1..*</button></span></div>
+<div class="umlk" id="szU"></div><div class="lc" id="szC"></div><p id="szM" aria-live="polite" style="min-height:4.8em;margin:12px 0 0"></p></div>
+<p>A számot mindig a <b>nyíl túlsó végén</b> olvasd: a <code>Kutya → 0..1 Gazda</code> jelentése „egy kutyához nulla vagy egy gazda tartozik”. Nézzünk egy példát két nyíllal:</p>
+<figure class="umlk"><svg viewBox="0 0 786 123" width="786" height="123" role="img" aria-label="Osztálydiagram: Busz, Jarat, Utas"><polyline class="uv" points="330,59.5 181,59.5"/><polyline class="uv" points="192,65.5 181,59.5 192,53.5"/><text class="um" x="205" y="52.5" text-anchor="start">1</text><polyline class="uv" points="509,49.5 640,49.5"/><polyline class="uv" points="629,43.5 640,49.5 629,55.5"/><text class="um" x="616" y="42.5" text-anchor="end">*</text><g transform="translate(10,20)"><rect class="ub" width="171" height="79" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H166a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="85.5" y="19" text-anchor="middle">Busz</text><line class="uv" x1="0" x2="171" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Rendszam : string</text><text class="ul" x="10" y="67">+ Ferohely : int</text></g><g transform="translate(330,20)"><rect class="ub" width="179" height="89" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H174a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="89.5" y="19" text-anchor="middle">Jarat</text><line class="uv" x1="0" x2="179" y1="28" y2="28"/><line class="uv" x1="0" x2="179" y1="58" y2="58"/><text class="ul" x="10" y="47">+ Nev : string</text><text class="ul" x="10" y="77">+ Felszall(u : Utas)</text></g><g transform="translate(640,20)"><rect class="ub" width="132" height="59" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H127a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="66" y="19" text-anchor="middle">Utas</text><line class="uv" x1="0" x2="132" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Nev : string</text></g></svg></figure>
+<div><div class="cb"><div class="fn">Busz.cs</div><pre><code class="language-csharp">class Busz
+{
+    public string Rendszam { get; }
+    public int Ferohely { get; }
+
+    public Busz(string rendszam, int ferohely)
+    {
+        Rendszam = rendszam;
+        Ferohely = ferohely;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Utas.cs</div><pre><code class="language-csharp">class Utas
+{
+    public string Nev { get; }
+
+    public Utas(string nev)
+    {
+        Nev = nev;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Jarat.cs</div><pre><code class="language-csharp">class Jarat
+{
+    private readonly List&lt;Utas&gt; _utasok = new List&lt;Utas&gt;();     // → * Utas
+
+    public string Nev { get; }
+    public Busz Busz { get; }                                   // → 1 Busz
+
+    public Jarat(string nev, Busz busz)
+    {
+        Nev = nev;
+        Busz = busz;
+    }
+
+    public void Felszall(Utas u)
+    {
+        if (_utasok.Count == Busz.Ferohely)
+        {
+            throw new InvalidOperationException($"{Nev}: megtelt a {Busz.Rendszam}.");
+        }
+        _utasok.Add(u);
+    }
+
+    public override string ToString()
+    {
+        return $"{Nev} ({Busz.Rendszam}): {_utasok.Count}/{Busz.Ferohely} utas";
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Busz kisbusz = new Busz("AA BC-123", 2);
+Jarat reggeli = new Jarat("Reggeli", kisbusz);
+Jarat deli = new Jarat("Déli", kisbusz);                        // ugyanaz a busz, két járaton
+reggeli.Felszall(new Utas("Vilmos"));
+reggeli.Felszall(new Utas("Ilka"));
+Console.WriteLine(reggeli);
+Console.WriteLine(deli);</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Reggeli (AA BC-123): 2/2 utas
+Déli (AA BC-123): 0/2 utas</pre></div></div>
+<div class="note"><p><b>Ami nyíl, az ne legyen sor is.</b> A <code>Jarat</code> dobozában nincs <code>Busz : Busz</code> sor, mert a nyíl már elmondta. A <code>string</code>, az <code>int</code> és a többi beépített típus viszont sima sor, ezekhez nem rajzolunk dobozt.</p></div>
+<div class="gy"><h4><span>Gyakorlat 2.3</span>Kódból kapcsolat</h4>
+<p>Rajzold le a három osztályt, a nyilakat és a számosságokat! Az enumot is dobozba tesszük, a neve fölé az «enum» jelzés kerül.</p>
+<div class="cb"><div class="fn">Fajta.cs</div><pre><code class="language-csharp">enum Fajta { Szemely, Teher }</code></pre></div><div class="cb"><div class="fn">Mozdony.cs</div><pre><code class="language-csharp">class Mozdony
+{
+    public string Palyaszam { get; }
+    public int Vontat { get; }                  // hány kocsit bír el
+
+    public Mozdony(string palyaszam, int vontat)
+    {
+        Palyaszam = palyaszam;
+        Vontat = vontat;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Kocsi.cs</div><pre><code class="language-csharp">class Kocsi
+{
+    public Fajta Fajta { get; }
+
+    public Kocsi(Fajta fajta)
+    {
+        Fajta = fajta;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Szerelveny.cs</div><pre><code class="language-csharp">class Szerelveny
+{
+    private readonly List&lt;Kocsi&gt; _kocsik = new List&lt;Kocsi&gt;();
+    private Mozdony? _mozdony;
+
+    public bool Indulhat =&gt; _mozdony != null &amp;&amp; _kocsik.Count &lt;= _mozdony.Vontat;
+
+    public void Kapcsol(Kocsi k)
+    {
+        _kocsik.Add(k);
+    }
+
+    public void EleAll(Mozdony m)
+    {
+        _mozdony = m;
+    }
+}</code></pre></div>
+<details><summary>Megoldás</summary>
+<figure class="umlk"><svg viewBox="0 0 679 325" width="679" height="325" role="img" aria-label="Osztálydiagram: Mozdony, Szerelveny, Kocsi, Fajta"><polyline class="uv" points="470,74.5 370,74.5"/><polyline class="uv" points="381,80.5 370,74.5 381,68.5"/><text class="um" x="394" y="67.5" text-anchor="start">0..1</text><polyline class="uv" points="563.5,129 563.5,220"/><polyline class="uv" points="569.5,209 563.5,220 557.5,209"/><text class="um" x="572.5" y="206" text-anchor="start">*</text><polyline class="uv" points="470,249.5 220,249.5"/><polyline class="uv" points="231,255.5 220,249.5 231,243.5"/><text class="um" x="244" y="242.5" text-anchor="start">1</text><g transform="translate(10,20)"><rect class="ub" width="360" height="109" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H355a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="180" y="19" text-anchor="middle">Mozdony</text><line class="uv" x1="0" x2="360" y1="28" y2="28"/><line class="uv" x1="0" x2="360" y1="78" y2="78"/><text class="ul" x="10" y="47">+ Palyaszam : string</text><text class="ul" x="10" y="67">+ Vontat : int</text><text class="ul" x="10" y="97">+ Mozdony(palyaszam : string, vontat : int)</text></g><g transform="translate(470,20)"><rect class="ub" width="187" height="109" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H182a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="93.5" y="19" text-anchor="middle">Szerelveny</text><line class="uv" x1="0" x2="187" y1="28" y2="28"/><line class="uv" x1="0" x2="187" y1="58" y2="58"/><text class="ul" x="10" y="47">+ Indulhat : bool</text><text class="ul" x="10" y="77">+ Kapcsol(k : Kocsi)</text><text class="ul" x="10" y="97">+ EleAll(m : Mozdony)</text></g><g transform="translate(470,220)"><rect class="ub" width="195" height="59" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H190a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="97.5" y="19" text-anchor="middle">Kocsi</text><line class="uv" x1="0" x2="195" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Kocsi(fajta : Fajta)</text></g><g transform="translate(130,220)"><rect class="ub" width="90" height="91" rx="4"/><path class="uj" d="M1.5 40V5a3.5 3.5 0 0 1 3.5-3.5H85a3.5 3.5 0 0 1 3.5 3.5V40z"/><text class="us" x="45" y="15" text-anchor="middle">«enum»</text><text class="un" x="45" y="31" text-anchor="middle">Fajta</text><line class="uv" x1="0" x2="90" y1="40" y2="40"/><text class="ul" x="10" y="59">Szemely</text><text class="ul" x="10" y="79">Teher</text></g></svg></figure>
+<p>A szerelvény mozdony nélkül is állhat a vágányon, ezért <code>0..1</code>. A mozdony és a kocsi nem tud a szerelvényről: hozzájuk mutat a nyíl, tőlük nem indul.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="irany" data-toc="3. Egy irány vagy kettő?"><div class="wrap">
+<h2>3. Egy irány vagy kettő?</h2>
+<p class="point">A nyíl iránya azt mutatja, ki ismeri a másikat. Lehet kétirányú is, de annak ára van.</p>
+<div class="pair">
+<div><figure class="umlk"><svg viewBox="0 0 436 93" width="436" height="93" role="img" aria-label="Osztálydiagram: Csapat, Jatekos"><polyline class="uv" points="142,49.5 290,49.5"/><polyline class="uv" points="279,43.5 290,49.5 279,55.5"/><text class="um" x="266" y="42.5" text-anchor="end">*</text><g transform="translate(10,20)"><rect class="ub" width="132" height="59" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H127a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="66" y="19" text-anchor="middle">Csapat</text><line class="uv" x1="0" x2="132" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Nev : string</text></g><g transform="translate(290,20)"><rect class="ub" width="132" height="59" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H127a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="66" y="19" text-anchor="middle">Jatekos</text><line class="uv" x1="0" x2="132" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Nev : string</text></g></svg><figcaption>Egyirányú: a csapat ismeri a játékosait. A játékos nem tudja, hol játszik.</figcaption></figure></div>
+<div><figure class="umlk"><svg viewBox="0 0 436 93" width="436" height="93" role="img" aria-label="Osztálydiagram: Csapat, Jatekos"><polyline class="uv" points="142,49.5 290,49.5"/><text class="um" x="166" y="42.5" text-anchor="start">0..1</text><text class="um" x="266" y="42.5" text-anchor="end">*</text><g transform="translate(10,20)"><rect class="ub" width="132" height="59" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H127a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="66" y="19" text-anchor="middle">Csapat</text><line class="uv" x1="0" x2="132" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Nev : string</text></g><g transform="translate(290,20)"><rect class="ub" width="132" height="59" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H127a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="66" y="19" text-anchor="middle">Jatekos</text><line class="uv" x1="0" x2="132" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Nev : string</text></g></svg><figcaption>Kétirányú: a vonalon nincs nyílhegy. Mindkettő ismeri a másikat.</figcaption></figure></div>
+</div>
+<p>Kétirányú kapcsolatnál ugyanazt az információt <b>két helyen</b> tároljuk: a csapat listájában és a játékos <code>Csapat</code> tulajdonságában. Ha az egyiket elfelejted módosítani, ellentmondanak egymásnak:</p>
+<div><div class="cb"><div class="fn"><span class="tag bad">ellentmondás</span>Csapat.cs</div><pre><code class="language-csharp">class Csapat
+{
+    public string Nev { get; }
+    public List&lt;Jatekos&gt; Tagok { get; } = new List&lt;Jatekos&gt;();
+
+    public Csapat(string nev)
+    {
+        Nev = nev;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Jatekos.cs</div><pre><code class="language-csharp">class Jatekos
+{
+    public string Nev { get; }
+    public Csapat? Csapat { get; set; }
+
+    public Jatekos(string nev)
+    {
+        Nev = nev;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Csapat rokak = new Csapat("Rókák");
+Jatekos nori = new Jatekos("Nóri");
+nori.Csapat = rokak;                        // a másik irány kimaradt!
+Console.WriteLine($"{nori.Nev} csapata: {nori.Csapat.Nev}");
+Console.WriteLine($"{rokak.Nev} létszáma: {rokak.Tagok.Count}");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Nóri csapata: Rókák
+Rókák létszáma: 0</pre></div></div>
+<p>Ha tényleg kell mindkét irány, <b>egyetlen metódus</b> állítsa be a kettőt együtt, és a részleteket senki más ne módosíthassa:</p>
+<div><div class="cb"><div class="fn"><span class="tag ok">egy helyen</span>Csapat.cs</div><pre><code class="language-csharp">class Csapat
+{
+    private readonly List&lt;Jatekos&gt; _tagok = new List&lt;Jatekos&gt;();
+
+    public string Nev { get; }
+    public int Letszam =&gt; _tagok.Count;
+
+    public Csapat(string nev)
+    {
+        Nev = nev;
+    }
+
+    public void Igazol(Jatekos j)
+    {
+        if (j.Csapat != null)
+        {
+            throw new InvalidOperationException($"{j.Nev} még a {j.Csapat.Nev} játékosa.");
+        }
+        _tagok.Add(j);                      // az egyik irány
+        j.Csatlakozik(this);                // a másik irány: this = ez a csapat
+    }
+}</code></pre></div><div class="cb"><div class="fn">Jatekos.cs</div><pre><code class="language-csharp">class Jatekos
+{
+    public string Nev { get; }
+    public Csapat? Csapat { get; private set; }
+
+    public Jatekos(string nev)
+    {
+        Nev = nev;
+    }
+
+    public void Csatlakozik(Csapat cs)      // csak a Csapat.Igazol hívja
+    {
+        Csapat = cs;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Csapat rokak = new Csapat("Rókák");
+Jatekos nori = new Jatekos("Nóri");
+rokak.Igazol(nori);
+Console.WriteLine($"{nori.Nev}: {nori.Csapat?.Nev}, létszám: {rokak.Letszam}");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Nóri: Rókák, létszám: 1</pre></div></div>
+<div class="note"><p><b>Ökölszabály:</b> kezdd egyirányú kapcsolattal. A „melyik csapatban játszik Nóri?” kérdésre a kezelőosztály is tud válaszolni: végignézi a csapatokat. Második irányt csak akkor adj hozzá, ha tényleg gyakran kell.</p></div>
+<div class="gy"><h4><span>Gyakorlat 2.4</span>Melyik polcon van?</h4>
+<p>Valósítsd meg a diagramot! A könyv <b>nem</b> ismeri a polcát. A <code>HolVan</code> a polcok átnézésével felel, és null-t ad, ha a könyv nincs egyiken sem. Az <code>Atrak</code> a régi polcról leveszi, az újra felteszi a könyvet.</p>
+<figure class="umlk"><svg viewBox="0 0 846 163" width="846" height="163" role="img" aria-label="Osztálydiagram: Konyvespolc, Polc, Konyv"><polyline class="uv" points="275,74.5 370,74.5"/><polyline class="uv" points="359,68.5 370,74.5 359,80.5"/><text class="um" x="346" y="67.5" text-anchor="end">*</text><polyline class="uv" points="588,49.5 700,49.5"/><polyline class="uv" points="689,43.5 700,49.5 689,55.5"/><text class="um" x="676" y="42.5" text-anchor="end">*</text><g transform="translate(10,20)"><rect class="ub" width="265" height="109" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H260a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="132.5" y="19" text-anchor="middle">Konyvespolc</text><line class="uv" x1="0" x2="265" y1="28" y2="28"/><line class="uv" x1="0" x2="265" y1="38" y2="38"/><text class="ul" x="10" y="57">+ UjPolc(p : Polc)</text><text class="ul" x="10" y="77">+ HolVan(k : Konyv) : Polc</text><text class="ul" x="10" y="97">+ Atrak(k : Konyv, hova : Polc)</text></g><g transform="translate(370,20)"><rect class="ub" width="218" height="129" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H213a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="109" y="19" text-anchor="middle">Polc</text><line class="uv" x1="0" x2="218" y1="28" y2="28"/><line class="uv" x1="0" x2="218" y1="58" y2="58"/><text class="ul" x="10" y="47">+ Nev : string</text><text class="ul" x="10" y="77">+ Felrak(k : Konyv)</text><text class="ul" x="10" y="97">+ Levesz(k : Konyv)</text><text class="ul" x="10" y="117">+ Rajta(k : Konyv) : bool</text></g><g transform="translate(700,20)"><rect class="ub" width="132" height="59" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H127a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="66" y="19" text-anchor="middle">Konyv</text><line class="uv" x1="0" x2="132" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Cim : string</text></g></svg></figure>
+<div class="con"><div class="ct">Így fusson</div><pre>Vuk: alsó
+Toldi: nincs a polcon</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">class Konyv
+{
+    public string Cim { get; }
+
+    public Konyv(string cim)
+    {
+        Cim = cim;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Polc.cs</div><pre><code class="language-csharp">class Polc
+{
+    private readonly List&lt;Konyv&gt; _konyvek = new List&lt;Konyv&gt;();
+
+    public string Nev { get; }
+
+    public Polc(string nev)
+    {
+        Nev = nev;
+    }
+
+    public void Felrak(Konyv k)
+    {
+        _konyvek.Add(k);
+    }
+
+    public void Levesz(Konyv k)
+    {
+        _konyvek.Remove(k);
+    }
+
+    public bool Rajta(Konyv k)
+    {
+        return _konyvek.Contains(k);            // ugyanazt az objektumot keresi
+    }
+}</code></pre></div><div class="cb"><div class="fn">Konyvespolc.cs</div><pre><code class="language-csharp">class Konyvespolc
+{
+    private readonly List&lt;Polc&gt; _polcok = new List&lt;Polc&gt;();
+
+    public void UjPolc(Polc p)
+    {
+        _polcok.Add(p);
+    }
+
+    public Polc? HolVan(Konyv k)
+    {
+        foreach (Polc p in _polcok)
+        {
+            if (p.Rajta(k)) { return p; }
+        }
+        return null;
+    }
+
+    public void Atrak(Konyv k, Polc hova)
+    {
+        HolVan(k)?.Levesz(k);                   // ha sehol sincs, nincs mit levenni
+        hova.Felrak(k);
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Polc felso = new Polc("felső");
+Polc also = new Polc("alsó");
+Konyvespolc szekreny = new Konyvespolc();
+szekreny.UjPolc(felso);
+szekreny.UjPolc(also);
+
+Konyv vuk = new Konyv("Vuk");
+Konyv toldi = new Konyv("Toldi");
+felso.Felrak(vuk);
+szekreny.Atrak(vuk, also);
+foreach (Konyv k in new Konyv[] { vuk, toldi })
+{
+    Console.WriteLine($"{k.Cim}: {szekreny.HolVan(k)?.Nev ?? "nincs a polcon"}");
+}</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="resze" data-toc="4. Rész és egész"><div class="wrap">
+<h2>4. Rész és egész</h2>
+<p class="point">Van kapcsolat, amely többet mond annál, hogy „ismeri”: az egyik a másiknak a része. Ezt rombusz jelöli az egész oldalán.</p>
+<figure class="umlk"><svg viewBox="0 0 944 133" width="944" height="133" role="img" aria-label="Osztálydiagram: Rendeles, Futar, Tetel"><polyline class="uv" points="282,59.5 142,59.5"/><polyline class="uv" points="153,65.5 142,59.5 153,53.5"/><polygon class="uh" points="300,59.5 291,53.5 282,59.5 291,65.5"/><text class="um" x="166" y="52.5" text-anchor="start">0..1</text><polyline class="uv" points="685,64.5 790,64.5"/><polyline class="uv" points="779,58.5 790,64.5 779,70.5"/><polygon class="ut" points="667,64.5 676,70.5 685,64.5 676,58.5"/><text class="um" x="766" y="57.5" text-anchor="end">1..*</text><g transform="translate(300,20)"><rect class="ub" width="367" height="89" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H362a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="183.5" y="19" text-anchor="middle">Rendeles</text><line class="uv" x1="0" x2="367" y1="28" y2="28"/><line class="uv" x1="0" x2="367" y1="58" y2="58"/><text class="ul" x="10" y="47">+ Vegosszeg : int</text><text class="ul" x="10" y="77">+ Hozzaad(etel : string, ar : int, db : int)</text></g><g transform="translate(10,30)"><rect class="ub" width="132" height="59" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H127a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="66" y="19" text-anchor="middle">Futar</text><line class="uv" x1="0" x2="132" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Nev : string</text></g><g transform="translate(790,20)"><rect class="ub" width="140" height="99" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H135a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="70" y="19" text-anchor="middle">Tetel</text><line class="uv" x1="0" x2="140" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Etel : string</text><text class="ul" x="10" y="67">+ Ar : int</text><text class="ul" x="10" y="87">+ Db : int</text></g></svg></figure>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>Aggregáció (üres rombusz)</th><th>Kompozíció (teli rombusz)</th></tr></thead><tbody>
+<tr><td>jelentés</td><td>összetartoznak, de a rész önállóan is létezik</td><td>a rész csak az egésszel együtt létezik</td></tr>
+<tr><td>példa</td><td>rendelés és futár: a futár a kiszállítás után is megvan</td><td>rendelés és tétel: törölt rendelés tételeinek nincs értelme</td></tr>
+<tr><td>a kódban</td><td>kívülről kapja: <code>Atvesz(Futar f)</code></td><td>saját maga készíti: <code>_tetelek.Add(new Tetel(…))</code></td></tr>
+</tbody></table></div>
+<div><div class="cb"><div class="fn">Tetel.cs</div><pre><code class="language-csharp">class Tetel
+{
+    public string Etel { get; }
+    public int Ar { get; }
+    public int Db { get; }
+
+    public Tetel(string etel, int ar, int db)
+    {
+        Etel = etel;
+        Ar = ar;
+        Db = db;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Futar.cs</div><pre><code class="language-csharp">class Futar
+{
+    public string Nev { get; }
+
+    public Futar(string nev)
+    {
+        Nev = nev;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Rendeles.cs</div><pre><code class="language-csharp">class Rendeles
+{
+    private readonly List&lt;Tetel&gt; _tetelek = new List&lt;Tetel&gt;();
+
+    public Futar? Futar { get; private set; }
+
+    public int Vegosszeg
+    {
+        get
+        {
+            int osszeg = 0;
+            foreach (Tetel t in _tetelek)
+            {
+                osszeg += t.Ar * t.Db;
+            }
+            return osszeg;
+        }
+    }
+
+    public Rendeles(string etel, int ar, int db)            // 1..*: tétel nélkül nincs rendelés
+    {
+        Hozzaad(etel, ar, db);
+    }
+
+    public void Hozzaad(string etel, int ar, int db)
+    {
+        _tetelek.Add(new Tetel(etel, ar, db));              // kompozíció: a rendelés készíti
+    }
+
+    public void Atvesz(Futar f)
+    {
+        Futar = f;                                          // aggregáció: a futár már létezett
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Futar zsolt = new Futar("Zsolt");
+Rendeles r = new Rendeles("margherita", 2690, 2);
+r.Hozzaad("limonádé", 790, 1);
+r.Atvesz(zsolt);
+Console.WriteLine($"{r.Vegosszeg} Ft, viszi: {r.Futar?.Nev}");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>6170 Ft, viszi: Zsolt</pre></div></div>
+<p>A határ nem mindig éles, és profik is vitatkoznak rajta. Ha bizonytalan vagy, rajzolj sima nyilat: az sosem hibás. A <code>C#</code> nyelvben nincs külön kulcsszó egyikre sem, a különbség abban látszik, <b>ki hozza létre</b> a részt.</p>
+<div id="kvRe"><h4>Próbáld ki: milyen kapcsolat?</h4></div>
+<div class="gy"><h4><span>Gyakorlat 2.5</span>Blokk a boltban</h4>
+<p>Készíts <code>Blokk</code> és <code>BlokkSor</code> osztályt, a kapcsolatuk kompozíció: a sorokat csak a blokk hozhatja létre, és kifelé nem adja ki őket. <code>Beolvas(string nev, int ar)</code>: ha ugyanaz az áru <b>közvetlenül egymás után</b> jön, ne új sor legyen, hanem nőjön a darabszám. <code>Sztorno()</code> az utolsó beolvasást vonja vissza. Előbb rajzold le a diagramot!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>joghurt    2 x  249 =   498 Ft
+kifli      1 x   75 =    75 Ft
+joghurt    1 x  249 =   249 Ft
+Összesen: 822 Ft</pre></div>
+<details><summary>Megoldás</summary>
+<figure class="umlk"><svg viewBox="0 0 723 183" width="723" height="183" role="img" aria-label="Osztálydiagram: Blokk, BlokkSor"><polyline class="uv" points="309,74.5 420,74.5"/><polyline class="uv" points="409,68.5 420,74.5 409,80.5"/><polygon class="ut" points="291,74.5 300,80.5 309,74.5 300,68.5"/><text class="um" x="396" y="67.5" text-anchor="end">*</text><g transform="translate(10,20)"><rect class="ub" width="281" height="109" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H276a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="140.5" y="19" text-anchor="middle">Blokk</text><line class="uv" x1="0" x2="281" y1="28" y2="28"/><line class="uv" x1="0" x2="281" y1="58" y2="58"/><text class="ul" x="10" y="47">+ Osszesen : int</text><text class="ul" x="10" y="77">+ Beolvas(nev : string, ar : int)</text><text class="ul" x="10" y="97">+ Sztorno()</text></g><g transform="translate(420,20)"><rect class="ub" width="289" height="149" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H284a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="144.5" y="19" text-anchor="middle">BlokkSor</text><line class="uv" x1="0" x2="289" y1="28" y2="28"/><line class="uv" x1="0" x2="289" y1="98" y2="98"/><text class="ul" x="10" y="47">+ Nev : string</text><text class="ul" x="10" y="67">+ Ar : int</text><text class="ul" x="10" y="87">+ Db : int</text><text class="ul" x="10" y="117">+ BlokkSor(nev : string, ar : int)</text><text class="ul" x="10" y="137">+ Valtoztat(db : int)</text></g></svg></figure>
+<div class="cb"><div class="fn">BlokkSor.cs</div><pre><code class="language-csharp">class BlokkSor
+{
+    public string Nev { get; }
+    public int Ar { get; }
+    public int Db { get; private set; } = 1;
+
+    public BlokkSor(string nev, int ar)
+    {
+        Nev = nev;
+        Ar = ar;
+    }
+
+    public void Valtoztat(int db)
+    {
+        Db += db;
+    }
+
+    public override string ToString()
+    {
+        return $"{Nev,-10}{Db,2} x {Ar,4} = {Ar * Db,5} Ft";
+    }
+}</code></pre></div><div class="cb"><div class="fn">Blokk.cs</div><pre><code class="language-csharp">class Blokk
+{
+    private readonly List&lt;BlokkSor&gt; _sorok = new List&lt;BlokkSor&gt;();
+
+    public int Osszesen
+    {
+        get
+        {
+            int osszeg = 0;
+            foreach (BlokkSor s in _sorok)
+            {
+                osszeg += s.Ar * s.Db;
+            }
+            return osszeg;
+        }
+    }
+
+    public void Beolvas(string nev, int ar)
+    {
+        if (_sorok.Count &gt; 0 &amp;&amp; _sorok[_sorok.Count - 1].Nev == nev)
+        {
+            _sorok[_sorok.Count - 1].Valtoztat(1);
+            return;
+        }
+        _sorok.Add(new BlokkSor(nev, ar));
+    }
+
+    public void Sztorno()
+    {
+        if (_sorok.Count == 0)
+        {
+            throw new InvalidOperationException("Nincs mit visszavonni.");
+        }
+        BlokkSor utolso = _sorok[_sorok.Count - 1];
+        utolso.Valtoztat(-1);
+        if (utolso.Db == 0)
+        {
+            _sorok.Remove(utolso);
+        }
+    }
+
+    public override string ToString()
+    {
+        return $"{string.Join("\n", _sorok)}\nÖsszesen: {Osszesen} Ft";
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Blokk b = new Blokk();
+b.Beolvas("joghurt", 249);
+b.Beolvas("joghurt", 249);
+b.Beolvas("banán", 620);
+b.Sztorno();
+b.Beolvas("kifli", 75);
+b.Beolvas("joghurt", 249);
+Console.WriteLine(b);</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="szovegbol" data-toc="5. Szövegből diagram"><div class="wrap">
+<h2>5. Szövegből diagram</h2>
+<p class="point">A megrendelő nem osztályokat mond, hanem mondatokat. A főnevekből osztályok és tulajdonságok lesznek, az igékből metódusok.</p>
+<div class="lab" id="szo"><h4>Próbáld ki: hangszerkölcsönző</h4>
+<div class="ctl"><span>Ezt keresem:</span><span class="seg" id="szoS"><button type="button">osztály</button><button type="button">tulajdonság</button><button type="button">metódus</button></span></div>
+<p class="szov" id="szoT">A <u data-t="0" data-m="A kölcsönző: ő tartja nyilván a hangszereket, ezért <b>kezelőosztály</b> lesz.">kölcsönzőben</u> többféle <u data-t="0" data-m="Több adata is van, és önállóan létezik: <b>osztály</b>.">hangszer</u> közül lehet választani. Minden hangszernek van <u data-t="1" data-m="Egyetlen szöveg, a <code>Hangszer</code> tulajdonsága.">megnevezése</u> és <u data-t="1" data-m="Egyetlen szám, a <code>Hangszer</code> tulajdonsága.">napidíja</u>. Az <u data-t="0" data-m="Neve és telefonszáma is van, ezért <b>osztály</b>, nem csak egy szöveg.">ügyfél</u> megadja a nevét és a <u data-t="1" data-m="Az <code>Ugyfel</code> tulajdonsága. Legyen <code>string</code>: nem számolunk vele, és kezdődhet nullával vagy plusz jellel.">telefonszámát</u>. Amikor <u data-t="2" data-m="Cselekvés: <code>Kiad(hangszer, ugyfel)</code>. A kölcsönző metódusa, mert ő látja, mi van bent.">kiadnak</u> egy hangszert, feljegyzik, melyik <u data-t="1" data-m="Tulajdonság, de kié? Sem a hangszeré, sem az ügyfélé, hanem a kettő kapcsolatáé. Ezért kell egy negyedik osztály, a <b><code>Berles</code></b>.">napon</u> vitték el. Ha az ügyfél <u data-t="2" data-m="Cselekvés: <code>Visszavesz(hangszer, nap)</code>, szintén a kölcsönzőé.">visszahozza</u>, a program <u data-t="2" data-m="Cselekvés, amely értéket ad vissza: <code>Dij(nap) : int</code>. A bérlés tudja az indulás napját és a hangszert, ezért ő számolja.">kiszámolja a díjat</u>.</p>
+<p id="szoM" aria-live="polite" style="min-height:4.8em;margin:12px 0 0"></p></div>
+<style>
+.szov{font-size:18px;line-height:2.1;max-width:none}.szov u{text-decoration:none;border-bottom:2px dashed var(--line);cursor:pointer;padding:3px 2px;border-radius:4px}
+.szov u:hover{background:var(--ice)}.szov u:focus-visible{outline:3px solid var(--pink)}
+.szov .k0{background:#9fd3e6;color:#06222e;border-color:transparent}.szov .k1{background:#ffe1a8;color:#06222e;border-color:transparent}.szov .k2{background:#b9e6a8;color:#06222e;border-color:transparent}
+</style>
+<details id="szoD" style="max-width:none"><summary>A kész diagram</summary>
+<figure class="umlk"><svg viewBox="0 0 671 315" width="671" height="315" role="img" aria-label="Osztálydiagram: Kolcsonzo, Hangszer, Berles, Ugyfel"><polyline class="uv" points="370,59.5 470,59.5"/><polyline class="uv" points="459,53.5 470,59.5 459,65.5"/><text class="um" x="446" y="52.5" text-anchor="end">*</text><polyline class="uv" points="157.5,117 157.5,190"/><polyline class="uv" points="163.5,179 157.5,190 151.5,179"/><polygon class="ut" points="157.5,99 151.5,108 157.5,117 163.5,108"/><text class="um" x="166.5" y="176" text-anchor="start">*</text><polyline class="uv" points="255,261.2 470,261.5"/><polyline class="uv" points="459,255.5 470,261.5 459,267.5"/><text class="um" x="446" y="254.5" text-anchor="end">1</text><polyline class="uv" points="255,212.25 563.5,212.25 563.5,99"/><polyline class="uv" points="557.5,110 563.5,99 569.5,110"/><text class="um" x="572.5" y="123" text-anchor="start">1</text><g transform="translate(10,20)"><rect class="ub" width="360" height="79" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H355a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="180" y="19" text-anchor="middle">Kolcsonzo</text><line class="uv" x1="0" x2="360" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Kiad(h : Hangszer, u : Ugyfel, nap : int)</text><text class="ul" x="10" y="67">+ Visszavesz(h : Hangszer, nap : int) : int</text></g><g transform="translate(470,20)"><rect class="ub" width="187" height="79" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H182a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="93.5" y="19" text-anchor="middle">Hangszer</text><line class="uv" x1="0" x2="187" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Megnevezes : string</text><text class="ul" x="10" y="67">+ Napidij : int</text></g><g transform="translate(60,190)"><rect class="ub" width="195" height="89" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H190a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="97.5" y="19" text-anchor="middle">Berles</text><line class="uv" x1="0" x2="195" y1="28" y2="28"/><line class="uv" x1="0" x2="195" y1="58" y2="58"/><text class="ul" x="10" y="47">+ KezdoNap : int</text><text class="ul" x="10" y="77">+ Dij(nap : int) : int</text></g><g transform="translate(470,222)"><rect class="ub" width="163" height="79" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H158a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="81.5" y="19" text-anchor="middle">Ugyfel</text><line class="uv" x1="0" x2="163" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Nev : string</text><text class="ul" x="10" y="67">+ Telefon : string</text></g></svg></figure>
+</details>
+<ol class="steps">
+<li><b>Húzd alá a főneveket.</b> Aminek több adata van: osztály. Ami egyetlen érték: tulajdonság. Ami csak körítés: kimarad.</li>
+<li><b>Karikázd be az igéket.</b> Ezek a metódusok. Kinek a dolga? Azé az osztályé, amelyiknek megvan hozzá az adata.</li>
+<li><b>Kösd össze a dobozokat</b>, és minden nyílnál kérdezd meg: egy ilyenhez hány olyan tartozik? Lehet nulla is?</li>
+<li><b>Játszd végig papíron</b> a legfontosabb eseteket. Ha valamelyikhez hiányzik egy adat, most még csak radírozni kell, nem programot átírni.</li>
+</ol>
+<div class="gy"><h4><span>Gyakorlat 2.6</span>Kutyaiskola: a diagram</h4>
+<p>Olvasd el, és rajzold meg a diagramot!</p>
+<div class="note"><p>A kutyaiskola tanfolyamokat indít. Egy tanfolyamnak van neve, oktatója, és megadják, legfeljebb hány kutya járhat rá. Az oktatónak a nevét és a szakterületét tartjuk nyilván, egy oktató több tanfolyamot is vezethet. A kutyáknak nevük és koruk van. Egy tanfolyamra csak 4 hónapos kortól lehet jelentkezni, és egy kutyát csak egyszer lehet felvenni. Az iskola ki tudja keresni, melyik tanfolyamokon van még hely.</p></div>
+<details><summary>Megoldás</summary>
+<figure class="umlk"><svg viewBox="0 0 902 333" width="902" height="333" role="img" aria-label="Osztálydiagram: Iskola, Tanfolyam, Kutya, Oktato"><polyline class="uv" points="260,59.5 380,59.5"/><polyline class="uv" points="369,53.5 380,59.5 369,65.5"/><text class="um" x="356" y="52.5" text-anchor="end">*</text><polyline class="uv" points="590,59.5 740,59.5"/><polyline class="uv" points="729,53.5 740,59.5 729,65.5"/><text class="um" x="716" y="52.5" text-anchor="end">*</text><polyline class="uv" points="477.5,149 477.5,240"/><polyline class="uv" points="483.5,229 477.5,240 471.5,229"/><text class="um" x="486.5" y="226" text-anchor="start">1</text><g transform="translate(10,20)"><rect class="ub" width="250" height="79" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H245a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="125" y="19" text-anchor="middle">Iskola</text><line class="uv" x1="0" x2="250" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Indit(t : Tanfolyam)</text><text class="ul" x="10" y="67">+ VanHely() : List&lt;Tanfolyam&gt;</text></g><g transform="translate(380,20)"><rect class="ub" width="210" height="129" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H205a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="105" y="19" text-anchor="middle">Tanfolyam</text><line class="uv" x1="0" x2="210" y1="28" y2="28"/><line class="uv" x1="0" x2="210" y1="98" y2="98"/><text class="ul" x="10" y="47">+ Nev : string</text><text class="ul" x="10" y="67">+ Letszamkorlat : int</text><text class="ul" x="10" y="87">+ VanHely : bool</text><text class="ul" x="10" y="117">+ Jelentkezik(k : Kutya)</text></g><g transform="translate(740,20)"><rect class="ub" width="148" height="79" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H143a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="74" y="19" text-anchor="middle">Kutya</text><line class="uv" x1="0" x2="148" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Nev : string</text><text class="ul" x="10" y="67">+ KorHonap : int</text></g><g transform="translate(380,240)"><rect class="ub" width="195" height="79" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H190a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="97.5" y="19" text-anchor="middle">Oktato</text><line class="uv" x1="0" x2="195" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Nev : string</text><text class="ul" x="10" y="67">+ Szakterulet : string</text></g></svg></figure>
+<p>Az, hogy „egy oktató több tanfolyamot is vezethet”, a nyíl másik végén állna (<code>*</code>). A kódban magától teljesül: ugyanazt az <code>Oktato</code> objektumot két tanfolyamnak is odaadhatod. A 4 hónapos korhatár és az ismétlődés tilalma nem látszik a dobozokból, ezeket megjegyzésként írhatod mellé.</p>
+</details>
+</div>
+<div class="gy"><h4><span>Gyakorlat 2.7</span>Kutyaiskola: a kód</h4>
+<p>Írd meg a programot az előző diagram alapján!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Panka felvéve.
+Bogyó még túl fiatal.
+Panka már jár ide.
+Maci felvéve.
+Kölyökóvoda: betelt.
+Kölyökóvoda (Emma): 2/2
+Van még hely: Agility (Emma): 0/5</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Oktato.cs</div><pre><code class="language-csharp">class Oktato
+{
+    public string Nev { get; }
+    public string Szakterulet { get; }
+
+    public Oktato(string nev, string szakterulet)
+    {
+        Nev = nev;
+        Szakterulet = szakterulet;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Kutya.cs</div><pre><code class="language-csharp">class Kutya
+{
+    public string Nev { get; }
+    public int KorHonap { get; }
+
+    public Kutya(string nev, int korHonap)
+    {
+        Nev = nev;
+        KorHonap = korHonap;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Tanfolyam.cs</div><pre><code class="language-csharp">class Tanfolyam
+{
+    private const int LegkisebbKor = 4;
+    private readonly List&lt;Kutya&gt; _kutyak = new List&lt;Kutya&gt;();
+
+    public string Nev { get; }
+    public int Letszamkorlat { get; }
+    public Oktato Oktato { get; }
+    public bool VanHely =&gt; _kutyak.Count &lt; Letszamkorlat;
+
+    public Tanfolyam(string nev, int letszamkorlat, Oktato oktato)
+    {
+        Nev = nev;
+        Letszamkorlat = letszamkorlat;
+        Oktato = oktato;
+    }
+
+    public void Jelentkezik(Kutya k)
+    {
+        if (k.KorHonap &lt; LegkisebbKor)
+        {
+            throw new ArgumentException($"{k.Nev} még túl fiatal.");
+        }
+        if (_kutyak.Contains(k))
+        {
+            throw new ArgumentException($"{k.Nev} már jár ide.");
+        }
+        if (!VanHely)
+        {
+            throw new InvalidOperationException($"{Nev}: betelt.");
+        }
+        _kutyak.Add(k);
+    }
+
+    public override string ToString()
+    {
+        return $"{Nev} ({Oktato.Nev}): {_kutyak.Count}/{Letszamkorlat}";
+    }
+}</code></pre></div><div class="cb"><div class="fn">Iskola.cs</div><pre><code class="language-csharp">class Iskola
+{
+    private readonly List&lt;Tanfolyam&gt; _tanfolyamok = new List&lt;Tanfolyam&gt;();
+
+    public void Indit(Tanfolyam t)
+    {
+        _tanfolyamok.Add(t);
+    }
+
+    public List&lt;Tanfolyam&gt; VanHely()
+    {
+        List&lt;Tanfolyam&gt; uj = new List&lt;Tanfolyam&gt;();
+        foreach (Tanfolyam t in _tanfolyamok)
+        {
+            if (t.VanHely) { uj.Add(t); }
+        }
+        return uj;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">static void Main(string[] args)
+{
+    Oktato emma = new Oktato("Emma", "viselkedés");
+    Tanfolyam kolyok = new Tanfolyam("Kölyökóvoda", 2, emma);
+    Tanfolyam agility = new Tanfolyam("Agility", 5, emma);
+    Iskola iskola = new Iskola();
+    iskola.Indit(kolyok);
+    iskola.Indit(agility);
+
+    Kutya panka = new Kutya("Panka", 6);
+    Kutya[] sor = { panka, new Kutya("Bogyó", 3), panka, new Kutya("Maci", 9), new Kutya("Füge", 5) };
+    foreach (Kutya k in sor)
+    {
+        try
+        {
+            kolyok.Jelentkezik(k);
+            Console.WriteLine($"{k.Nev} felvéve.");
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e.Message);
+        }
+    }
+    Console.WriteLine(kolyok);
+    Console.WriteLine($"Van még hely: {string.Join("; ", iskola.VanHely())}");
+}</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="6. Teljes példa"><div class="wrap">
+<h2>6. Teljes példa: kemping</h2>
+<p class="point">Előbb a diagram, aztán a kód. Hasonlítsd össze őket: minden nyílnak megvan a párja a kódban.</p>
+<figure class="umlk"><svg viewBox="0 0 907 385" width="907" height="385" role="img" aria-label="Osztálydiagram: Kemping, Parcella, Tipus, Foglalas, Vendeg"><polyline class="uv" points="466,94.5 560,94.5"/><polyline class="uv" points="549,88.5 560,94.5 549,100.5"/><polygon class="ut" points="448,94.5 457,100.5 466,94.5 457,88.5"/><text class="um" x="536" y="87.5" text-anchor="end">*</text><polyline class="uv" points="632.25,169 632.076,260"/><polyline class="uv" points="638.076,249 632.076,260 626.076,249"/><text class="um" x="641.076" y="246" text-anchor="start">0..1</text><polyline class="uv" points="825.88,169 826.04,260"/><polyline class="uv" points="832.04,249 826.04,260 820.04,249"/><text class="um" x="835.04" y="246" text-anchor="start">1</text><polyline class="uv" points="560,289.5 413,289.5"/><polyline class="uv" points="424,295.5 413,289.5 424,283.5"/><text class="um" x="437" y="282.5" text-anchor="start">1</text><g transform="translate(10,20)"><rect class="ub" width="438" height="149" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H433a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="219" y="19" text-anchor="middle">Kemping</text><line class="uv" x1="0" x2="438" y1="28" y2="28"/><line class="uv" x1="0" x2="438" y1="58" y2="58"/><text class="ul" x="10" y="47">+ Nev : string</text><text class="ul" x="10" y="77">+ UjParcella(tipus : Tipus, ar : int)</text><text class="ul" x="10" y="97">+ Erkezik(v : Vendeg, t : Tipus, ej : int) : Parcella</text><text class="ul" x="10" y="117">+ Tavozik(szam : int) : int</text><text class="ul" x="10" y="137">+ Parcellak() : List&lt;Parcella&gt;</text></g><g transform="translate(560,20)"><rect class="ub" width="289" height="149" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H284a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="144.5" y="19" text-anchor="middle">Parcella</text><line class="uv" x1="0" x2="289" y1="28" y2="28"/><line class="uv" x1="0" x2="289" y1="98" y2="98"/><text class="ul" x="10" y="47">+ Szam : int</text><text class="ul" x="10" y="67">+ ArEjszaka : int</text><text class="ul" x="10" y="87">+ Szabad : bool</text><text class="ul" x="10" y="117">+ Kiad(v : Vendeg, ejszakak : int)</text><text class="ul" x="10" y="137">+ Felszabadit() : int</text></g><g transform="translate(800,260)"><rect class="ub" width="93" height="111" rx="4"/><path class="uj" d="M1.5 40V5a3.5 3.5 0 0 1 3.5-3.5H88a3.5 3.5 0 0 1 3.5 3.5V40z"/><text class="us" x="46.5" y="15" text-anchor="middle">«enum»</text><text class="un" x="46.5" y="31" text-anchor="middle">Tipus</text><line class="uv" x1="0" x2="93" y1="40" y2="40"/><text class="ul" x="10" y="59">Sator</text><text class="ul" x="10" y="79">Lakokocsi</text><text class="ul" x="10" y="99">Fahaz</text></g><g transform="translate(560,260)"><rect class="ub" width="148" height="59" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H143a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="74" y="19" text-anchor="middle">Foglalas</text><line class="uv" x1="0" x2="148" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Ejszakak : int</text></g><g transform="translate(250,260)"><rect class="ub" width="163" height="79" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H158a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="81.5" y="19" text-anchor="middle">Vendeg</text><line class="uv" x1="0" x2="163" y1="28" y2="28"/><text class="ul" x="10" y="47">+ Nev : string</text><text class="ul" x="10" y="67">+ Telefon : string</text></g></svg></figure>
+<div><div class="cb"><div class="fn">Tipus.cs</div><pre><code class="language-csharp">namespace KempingFoglalas
+{
+    internal enum Tipus { Sator, Lakokocsi, Fahaz }
+}</code></pre></div><div class="cb"><div class="fn">Vendeg.cs</div><pre><code class="language-csharp">namespace KempingFoglalas
+{
+    internal class Vendeg
+    {
+        public string Nev { get; }
+        public string Telefon { get; }
+
+        public Vendeg(string nev, string telefon)
+        {
+            if (nev.Trim() == "")
+            {
+                throw new ArgumentException("Hiányzik a vendég neve.");
+            }
+            Nev = nev.Trim();
+            Telefon = telefon.Trim();
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">Foglalas.cs</div><pre><code class="language-csharp">namespace KempingFoglalas
+{
+    internal class Foglalas
+    {
+        public Vendeg Vendeg { get; }                            // → 1 Vendeg
+        public int Ejszakak { get; }
+
+        public Foglalas(Vendeg vendeg, int ejszakak)
+        {
+            if (ejszakak &lt; 1)
+            {
+                throw new ArgumentException("Legalább egy éjszakát kell foglalni.");
+            }
+            Vendeg = vendeg;
+            Ejszakak = ejszakak;
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">Parcella.cs</div><pre><code class="language-csharp">namespace KempingFoglalas
+{
+    internal class Parcella
+    {
+        private Foglalas? _foglalas;                             // → 0..1 Foglalas
+
+        public int Szam { get; }
+        public Tipus Tipus { get; }
+        public int ArEjszaka { get; }
+        public bool Szabad =&gt; _foglalas == null;
+
+        public Parcella(int szam, Tipus tipus, int arEjszaka)
+        {
+            Szam = szam;
+            Tipus = tipus;
+            ArEjszaka = arEjszaka;
+        }
+
+        public void Kiad(Vendeg vendeg, int ejszakak)
+        {
+            if (!Szabad)
+            {
+                throw new InvalidOperationException($"{Szam}. parcella: foglalt.");
+            }
+            _foglalas = new Foglalas(vendeg, ejszakak);
+        }
+
+        public int Felszabadit()                                 // visszaadja a fizetendő összeget
+        {
+            if (_foglalas == null)
+            {
+                throw new InvalidOperationException($"{Szam}. parcella: nem lakik itt senki.");
+            }
+            int fizetendo = _foglalas.Ejszakak * ArEjszaka;
+            _foglalas = null;
+            return fizetendo;
+        }
+
+        public override string ToString()
+        {
+            string lako = _foglalas == null ? "szabad" : $"{_foglalas.Vendeg.Nev}, {_foglalas.Ejszakak} éj";
+            return $"{Szam,2}. {Tipus,-10}{ArEjszaka,7:N0} Ft/éj  {lako}";
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">Kemping.cs</div><pre><code class="language-csharp">namespace KempingFoglalas
+{
+    internal class Kemping
+    {
+        private readonly List&lt;Parcella&gt; _parcellak = new List&lt;Parcella&gt;();      // → * Parcella
+
+        public string Nev { get; }
+
+        public Kemping(string nev)
+        {
+            Nev = nev;
+        }
+
+        public void UjParcella(Tipus tipus, int arEjszaka)
+        {
+            _parcellak.Add(new Parcella(_parcellak.Count + 1, tipus, arEjszaka));   // kompozíció: ő készíti
+        }
+
+        public Parcella Erkezik(Vendeg vendeg, Tipus tipus, int ejszakak)
+        {
+            foreach (Parcella p in _parcellak)
+            {
+                if (p.Szabad &amp;&amp; p.Tipus == tipus)
+                {
+                    p.Kiad(vendeg, ejszakak);
+                    return p;
+                }
+            }
+            throw new InvalidOperationException($"Nincs szabad hely ebből: {tipus}.");
+        }
+
+        public int Tavozik(int szam)
+        {
+            if (szam &lt; 1 || szam &gt; _parcellak.Count)
+            {
+                throw new ArgumentException("Nincs ilyen számú parcella.");
+            }
+            return _parcellak[szam - 1].Felszabadit();
+        }
+
+        public List&lt;Parcella&gt; Parcellak()
+        {
+            return new List&lt;Parcella&gt;(_parcellak);
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">namespace KempingFoglalas
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Kemping kemping = new Kemping("Nádas Kemping");
+            kemping.UjParcella(Tipus.Sator, 4200);
+            kemping.UjParcella(Tipus.Sator, 4200);
+            kemping.UjParcella(Tipus.Lakokocsi, 6900);
+            kemping.UjParcella(Tipus.Fahaz, 15500);
+
+            char valasz;
+            do
+            {
+                Console.Clear();
+                Console.WriteLine($"=== {kemping.Nev} ===");
+                Console.WriteLine("1 – parcellák   2 – érkezés   3 – távozás   0 – kilépés");
+                valasz = Console.ReadKey(true).KeyChar;
+                try
+                {
+                    switch (valasz)
+                    {
+                        case '1':
+                            foreach (Parcella p in kemping.Parcellak())
+                            {
+                                Console.WriteLine(p);
+                            }
+                            break;
+                        case '2':
+                            Erkezes(kemping);
+                            break;
+                        case '3':
+                            int fizetendo = kemping.Tavozik(int.Parse(Beker("Parcella száma: ")));
+                            Console.WriteLine($"Fizetendő: {fizetendo:N0} Ft. Jó utat!");
+                            break;
+                    }
+                }
+                catch (FormatException)
+                {
+                    Console.WriteLine("Egész számot kérek.");
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine($"Nem sikerült: {e.Message}");
+                }
+                if (valasz != '0')
+                {
+                    Console.ReadKey(true);
+                }
+            } while (valasz != '0');
+        }
+
+        static void Erkezes(Kemping kemping)
+        {
+            string szoveg = Beker($"Típus ({string.Join(", ", Enum.GetNames&lt;Tipus&gt;())}): ");
+            if (!Enum.TryParse(szoveg, true, out Tipus tipus))
+            {
+                throw new ArgumentException("Nincs ilyen típus.");
+            }
+            Vendeg vendeg = new Vendeg(Beker("Név: "), Beker("Telefon: "));
+            int ejszakak = int.Parse(Beker("Hány éjszaka: "));
+            Parcella p = kemping.Erkezik(vendeg, tipus, ejszakak);
+            Console.WriteLine($"A parcella száma: {p.Szam}. Kellemes pihenést, {vendeg.Nev}!");
+        }
+
+        static string Beker(string kerdes)
+        {
+            Console.Write(kerdes);
+            return Console.ReadLine() ?? "";
+        }
+    }
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>~~~~~ képernyőtörlés ~~~~~
+=== Nádas Kemping ===
+1 – parcellák   2 – érkezés   3 – távozás   0 – kilépés
+<b class="ti">[1]</b>
+ 1. Sator       4 200 Ft/éj  szabad
+ 2. Sator       4 200 Ft/éj  szabad
+ 3. Lakokocsi   6 900 Ft/éj  szabad
+ 4. Fahaz      15 500 Ft/éj  szabad
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+=== Nádas Kemping ===
+1 – parcellák   2 – érkezés   3 – távozás   0 – kilépés
+<b class="ti">[2]</b>
+Típus (Sator, Lakokocsi, Fahaz): <b class="ti">Sator</b>
+Név: <b class="ti">Hegyi Nóra</b>
+Telefon: <b class="ti">555-0140</b>
+Hány éjszaka: <b class="ti">3</b>
+A parcella száma: 1. Kellemes pihenést, Hegyi Nóra!
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+=== Nádas Kemping ===
+1 – parcellák   2 – érkezés   3 – távozás   0 – kilépés
+<b class="ti">[2]</b>
+Típus (Sator, Lakokocsi, Fahaz): <b class="ti">Fahaz</b>
+Név: <b class="ti">Balla Ottó</b>
+Telefon: <b class="ti">555-0177</b>
+Hány éjszaka: <b class="ti">2</b>
+A parcella száma: 4. Kellemes pihenést, Balla Ottó!
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+=== Nádas Kemping ===
+1 – parcellák   2 – érkezés   3 – távozás   0 – kilépés
+<b class="ti">[2]</b>
+Típus (Sator, Lakokocsi, Fahaz): <b class="ti">fahaz</b>
+Név: <b class="ti">Szűcs Edit</b>
+Telefon: <b class="ti">555-0102</b>
+Hány éjszaka: <b class="ti">1</b>
+Nem sikerült: Nincs szabad hely ebből: Fahaz.
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+=== Nádas Kemping ===
+1 – parcellák   2 – érkezés   3 – távozás   0 – kilépés
+<b class="ti">[1]</b>
+ 1. Sator       4 200 Ft/éj  Hegyi Nóra, 3 éj
+ 2. Sator       4 200 Ft/éj  szabad
+ 3. Lakokocsi   6 900 Ft/éj  szabad
+ 4. Fahaz      15 500 Ft/éj  Balla Ottó, 2 éj
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+=== Nádas Kemping ===
+1 – parcellák   2 – érkezés   3 – távozás   0 – kilépés
+<b class="ti">[3]</b>
+Parcella száma: <b class="ti">1</b>
+Fizetendő: 12 600 Ft. Jó utat!
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+=== Nádas Kemping ===
+1 – parcellák   2 – érkezés   3 – távozás   0 – kilépés
+<b class="ti">[3]</b>
+Parcella száma: <b class="ti">1</b>
+Nem sikerült: 1. parcella: nem lakik itt senki.
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+=== Nádas Kemping ===
+1 – parcellák   2 – érkezés   3 – távozás   0 – kilépés
+<b class="ti">[0]</b></pre></div></div>
+<p>A <code>Foglalas</code> azért külön osztály, mert a vendég és az éjszakák száma <b>együtt</b> jelenik meg és <b>együtt</b> tűnik el. Ha két külön tulajdonság lenne a parcellán, kijelentkezéskor könnyen kimaradna az egyik.</p>
+<h3>Fejleszd tovább</h3>
+<ul>
+<li>Minden módosítást előbb a diagramon rajzolj be!</li>
+<li>Írd ki, mennyi bevétele volt eddig a kempingnek.</li>
+<li>Keresés vendégnév alapján: melyik parcellán lakik? Kell hozzá kétirányú kapcsolat?</li>
+<li>Lehessen kérni extrát (áram, kutya, kerékpár) napi díjjal. Milyen kapcsolat ez, és mi a számossága?</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="7. Gyakori hibák"><div class="wrap">
+<h2>7. Gyakori hibák</h2>
+<p class="point">A diagramot nem ellenőrzi fordító. Ezeket neked kell észrevenned.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Hiba</th><th>Miért baj?</th><th>Helyesen</th></tr></thead><tbody>
+<tr><td>a számosság a nyíl rossz végén áll</td><td>mást jelent: egy buszhoz sok járat, nem egy járathoz sok busz</td><td>olvasd fel: „egy <i>A</i>-hoz ennyi <i>B</i> tartozik”, a szám a <i>B</i> mellett legyen</td></tr>
+<tr><td>külön doboz a <code>string</code> vagy a <code>List</code> számára</td><td>zsúfolt lesz, és nem mond semmit</td><td>beépített típus: sor a dobozban; lista: <code>*</code> a nyíl végén</td></tr>
+<tr><td>a nyíl is ott van, és a tulajdonság is szerepel sorként</td><td>ugyanaz kétszer</td><td>elég a nyíl</td></tr>
+<tr><td><code>Ugyfel</code> helyett <code>UgyfelNeve : string</code></td><td>a telefonszámnak már nincs hol lennie, két azonos nevű ügyfél összekeveredik</td><td>külön osztály és nyíl</td></tr>
+<tr><td>minden osztály ismer minden osztályt</td><td>egy változtatás az egészet érinti</td><td>a lehető legkevesebb nyíl, inkább egyirányú</td></tr>
+<tr><td><code>Main</code>, <code>Program</code> és minden apró metódus is rákerül</td><td>elvész a lényeg</td><td>csak az kerüljön rá, ami a megértéshez kell</td></tr>
+</tbody></table></div>
+<p>A hibásan rajzolt számosság később hibás kódot szül. Melyik osztályban mi a hiba?</p>
+<div id="kvHi"><h4>Hibavadászat: illik a kód a diagramhoz?</h4></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="8. Kérdések"><div class="wrap">
+<h2>8. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a három része egy osztály dobozának?</summary><p>Felül a név, középen a mezők és tulajdonságok, alul a konstruktor és a metódusok.</p></details>
+<details><summary>Mit jelent a + és a − jel?</summary><p>A + public, a − private.</p></details>
+<details><summary>Hogyan jelöljük a static tagot?</summary><p>Aláhúzással.</p></details>
+<details><summary>Mit jelent a nyíl két osztály között?</summary><p>Azt, hogy az osztály, ahonnan a nyíl indul, ismeri a másikat: van olyan mezője vagy tulajdonsága, amelyik rá mutat.</p></details>
+<details><summary>Mit jelent a 0..1, a * és az 1..*?</summary><p>Nulla vagy egy; akárhány, akár nulla is; legalább egy.</p></details>
+<details><summary>Hogyan jelenik meg a kódban a 0..1 számosság?</summary><p>Olyan tulajdonság, amely null is lehet, például <code>Gazda? Gazda</code>.</p></details>
+<details><summary>Miért nehezebb a kétirányú kapcsolat?</summary><p>Ugyanaz az információ két helyen van, és a kettőt mindig együtt kell módosítani.</p></details>
+<details><summary>Mi a különbség az aggregáció és a kompozíció között?</summary><p>Aggregációnál a rész önállóan is létezik, kompozíciónál csak az egésszel együtt, és az egész hozza létre.</p></details>
+<details><summary>Hogyan indulsz el egy szöveges feladatból?</summary><p>A főnevekből osztályokat és tulajdonságokat, az igékből metódusokat keresek, aztán összekötöm a dobozokat, és minden nyílnál átgondolom a számosságot.</p></details>
+<details><summary>Miért nem kerül a metódus belseje a diagramra?</summary><p>A diagram azt mutatja, mit tud az osztály és kivel áll kapcsolatban, nem azt, hogyan csinálja.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Előző rész: <a href="../01-osztalyok-ismetles/jegyzet.html" style="color:var(--teal)">1. Osztályok ismétlése</a>. Következő rész: <a href="../03-oroklodes/jegyzet.html" style="color:var(--teal)">3. Öröklődés</a>.</p><p>A sorozat eddig elkészült részei: <a href="../01-osztalyok-ismetles/jegyzet.html" style="color:var(--teal)">1. Osztályok ismétlése</a> · <b>2. Osztálydiagram és kapcsolatok</b> · <a href="../03-oroklodes/jegyzet.html" style="color:var(--teal)">3. Öröklődés</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+/* ---- A kurzus közös szemléltetői ---- */
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const conH = s => escH(s).replace(/«([^»]*)»/g, '<b class="ti">$1</b>');
+const szinez = l => (window.Prism && Prism.languages.csharp) ? Prism.highlight(l, Prism.languages.csharp, 'csharp') : escH(l);
+
+/* Lépésenként futó kód. steps: [sor, konzolra kerülő szöveg, {változó: [típus, érték]} vagy null = törlés, magyarázat] */
+function lepteto(id, code, steps) {
+  const el = document.getElementById(id), lines = code.split('\n');
+  el.classList.add('lab', 'stp');
+  el.insertAdjacentHTML('beforeend', `<div class="lab-row"><div class="lc"></div><div><div class="mem"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>
+<p class="say" aria-live="polite"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Következő sor ▶</button><button class="bt g" type="button">Elölről</button></div>`);
+  const [bp, bn, br] = el.querySelectorAll('.btnrow button');
+  let i = 0;
+  const upd = () => {
+    const on = i ? steps[i - 1][0] : 0;
+    el.querySelector('.lc').innerHTML = lines.map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i>${k + 1}</i>${szinez(l) || ' '}</div>`).join('');
+    let out = '', vars = {}, last = {};
+    steps.slice(0, i).forEach((s, k) => { out += s[1]; last = s[2] || {}; for (const v in last) { if (last[v]) vars[v] = last[v]; else delete vars[v]; } });
+    el.querySelector('.con pre').innerHTML = conH(out) + '<span class="cur"></span>';
+    const n = Object.keys(vars);
+    el.querySelector('.mem').innerHTML = n.length ? n.map(v => `<div class="${last[v] ? 'new' : ''}"><b>${escH(v)} <small>${escH(vars[v][0])}</small></b><span>${escH(vars[v][1])}</span></div>`).join('') : '<p>Még nincs változó a memóriában.</p>';
+    el.querySelector('.mem').style.display = steps.some(s => s[2]) ? '' : 'none';
+    el.querySelector('.say').innerHTML = i ? steps[i - 1][3] : 'Kattints a „Következő sor” gombra, és figyeld, melyik sor mit csinál.';
+    bp.disabled = br.disabled = i === 0; bn.disabled = i === steps.length;
+  };
+  bn.addEventListener('click', () => { i++; upd(); });
+  bp.addEventListener('click', () => { i--; upd(); });
+  br.addEventListener('click', () => { i = 0; upd(); });
+  upd(); window.addEventListener('load', upd);
+}
+
+/* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, sor2 (a fordító által jelzett sor), uzenet, magy}] */
+function hibakereso(id, esetek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'hk');
+  el.insertAdjacentHTML('beforeend', `<div class="presets">${esetek.map((e, k) => `<button type="button">${k + 1}. program</button>`).join('')}</div><div class="lc"></div><div class="say" aria-live="polite"></div>`);
+  const bt = el.querySelectorAll('.presets button'), lc = el.querySelector('.lc'), say = el.querySelector('.say');
+  const load = k => {
+    const e = esetek[k];
+    bt.forEach((b, j) => b.setAttribute('aria-pressed', j === k));
+    lc.innerHTML = e.code.split('\n').map((l, j) => `<div data-s="${j + 1}" role="button" tabindex="0">${escH(l) || ' '}</div>`).join('');
+    say.innerHTML = '<p>Melyik sorban van a hiba? Kattints rá!</p>';
+    lc.querySelectorAll('div').forEach(d => {
+      const f = () => {
+        if (+d.dataset.s === e.sor || +d.dataset.s === e.sor2) {
+          d.className = 'jo';
+          say.innerHTML = `<p><b>Megvan!</b> ${e.magy}</p><p>A fordító üzenete: <code>${escH(e.uzenet)}</code></p>`;
+        } else if (!lc.querySelector('.jo')) { d.className = 'rossz'; say.innerHTML = '<p>Ez a sor rendben van, keresd tovább.</p>'; }
+      };
+      d.addEventListener('click', f);
+      d.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } });
+    });
+  };
+  bt.forEach((b, k) => b.addEventListener('click', () => load(k)));
+  load(0);
+}
+
+/* Gyors kérdések: [{k: kérdés (HTML), o: [lehetőségek], j: jó sorszáma, m: magyarázat}] */
+function kviz(id, kerdesek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  const ul = document.createElement('ul'); ul.className = 'kv'; el.appendChild(ul);
+  kerdesek.forEach(q => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div>${q.k}</div><div class="o">${q.o.map(o => `<button type="button">${escH(o)}</button>`).join('')}</div><p class="m" aria-live="polite"></p>`;
+    const b = li.querySelectorAll('button');
+    b.forEach((x, k) => x.addEventListener('click', () => {
+      b.forEach(y => y.classList.remove('rossz'));
+      if (k === q.j) { x.className = 'jo'; li.querySelector('.m').innerHTML = q.m; }
+      else if (!li.querySelector('.jo')) { x.className = 'rossz'; li.querySelector('.m').textContent = 'Nem ez az, próbáld újra.'; }
+    }));
+    ul.appendChild(li);
+  });
+}
+
+/* Error List-makett: állomásonként a valódi fordítói hibák. allomasok: [{sz, code, h: [[sor, kód, üzenet]]}] */
+function hibalista(id, allomasok) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  el.insertAdjacentHTML('beforeend', `<div class="lc"></div><div class="elist"></div><p class="say" aria-live="polite" style="min-height:3.2em"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Javítom ▶</button></div>`);
+  const [bp, bn] = el.querySelectorAll('.btnrow button');
+  let i = 0, on = 0;
+  const upd = () => {
+    const a = allomasok[i], sorok = a.h.map(h => h[0]);
+    el.querySelector('.lc').innerHTML = a.code.split('\n').map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i style="display:inline-block;width:26px;color:#5f8593;font-style:normal">${k + 1}</i><span style="${sorok.includes(k + 1) ? 'text-decoration:underline wavy #ff5c7a 1px;text-underline-offset:4px' : ''}">${escH(l) || ' '}</span></div>`).join('');
+    el.querySelector('.elist').innerHTML = `<div class="eh">Error List <b>⊗ ${a.h.length} Errors</b></div>` + (a.h.length ? a.h.map(h => `<button type="button" data-s="${h[0]}"><span>⊗ ${h[1]}</span><span>${escH(h[2])}</span><span>${h[0]}</span></button>`).join('') : '<p>Nincs hiba, a program elindítható.</p>');
+    el.querySelectorAll('.elist button').forEach(b => b.addEventListener('click', () => { on = +b.dataset.s; upd(); }));
+    el.querySelector('.say').innerHTML = a.sz;
+    bp.disabled = i === 0; bn.disabled = i === allomasok.length - 1;
+  };
+  bn.addEventListener('click', () => { i++; on = 0; upd(); });
+  bp.addEventListener('click', () => { i--; on = 0; upd(); });
+  upd();
+}
+
+/* Hibakereső-makett. nyom: [[sor, mélység, "belső|külső" hívási lista, {változó: érték}, kimenet hossza]], ki: a teljes kimenet */
+function hibakereso_ablak(id, code, nyom, ki, bp0, felt0) {
+  const el = document.getElementById(id), lines = code.split('\n'), futhato = new Set(nyom.map(n => n[0]));
+  el.classList.add('lab', 'dbg');
+  el.insertAdjacentHTML('beforeend', `<div class="btnrow dbtn"><button class="bt" type="button" data-p="f5"></button><button class="bt g" type="button" data-p="f10">F10 <small>átlépés</small></button><button class="bt g" type="button" data-p="f11">F11 <small>belépés</small></button><button class="bt g" type="button" data-p="ki">Shift+F11 <small>kilépés</small></button><button class="bt g" type="button" data-p="stop">Shift+F5 <small>leállítás</small></button></div>
+<div class="dgr2"><div><div class="dcode"></div><div class="exc"></div></div><div class="dpan"><div class="dlist"></div><div class="dstack"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>${felt0 ? `<div class="ctl" style="margin:10px 0 0"><label>A töréspont feltétele: <input type="text" value="${felt0}" spellcheck="false"></label><span class="err"></span></div>` : ''}<p class="say" aria-live="polite" style="min-height:3.2em;margin:10px 0 0"></p>`);
+  const q = s => el.querySelector(s), bp = new Set(bp0); let i = -1, vege = false, kiv = false, uz = '', regi = null, at = false; const [kiSz, hiba] = ki.split('!!');
+  const az = n => /^(1$|5|[aáeéiíoóöőuúüű])/i.test(n) ? 'az ' : 'a ';
+  const felt = v => {                                   /* egyszerű feltétel: valtozo op szám vagy "szöveg" */
+    if (!felt0) return true;
+    const t = q('input').value.trim(), m = t.match(/^(\w+)\s*(==|!=|<=|>=|<|>)\s*(-?[\d.]+|"[^"]*"|true|false)$/), e = q('.err');
+    if (!t) { e.textContent = ''; return true; }
+    if (!m) { e.textContent = 'Ezt a makett nem érti. Forma: i == 7'; return true; }
+    e.textContent = '';
+    if (!(m[1] in v)) return false;
+    const sz = x => isNaN(parseFloat(x)) ? x : parseFloat(String(x).replace(',', '.')), a = sz(v[m[1]]), b = sz(m[3]);
+    return { '==': a === b, '!=': a !== b, '<=': a <= b, '>=': a >= b, '<': a < b, '>': a > b }[m[2]];
+  };
+  const ugrik = (f, sz) => {
+    const mely = i >= 0 ? nyom[i][1] : 0; let j = i + 1; regi = i >= 0 ? nyom[i] : null;
+    while (j < nyom.length && !(f(nyom[j], mely) || (bp.has(nyom[j][0]) && felt(nyom[j][3])))) j++;
+    if (j >= nyom.length && hiba && !kiv) { i = nyom.length - 1; kiv = true; uz = `Kivétel ${az(nyom[i][0])}${nyom[i][0]}. sorban! A program itt áll, megnézheted a változókat. F5-re leáll.`; }
+    else if (j >= nyom.length) { i = nyom.length; vege = true; kiv = false; uz = hiba ? 'A program a kivétel miatt leállt.' : 'A program lefutott, a végéig nem volt több megállás.'; } else { at = nyom.slice(i + 1, j).some(n => n[1] > mely); i = j; uz = sz(nyom[j]); }
+    upd();
+  };
+  const all = n => bp.has(n[0]) ? `A program megállt ${az(n[0])}${n[0]}. sor töréspontjánál.` : `Most ${az(n[0])}${n[0]}. sor következik.`;
+  const P = {
+    f5: () => { if (vege) { i = -1; vege = false; } ugrik(() => false, all); },
+    f10: () => ugrik((n, m) => n[1] <= m, n => all(n) + (at ? ' Az előző sor teljesen lefutott, a benne hívott metódussal együtt.' : '')),
+    f11: () => { const m0 = nyom[i][1]; ugrik(() => true, n => n[1] > m0 ? `Beléptél ${az(n[2])}${n[2].split('|')[0]} metódusba.` : all(n)); },
+    ki: () => ugrik((n, m) => n[1] < m, n => `A metódus végigfutott, visszaértél ide: ${n[2].split('|')[0]}, ${n[0]}. sor.`),
+    stop: () => { i = -1; vege = kiv = false; uz = 'Leállítottad a programot.'; upd(); }
+  };
+  const upd = () => {
+    const fut = i >= 0 && !vege, a = fut ? nyom[i] : null, e = fut && regi && regi[2] === a[2] ? regi[3] : {};
+    q('.dcode').innerHTML = lines.map((l, k) => { const s = k + 1; return `<div class="${a && a[0] === s ? (kiv ? 'most kiv' : 'most') : ''}"><button type="button" ${futhato.has(s) ? '' : 'disabled'} class="${bp.has(s) ? 'bp' : ''}" data-s="${s}" aria-label="Töréspont ${s}. sor"></button><i>${s}</i><u>${l.match(/^ */)[0]}</u><span>${szinez(l.trimStart()) || ' '}</span></div>`; }).join('');
+    el.querySelectorAll('.dcode button').forEach(b => b.addEventListener('click', () => { const s = +b.dataset.s; bp.has(s) ? bp.delete(s) : bp.add(s); upd(); q(`.dcode button[data-s="${s}"]`).focus(); }));
+    const v = a ? Object.entries(a[3]) : [], loc = v.filter(x => x[0][0] !== '~'), w = v.filter(x => x[0][0] === '~');
+    const tab = (c, l) => `<div class="dt">${c}</div><table>${l.map(([n, x]) => `<tr class="${n in e && e[n] !== x ? 'valt' : ''}"><td>${escH(n.replace('~', ''))}</td><td>${escH(x)}</td></tr>`).join('') || '<tr><td colspan="2" class="ures">' + (fut ? 'még nincs változó' : 'csak megállított programnál látszik') + '</td></tr>'}</table>`;
+    q('.dlist').innerHTML = tab('Locals', loc) + (nyom.some(n => Object.keys(n[3]).some(x => x[0] === '~')) ? tab('Watch 1', w) : '');
+    q('.dstack').innerHTML = nyom.some(n => n[1] > 1) ? '<div class="dt">Call Stack</div>' + (a ? a[2].split('|').map((f, k) => `<div>${k ? '&nbsp;&nbsp;' : '➜ '}${escH(f)}</div>`).join('') : '<div class="ures">–</div>') : '';
+    q('.con pre').innerHTML = conH(vege ? kiSz : a ? (kiv ? kiSz : kiSz.slice(0, a[4])) : '') + (vege && hiba ? `<span style="color:#ff8fa3">Unhandled exception. ${escH(hiba)}</span>` : '') + (fut ? '<span class="cur"></span>' : '');
+    q('[data-p=f5]').innerHTML = `F5 <small>${fut ? 'folytatás' : 'indítás'}</small>`;
+    ['f10', 'f11', 'ki', 'stop'].forEach(p => { q(`[data-p=${p}]`).disabled = !fut || kiv && p !== 'stop'; }); if (fut && a[1] < 2) q('[data-p=ki]').disabled = true;
+    q('.exc').innerHTML = kiv ? `<b>Exception Unhandled</b><br>${escH(hiba)}` : '';
+    q('.say').textContent = uz || 'Kattints a sorszám elé: megjelenik a piros pont, a töréspont. Aztán indítsd el a programot (F5).';
+  };
+  el.querySelectorAll('.dbtn button').forEach(b => b.addEventListener('click', () => P[b.dataset.p]()));
+  upd(); window.addEventListener('load', upd);
+}
+
+/* Kódnagyító. tetelek: [felirat, [sorok], magyarázat] vagy null = elválasztó; uml: ha van, a tételek egy osztálydoboz sorai ($ = static) */
+function nagyito(id, code, tetelek, uml) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'ngy');
+  const fel = t => t[0] === '$' ? `<u>${escH(t.slice(1))}</u>` : uml ? escH(t) : t;
+  el.insertAdjacentHTML('beforeend', `<div class="lab-row"><div><div class="${uml ? 'ngu' : 'ngb'}">${uml ? `<b>${escH(uml)}</b><hr>` : ''}${tetelek.map((t, k) => t ? `<button type="button" data-k="${k}" aria-pressed="false">${fel(t[0])}</button>` : '<hr>').join('')}</div><p class="say" aria-live="polite">Kattints ${uml ? 'a diagram egyik sorára' : 'az egyik elemre'}, és a kódban kiemelődik a megfelelő rész.</p></div><div class="lc"></div></div>`);
+  const lc = el.querySelector('.lc'), bt = el.querySelectorAll('button'); let on = -1;
+  const upd = () => {
+    const S = on < 0 ? [] : tetelek[on][1];
+    lc.classList.toggle('van', on >= 0);
+    lc.innerHTML = code.split('\n').map((l, k) => `<div class="${S.includes(k + 1) ? 'on' : ''}">${szinez(l) || ' '}</div>`).join('');
+    bt.forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === on));
+    if (on >= 0) el.querySelector('.say').innerHTML = tetelek[on][2];
+  };
+  bt.forEach(b => b.addEventListener('click', () => { on = +b.dataset.k; upd(); }));
+  upd(); window.addEventListener('load', upd);
+}
+
+kviz("kvRe", [{"k": "Ház és szoba", "o": ["aggregáció", "kompozíció"], "j": 1, "m": "Ha a házat lebontják, a szobái is megszűnnek."}, {"k": "Zenekar és zenész", "o": ["aggregáció", "kompozíció"], "j": 0, "m": "Ha a zenekar feloszlik, a zenész megmarad, és beléphet egy másikba."}, {"k": "Dolgozat és a kérdései (csak ehhez a dolgozathoz írták őket)", "o": ["aggregáció", "kompozíció"], "j": 1, "m": "A kérdés önállóan nem él tovább. Ha viszont közös kérdésbankból válogatnánk, aggregáció lenne."}, {"k": "Lejátszási lista és dal", "o": ["aggregáció", "kompozíció"], "j": 0, "m": "Ugyanaz a dal több listán is szerepelhet, és a lista törlése után is megmarad."}, {"k": "<code>Mit jelent a számosság: Lista → * Dal</code>?", "o": ["Minden listán legalább egy dal van", "Egy listán akárhány dal lehet, akár egy sem", "Minden dal több listán szerepel"], "j": 1, "m": "A legalább egy jele <code>1..*</code> lenne. Arról, hogy egy dal hány listán szerepel, a nyíl másik vége beszélne."}]);
+kviz("kvHi", [{"k": "Diagram: <code>Terem → 0..1 Projektor</code>. Kód: <code>public Projektor Projektor { get; }</code>, a konstruktor kötelezően kéri.", "o": ["rendben van", "nem illik hozzá"], "j": 1, "m": "A 0..1 azt jelenti, hogy lehet projektor nélküli terem. <code>Projektor?</code> kell, és a konstruktor ne követelje meg."}, {"k": "Diagram: <code>Osztaly → * Diak</code>. Kód: <code>private readonly List&lt;Diak&gt; _diakok = new List&lt;Diak&gt;();</code>", "o": ["rendben van", "nem illik hozzá"], "j": 0, "m": "A csillag a kódban lista. Az üres osztály is megengedett."}, {"k": "Diagram: <code>Csapat → 1..* Jatekos</code>. Kód: a konstruktor csak a csapat nevét kéri, a lista üresen indul.", "o": ["rendben van", "nem illik hozzá"], "j": 1, "m": "Így létrejöhet csapat játékos nélkül. A konstruktor kérje el az első játékost."}, {"k": "Diagram: <code>Auto → 1 Tulajdonos</code>. Kód: <code>public string TulajdonosNeve { get; }</code>", "o": ["rendben van", "nem illik hozzá"], "j": 1, "m": "A nyíl <code>Tulajdonos</code> típusú objektumot ígér, a kód csak egy szöveget tárol."}, {"k": "Diagram: teli rombusz, <code>Album ◆→ * Oldal</code>. Kód: az <code>Album</code> metódusa <code>_oldalak.Add(new Oldal(…))</code>, a listát nem adja ki.", "o": ["rendben van", "nem illik hozzá"], "j": 0, "m": "Kompozíció: az oldalakat maga az album hozza létre, kívülről nem férnek hozzá."}]);
+nagyito("ngPr", "class Parcella\n{\n    private static int _kovetkezo = 1;\n\n    public int Szam { get; }\n    public int ArEjszaka { get; }\n    public bool Foglalt { get; private set; }\n\n    public Parcella(int arEjszaka)\n    {\n        Szam = _kovetkezo;\n        _kovetkezo++;\n        ArEjszaka = arEjszaka;\n    }\n\n    public void Elfoglal()\n    {\n        Foglalt = true;\n    }\n\n    public int Fizetendo(int ejszaka)\n    {\n        return ArEjszaka * ejszaka;\n    }\n}", [["$- _kovetkezo : int", [3], "A mínusz jel: <code>private</code>. Az aláhúzás: <code>static</code>. A típus a név <b>után</b> áll, kettősponttal."], ["+ Szam : int", [5], "A plusz jel: <code>public</code>. Hogy <code>{ get; }</code> vagy <code>private set</code> van mögötte, azt a diagram legtöbbször nem jelöli."], ["+ ArEjszaka : int", [6], "Ugyanígy."], ["+ Foglalt : bool", [7], "Kívülről csak olvasható, de ez is plusz jelet kap, mert látszik."], null, ["+ Parcella(arEjszaka : int)", [9, 10, 11, 12, 13, 14], "A konstruktor neve az osztályé, visszatérési típusa nincs."], ["+ Elfoglal()", [16, 17, 18, 19], "<code>void</code> esetén a zárójel után nem írunk semmit."], ["+ Fizetendo(ejszaka : int) : int", [21, 22, 23, 24], "A zárójelben a paraméterek, a végén a visszatérési típus. A metódus <b>belseje</b> soha nem kerül a diagramra."]], "Parcella");
+{
+  const $ = i => document.getElementById(i), A = [
+    ['1', 'Pontosan egy', ['public Gazda Gazda { get; private set; }', '', 'public Kutya(string nev, Gazda gazda)      // kötelező megadni'], 'Minden kutyának <b>pontosan egy</b> gazdája van. Gazda nélkül nem is jöhet létre, ezért a konstruktor kéri. A gazda személye változhat, de <code>null</code> sosem lehet.'],
+    ['0..1', 'Nulla vagy egy', ['public Gazda? Gazda { get; private set; }', '', 'public Kutya(string nev)                   // még nincs gazdája'], 'Egy menhelyi kutyának <b>lehet, hogy nincs</b> gazdája. A kódban ezt a kérdőjel és a <code>null</code> jelenti: használat előtt ellenőrizni kell.'],
+    ['*', 'Akárhány, akár nulla is', ['private readonly List<Gazda> _gazdak = new List<Gazda>();', '', 'public void UjGazda(Gazda g)'], 'Az egész családé a kutya: <b>akárhány</b> gazda lehet, akár egy sem. A kódban ez lista. Az üres lista is rendben van.'],
+    ['1..*', 'Legalább egy', ['private readonly List<Gazda> _gazdak = new List<Gazda>();', '', 'public Kutya(string nev, Gazda elso)       // az elsőt rögtön kérjük', 'public void GazdaTorles(Gazda g)           // az utolsót nem engedi'], '<b>Legalább egy</b> gazda kell. A lista ezt magától nem tudja, neked kell betartatni: a konstruktor elkéri az elsőt, a törlés pedig kivételt dob az utolsónál.']];
+  const b = $('szS').querySelectorAll('button'); let i = 0;
+  const f = () => {
+    b.forEach((x, k) => x.setAttribute('aria-pressed', k === i));
+    $('szU').innerHTML = `<svg viewBox="0 0 460 74" width="460" height="74" role="img" aria-label="Kutya és Gazda, számosság: ${A[i][0]}"><g transform="translate(8,18)"><rect class="ub" width="110" height="38" rx="4"/><text class="un" x="55" y="24" text-anchor="middle">Kutya</text></g><g transform="translate(340,18)"><rect class="ub" width="110" height="38" rx="4"/><text class="un" x="55" y="24" text-anchor="middle">Gazda</text></g><line class="uv" x1="118" y1="37" x2="340" y2="37"/><polyline class="uv" points="329,31 340,37 329,43"/><text class="um" x="316" y="29" text-anchor="end">${A[i][0]}</text></svg>`;
+    $('szC').innerHTML = A[i][2].map(l => `<div>${szinez(l) || ' '}</div>`).join(''); $('szM').innerHTML = A[i][3];
+  };
+  b.forEach((x, k) => x.addEventListener('click', () => { i = k; f(); })); f(); window.addEventListener('load', f);
+}
+
+{
+  const N = ['osztály', 'tulajdonság', 'metódus'], b = document.querySelectorAll('#szoS button'), U = [...document.querySelectorAll('#szoT u')], M = document.getElementById('szoM'); let i = 0, db = 0;
+  const f = () => b.forEach((x, k) => x.setAttribute('aria-pressed', k === i));
+  b.forEach((x, k) => x.addEventListener('click', () => { i = k; f(); const h = U.filter(u => +u.dataset.t === k && !u.className).length; M.innerHTML = h ? `Keress a szövegben ${h} ilyet: <b>${N[k]}</b>.` : `Ebből már megvan mind: <b>${N[k]}</b>.`; }));
+  U.forEach(u => { u.tabIndex = 0; u.setAttribute('role', 'button'); const g = () => {
+    if (u.className) { M.innerHTML = u.dataset.m; return; }
+    if (+u.dataset.t !== i) { M.innerHTML = `„${u.textContent}”: ez nem ${N[i]}. ${i === 2 ? 'Metódus az, ami <b>történik</b>.' : i === 0 ? 'Osztály az lesz, aminek <b>több saját adata</b> van, vagy listát kezel.' : 'Tulajdonság az, ami <b>egyetlen értékkel</b> leírható.'}`; return; }
+    u.className = 'k' + i; db++; M.innerHTML = u.dataset.m + (db === U.length ? ' <b>Megvan mind, lent láthatod a kész diagramot.</b>' : ''); if (db === U.length) document.getElementById('szoD').open = true;
+  }; u.addEventListener('click', g); u.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); g(); } }); });
+  f(); M.innerHTML = 'Válaszd ki, mit keresel, és kattints a szövegben az aláhúzott szavakra!';
+}
+</script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>
