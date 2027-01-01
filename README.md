@@ -20,6 +20,9 @@ Programozás a nulláról, semmilyen előismeret nem kell hozzá. A példák a b
 | 4 | [Bekérés és átalakítás](anyagok/python-alapok/04-bekeres-es-atalakitas/jegyzet.html) | [pizzarendeles](anyagok/python-alapok/mintaprojektek/pizzarendeles/) |
 | 5 | [Számolás](anyagok/python-alapok/05-szamolas/jegyzet.html) | [filmmaraton](anyagok/python-alapok/mintaprojektek/filmmaraton/) |
 | 6 | [Elágazás I.: if és else](anyagok/python-alapok/06-elagazas-1/jegyzet.html) | [hullamvasut](anyagok/python-alapok/mintaprojektek/hullamvasut/) |
+| 7 | [Elágazás II.: elif és összetett feltételek](anyagok/python-alapok/07-elagazas-2/jegyzet.html) | [strandbelepo](anyagok/python-alapok/mintaprojektek/strandbelepo/) |
+| 8 | [A for ciklus](anyagok/python-alapok/08-for-ciklus/jegyzet.html) | [futoterv](anyagok/python-alapok/mintaprojektek/futoterv/) |
+| 9 | [Gyűjtés és véletlen](anyagok/python-alapok/09-gyujtes-es-veletlen/jegyzet.html) | [kockaparbaj](anyagok/python-alapok/mintaprojektek/kockaparbaj/) |
 
 ### Adatbázis I.
 
