@@ -8,6 +8,16 @@ Minden jegyzet önálló HTML-oldal, a mintaprojektek a jegyzetek példáit tart
 
 ## Kurzusok
 
+### Python alapok
+
+Programozás a nulláról, semmilyen előismeret nem kell hozzá. A példák a böngészőben futtathatók, a gyakorlatok a lapon ellenőrizhetők. A végpont az ágazati alapvizsga. A sorozat folyamatosan bővül.
+
+| # | Rész | Mintaprojekt |
+|---|---|---|
+| 1 | [Mi az a program?](anyagok/python-alapok/01-mi-az-a-program/jegyzet.html) | [mozijegy](anyagok/python-alapok/mintaprojektek/mozijegy/) |
+| 2 | [A munkakörnyezet: VS Code](anyagok/python-alapok/02-munkakornyezet/jegyzet.html) | [hibavadaszat](anyagok/python-alapok/mintaprojektek/hibavadaszat/) |
+| 3 | [Változók és típusok](anyagok/python-alapok/03-valtozok-es-tipusok/jegyzet.html) | [videocsatorna](anyagok/python-alapok/mintaprojektek/videocsatorna/) |
+
 ### Adatbázis I.
 
 Adatbázis-kezelés és SQL a nulláról, fejlesztőknek és üzemeltetőknek, egy informatikai szerviz példáján. A jegyzetekben az SQL-utasítások böngészőben futtathatók. A sorozat 18 részből áll, és teljes.
@@ -226,6 +236,7 @@ Minden mintaprojekt mappájában van egy `README.md` a pontos lépésekkel. Röv
 - **Angular:** `npm install`, majd `npm start` (a 12–15. részhez előtte `npm run api`, a 16. résztől a mellette lévő Laravel API: `php artisan serve`)
 - **Laravel:** `composer install`, `.env.example` → `.env`, `php artisan key:generate`, `php artisan serve`
 - **Laravel fullstack:** ugyanez, és a `serve` előtt `npm install`, majd `npm run build`
+- **Python alapok:** a mappa megnyitása VS Code-ban, majd a `main.py` futtatása a ▷ gombbal
 - **Adatbázis I.:** a `szerviz.sql` importálása phpMyAdminban vagy parancssorból
 - **C# alapok:** a `.slnx` megnyitása Visual Studióban, majd F5
 - **C# WPF:** a `.slnx` megnyitása Visual Studióban, majd F5; adatbázis nem kell hozzá
