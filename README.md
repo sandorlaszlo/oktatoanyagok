@@ -106,6 +106,9 @@ Dinamikus weboldalak PHP-val, egy Lemezbolt példáján. C#- és JavaScript-isme
 | 7 | [Szűrés, rendezés, összesítés](anyagok/php-alapok/07-szures-rendezes-osszesites/jegyzet.html) | [lemezbolt-kereso](anyagok/php-alapok/mintaprojektek/lemezbolt-kereso/) |
 | 8 | [JSON-fájlok, dátumok, ékezetes szövegek](anyagok/php-alapok/08-json-datum-ekezet/jegyzet.html) | [koncertnaptar](anyagok/php-alapok/mintaprojektek/koncertnaptar/) |
 | 9 | [Hibakeresés](anyagok/php-alapok/09-hibakereses/jegyzet.html) | [rendelesek](anyagok/php-alapok/mintaprojektek/rendelesek/) |
+| 10 | [Kereső és szűrő űrlappal](anyagok/php-alapok/10-kereso-get/jegyzet.html) | [lemezbolt-urlappal](anyagok/php-alapok/mintaprojektek/lemezbolt-urlappal/) |
+| 11 | [Részletek oldal, közös fejléc, 404](anyagok/php-alapok/11-reszletek-kozos-fejlec-404/jegyzet.html) | [lemezbolt-reszletek](anyagok/php-alapok/mintaprojektek/lemezbolt-reszletek/) |
+| 12 | [POST és ellenőrzés](anyagok/php-alapok/12-post-es-ellenorzes/jegyzet.html) | [lemez-felvetel](anyagok/php-alapok/mintaprojektek/lemez-felvetel/) |
 
 ### Laravel REST API
 
