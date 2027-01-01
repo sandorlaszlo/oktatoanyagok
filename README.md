@@ -23,6 +23,8 @@ Programozás a nulláról, semmilyen előismeret nem kell hozzá. A példák a b
 | 7 | [Elágazás II.: elif és összetett feltételek](anyagok/python-alapok/07-elagazas-2/jegyzet.html) | [strandbelepo](anyagok/python-alapok/mintaprojektek/strandbelepo/) |
 | 8 | [A for ciklus](anyagok/python-alapok/08-for-ciklus/jegyzet.html) | [futoterv](anyagok/python-alapok/mintaprojektek/futoterv/) |
 | 9 | [Gyűjtés és véletlen](anyagok/python-alapok/09-gyujtes-es-veletlen/jegyzet.html) | [kockaparbaj](anyagok/python-alapok/mintaprojektek/kockaparbaj/) |
+| 10 | [A while ciklus](anyagok/python-alapok/10-while-ciklus/jegyzet.html) | [sarkanyvadaszat](anyagok/python-alapok/mintaprojektek/sarkanyvadaszat/) |
+| 11 | [Algoritmusok számokkal](anyagok/python-alapok/11-algoritmusok/jegyzet.html) | [szamnyomozo](anyagok/python-alapok/mintaprojektek/szamnyomozo/) |
 
 ### Adatbázis I.
 
