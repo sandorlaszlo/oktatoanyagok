@@ -100,6 +100,8 @@ Dinamikus weboldalak PHP-val, egy Lemezbolt példáján. C#- és JavaScript-isme
 | 1 | [Hogyan készül egy PHP-oldal?](anyagok/php-alapok/01-hogyan-keszul-egy-php-oldal/jegyzet.html) | [lemezbolt-nyito](anyagok/php-alapok/mintaprojektek/lemezbolt-nyito/) |
 | 2 | [Változók, típusok, szövegek](anyagok/php-alapok/02-valtozok-tipusok-szovegek/jegyzet.html) | [lemez-adatlap](anyagok/php-alapok/mintaprojektek/lemez-adatlap/) |
 | 3 | [Elágazás és ciklus HTML-ben](anyagok/php-alapok/03-elagazas-es-ciklus-html-ben/jegyzet.html) | [het-lemeze](anyagok/php-alapok/mintaprojektek/het-lemeze/) |
+| 4 | [Tömbök](anyagok/php-alapok/04-tombok/jegyzet.html) | [leltar](anyagok/php-alapok/mintaprojektek/leltar/) |
+| 5 | [Függvények és több fájl](anyagok/php-alapok/05-fuggvenyek-es-tobb-fajl/jegyzet.html) | [lemezbolt-polc](anyagok/php-alapok/mintaprojektek/lemezbolt-polc/) |
 
 ### Laravel REST API
 

@@ -319,6 +319,12 @@ kbd{font:600 12.5px "JetBrains Mono",monospace;background:var(--bg);border:1.5px
 .nyelvek pre{margin:0;padding:10px 12px 12px;font:13px/1.55 "JetBrains Mono",Consolas,monospace;color:#e6f1f4;overflow-x:auto}
 .nyelvek pre code{background:none;padding:0;font:inherit;overflow-wrap:normal}
 .mcim{margin:12px 0 6px;font-weight:600;font-size:15px}.mcim+.eri{margin-top:0!important}
+/* fájlfülek */
+.ft{display:flex;overflow-x:auto;scrollbar-width:thin;gap:4px;padding:0 6px}
+.ft button{font:600 13px "JetBrains Mono",monospace;border:0;border-radius:8px 8px 0 0;background:var(--ice);color:var(--mute);padding:7px 13px;min-height:34px;flex:none;cursor:pointer}
+.ft button[aria-pressed=true]{background:var(--code);color:#e6f1f4;box-shadow:inset 0 2px 0 #8f9bd6}
+.ft button:focus-visible{outline:3px solid var(--pink);outline-offset:-2px}
+.cb.mf .copy{top:44px}.cb.mf .fn~.copy{top:66px}.mfn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:8px 0 4px}
 </style>
 </head>
 <body>
@@ -930,7 +936,7 @@ $mufajok = ["rock", "blues"];
 <details><summary>Mi kerül a fájl tetejére, és mi az aljára?</summary><p>Felülre az adatok, a számolás és a döntések, alulra a HTML-sablon.</p></details>
 </div></section>
 </main>
-<footer><div class="wrap"><p>Előző rész: <a href="../02-valtozok-tipusok-szovegek/jegyzet.html" style="color:var(--teal)">2. Változók, típusok, szövegek</a>. Következő rész: 4. Tömbök (készül).</p><p>A sorozat eddig elkészült részei: <a href="../01-hogyan-keszul-egy-php-oldal/jegyzet.html" style="color:var(--teal)">1. Hogyan készül egy PHP-oldal?</a> · <a href="../02-valtozok-tipusok-szovegek/jegyzet.html" style="color:var(--teal)">2. Változók, típusok, szövegek</a> · <b>3. Elágazás és ciklus HTML-ben</b></p></div></footer>
+<footer><div class="wrap"><p>Előző rész: <a href="../02-valtozok-tipusok-szovegek/jegyzet.html" style="color:var(--teal)">2. Változók, típusok, szövegek</a>. Következő rész: <a href="../04-tombok/jegyzet.html" style="color:var(--teal)">4. Tömbök</a>.</p><p>A sorozat eddig elkészült részei: <a href="../01-hogyan-keszul-egy-php-oldal/jegyzet.html" style="color:var(--teal)">1. Hogyan készül egy PHP-oldal?</a> · <a href="../02-valtozok-tipusok-szovegek/jegyzet.html" style="color:var(--teal)">2. Változók, típusok, szövegek</a> · <b>3. Elágazás és ciklus HTML-ben</b> · <a href="../04-tombok/jegyzet.html" style="color:var(--teal)">4. Tömbök</a> · <a href="../05-fuggvenyek-es-tobb-fajl/jegyzet.html" style="color:var(--teal)">5. Függvények és több fájl</a></p></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
@@ -941,6 +947,9 @@ const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace
 const conH = s => escH(s).replace(/«([^»]*)»/g, '<b class="ti">$1</b>');
 /* Színezés: a <?php nélküli részlet HTML-ként színeződik */
 const szinez = (l, ny = 'php') => { const L = window.Prism && Prism.languages[ny]; return L ? Prism.highlight(l, L, ny) : escH(l); };
+
+/* PHP-sor színezése <?php nélkül, a jel elrejtésével */
+const szinezP = l => szinez('<?php ' + l).replace(/^((?:<span[^>]*>)*)&lt;\?php(<\/span>)?\s*/, '$1$2');
 
 /* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, sor2 (a PHP által jelzett sor), uzenet, magy}] */
 function hibakereso(id, esetek) {
@@ -1022,7 +1031,7 @@ sorba("soSab", ["<?php $koncertek = [\"Győr\", \"Pécs\"] ?>", "<?php if (count
     const b = document.createElement('button');
     b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
     b.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      try { await navigator.clipboard.writeText((cb.querySelector('pre:not([hidden]) code') || cb.querySelector('code')).innerText); b.textContent = 'Másolva'; }
       catch (e) { b.textContent = 'Jelöld ki'; }
       setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
     });
@@ -1054,8 +1063,9 @@ sorba("soSab", ["<?php $koncertek = [\"Győr\", \"Pécs\"] ?>", "<?php if (count
 <script>
 /* ---- PHP a böngészőben (php-wasm). A csomag webes változata workerben fut, ezért kell a window és a document pótlása. Az első futtatáskor töltődik le, utána a böngésző gyorsítótárából jön. ---- */
 const PHPURL = 'https://cdn.jsdelivr.net/npm/php-wasm@0.2.0/', MBURL = 'https://cdn.jsdelivr.net/npm/php-wasm-mbstring@0.2.0/';
-const PHPMAG = "/* A PHP-futtató magja: ugyanez fut a böngészőben (worker) és a jegyzet építésekor (Node).\n   keres: { fajlok: {név: tartalom}, fo: 'index.php', get: {}, post: {}, metodus, uri } → { ki, all: 'kesz' | 'hiba' } */\nfunction fajlokra(kod, fo = 'index.php') {\n  const d = kod.split(/^(?:\\/\\/|#|<!--) =+ ([\\w\\/-]+\\.\\w+) =+(?: -->)?[ ]*\\n/m);\n  if (d.length === 1) return { [fo]: kod };\n  const f = {}; for (let i = 1; i < d.length; i += 2) f[d[i]] = d[i + 1].replace(/\\n+$/, '') + '\\n';\n  return f;\n}\n/* Ellenőrzéshez: a program elején lévő változók más értékkel. csere: {nev: 'PHP-kifejezés'} */\nfunction cserel(kod, csere) {\n  const nincs = [];\n  for (const [n, e] of Object.entries(csere || {})) {\n    let volt = false; kod = kod.replace(new RegExp('(^|[\\\\s;{])\\\\$' + n + '\\\\s*=(?![=>])\\\\s*(?:\"[^\"]*\"|\\'[^\\']*\\'|[^;])*;'), (m, a) => { volt = true; return a + '$' + n + ' = ' + e + ';'; });\n    if (!volt) nincs.push('$' + n);\n  }\n  return { kod, nincs };\n}\n/* Minden futás friss PHP-példányt kap: a refresh() a második alkalommal elveszíti az mbstringet */\nasync function phpFut(php, k) {\n  const FS = (await php.binary).FS, fo = k.fo || 'index.php', J = x => `json_decode(base64_decode('${btoa(unescape(encodeURIComponent(JSON.stringify(x))))}'), true)`;\n  const torol = p => { for (const n of FS.readdir(p)) if (n !== '.' && n !== '..') { const q = p + '/' + n; if (FS.isDir(FS.stat(q).mode)) { torol(q); FS.rmdir(q); } else FS.unlink(q); } };\n  if (FS.analyzePath('/app').exists) torol('/app'); else FS.mkdir('/app');\n  for (const [n, t] of Object.entries(k.fajlok)) { const r = n.split('/'); r.pop(); let p = '/app'; for (const x of r) { p += '/' + x; if (!FS.analyzePath(p).exists) FS.mkdir(p); } FS.writeFile('/app/' + n, t); }\n  let ki = ''; const be = e => { ki += e.detail.join(''); }; php.addEventListener('output', be);\n  const sv = { REQUEST_METHOD: k.metodus || 'GET', REQUEST_URI: k.uri || '/' + fo, SCRIPT_NAME: '/' + fo, PHP_SELF: '/' + fo, SCRIPT_FILENAME: '/app/' + fo, HTTP_HOST: 'localhost:3000', SERVER_NAME: 'localhost', SERVER_PORT: '3000', SERVER_SOFTWARE: 'PHP Development Server', REMOTE_ADDR: '127.0.0.1' };\n  let all = 'kesz';\n  try {\n    await php.run(`<?php ini_set('html_errors', '1'); chdir('/app'); $_GET = ${J(k.get || {})}; $_POST = ${J(k.post || {})}; $_REQUEST = $_GET + $_POST; $_SERVER = ${J(sv)} + ['REQUEST_TIME' => time(), 'REQUEST_TIME_FLOAT' => microtime(true)]; $_ENV = []; unset($argv, $argc); require '/app/${fo}';`);\n  } catch (e) { all = 'hiba'; }\n  php.flush && php.flush(); php.removeEventListener('output', be);\n  ki = ki.replace(/\\/app\\//g, '').replace(/\\n#\\d+ [^\\n]*php-wasm run script[^\\n]*(?=\\n#\\d+ \\{main\\})/g, '').replace(/\\n#\\d+ \\{main\\}/g, '\\n#' + 0 + ' {main}').replace(/<br \\/>\\n<b>PHP /g, '<br />\\n<b>');\n  ki = ki.replace(/(on line <b>\\d+<\\/b><br \\/>\\n)Stack trace:\\n#0 \\{main\\}\\n?/g, '$1');   // a 8.5 a fordítási hibák után is kiírja\n  if (/<b>(Fatal error|Parse error)<\\/b>/.test(ki)) all = 'hiba';\n  return { ki, all };\n}\nconst PHPINI = 'html_errors=1\\ndisplay_errors=1\\nlog_errors=0\\nerror_reporting=32767\\ndate.timezone=Europe/Budapest\\noutput_buffering=4096\\n';\n";
-const { cserel } = new Function(PHPMAG + '\nreturn { cserel };')();
+const PHPMAG = "/* A PHP-futtató magja: ugyanez fut a böngészőben (worker) és a jegyzet építésekor (Node).\n   keres: { fajlok: {név: tartalom}, fo: 'index.php', get: {}, post: {}, metodus, uri } → { ki, all: 'kesz' | 'hiba' } */\nfunction fajlokra(kod, fo = 'index.php') {\n  const d = kod.split(/^(?:\\/\\/|#|<!--) =+ ([\\w\\/-]+\\.\\w+) =+(?: -->)?[ ]*\\n/m);\n  if (d.length === 1) return { [fo]: kod };\n  const f = {}; for (let i = 1; i < d.length; i += 2) f[d[i]] = d[i + 1].replace(/\\n+$/, '') + '\\n';\n  return f;\n}\n/* Ellenőrzéshez: a program elején lévő változók más értékkel. csere: {nev: 'PHP-kifejezés'} */\nfunction cserel(kod, csere) {\n  const nincs = [];\n  for (const [n, e] of Object.entries(csere || {})) {\n    let volt = false; kod = kod.replace(new RegExp('(^|[\\\\s;{])\\\\$' + n + '\\\\s*=(?![=>])\\\\s*(?:\"[^\"]*\"|\\'[^\\']*\\'|[^;])*;'), (m, a) => { volt = true; return a + '$' + n + ' = ' + e + ';'; });\n    if (!volt) nincs.push('$' + n);\n  }\n  return { kod, nincs };\n}\n/* Minden futás friss PHP-példányt kap: a refresh() a második alkalommal elveszíti az mbstringet */\nconst egyben = f => Object.entries(f).map(([n, t]) => `// ===== ${n} =====\\n${t.replace(/\\n+$/, '')}\\n`).join('\\n');\nasync function phpFut(php, k) {\n  const FS = (await php.binary).FS, fo = k.fo || 'index.php', J = x => `json_decode(base64_decode('${btoa(unescape(encodeURIComponent(JSON.stringify(x))))}'), true)`;\n  const torol = p => { for (const n of FS.readdir(p)) if (n !== '.' && n !== '..') { const q = p + '/' + n; if (FS.isDir(FS.stat(q).mode)) { torol(q); FS.rmdir(q); } else FS.unlink(q); } };\n  if (FS.analyzePath('/app').exists) torol('/app'); else FS.mkdir('/app');\n  for (const [n, t] of Object.entries(k.fajlok)) { const r = n.split('/'); r.pop(); let p = '/app'; for (const x of r) { p += '/' + x; if (!FS.analyzePath(p).exists) FS.mkdir(p); } FS.writeFile('/app/' + n, t); }\n  let ki = ''; const be = e => { ki += e.detail.join(''); }; php.addEventListener('output', be);\n  const sv = { REQUEST_METHOD: k.metodus || 'GET', REQUEST_URI: k.uri || '/' + fo, SCRIPT_NAME: '/' + fo, PHP_SELF: '/' + fo, SCRIPT_FILENAME: '/app/' + fo, HTTP_HOST: 'localhost:3000', SERVER_NAME: 'localhost', SERVER_PORT: '3000', SERVER_SOFTWARE: 'PHP Development Server', REMOTE_ADDR: '127.0.0.1' };\n  let all = 'kesz';\n  try {\n    await php.run(`<?php ini_set('html_errors', '1'); chdir('/app'); $_GET = ${J(k.get || {})}; $_POST = ${J(k.post || {})}; $_REQUEST = $_GET + $_POST; $_SERVER = ${J(sv)} + ['REQUEST_TIME' => time(), 'REQUEST_TIME_FLOAT' => microtime(true)]; $_ENV = []; unset($argv, $argc); require '/app/${fo}';`);\n  } catch (e) { all = 'hiba'; }\n  php.flush && php.flush(); php.removeEventListener('output', be);\n  ki = ki.replace(/\\/app\\//g, '').replace(/\\n#\\d+ [^\\n]*php-wasm run script[^\\n]*(?=\\n#\\d+ \\{main\\})/g, '').replace(/Stack trace:\\n((?:#\\d+ (?!\\{main\\}).*\\n)*)#\\d+ \\{main\\}/g, (m, e) => `Stack trace:\\n${e}#${e.split('\\n').length - 1} {main}`).replace(/<br \\/>\\n<b>PHP /g, '<br />\\n<b>');\n  ki = ki.replace(/(on line <b>\\d+<\\/b><br \\/>\\n)Stack trace:\\n#0 \\{main\\}\\n?/g, '$1');   // a 8.5 a fordítási hibák után is kiírja\n  if (/<b>(Fatal error|Parse error)<\\/b>/.test(ki)) all = 'hiba';\n  return { ki, all };\n}\nconst PHPINI = 'html_errors=1\\ndisplay_errors=1\\nlog_errors=0\\nerror_reporting=32767\\ndate.timezone=Europe/Budapest\\noutput_buffering=4096\\n';\n";
+const { cserel, fajlokra, egyben } = new Function(PHPMAG + '\nreturn { cserel, fajlokra, egyben };')();
+const tobb = kod => Object.keys(fajlokra(kod)).length > 1;
 const PhpGep = {
   w: null, kesz: null, feladat: null, nem: null,
   indit() {
@@ -1101,6 +1111,14 @@ const forrasH = ki => { let o = '', i = 0; for (const m of ki.matchAll(HIBARE)) 
 
 /* A leggyakoribb hibaüzenetek magyarul */
 const MAGYAR = [
+  [/Failed opening required '(.+?)'|(?:require|include)(?:_once)?\((.+?)\): Failed to open stream/, m => `Nincs ilyen fájl: <code>${escH(m[1] || m[2])}</code>. Jó a neve és a mappája?`],
+  [/Cannot redeclare (?:function )?(\S+?)\(\)/, m => `A <code>${escH(m[1])}</code> függvény kétszer jött létre. Kétszer töltötted be a fájlját? Használj <code>require_once</code>-ot.`],
+  [/Unknown named parameter \$(\S+)/, m => `A függvénynek nincs <code>$${escH(m[1])}</code> nevű paramétere.`],
+  [/Return value must be of type (\S+), (\w+) (?:returned|given)/, m => `A függvény <code>${escH(m[1])}</code> értéket ígért, de <code>${escH(m[2])}</code> lett belőle. Kimaradt egy <code>return</code>?`],
+  [/Undefined array key (\d+|-\d+)/, m => `A tömbben nincs <code>${escH(m[1])}</code> kulcsú elem. Az első elem kulcsa általában 0.`],
+  [/Cannot access offset of type|Illegal offset type/, () => 'Tömb kulcsa csak szám vagy szöveg lehet.'],
+  [/Trying to access array offset on (?:value of type )?(\w+)/, m => `Ez nem tömb, hanem <code>${escH(m[1])}</code>, ezért nincs eleme.`],
+  [/foreach\(\) argument must be of type array\|object, (\w+) given/, m => `A <code>foreach</code> tömböt vár, de <code>${escH(m[1])}</code> érkezett.`],
   [/Undefined variable \$(\S+)/, m => `A <code>$${escH(m[1])}</code> változónak még nincs értéke. Elgépelted a nevét, vagy csak lejjebb kap értéket?`],
   [/Undefined array key (.+)/, m => `A tömbben nincs ilyen kulcs: <code>${escH(m[1])}</code>.`],
   [/Undefined constant "(.+?)"/, m => `A PHP állandónak nézte ezt: <code>${escH(m[1])}</code>. Lemaradt elé a <code>$</code>, vagy köré az idézőjel.`],
@@ -1162,7 +1180,7 @@ async function futtatja(er, kod, gombok, nez) {
     else if (r.all === 'baj') { er.uzenet('<span class="pyhiba">A program összeomlott.</span>'); PhpGep.stop(); }
     else {
       er.nezet(n === 'auto' ? (vanHtml(r.ki) ? 'b' : 'f') : n); er.mutat(r.ki);
-      const h = hibak(r.ki)[0], m = magyaraz(h); if (h) er.el.insertAdjacentHTML('afterend', `<p class="pymagy"><b>${escH(h.faj)}, ${h.sor}. sor.</b> ${m || escH(h.uz)}</p>`);
+      const h = hibak(r.ki)[0], m = magyaraz(h); if (h) er.el.insertAdjacentHTML('afterend', `<p class="pymagy"><b>${escH(h.faj)}, ${h.f === 'index.php' ? '' : escH(h.f) + ', '}${h.sor}. sor.</b> ${m || escH(h.uz)}</p>`);
     }
   } catch (e) { if (el) er.uzenet('<span class="pyhiba">Nem sikerült betölteni a PHP-t. Internetkapcsolat kell hozzá.\nAddig futtasd a programot a VS Code-ban.</span>'); else er.uzenet('<span class="halv">(leállítva)</span>'); PhpGep.stop(); }
   gombok.fut.disabled = false; gombok.stop.hidden = true;
@@ -1191,11 +1209,29 @@ function szerkeszto(hova, kod, valt) {
   t.value = kod; rajz(); window.addEventListener('load', rajz);
   return { get kod() { return t.value; }, set kod(x) { t.value = x; rajz(); }, fokusz: () => t.focus() };
 }
+/* Több fájlos szerkesztő: fülek, alattuk egyetlen szövegmező. A kod a fájlokat // ===== nev.php ===== sorokkal elválasztva adja */
+function szerkesztoTobb(hova, kod, valt) {
+  if (!tobb(kod)) return szerkeszto(hova, kod, valt);
+  let F = fajlokra(kod), akt = Object.keys(F)[0], csend = true;
+  hova.innerHTML = '<div class="ft" role="group" aria-label="Fájlok"></div><div></div>'; const [ft, d] = hova.children;
+  const ed = szerkeszto(d, F[akt].trimEnd(), x => { if (csend) return; F[akt] = x; valt && valt(egyben(F)); });
+  const mutat = n => { akt = n; csend = true; ed.kod = F[n].trimEnd(); csend = false; ft.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.textContent === n)); };
+  Object.keys(F).forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => mutat(n); ft.appendChild(b); });
+  d.addEventListener('futtat', () => hova.dispatchEvent(new Event('futtat'))); mutat(akt);
+  return { get kod() { return egyben(F); }, set kod(x) { F = fajlokra(x); mutat(akt in F ? akt : Object.keys(F)[0]); valt && valt(egyben(F)); }, fokusz: () => ed.fokusz() };
+}
+/* Több fájlos példa: fülek a kód fölött */
+document.querySelectorAll('.cb.mf').forEach(cb => {
+  const P = [...cb.querySelectorAll('pre')], ft = document.createElement('div'); ft.className = 'ft'; cb.querySelectorAll('.mfn').forEach(x => x.remove()); P[0].before(ft);
+  const mutat = k => { P.forEach((p, i) => { p.hidden = i !== k; }); ft.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === k)); };
+  P.forEach((p, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = p.dataset.f; b.onclick = () => mutat(k); ft.appendChild(b); }); mutat(0); cb._mutat = mutat;
+});
+const cbKod = cb => cb.classList.contains('mf') ? egyben(Object.fromEntries([...cb.querySelectorAll('pre[data-f]')].map(p => [p.dataset.f, p.textContent]))) : cb.querySelector('code').textContent;
 const ujEri = () => { const d = document.createElement('div'); d.hidden = true; return d; };
 
 /* Futtatható példák: a kód alatt Futtatás és Átírom gomb */
 document.querySelectorAll('.cb.fut').forEach(cb => {
-  const eredeti = cb.querySelector('code').textContent, sor = document.createElement('div'); let ed = null;
+  const eredeti = cbKod(cb), sor = document.createElement('div'); let ed = null;
   sor.className = 'pygomb';
   sor.innerHTML = '<button type="button" class="pyb">▶ Futtatás</button><button type="button" class="pyb g" hidden>■ Leállítás</button><button type="button" class="pyb g">✎ Átírom</button>';
   cb.after(sor); const [fut, stop, at] = sor.querySelectorAll('button');
@@ -1203,9 +1239,9 @@ document.querySelectorAll('.cb.fut').forEach(cb => {
   let elso = !e._o; const indul = () => { if (fut.disabled) return; futtatja(er, ed ? ed.kod : eredeti, { fut, stop }, elso ? 'auto' : ''); elso = false; };
   fut.addEventListener('click', indul);
   at.addEventListener('click', () => {
-    const m = cb.querySelector('.copy'), p = cb.querySelector('pre');
-    if (!ed) { const d = document.createElement('div'); p.hidden = true; if (m) m.hidden = true; cb.appendChild(d); ed = szerkeszto(d, eredeti); d.addEventListener('futtat', indul); ed.fokusz(); at.textContent = '↺ Eredeti kód'; }
-    else { cb.querySelector('.pyed').parentNode.remove(); ed = null; p.hidden = false; if (m) m.hidden = false; at.textContent = '✎ Átírom'; }
+    const m = cb.querySelector('.copy'), ps = cb.querySelectorAll(':scope > pre, :scope > .ft'), latszik = x => { if (cb._mutat) { ps.forEach(p => { p.hidden = !x; }); if (x) cb._mutat(0); } else ps[0].hidden = !x; };
+    if (!ed) { const d = document.createElement('div'); latszik(false); if (m) m.hidden = true; cb.appendChild(d); d.className = 'edh'; ed = szerkesztoTobb(d, eredeti); d.addEventListener('futtat', indul); ed.fokusz(); at.textContent = '↺ Eredeti kód'; }
+    else { cb.querySelector('.edh').remove(); ed = null; latszik(true); if (m) m.hidden = false; at.textContent = '✎ Átírom'; }
   });
 });
 
@@ -1223,12 +1259,13 @@ function alak(ki) {
 
 /* Saját kód írása egy gyakorlathoz. tesztek: [{csere: {valtozo: kifejezes}, ki}] vagy null; kell: [[regex, üzenet]] */
 function irdMeg(id, kezdo, tesztek, kell) {
+  if (tobb(kezdo)) kezdo = egyben(fajlokra(kezdo));
   const el = document.getElementById(id), kulcs = 'php:' + location.pathname.split('/').slice(-2).join('/') + '#' + id;
   const tar = { be() { try { return localStorage.getItem(kulcs); } catch (e) { return null; } }, ki(x) { try { x === kezdo ? localStorage.removeItem(kulcs) : localStorage.setItem(kulcs, x); } catch (e) { } } };
   el.classList.add('ird'); el.innerHTML = '<div class="irdc">A te kódod</div><div class="ed"></div><div class="pygomb"><button type="button" class="pyb">▶ Futtatás</button><button type="button" class="pyb g" hidden>■ Leállítás</button>' + (tesztek ? '<button type="button" class="pyb z">✓ Ellenőrzés</button>' : '') + '<button type="button" class="pyb g" title="A beírt kód törlése">↺ Elölről</button></div><p class="ered" aria-live="polite"></p>';
   const b = [...el.querySelectorAll('.pygomb button')], fut = b[0], stop = b[1], uj = b[b.length - 1], er = el.querySelector('.ered');
   const e = ujEri(); er.before(e); const eri = eredmeny(e); e.hidden = true; let elso = true;
-  const d = el.querySelector('.ed'), ed = szerkeszto(d, tar.be() ?? kezdo, x => tar.ki(x));
+  const d = el.querySelector('.ed'), ed = szerkesztoTobb(d, tar.be() ?? kezdo, x => tar.ki(x)); el._ed = ed;
   const indul = () => { er.innerHTML = ''; er.className = 'ered'; if (fut.disabled) return; futtatja(eri, ed.kod, { fut, stop }, elso ? 'auto' : ''); elso = false; };
   fut.addEventListener('click', indul); d.addEventListener('futtat', indul);
   uj.addEventListener('click', () => { if (ed.kod !== kezdo) { const regi = ed.kod; ed.kod = kezdo; er.className = 'ered'; er.innerHTML = 'A kódod törölve. <button type="button" class="link">Mégis kell, vissza!</button>'; er.querySelector('button').onclick = () => { ed.kod = regi; er.innerHTML = ''; }; } });
@@ -1242,7 +1279,7 @@ function irdMeg(id, kezdo, tesztek, kell) {
         const cs = cserel(ed.kod, t.csere), ertek = Object.entries(t.csere || {}).map(([n, x]) => `<code>$${escH(n)} = ${escH(x)}</code>`).join(', '), bem = ertek ? ` (ha ${ertek})` : '';
         if (cs.nincs.length) return mond('rossz', `Nem találom ezt a változót: ${cs.nincs.map(x => `<code>${escH(x)}</code>`).join(', ')}. Az ellenőrzés más értékkel is kipróbálja a kódodat, ezért a megadott változónevek maradjanak meg.`);
         const r = await PhpGep.fut({ kod: cs.kod }), h = r.all === 'kesz' || r.all === 'hiba' ? hibak(r.ki)[0] : null, vart = hibak(t.ki)[0];
-        if (h && !(vart && vart.uz === h.uz)) return mond('rossz', `${escH(h.faj)}${bem}, ${h.sor}. sor: <code>${escH(h.uz.split('\n')[0])}</code> ${magyaraz(h)}`);
+        if (h && !(vart && vart.uz === h.uz)) return mond('rossz', `${escH(h.faj)}${bem}, ${h.f === 'index.php' ? '' : escH(h.f) + ', '}${h.sor}. sor: <code>${escH(h.uz.split('\n')[0])}</code> ${magyaraz(h)}`);
         if (r.all === 'ido') return mond('rossz', 'A program 10 másodperc alatt sem ért véget.'); if (r.all === 'stop' || r.all === 'baj') return mond('rossz', 'A futás megszakadt.');
         const A = alak(r.ki), E = alak(t.ki), k = E.findIndex((x, i) => x !== A[i]); if (k < 0 && A.length === E.length) continue;
         const i = k < 0 ? E.length : k, l = x => x === undefined ? '<i>(itt már nincs semmi)</i>' : `<code class="sorv">${escH(x)}</code>`;
