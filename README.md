@@ -91,6 +91,16 @@ Angular frontend az alapoktól az élesítésig, egy Társasjáték-gyűjtemény
 | 18 | [Tesztelés](anyagok/angular/18-teszteles/jegyzet.html) | [tarsasjatek-minta-19](anyagok/angular/mintaprojektek/tarsasjatek-minta-19/) |
 | 19 | [Élesítés](anyagok/angular/19-elesites/jegyzet.html) | [tarsasjatek-minta-19](anyagok/angular/mintaprojektek/tarsasjatek-minta-19/) |
 
+### PHP alapok
+
+Dinamikus weboldalak PHP-val, egy Lemezbolt példáján. C#- és JavaScript-ismeretekre épít, ezért arra figyel, ami a PHP-ban más. A példák a böngészőben futtathatók, a gyakorlatok a lapon ellenőrizhetők. A sorozat folyamatosan bővül.
+
+| # | Rész | Mintaprojekt |
+|---|---|---|
+| 1 | [Hogyan készül egy PHP-oldal?](anyagok/php-alapok/01-hogyan-keszul-egy-php-oldal/jegyzet.html) | [lemezbolt-nyito](anyagok/php-alapok/mintaprojektek/lemezbolt-nyito/) |
+| 2 | [Változók, típusok, szövegek](anyagok/php-alapok/02-valtozok-tipusok-szovegek/jegyzet.html) | [lemez-adatlap](anyagok/php-alapok/mintaprojektek/lemez-adatlap/) |
+| 3 | [Elágazás és ciklus HTML-ben](anyagok/php-alapok/03-elagazas-es-ciklus-html-ben/jegyzet.html) | [het-lemeze](anyagok/php-alapok/mintaprojektek/het-lemeze/) |
+
 ### Laravel REST API
 
 Backend fejlesztés Laravellel: adatbázistól az éles üzemig, egy Jegyzetfüzet API példán.
@@ -276,6 +286,7 @@ Minden mintaprojekt mappájában van egy `README.md` a pontos lépésekkel. Röv
 - **Angular:** `npm install`, majd `npm start` (a 12–15. részhez előtte `npm run api`, a 16. résztől a mellette lévő Laravel API: `php artisan serve`)
 - **Laravel:** `composer install`, `.env.example` → `.env`, `php artisan key:generate`, `php artisan serve`
 - **Laravel fullstack:** ugyanez, és a `serve` előtt `npm install`, majd `npm run build`
+- **PHP alapok:** a mappa megnyitása VS Code-ban, majd az `index.php` kódjában jobb kattintás, **PHP Server: Serve project** (a PHP és a bővítmény beállítása az 1. részben van)
 - **Python alapok:** a mappa megnyitása VS Code-ban, majd a `main.py` futtatása a ▷ gombbal
 - **Adatbázis I.:** a `szerviz.sql` importálása phpMyAdminban vagy parancssorból
 - **C# alapok, C# OOP:** a `.slnx` megnyitása Visual Studióban, majd F5

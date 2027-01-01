@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHP alapok 1. rész: Hogyan készül egy PHP-oldal? – jegyzet</title>
+<meta name="claude:search" content="PHP alapok 1. rész: szerveroldali és kliensoldali kód, kérés és válasz, PHP telepítése, VS Code PHP Server bővítmény, php.ini, XAMPP, htdocs, első PHP-fájl, echo, rövid kiíró tag, sortörés és br, forráskód megtekintése, Parse error, Warning, Fatal error. Böngészőben futtatható PHP-példákkal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.fn .tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.fn .tag.ok{background:#9fe0bb}.fn .tag.bad{background:#ffb3cf}.fn .tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* konzol-kimenet a kód alatt */
+.con{background:#0c0c0c;color:#d6d6d6;border-radius:8px;margin:-6px 0 18px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;overflow-x:auto}
+.con .ct{font:600 12px Inter,sans-serif;color:#9a9a9a;padding:7px 14px 0}
+.con pre{margin:0;padding:6px 14px 12px;white-space:pre;font:inherit;min-height:1.55em}
+.ti{color:#ffd28a;font-weight:600}
+.cur{display:inline-block;width:.55em;height:1.05em;background:#d6d6d6;vertical-align:-.18em;animation:blk 1s steps(1) infinite}
+@keyframes blk{50%{opacity:0}}
+/* gyakorlat a jegyzetben */
+.gy{border:2px solid #65a30d;border-radius:12px;padding:14px 18px 10px;margin:22px 0;max-width:none;background:light-dark(#f6fbec,#0d2f2a)}
+.gy>h4{font:700 18px "Space Grotesk",sans-serif;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.gy>h4 span{font:700 12px Inter,sans-serif;background:#65a30d;color:#fff;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.gy .con{margin:10px 0 12px}
+.gy details{background:var(--bg);max-width:none}
+.gy details .cb{margin-bottom:8px}
+/* lépésenként futó kód */
+.stp .lab-row{align-items:stretch}
+.stp .lc{min-height:100%}
+.stp .lc div{border-left:4px solid transparent;padding-left:6px}
+.stp .lc .on{border-left-color:#ffd28a}
+.stp .lc i{display:inline-block;width:24px;color:#5f8593;font-style:normal;user-select:none}
+.mem{display:flex;flex-wrap:wrap;gap:8px;min-height:62px;margin:0 0 10px}
+.mem div{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;font:13px "JetBrains Mono",monospace;min-width:84px;background:var(--bg)}
+.mem div b{display:block;background:var(--ice);padding:3px 9px;font-weight:600}
+.mem div b small{color:var(--mute);font-weight:400}
+.mem div span{display:block;padding:5px 9px;white-space:pre}
+.mem div.new{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33}
+.mem p{margin:0;color:var(--mute);font-size:14px;align-self:center}
+.stp .con{margin:0;min-height:92px}
+.stp .say{min-height:3.2em;margin:12px 0 0}
+.bt{font:600 14px Inter,sans-serif;background:var(--teal);color:light-dark(#fff,#06222e);border:0;border-radius:8px;padding:9px 16px;min-height:40px;cursor:pointer}
+.bt.g{background:var(--ice);color:var(--ink)}
+.bt:disabled{opacity:.4;cursor:default}
+.bt:focus-visible,.seg button:focus-visible,.presets button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+/* hibakereső: kattints a hibás sorra */
+.hk .lc div{cursor:pointer}
+.hk .lc div:hover{background:#17404d}
+.hk .lc .jo{background:#1f6a3f}.hk .lc .rossz{background:#7a2a45}
+.hk .say{min-height:4.8em;margin:12px 0 0}
+.kv{list-style:none;padding:0;margin:0}
+.kv>li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;max-width:none}
+.kv .o{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.kv .o button{font:14px "JetBrains Mono",monospace;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+.kv .o .jo{background:#1f7a45;border-color:#1f7a45;color:#fff}.kv .o .rossz{background:#b3264f;border-color:#b3264f;color:#fff}
+.kv .m{margin:8px 0 0;font-size:15px}
+kbd{font:600 12.5px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.lab input[type=text]:focus-visible{outline:2px solid var(--teal)}
+.elist{border:1px solid var(--line);border-radius:8px;margin:10px 0 0;overflow:hidden;font-size:14px}
+.elist .eh{background:var(--ice);padding:6px 12px;font-weight:600}
+.elist .eh b{color:light-dark(#b3264f,#ff8fa3);margin-left:10px;font-weight:600}
+.elist button{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:7px 12px;min-height:34px;cursor:pointer}
+.elist button:hover,.elist button:focus-visible{background:var(--ice);outline:none}
+.elist button span:first-child{color:light-dark(#b3264f,#ff8fa3)}
+.elist p{margin:0;padding:8px 12px;color:var(--green)}
+/* Visual Studio-makett */
+.vs{border:1px solid #3b3b44;border-radius:10px;overflow:hidden;background:#1f1f24;color:#d6d6dc;font:13px/1.45 "Segoe UI",Inter,sans-serif;display:grid;grid-template:"m m" auto "t t" auto "e s" minmax(210px,auto) "l l" auto/minmax(0,1fr) minmax(150px,230px);gap:5px;padding:5px;box-shadow:0 10px 30px #06222e2e}
+.vs button{all:unset;box-sizing:border-box;background:#2b2b31;border:2px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer;overflow:hidden}
+.vs button:hover{border-color:#7a7ae0}
+.vs button:focus-visible{border-color:#fff}
+.vs button[aria-pressed=true]{border-color:#ffd28a;box-shadow:0 0 0 2px #ffd28a55}
+.vs .m{grid-area:m;white-space:nowrap}
+.vs .t{grid-area:t;display:flex;flex-wrap:wrap;gap:5px;padding:0}
+.vs .t button{background:#2b2b31}
+.vs .e{grid-area:e;display:flex;flex-direction:column;gap:5px}
+.vs .e .tab{padding:3px 12px;align-self:flex-start;border-radius:6px 6px 0 0}
+.vs .e .ed{flex:1;font:12.5px/1.6 "JetBrains Mono",monospace;white-space:pre;overflow:auto;background:#1a1a1e}
+.vs .s{grid-area:s;font-size:12.5px;white-space:pre;display:flex;flex-direction:column;justify-content:flex-start;padding-top:8px}
+.vs .s .fa{display:block;margin-top:6px}
+.vs .l{grid-area:l;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vs .k{color:#569cd6}.vs .tp{color:#4ec9b0}.vs .st{color:#d69d85}.vs .fz{color:#dcdcaa}.vs .zo{color:#7bd88f}
+.vs .hd{color:#9d9dab;display:block;font:600 11.5px "Segoe UI",Inter,sans-serif}
+.vsay{min-height:5.2em;margin:12px 0 0}
+@media(max-width:640px){.vs{grid-template:"m" auto "t" auto "e" auto "s" auto "l" auto/minmax(0,1fr)}.vs .l{grid-template-columns:1fr}.vs .m{white-space:normal}}
+.sx{border:1px solid var(--line);border-radius:8px;padding:8px;font:14px "Segoe UI",Inter,sans-serif}
+.sx button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:6px 10px 6px 22px;border-radius:5px;cursor:pointer;min-height:34px}
+.sx button[aria-pressed=true]{background:var(--ice);outline:1px solid var(--teal)}
+.sx button.fo{font-weight:700}
+.dlg{background:#f7f7f7;color:#111;border:1px solid #888;border-radius:8px;padding:14px 16px;font:14px "Segoe UI",Inter,sans-serif;max-width:430px;box-shadow:0 8px 24px #0004}
+.dlg p{margin:0 0 12px}
+.dlg button{font:inherit;border:1px solid #888;background:#e6e6e6;color:#111;border-radius:4px;padding:5px 22px;min-height:32px;margin-right:8px;cursor:pointer}
+.dlg button:hover{border-color:#0067c0;background:#e0eef9}
+.lc .kj{background:#2f5f86;border-radius:2px}
+.oszto{height:26px;border-radius:13px;background:linear-gradient(90deg,var(--teal) var(--p),var(--ice) var(--p));margin:6px 0 10px}
+.nevki{font:15px/1.5 Inter,sans-serif;margin:0}
+.nevki li{margin:3px 0;list-style:none}
+.nevki .y{color:var(--green)}.nevki .n{color:light-dark(#b3264f,#ff8fa3)}.nevki .w{color:light-dark(#9a5b00,#ffd28a)}
+/* melyik ág fut le? */
+.agak{display:grid;gap:6px;margin:10px 0}
+.agak div{display:grid;grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:7px 12px;font:14px "JetBrains Mono",monospace;transition:all .15s}
+.agak div span:nth-child(2){font:600 13px Inter,sans-serif;color:var(--mute)}
+.agak div.ig{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33;background:light-dark(#f6fbec,#0d2f2a)}
+.agak div.ki{opacity:.45}
+@media(max-width:600px){.agak div{grid-template-columns:1fr}}
+.igt td:not(:first-child),.igt th:not(:first-child){text-align:center}
+.igt .on td{background:var(--ice)}
+.szal{display:grid;gap:3px;justify-content:start}
+.szal div{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 13px "JetBrains Mono",monospace;background:var(--bg);color:transparent}
+.szal div.k{background:var(--ice);color:var(--ink)}
+.szal div.a{background:#ffd28a;color:#06222e;border-color:#c98a1d}
+.hiszt{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1.5px solid var(--line);margin:10px 0 0}
+.hiszt div{flex:1;background:var(--teal);border-radius:5px 5px 0 0;min-height:1px;position:relative;transition:height .2s}
+.hiszt div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+.hcim{display:flex;gap:8px;font:13px "JetBrains Mono",monospace;color:var(--mute);margin:4px 0 0}
+.hcim span{flex:1;text-align:center}
+/* hibakereső-makett */
+.dbtn small{font-weight:400;opacity:.85}
+.dgr2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.dgr2{grid-template-columns:minmax(0,1fr)}}
+.dcode{background:#1a1a1e;color:#e6eef2;border-radius:8px;padding:8px 0;font:13px/1.6 "JetBrains Mono",monospace;overflow-x:auto}
+.dcode div{display:flex;align-items:center;white-space:pre;padding-right:14px;width:max-content;min-width:100%}
+.dcode div button{all:unset;flex:none;width:26px;height:21px;cursor:pointer;background:#2b2b31;display:grid;place-items:center}
+.dcode div button:disabled{cursor:default}
+.dcode div button::before{content:"";width:12px;height:12px;border-radius:50%;background:transparent}
+.dcode div button:not(:disabled):hover::before,.dcode div button:focus-visible::before{background:#7a3b46}
+.dcode div button.bp::before{background:#e5334b!important}
+.dcode i{font-style:normal;color:#6f7f88;width:30px;text-align:right;margin-right:12px;flex:none;user-select:none}
+.dcode .most span{background:#ffe08a;color:#111;border-radius:2px}.dcode .most span *{color:#111!important}
+.dcode .most button{position:relative}.dcode .most button::after{content:"➜";position:absolute;left:8px;top:0;color:#ffd84d;font-size:15px;line-height:21px}
+.dpan{display:flex;flex-direction:column;gap:8px}
+.dpan .con{margin:0;min-height:80px}
+.dt{font:600 12px Inter,sans-serif;background:var(--ice);padding:4px 10px;border-radius:6px 6px 0 0;margin-top:2px}
+.dlist table{font:13px "JetBrains Mono",monospace;margin:0 0 6px;border:1px solid var(--line)}
+.dlist td{padding:4px 10px}.dlist td:first-child{width:48%;border-right:1px solid var(--line)}
+.dlist .valt td:last-child{color:light-dark(#c8102e,#ff8fa3);font-weight:600}
+.ures{color:var(--mute)}
+.dstack{font:13px/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px}.dstack:empty{display:none}.dstack>div:not(.dt){padding:0 10px}
+.dcode .most.kiv span{background:#ffb3bd}
+.exc{margin-top:8px;border:1px solid #e5334b;border-left-width:5px;border-radius:6px;padding:8px 12px;font-size:14px}.exc:empty{display:none}
+.dcode u{text-decoration:none}.dbg .con pre{white-space:pre-wrap;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+/* futtatható Python */
+.pygomb{display:flex;flex-wrap:wrap;gap:8px;margin:-10px 0 12px}
+.pyb{font:600 13.5px Inter,sans-serif;background:#4f5b93;color:#fff;border:0;border-radius:8px;padding:7px 13px;min-height:36px;cursor:pointer}
+.pyb.g{background:var(--ice);color:var(--ink);border:1px solid var(--line)}.pyb.z{background:#4d7c0f}
+.pyb:hover{filter:brightness(1.12)}.pyb:disabled{opacity:.5;cursor:default}
+.pyb:focus-visible,.sorba button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+.pygomb+.con{margin-top:0}.con+.pymagy{margin:-8px 0 18px}
+.pymagy{background:light-dark(#fff4f7,#3a1a28);border-left:4px solid var(--pink);border-radius:0 8px 8px 0;padding:8px 14px;max-width:none;font-size:15px}
+.halv{color:#9a9a9a;font-weight:400}
+.pyhiba{color:#ff8fa3}
+.con pre:has(.pybe){overflow-x:auto}
+.pybe{font:600 14px/1.4 "JetBrains Mono",Consolas,monospace;background:#1d1d1d;color:#ffd28a;border:0;border-bottom:2px solid #ffd28a;padding:1px 6px;width:min(60%,320px);outline:none;border-radius:3px 3px 0 0}
+.pybe:focus{background:#2a2618}
+.pyed{position:relative;border-radius:8px;background:var(--code);overflow:hidden;box-shadow:inset 0 0 0 1.5px #4f5b93}
+.pyed pre,.pyed textarea{font:14px/1.55 "JetBrains Mono",Consolas,monospace!important;padding:14px 16px!important;margin:0!important;white-space:pre!important;tab-size:4;letter-spacing:0;border:0;width:100%}
+.pyed pre{background:none!important;color:#e6f1f4;overflow:hidden;border-radius:0!important}
+.pyed pre code{font:inherit!important;background:none;padding:0;overflow-wrap:normal;white-space:pre}
+.pyed textarea{display:block;position:absolute;inset:0;height:100%;background:transparent;color:transparent;caret-color:#ffd28a;resize:none;outline:none;overflow-x:auto;overflow-y:hidden}
+.pyed:focus-within{box-shadow:inset 0 0 0 2px #ffd28a}
+.pyed textarea::selection{background:#8f9bd666;color:transparent}
+.ird{margin:12px 0}
+.irdc{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 5px}
+.ird .pygomb{margin:10px 0}
+.ered{margin:6px 0;max-width:none;font-size:15px}.ered:empty{display:none}
+.ered.jo{color:var(--green);font-weight:600}.ered.rossz{color:light-dark(#a61e46,#ff9db1)}
+.ossz{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 0;color:var(--ink);align-items:baseline;font-size:14px}
+.sorv{white-space:pre;overflow-x:auto;display:block}
+.link{font:inherit;background:none;border:0;color:var(--teal);text-decoration:underline;cursor:pointer;padding:4px}
+.sorba ol{list-style:none;padding:0;margin:0}
+.sorba li{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:8px;padding:5px 6px 5px 12px;margin:6px 0;max-width:none;background:var(--bg)}
+.sorba li span{flex:1}.sorba li .k{font:14px/1.5 "JetBrains Mono",monospace;background:#0b1f27;color:#e6eef2;border-radius:5px;padding:4px 10px;white-space:pre;overflow-x:auto}
+.sorba li button{border:1px solid var(--line);background:var(--ice);color:var(--ink);border-radius:6px;width:36px;height:34px;cursor:pointer;flex:none}.sorba li button:disabled{opacity:.3;cursor:default}
+.sorba li.jo{border-color:#65a30d}.sorba li.rossz{border-color:#e0406b;box-shadow:0 0 0 3px #e0406b33}
+.gy details .cb.fut{margin-bottom:18px}.ird .pyed pre{min-height:72px}
+.dbt{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.dbt button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif}
+.dbt button small{display:block;font:400 11.5px "JetBrains Mono",monospace;opacity:.75}
+.dbt button:disabled{opacity:.4;cursor:default}
+.dbt button:focus-visible,.dbg .bp:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+.dbg .lc div{padding-left:4px}
+.dbg .lc .on{background:#5b5312}
+.dbg .lc i{display:inline-block;width:26px;color:#8fb3c0;font-style:normal;user-select:none}
+.dbg .bp{width:22px;height:18px;padding:0;margin-right:4px;border:0;background:none;cursor:pointer;vertical-align:middle;position:relative}
+.dbg .bp::after{content:"";position:absolute;left:5px;top:3px;width:12px;height:12px;border-radius:50%;background:#e5484d;opacity:0}
+.dbg .bp:hover:not(:disabled)::after{opacity:.45}.dbg .bp.be::after{opacity:1}
+.dbg .bp:disabled{cursor:default}
+.dbf{font:600 12px Inter,sans-serif;letter-spacing:.06em;margin:0 0 6px}
+.dbg .mem{min-height:64px}
+.pyfajl{display:block;margin:10px 0 4px;padding:8px 12px;border:1px dashed #6f8f9b;border-radius:8px;color:#f0e6c8}.pyfajl b{display:block;font:600 12px Inter,sans-serif;color:#9fd0e0;margin-bottom:3px}.pyfajl b::before{content:"Kiírt fájl: "}.token.adat{color:#f0e6c8}
+
+/* a futás eredménye: Böngésző / Forráskód */
+.eri{border:1.5px solid var(--line);border-radius:10px;overflow:hidden;margin:-4px 0 18px;background:var(--bg)}
+.pygomb+.eri{margin-top:0}.gy .eri{margin:10px 0 12px}
+.eri .et{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--ice);padding:6px 8px;font:13px Inter,sans-serif}
+.eri .et button{font:600 13px Inter,sans-serif;border:1px solid transparent;background:none;color:var(--ink);border-radius:7px;padding:5px 11px;min-height:32px;cursor:pointer}
+.eri .et button[aria-pressed=true]{background:var(--bg);border-color:var(--line)}
+.eri .et button:focus-visible{outline:3px solid var(--pink);outline-offset:-1px}
+.eri .cimsor{flex:1 1 150px;font:12.5px "JetBrains Mono",monospace;color:var(--mute);background:var(--bg);border-radius:20px;padding:4px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eri .all{color:var(--mute);margin-left:auto}
+.eri iframe{display:block;width:100%;height:60px;border:0;background:#fff}
+.eri pre{margin:0;background:#0c0c0c;color:#d6d6d6;padding:10px 14px 12px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;white-space:pre;overflow-x:auto;min-height:2.6em;max-height:520px}
+.eri+.pymagy{margin:-8px 0 18px}
+/* nyelvek egymás mellett */
+.nyelvek{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;margin:14px 0 18px}
+.nyelvek>div{background:var(--code);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.nyelvek b{font:700 12px Inter,sans-serif;padding:6px 12px;background:#173a47;color:#d7e9ef}
+.nyelvek .php b{background:#4f5b93;color:#fff}
+.nyelvek pre{margin:0;padding:10px 12px 12px;font:13px/1.55 "JetBrains Mono",Consolas,monospace;color:#e6f1f4;overflow-x:auto}
+.nyelvek pre code{background:none;padding:0;font:inherit;overflow-wrap:normal}
+.mcim{margin:12px 0 6px;font-weight:600;font-size:15px}.mcim+.eri{margin-top:0!important}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Hogyan készül egy PHP-oldal?</h1>
+    <p class="lead">C#-ban és JavaScriptben már programoztál, ezért itt nem a változóknál kezdjük, hanem ott, ami tényleg új: a PHP-kód egy szerveren fut, és az eredménye egy weboldal.</p>
+    <p class="meta">PHP alapok · 1. rész · PHP 8.5 · példa: Lemezbolt</p>
+<div class="lab" id="utLab"><h4>Kövesd végig: mi történik, amikor megnyitsz egy PHP-oldalt?</h4>
+<style>.utg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin:0 0 12px}.utg>div{border:2px solid var(--line);border-radius:10px;padding:10px 12px;transition:border-color .2s,opacity .2s;display:flex;flex-direction:column}.utg>div.be{border-color:#4f5b93;box-shadow:0 0 0 3px #4f5b9333}.utg>div.ki{opacity:.5}.utg b.c{font:700 14px "Space Grotesk",sans-serif;display:block;margin:0 0 6px}.utg pre{margin:0;background:#0b1f27;color:#e6eef2;border-radius:8px;padding:9px 11px;font:13px/1.55 "JetBrains Mono",monospace;white-space:pre-wrap;flex:1}.utg mark{background:#ffd28a;color:#06222e;border-radius:3px;padding:0 2px}.utg .ol{background:#fff;color:#111;border-radius:8px;padding:6px 14px;font-family:"Times New Roman",serif;flex:1;min-height:118px}.utg .ol h1{font:bold 25px "Times New Roman",serif;margin:8px 0}.utg .ol p{margin:8px 0}</style>
+<div class="utg"><div data-k="1"><b class="c">1. A fájl a szerveren: index.php</b><pre>&lt;h1&gt;Lemezbolt&lt;/h1&gt;
+&lt;p&gt;Ma ezt hallgatjuk:
+<mark>&lt;?php echo 3 * 4; ?&gt;</mark> lemez&lt;/p&gt;</pre></div><div data-k="2"><b class="c">2. A válasz, ami elindul a böngészőhöz</b><pre id="utV"></pre></div><div data-k="3"><b class="c">3. Amit a látogató lát</b><div class="ol" id="utO"></div></div></div>
+<p class="say" id="utS" aria-live="polite" style="min-height:3.2em"></p>
+<div class="btnrow"><button class="bt" type="button" id="utB">Következő lépés ▶</button><button class="bt g" type="button" id="utE">Elölről</button></div></div>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. php.ini, XAMPP, echo)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#hol">1. Hol fut?</a><a href="#kornyezet">2. Munkakörnyezet</a><a href="#fajl">3. Az első fájl</a><a href="#forras">4. Forrás és oldal</a><a href="#hibak">5. Hibaüzenetek</a><a href="#pelda">6. Teljes példa</a><a href="#gyakori">7. Gyakori hibák</a><a href="#kerdesek">8. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="hol" data-toc="1. Hol fut?"><div class="wrap">
+<h2>1. Hol fut a kód?</h2>
+<p class="point">Ez a legnagyobb különbség az eddigi nyelveidhez képest. Minden más apróság ehhez mérve.</p>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>C#</th><th>JavaScript (oldalon)</th><th>PHP</th></tr></thead><tbody>
+<tr><td><b>Hol fut?</b></td><td>a felhasználó gépén</td><td>a látogató böngészőjében</td><td>a <b>szerveren</b></td></tr>
+<tr><td><b>Mikor fut?</b></td><td>amikor elindítod</td><td>amikor az oldal már betöltődött</td><td><b>mielőtt</b> az oldal elindulna a böngészőhöz</td></tr>
+<tr><td><b>Meddig él?</b></td><td>amíg be nem zárod</td><td>amíg nyitva van az oldal</td><td>a másodperc törtrészéig: kérés, válasz, vége</td></tr>
+<tr><td><b>Mit ad ki?</b></td><td>ablakot vagy konzolszöveget</td><td>átalakítja a kész oldalt</td><td>szöveget, ami általában HTML</td></tr>
+<tr><td><b>Ki látja a kódot?</b></td><td>a fordított programot kapja meg</td><td>bárki (<kbd>F12</kbd>)</td><td>senki, csak az eredményét</td></tr>
+<tr><td><b>Fordítás</b></td><td>külön lépés, hibánál el sem indul</td><td>nincs külön lépés</td><td>nincs külön lépés: mentés, frissítés, kész</td></tr>
+</tbody></table></div>
+<p>A harmadik sorból következik valami, ami elsőre meglepő. Egy JavaScript-számláló kattintásról kattintásra nő, mert az oldal végig „él”. Mit gondolsz, mit ír ki ez, ha ötször futtatod egymás után?</p>
+<div><div class="cb fut"><div class="fn">szamlalo.php</div><pre><code class="language-php">&lt;?php
+$latogatok = 0;
+$latogatok++;
+echo "Te vagy a(z) $latogatok. látogató!";
+?&gt;</code></pre></div></div>
+<p>Mindig 1-et. <b>Minden kérés tiszta lappal indul</b>, a változók a válasz elküldése után eltűnnek. Ha valamit meg kell jegyezni két kérés között, azt el kell tárolni: fájlban (8. rész), munkamenetben (14. rész) vagy adatbázisban (18. rész).</p>
+<div id="kvHol"><h4>Melyik nyelv dolga?</h4></div>
+</div></section>
+
+<section class="sec" id="kornyezet" data-toc="2. Munkakörnyezet"><div class="wrap">
+<h2>2. Munkakörnyezet: VS Code és PHP Server</h2>
+<p class="point">Két dolog kell: maga a PHP, és egy bővítmény, amely egy kattintásra szervert indít belőle.</p>
+<p>A Live Server, amelyet a HTML-hez használtál, itt nem jó: az csak továbbadja a fájlokat, a PHP-t nem futtatja le. Ugyanígy nem működik, ha a fájlra duplán kattintasz.</p>
+<h3>1. A PHP telepítése</h3>
+<div class="two"><div class="card"><h4>Ha már van XAMPP a gépeden</h4><p>Akkor PHP is van: <code>C:\xampp\php\php.exe</code>. Nem kell külön telepíteni, és a XAMPP-ot elindítani sem kell hozzá. Ugorj a 2. lépésre, és ott ezt az útvonalat add meg.</p></div>
+<div class="card"><h4>Ha nincs</h4><p>Töltsd le a PHP-t a <a href="https://www.php.net/downloads.php?os=windows" style="color:var(--teal)">php.net</a> oldalról, ZIP-ben. A <b>x64 Non Thread Safe</b> változat kell.</p></div></div>
+<ol class="steps">
+<li>Csomagold ki a ZIP-et ide: <code>C:\php</code>. Akkor jó, ha létezik a <code>C:\php\php.exe</code>.</li>
+<li>Másold le a mappában a <code>php.ini-development</code> fájlt <code>php.ini</code> néven. Ez a PHP beállítófájlja.</li>
+<li>Nyisd meg a <code>php.ini</code>-t, és keresd meg ezt a két sort. Az elejükről töröld a pontosvesszőt (attól megjegyzés), az elsőt pedig írd át így:
+<div><div class="cb"><div class="fn">C:\php\php.ini</div><pre><code class="language-ini">extension_dir = "C:\php\ext"
+extension=mbstring</code></pre></div></div>
+Az <code>mbstring</code> az ékezetes szövegek kezeléséhez kell, a 2. részben már használjuk.</li>
+<li>Ellenőrzés terminálban: <code>C:\php\php.exe -v</code>. Ha kiírja a verziót, kész vagy. Ha hiányzó <code>VCRUNTIME140.dll</code> fájlról panaszkodik, telepítsd a Microsoft Visual C++ Redistributable x64-es változatát.</li>
+</ol>
+<h3>2. A bővítmény</h3>
+<ol class="steps">
+<li>VS Code-ban <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>, keresd meg: <b>PHP Server</b> (készítője: <i>brapifra</i>), és telepítsd.</li>
+<li>Mondd meg neki, hol a PHP. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, majd <b>Preferences: Open User Settings (JSON)</b>, és írd be a kapcsos zárójelen belülre:
+<div><div class="cb"><div class="fn">settings.json</div><pre><code class="language-json">"phpserver.phpPath": "C:\\php\\php.exe",
+"php.validate.executablePath": "C:\\php\\php.exe"</code></pre></div></div>
+A visszaper itt duplán kell. XAMPP esetén: <code>C:\\xampp\\php\\php.exe</code>. A második sornak köszönhetően a VS Code már mentéskor aláhúzza a nyelvtani hibákat.</li>
+</ol>
+<h3>3. Indítás</h3>
+<ol class="steps">
+<li><b>File → Open Folder…</b>: nyiss meg egy <b>mappát</b>, ne egyetlen fájlt. Ez a mappa lesz a weboldal gyökere.</li>
+<li>Hozz létre benne egy <code>index.php</code> fájlt, és mentsd el.</li>
+<li>Jobb kattintás a kódban, majd <b>PHP Server: Serve project</b>. Megnyílik a böngésző ezzel a címmel: <code>http://localhost:3000/index.php</code></li>
+<li>Ha módosítasz valamit: <kbd>Ctrl</kbd>+<kbd>S</kbd>, aztán a böngészőben <kbd>F5</kbd>. Magától nem frissül.</li>
+<li>Leállítás: jobb kattintás, <b>PHP Server: Stop project</b>.</li>
+</ol>
+<div class="note"><p><b>Mi történik a háttérben?</b> A bővítmény a PHP saját fejlesztői szerverét indítja el. Ugyanezt kézzel is megteheted a projekt mappájában: <code>php -S localhost:3000</code>. Ez fejlesztéshez való, éles weboldalt nem ilyennel szolgálnak ki.</p></div>
+<h3>Nem azt látod, amit vártál?</h3>
+<div class="lab" id="tuLab"><h4>Mit látsz a böngészőben?</h4><div class="presets" id="tuB"></div><div class="say" id="tuS" aria-live="polite" style="min-height:5em"></div></div>
+<h3>És a XAMPP?</h3>
+<p>A XAMPP egy csomag: webszerver (Apache), PHP és adatbázis-szerver (MariaDB) együtt. Sok helyen ezt használják, ezért tudnod kell, miben más:</p>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>PHP Server</th><th>XAMPP</th></tr></thead><tbody>
+<tr><td><b>Hol legyen a projekt?</b></td><td>bárhol, a megnyitott mappa a gyökér</td><td>a <code>C:\xampp\htdocs</code> mappán belül</td></tr>
+<tr><td><b>Cím</b></td><td><code>http://localhost:3000/index.php</code></td><td><code>http://localhost/projekt/index.php</code></td></tr>
+<tr><td><b>Indítás</b></td><td>jobb kattintás, Serve project</td><td>Control Panel, az Apache sorában Start</td></tr>
+<tr><td><b>Adatbázis</b></td><td>nincs benne</td><td>van (MariaDB, phpMyAdmin)</td></tr>
+</tbody></table></div>
+<p>A kettő ugyanazt a PHP-t futtatja, a kódod változtatás nélkül működik mindkettőben. Adatbázis a 18. résztől kell, addig maradunk a PHP Servernél.</p>
+</div></section>
+
+<section class="sec" id="fajl" data-toc="3. Az első fájl"><div class="wrap">
+<h2>3. Az első PHP-fájl</h2>
+<p class="point">Egy PHP-fájl alapállapotban HTML. Csak az fut le, ami a PHP-jelek közé kerül.</p>
+<div><div class="cb fut"><div class="fn">index.php</div><pre><code class="language-php">&lt;h1&gt;Üdv a Lemezboltban!&lt;/h1&gt;
+&lt;?php
+// Ez már PHP
+$nev = "Holdfény Expressz";
+$ar = 4990;
+echo "&lt;p&gt;A hét lemeze: &lt;b&gt;$nev&lt;/b&gt;&lt;/p&gt;";
+?&gt;
+&lt;p&gt;Ez a sor újra HTML.&lt;/p&gt;
+&lt;p&gt;Ára: &lt;?= $ar ?&gt; Ft&lt;/p&gt;</code></pre></div><div class="eri" data-nez="b"><pre>&lt;h1&gt;Üdv a Lemezboltban!&lt;/h1&gt;
+&lt;p&gt;A hét lemeze: &lt;b&gt;Holdfény Expressz&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Ez a sor újra HTML.&lt;/p&gt;
+&lt;p&gt;Ára: 4990 Ft&lt;/p&gt;</pre></div></div>
+<p>Kattints a <b>Forráskód</b> fülre is: abból, ami a PHP-jelek között állt, csak a kiírt szöveg maradt.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Jel</th><th>Mit csinál?</th><th>Mikor használd?</th></tr></thead><tbody>
+<tr><td><code>&lt;?php … ?&gt;</code></td><td>lefuttatja a közte lévő utasításokat</td><td>számoláshoz, adatok előkészítéséhez</td></tr>
+<tr><td><code>&lt;?= … ?&gt;</code></td><td>kiírja egyetlen kifejezés értékét, az <code>echo</code> rövidítése</td><td>a HTML közepén, ha egy értéket kell beilleszteni</td></tr>
+</tbody></table></div>
+<p>A kettő ugyanaz: <code>&lt;?= $ar ?&gt;</code> és <code>&lt;?php echo $ar; ?&gt;</code>. Egy fájlban akárhányszor válthatsz HTML és PHP között, és <b>a változók végig megmaradnak</b>: az <code>$ar</code> az első blokkban kapott értéket, mégis elérhető volt a másodikban.</p>
+<h3>Ami ismerős, és ami nem</h3>
+<div class="nyelvek"><div class=""><b>C#</b><pre><code data-ny="csharp">// megjegyzés
+/* több
+   soros */
+string nev = "Ági";
+Console.WriteLine(nev);</code></pre></div><div class=""><b>JavaScript</b><pre><code data-ny="javascript">// megjegyzés
+/* több
+   soros */
+let nev = "Ági"
+console.log(nev)</code></pre></div><div class="php"><b>PHP</b><pre><code data-ny="php">// megjegyzés
+/* több
+   soros */
+$nev = "Ági";
+echo $nev;</code></pre></div></div>
+<ul>
+<li>A pontosvessző <b>kötelező</b>, mint C#-ban. JavaScriptben megszokhattad, hogy elhagyható.</li>
+<li>Nincs <code>Main</code>, nincs osztály: a fájl felülről lefelé fut le.</li>
+<li>Az <code>echo</code> nem függvény, hanem utasítás, ezért nem kell mögé zárójel.</li>
+<li>Az <code>echo</code> <b>nem tesz sortörést</b> a végére, mint a <code>Console.WriteLine</code> vagy a <code>console.log</code>. Inkább a <code>Console.Write</code> párja.</li>
+</ul>
+<div class="note"><p><b>Záró jel a fájl végén.</b> Ha egy fájlban <i>csak</i> PHP van, a végéről el szokás hagyni a <code>?&gt;</code> jelet. Így nem kerülhet véletlen szóköz vagy üres sor a kimenetbe. Ahol a PHP után még HTML jön, ott természetesen kell.</p></div>
+<div class="gy"><h4><span>Gyakorlat 1.1</span>Névjegy</h4>
+<p>Egészítsd ki az oldalt: a PHP-blokkban lévő három változót írd ki a HTML-ben a <code>&lt;?= … ?&gt;</code> jellel. A név egyes szintű címsor legyen, a másik kettő egy-egy bekezdés.</p>
+<p class="mcim">Ilyen legyen az eredmény:</p><div class="eri" data-nez="b"><pre>&lt;h1&gt;Nagy Lilla&lt;/h1&gt;
+&lt;p&gt;Hangszer: basszusgitár&lt;/p&gt;
+&lt;p&gt;Pontszám: 42&lt;/p&gt;</pre></div>
+<div id="ird1"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+$nev = "Nagy Lilla";
+$hangszer = "basszusgitár";
+$pont = 42;
+?&gt;
+&lt;h1&gt;&lt;?= $nev ?&gt;&lt;/h1&gt;
+&lt;p&gt;Hangszer: &lt;?= $hangszer ?&gt;&lt;/p&gt;
+&lt;p&gt;Pontszám: &lt;?= $pont ?&gt;&lt;/p&gt;</code></pre></div></div>
+<p>A <code>&lt;?= … ?&gt;</code> jelbe nem kell pontosvessző.</p>
+</details>
+</div>
+<div class="gy"><h4><span>Gyakorlat 1.2</span>Számoljon a szerver!</h4>
+<p>Egy lemez ára és a darabszám adott. Írd ki a végösszeget úgy, hogy a szorzást a PHP végezze el. Ne vezess be új változót: a <code>&lt;?= … ?&gt;</code> jelben kifejezés is állhat.</p>
+<p class="mcim">Ilyen legyen az eredmény:</p><div class="eri" data-nez="b"><pre>&lt;p&gt;3 lemez ára összesen 14970 Ft&lt;/p&gt;</pre></div>
+<div id="ird2"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+$ar = 4990;
+$db = 3;
+?&gt;
+&lt;p&gt;&lt;?= $db ?&gt; lemez ára összesen &lt;?= $ar * $db ?&gt; Ft&lt;/p&gt;</code></pre></div></div>
+<p>A darabszámot is a változóból kell venni, különben a szöveg és az összeg nem fog egyezni.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="forras" data-toc="4. Forrás és oldal"><div class="wrap">
+<h2>4. Mi kerül a forrásba, és mi látszik?</h2>
+<p class="point">A PHP szöveget ír egy HTML-fájlba. Hogy ebből mi látszik, azt a böngésző dönti el.</p>
+<p>Konzolos programban a <code>\n</code> új sort jelent. Nézd meg, mi lesz itt belőle! A kimenetet mindkét nézetben hasonlítsd össze.</p>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+echo "első\n";
+echo "második&lt;br&gt;";
+echo "harmadik";
+?&gt;</code></pre></div><div class="eri" data-nez="b"><pre>első
+második&lt;br&gt;harmadik</pre></div></div>
+<p>A <code>\n</code> a <b>forrásban</b> tényleg új sor, de a böngésző a sortörést szóköznek veszi, mint bármelyik HTML-fájlban. A látható sortöréshez HTML-elem kell: <code>&lt;br&gt;</code>, vagy inkább <code>&lt;p&gt;</code>, <code>&lt;li&gt;</code>.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Ezt írod ki</th><th>A forrásban</th><th>Az oldalon</th></tr></thead><tbody>
+<tr><td><code>"\n"</code></td><td>új sor</td><td>egy szóköz</td></tr>
+<tr><td><code>"&lt;br&gt;"</code></td><td>a <code>&lt;br&gt;</code> szöveg</td><td>új sor</td></tr>
+<tr><td><code>"&lt;br&gt;\n"</code></td><td><code>&lt;br&gt;</code> és új sor</td><td>új sor, és a forrás is olvasható</td></tr>
+</tbody></table></div>
+<div class="note"><p><b>Szokj rá a <kbd>Ctrl</kbd>+<kbd>U</kbd> billentyűre!</b> Ez mutatja meg, pontosan mit küldött a szerver. Ha az oldal furcsán néz ki, a hiba oka szinte mindig itt derül ki. Az <kbd>F12</kbd> alatti Elements fül nem ugyanez: ott a böngésző által már kijavított szerkezetet látod.</p></div>
+<div class="gy"><h4><span>Gyakorlat 1.3</span>Dalszámok</h4>
+<p>A program három <code>echo</code>-val három dalcímet ír ki, de mind egy sorba kerül. Alakítsd át úgy, hogy számozatlan lista legyen belőle (<code>&lt;ul&gt;</code>, <code>&lt;li&gt;</code>), és a forrásban is minden elem külön sorban álljon.</p>
+<p class="mcim">Ilyen legyen az eredmény:</p><div class="eri" data-nez="b"><pre>&lt;ul&gt;
+&lt;li&gt;Éjjeli járat&lt;/li&gt;
+&lt;li&gt;Peronfény&lt;/li&gt;
+&lt;li&gt;Utolsó megálló&lt;/li&gt;
+&lt;/ul&gt;
+</pre></div>
+<div id="ird3"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+echo "&lt;ul&gt;\n";
+echo "&lt;li&gt;Éjjeli járat&lt;/li&gt;\n";
+echo "&lt;li&gt;Peronfény&lt;/li&gt;\n";
+echo "&lt;li&gt;Utolsó megálló&lt;/li&gt;\n";
+echo "&lt;/ul&gt;\n";
+?&gt;</code></pre></div></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="5. Hibaüzenetek"><div class="wrap">
+<h2>5. Háromféle hiba</h2>
+<p class="point">C#-ban a fordító szól, JavaScriptben a konzol. A PHP magába az oldalba írja bele az üzenetet.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Típus</th><th>Mit jelent?</th><th>Mi lesz az oldallal?</th></tr></thead><tbody>
+<tr><td><code>Parse error</code></td><td>nyelvtani hiba, a PHP nem érti a kódot</td><td>semmi nem fut le belőle, még az első sor sem</td></tr>
+<tr><td><code>Warning</code>, <code>Deprecated</code></td><td>valami gyanús, de folytatható</td><td>az üzenet bekerül az oldalba, és a program <b>fut tovább</b></td></tr>
+<tr><td><code>Fatal error</code></td><td>futás közbeni, kezeletlen hiba</td><td>eddig a pontig elkészül, utána vége</td></tr>
+</tbody></table></div>
+<p>A figyelmeztetés a legalattomosabb, mert az oldal „majdnem jó”. Itt egy elgépelt változónév van:</p>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+$lemezek = 128;
+?&gt;
+&lt;h2&gt;Készlet&lt;/h2&gt;
+&lt;p&gt;Nálunk &lt;?= $lemzek ?&gt; lemez közül válogathatsz.&lt;/p&gt;
+&lt;p&gt;Nyitva minden nap.&lt;/p&gt;</code></pre></div><div class="eri" data-nez="b"><pre>&lt;h2&gt;Készlet&lt;/h2&gt;
+&lt;p&gt;Nálunk &lt;br /&gt;
+&lt;b&gt;Warning&lt;/b&gt;:  Undefined variable $lemzek in &lt;b&gt;index.php&lt;/b&gt; on line &lt;b&gt;5&lt;/b&gt;&lt;br /&gt;
+ lemez közül válogathatsz.&lt;/p&gt;
+&lt;p&gt;Nyitva minden nap.&lt;/p&gt;</pre></div></div>
+<p>C#-ban ez le sem fordulna, JavaScriptben megállna. A PHP üres szöveget tesz a helyére, és megy tovább. Most nézd meg a végzetes hibát: a lábléc már nem készül el.</p>
+<div><div class="cb fut"><pre><code class="language-php">&lt;h2&gt;Készlet&lt;/h2&gt;
+&lt;?php
+kiir("128 lemez");
+?&gt;
+&lt;p&gt;Ez a bekezdés sosem jelenik meg.&lt;/p&gt;</code></pre></div><div class="eri" data-nez="b"><pre>&lt;h2&gt;Készlet&lt;/h2&gt;
+&lt;br /&gt;
+&lt;b&gt;Fatal error&lt;/b&gt;:  Uncaught Error: Call to undefined function kiir() in index.php:3
+Stack trace:
+#0 {main}
+  thrown in &lt;b&gt;index.php&lt;/b&gt; on line &lt;b&gt;3&lt;/b&gt;&lt;br /&gt;
+</pre></div></div>
+<p>Az üzenet vége mindig ugyanolyan: <code>in</code> fájlnév, <code>on line</code> sorszám. Ott kezdd a keresést, és ha az a sor jónak tűnik, nézd meg az <b>előzőt</b> is.</p>
+<div id="hkElso"><h4>Hibavadászat: melyik sorban van a hiba?</h4></div>
+<div class="gy"><h4><span>Gyakorlat 1.4</span>Javítsd ki!</h4>
+<p>Öt hiba van az oldalban. Az egyik nem ad hibaüzenetet, csak nem jelenik meg valami. Futtasd, olvasd el az üzenetet, javíts, és futtasd újra.</p>
+<p class="mcim">Ilyen legyen az eredmény:</p><div class="eri" data-nez="b"><pre>&lt;h1&gt;Éjjeli járat&lt;/h1&gt;
+&lt;p&gt;Előadó: Holdfény Expressz&lt;/p&gt;
+&lt;p&gt;Ára: 4990 Ft&lt;/p&gt;
+&lt;p&gt;Két példány: 9980 Ft&lt;/p&gt;</pre></div>
+<div id="ird4"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><div class="fn"><span class="tag ok">javítva</span></div><pre><code class="language-php">&lt;?php
+$cim = "Éjjeli járat";               // hiányzott a pontosvessző
+$eloado = 'Holdfény Expressz';
+$ar = 4990;                          // hiányzott a $
+?&gt;
+&lt;h1&gt;&lt;?= $cim ?&gt;&lt;/h1&gt;
+&lt;p&gt;Előadó: &lt;?= $eloado ?&gt;&lt;/p&gt;
+&lt;p&gt;Ára: &lt;?= $ar ?&gt; Ft&lt;/p&gt;
+&lt;p&gt;Két példány: &lt;?= $ar * 2 ?&gt; Ft&lt;/p&gt;</code></pre></div></div>
+<ul><li>Az előadónál <code>&lt;?php $eloado ?&gt;</code> állt: ez lefut, de nem ír ki semmit. Ehhez nincs hibaüzenet.</li><li>Az <code>$ár</code> és az <code>$ar</code> két különböző változó.</li><li>Az utolsó sorból hiányzott a <code>?&gt;</code>.</li></ul>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="6. Teljes példa"><div class="wrap">
+<h2>6. Teljes példa: a Lemezbolt nyitóoldala</h2>
+<p class="point">A sorozat végigfutó példája. Most még egyetlen oldal, néhány változóval, a végére kosár és adatbázis is lesz hozzá.</p>
+<div><div class="cb fut" data-v=1><div class="fn">index.php</div><pre><code class="language-php">&lt;?php
+// Adatok: később fájlból, majd adatbázisból jönnek
+$bolt = "Lemezbolt";
+$lemez = "Éjjeli járat";
+$eloado = "Holdfény Expressz";
+$ar = 5990;
+$kedvezmeny = 20;                       // százalék
+
+// Számolás
+$akciosAr = $ar * (100 - $kedvezmeny) / 100;
+$ev = date("Y");                        // az aktuális év, a szerver órája szerint
+?&gt;
+&lt;!DOCTYPE html&gt;
+&lt;html lang="hu"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+    &lt;title&gt;&lt;?= $bolt ?&gt;&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body class="bg-light"&gt;
+    &lt;div class="container py-4"&gt;
+        &lt;h1 class="mb-4"&gt;&lt;?= $bolt ?&gt;&lt;/h1&gt;
+
+        &lt;div class="card shadow-sm"&gt;
+            &lt;div class="card-body"&gt;
+                &lt;span class="badge bg-danger"&gt;-&lt;?= $kedvezmeny ?&gt;%&lt;/span&gt;
+                &lt;h2 class="card-title h4 mt-2"&gt;&lt;?= $lemez ?&gt;&lt;/h2&gt;
+                &lt;p class="text-body-secondary"&gt;&lt;?= $eloado ?&gt;&lt;/p&gt;
+                &lt;p class="mb-0"&gt;&lt;s&gt;&lt;?= $ar ?&gt; Ft&lt;/s&gt; &lt;b&gt;&lt;?= $akciosAr ?&gt; Ft&lt;/b&gt;&lt;/p&gt;
+            &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;footer class="text-body-secondary small mt-4"&gt;&amp;copy; &lt;?= $ev ?&gt; &lt;?= $bolt ?&gt;&lt;/footer&gt;
+    &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div><div class="eri" data-nez="b"><pre>&lt;!DOCTYPE html&gt;
+&lt;html lang="hu"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+    &lt;title&gt;Lemezbolt&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body class="bg-light"&gt;
+    &lt;div class="container py-4"&gt;
+        &lt;h1 class="mb-4"&gt;Lemezbolt&lt;/h1&gt;
+
+        &lt;div class="card shadow-sm"&gt;
+            &lt;div class="card-body"&gt;
+                &lt;span class="badge bg-danger"&gt;-20%&lt;/span&gt;
+                &lt;h2 class="card-title h4 mt-2"&gt;Éjjeli járat&lt;/h2&gt;
+                &lt;p class="text-body-secondary"&gt;Holdfény Expressz&lt;/p&gt;
+                &lt;p class="mb-0"&gt;&lt;s&gt;5990 Ft&lt;/s&gt; &lt;b&gt;4792 Ft&lt;/b&gt;&lt;/p&gt;
+            &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;footer class="text-body-secondary small mt-4"&gt;&amp;copy; 2027 Lemezbolt&lt;/footer&gt;
+    &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre></div></div>
+<p>Figyeld meg a felépítést: <b>felül az adatok és a számolás, alul a HTML</b>, amelybe már csak értékeket illesztünk be. Ehhez a formához az egész sorozatban ragaszkodunk.</p>
+<p>A <code>date("Y")</code> a szerver órájából olvassa ki az évet. Ezért nem kell januárban minden láblécet átírni.</p>
+<h3>Fejleszd tovább</h3>
+<ul>
+<li>Írd át a kedvezményt, és nézd meg, hogy a címke és az ár is követi-e.</li>
+<li>Jelenjen meg, hogy a vásárló mennyi forintot takarít meg.</li>
+<li>Írd ki a láblécbe az oldal elkészültének idejét is: <code>date("H:i:s")</code>. Frissítsd néhányszor az oldalt!</li>
+</ul>
+</div></section>
+
+<section class="sec" id="gyakori" data-toc="7. Gyakori hibák"><div class="wrap">
+<h2>7. Gyakori hibák</h2>
+<p class="point">Ha elakadsz, először itt nézd meg, ismerős-e a tünet.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>a böngészőben a PHP-kód látszik</td><td>nem a PHP-szerveren keresztül nyitottad meg, vagy a kiterjesztés <code>.html</code></td><td><code>http://localhost:3000/index.php</code></td></tr>
+<tr><td>egy érték helyén nincs semmi, hibaüzenet sincs</td><td><code>&lt;?php $x ?&gt;</code>: kimaradt az <code>echo</code></td><td><code>&lt;?= $x ?&gt;</code></td></tr>
+<tr><td><code>unexpected token "echo", expecting "," or ";"</code></td><td>az <b>előző</b> sor végén nincs pontosvessző</td><td>tedd ki, mint C#-ban</td></tr>
+<tr><td><code>Undefined constant "nev"</code></td><td>lemaradt a <code>$</code></td><td><code>$nev</code></td></tr>
+<tr><td>minden egy sorba kerül</td><td>a <code>\n</code> a böngészőben nem sortörés</td><td><code>&lt;br&gt;</code>, <code>&lt;p&gt;</code>, <code>&lt;li&gt;</code></td></tr>
+<tr><td>a változó minden frissítéskor visszaáll</td><td>minden kérés elölről indul</td><td>ez így helyes, a megjegyzésről a 8. és a 14. rész szól</td></tr>
+<tr><td>mentettem, de nem változik</td><td>nem frissítetted az oldalt</td><td><kbd>F5</kbd></td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="8. Kérdések"><div class="wrap">
+<h2>8. Ellenőrző kérdések</h2>
+<p class="point">Előbb válaszolj magadban, aztán kattints a kérdésre.</p>
+<details><summary>Hol fut a PHP-kód, és mit kap belőle a böngésző?</summary><p>A szerveren fut. A böngésző csak a kimenetét kapja meg, ami általában HTML.</p></details>
+<details><summary>Miért nem jó a Live Server PHP-hoz?</summary><p>Mert csak továbbadja a fájlokat, nem futtatja le bennük a PHP-t.</p></details>
+<details><summary>Mi a különbség a <code>&lt;?php … ?&gt;</code> és a <code>&lt;?= … ?&gt;</code> között?</summary><p>Az első utasításokat futtat, a második egyetlen kifejezés értékét írja ki. A <code>&lt;?= $x ?&gt;</code> ugyanaz, mint a <code>&lt;?php echo $x; ?&gt;</code>.</p></details>
+<details><summary>Miért mindig 1 a látogatószámláló?</summary><p>Minden kérésnél elölről indul a program, a változók a válasz után megszűnnek.</p></details>
+<details><summary>Mit csinál a <code>"\n"</code> egy weboldalon?</summary><p>A forrásban új sort kezd, a megjelenő oldalon viszont csak szóköz lesz belőle.</p></details>
+<details><summary>Miben más a <code>Warning</code> és a <code>Fatal error</code>?</summary><p>Figyelmeztetésnél a program fut tovább, végzetes hibánál ott megáll, és az oldal többi része nem készül el.</p></details>
+<details><summary>Hogyan nézed meg, pontosan mit küldött a szerver?</summary><p>Az oldal forrásával: <kbd>Ctrl</kbd>+<kbd>U</kbd>.</p></details>
+<details><summary>Hová kell tenni a projektet, ha XAMPP-pal futtatod?</summary><p>A <code>C:\xampp\htdocs</code> mappába, és a címe <code>http://localhost/mappanev/</code> lesz.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Következő rész: <a href="../02-valtozok-tipusok-szovegek/jegyzet.html" style="color:var(--teal)">2. Változók, típusok, szövegek</a>.</p><p>A sorozat eddig elkészült részei: <b>1. Hogyan készül egy PHP-oldal?</b> · <a href="../02-valtozok-tipusok-szovegek/jegyzet.html" style="color:var(--teal)">2. Változók, típusok, szövegek</a> · <a href="../03-elagazas-es-ciklus-html-ben/jegyzet.html" style="color:var(--teal)">3. Elágazás és ciklus HTML-ben</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+/* ---- A kurzus közös szemléltetői ---- */
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const conH = s => escH(s).replace(/«([^»]*)»/g, '<b class="ti">$1</b>');
+/* Színezés: a <?php nélküli részlet HTML-ként színeződik */
+const szinez = (l, ny = 'php') => { const L = window.Prism && Prism.languages[ny]; return L ? Prism.highlight(l, L, ny) : escH(l); };
+
+/* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, sor2 (a PHP által jelzett sor), uzenet, magy}] */
+function hibakereso(id, esetek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'hk');
+  el.insertAdjacentHTML('beforeend', `<div class="presets">${esetek.map((e, k) => `<button type="button">${k + 1}. program</button>`).join('')}</div><div class="lc"></div><div class="say" aria-live="polite"></div>`);
+  const bt = el.querySelectorAll('.presets button'), lc = el.querySelector('.lc'), say = el.querySelector('.say');
+  const load = k => {
+    const e = esetek[k];
+    bt.forEach((b, j) => b.setAttribute('aria-pressed', j === k));
+    lc.innerHTML = e.code.split('\n').map((l, j) => `<div data-s="${j + 1}" role="button" tabindex="0">${escH(l) || ' '}</div>`).join('');
+    say.innerHTML = '<p>Melyik sorban van a hiba? Kattints rá!</p>';
+    lc.querySelectorAll('div').forEach(d => {
+      const f = () => {
+        if (+d.dataset.s === e.sor || +d.dataset.s === e.sor2) {
+          d.className = 'jo';
+          say.innerHTML = `<p><b>Megvan!</b> ${e.magy}</p><p>A PHP üzenete: <code>${escH(e.uzenet)}</code></p>`;
+        } else if (!lc.querySelector('.jo')) { d.className = 'rossz'; say.innerHTML = '<p>Ez a sor rendben van, keresd tovább.</p>'; }
+      };
+      d.addEventListener('click', f);
+      d.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } });
+    });
+  };
+  bt.forEach((b, k) => b.addEventListener('click', () => load(k)));
+  load(0);
+}
+
+/* Gyors kérdések: [{k: kérdés (HTML), o: [lehetőségek], j: jó sorszáma, m: magyarázat}] */
+function kviz(id, kerdesek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  const ul = document.createElement('ul'); ul.className = 'kv'; el.appendChild(ul);
+  kerdesek.forEach(q => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div>${q.k}</div><div class="o">${q.o.map(o => `<button type="button">${escH(o)}</button>`).join('')}</div><p class="m" aria-live="polite"></p>`;
+    const b = li.querySelectorAll('button');
+    b.forEach((x, k) => x.addEventListener('click', () => {
+      b.forEach(y => y.classList.remove('rossz'));
+      if (k === q.j) { x.className = 'jo'; li.querySelector('.m').innerHTML = q.m; }
+      else if (!li.querySelector('.jo')) { x.className = 'rossz'; li.querySelector('.m').textContent = 'Nem ez az, próbáld újra.'; }
+    }));
+    ul.appendChild(li);
+  });
+}
+
+/* Sorbarakás: a sorok fel-le mozgathatók. sorok: a jó sorrend, kezd: a kiinduló sorrend indexei */
+function sorba(id, sorok, kezd, kod, jo) {
+  const el = document.getElementById(id); let s = [...kezd], uz = '', cl = '';
+  el.classList.add('lab', 'sorba');
+  const d = document.createElement('div'); el.appendChild(d);
+  const rajz = f => {
+    d.innerHTML = '<ol>' + s.map((x, k) => `<li class="${cl === 'rossz' && k === f ? 'rossz' : cl === 'jo' ? 'jo' : ''}"><span class="${kod ? 'k' : ''}">${kod ? szinez(sorok[x]) : escH(sorok[x])}</span><button type="button" data-m="-1" data-k="${k}" ${k ? '' : 'disabled'} aria-label="Feljebb: ${escH(sorok[x]).replace(/"/g, '&quot;')}">▲</button><button type="button" data-m="1" data-k="${k}" ${k < s.length - 1 ? '' : 'disabled'} aria-label="Lejjebb: ${escH(sorok[x]).replace(/"/g, '&quot;')}">▼</button></li>`).join('') + `</ol><div class="btnrow"><button class="bt" type="button">Ellenőrzés</button></div><p class="ered ${cl}" aria-live="polite">${uz}</p>`;
+    d.querySelectorAll('li button').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.k, m = +b.dataset.m; [s[k], s[k + m]] = [s[k + m], s[k]]; uz = cl = ''; rajz(); const u = d.querySelector(`[data-k="${k + m}"][data-m="${m}"]`); (u.disabled ? d.querySelector(`[data-k="${k + m}"][data-m="${-m}"]`) : u).focus(); }));
+    d.querySelector('.bt').addEventListener('click', () => { const r = s.findIndex((x, k) => sorok[x] !== sorok[k]); cl = r < 0 ? 'jo' : 'rossz'; uz = r < 0 ? jo : `A(z) ${r + 1}. sorig minden jó, ott viszont más kell.`.replace('A(z) 1. sorig minden jó, ott viszont más kell.', 'Már az első sor sem az, aminek lennie kell.'); rajz(r); });
+  };
+  rajz(); window.addEventListener('load', () => rajz());
+}
+
+
+/* Több nyelv egymás mellett: [[nyelv, prism-név, kód]] – keskeny kijelzőn egymás alá kerül */
+document.querySelectorAll('.nyelvek pre code').forEach(c => { const f = () => { c.innerHTML = szinez(c.dataset.k ??= c.textContent, c.dataset.ny); }; f(); window.addEventListener('load', f); });
+
+hibakereso("hkElso", [{"code": "<?php\n$ar = 4990\necho $ar;", "sor": 2, "sor2": 3, "uzenet": "Parse error: syntax error, unexpected token \"echo\" on line 3", "magy": "Hiányzik a pontosvessző a sor végéről. A PHP csak a következő sornál veszi észre, ezért a 3. sort jelzi."}, {"code": "<?php\nar = 4990;\necho \"kész\";", "sor": 2, "sor2": 2, "uzenet": "Parse error: syntax error, unexpected token \"=\" on line 2", "magy": "Hiányzik a <code>$</code> a változó neve elől."}, {"code": "<?php\n$nev = \"Ági\";\necho \"Szia, $nev!;", "sor": 3, "sor2": 3, "uzenet": "Parse error: syntax error, unexpected end of file on line 3", "magy": "A szöveg idézőjele nincs lezárva."}, {"code": "<?php\necho \"Üdv!\";\n$ar = 5490.5;\necho rond($ar);", "sor": 4, "sor2": 4, "uzenet": "Fatal error: Uncaught Error: Call to undefined function rond() in index.php:4 on line 4", "magy": "Elgépelt függvénynév. Ez már futás közben derül ki, ezért az első <code>echo</code> még lefutott."}, {"code": "<?php $x = 5; ?>\n<p><?= echo $x ?></p>", "sor": 2, "sor2": 2, "uzenet": "Parse error: syntax error, unexpected token \"echo\" on line 2", "magy": "A <code>&lt;?=</code> jel csak kifejezést fogad, <code>echo</code> nem állhat benne. Vagy <code>&lt;?= $x ?&gt;</code>, vagy <code>&lt;?php echo $x; ?&gt;</code>."}]);
+kviz("kvHol", [{"k": "A látogató rákattint egy gombra, és azonnal, újratöltés nélkül kinyílik egy menü.", "o": ["PHP", "JavaScript"], "j": 1, "m": "Ami a már betöltött oldalon, azonnal történik, az a böngésző dolga."}, {"k": "Az oldal kiolvassa az adatbázisból a 20 legújabb lemezt, és táblázatot készít belőlük.", "o": ["PHP", "JavaScript"], "j": 0, "m": "Az adatbázis a szerveren van, a böngésző közvetlenül nem éri el (és jobb is így)."}, {"k": "Ellenőrizni kell, hogy jó-e a beírt jelszó.", "o": ["PHP", "JavaScript"], "j": 0, "m": "A böngészőben futó kódot bárki elolvashatja és átírhatja, ezért a jelszót csak a szerver ellenőrizheti."}]);
+{
+  const $ = x => document.getElementById(x), T = ['A látogató beírja a címet. Nyomd meg a gombot, és nézd, mi történik!',
+    '<b>Kérés.</b> A böngésző ezt küldi a szervernek: „kérem az index.php oldalt”. A szerver megkeresi a fájlt.',
+    '<b>Futtatás.</b> A PHP végigmegy a fájlon. Ami HTML, azt változatlanul továbbadja. A <code>&lt;?php … ?&gt;</code> részt lefuttatja, és a helyére azt teszi, amit az kiírt: 12.',
+    '<b>Válasz.</b> A böngésző már csak HTML-t kap. A PHP-kódból semmi nem látszik, a 12 számára ugyanolyan szöveg, mintha kézzel írtad volna.']; let i = 0;
+  const upd = () => { $('utV').textContent = i >= 2 ? '<h1>Lemezbolt</h1>\n<p>Ma ezt hallgatjuk:\n12 lemez</p>' : ''; $('utO').innerHTML = i >= 3 ? '<h1>Lemezbolt</h1><p>Ma ezt hallgatjuk: 12 lemez</p>' : '';
+    document.querySelectorAll('#utLab [data-k]').forEach(d => { d.className = i && +d.dataset.k === i ? 'be' : +d.dataset.k > i ? 'ki' : ''; }); $('utS').innerHTML = T[i]; $('utB').disabled = i === 3; $('utE').disabled = !i; };
+  $('utB').onclick = () => { i++; upd(); }; $('utE').onclick = () => { i = 0; upd(); }; upd();
+}
+
+{
+  const T = [['a PHP-kódot, vagy egy része eltűnt', 'Nézd meg a címsort. Ha <code>file:///</code> vagy <code>127.0.0.1:5500</code> van benne, akkor a fájlt közvetlenül vagy a Live Serverrel nyitottad meg, tehát nem futott le a PHP. A jó cím <code>http://localhost:3000/…</code>. Ha a cím jó, a fájl kiterjesztése a gond: <code>.html</code>-ben a PHP nem fut le, <code>.php</code> kell.'],
+    ['letöltődik a fájl', 'Olyan szerver adta ki, amely nem ismeri a PHP-t. Indítsd a PHP Servert, és azon a címen nyisd meg.'],
+    ['„A webhely nem érhető el”, connection refused', 'Nem fut a szerver. Indítsd el (<b>Serve project</b>). Ha rögtön leáll, a PHP útvonala hibás a <code>settings.json</code>-ban.'],
+    ['„Not Found – The requested resource … was not found”', 'A szerver fut, de nincs ilyen fájl. Jó mappát nyitottál meg? A cím a megnyitott mappához képest értendő: <code>localhost:3000/almappa/oldal.php</code>.'],
+    ['a régi változatot', 'Elmentetted a fájlt? Ha a VS Code fülén pötty van az × helyett, még nem. Utána a böngészőben <kbd>F5</kbd>.'],
+    ['üres oldalt', 'Nézd meg a forrást (<kbd>Ctrl</kbd>+<kbd>U</kbd>). Ha az is üres, a program nem írt ki semmit, vagy hibával leállt, de a hibák kiírása ki van kapcsolva. Ellenőrizd, hogy a <code>php.ini</code> a <code>php.ini-development</code> másolata-e.']];
+  const b = document.getElementById('tuB'), s = document.getElementById('tuS');
+  const val = k => { b.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', j === k)); s.innerHTML = '<p>' + T[k][1] + '</p>'; };
+  T.forEach((t, k) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t[0]; x.onclick = () => val(k); b.appendChild(x); }); val(0);
+}
+</script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+<script>
+/* ---- PHP a böngészőben (php-wasm). A csomag webes változata workerben fut, ezért kell a window és a document pótlása. Az első futtatáskor töltődik le, utána a böngésző gyorsítótárából jön. ---- */
+const PHPURL = 'https://cdn.jsdelivr.net/npm/php-wasm@0.2.0/', MBURL = 'https://cdn.jsdelivr.net/npm/php-wasm-mbstring@0.2.0/';
+const PHPMAG = "/* A PHP-futtató magja: ugyanez fut a böngészőben (worker) és a jegyzet építésekor (Node).\n   keres: { fajlok: {név: tartalom}, fo: 'index.php', get: {}, post: {}, metodus, uri } → { ki, all: 'kesz' | 'hiba' } */\nfunction fajlokra(kod, fo = 'index.php') {\n  const d = kod.split(/^(?:\\/\\/|#|<!--) =+ ([\\w\\/-]+\\.\\w+) =+(?: -->)?[ ]*\\n/m);\n  if (d.length === 1) return { [fo]: kod };\n  const f = {}; for (let i = 1; i < d.length; i += 2) f[d[i]] = d[i + 1].replace(/\\n+$/, '') + '\\n';\n  return f;\n}\n/* Ellenőrzéshez: a program elején lévő változók más értékkel. csere: {nev: 'PHP-kifejezés'} */\nfunction cserel(kod, csere) {\n  const nincs = [];\n  for (const [n, e] of Object.entries(csere || {})) {\n    let volt = false; kod = kod.replace(new RegExp('(^|[\\\\s;{])\\\\$' + n + '\\\\s*=(?![=>])\\\\s*(?:\"[^\"]*\"|\\'[^\\']*\\'|[^;])*;'), (m, a) => { volt = true; return a + '$' + n + ' = ' + e + ';'; });\n    if (!volt) nincs.push('$' + n);\n  }\n  return { kod, nincs };\n}\n/* Minden futás friss PHP-példányt kap: a refresh() a második alkalommal elveszíti az mbstringet */\nasync function phpFut(php, k) {\n  const FS = (await php.binary).FS, fo = k.fo || 'index.php', J = x => `json_decode(base64_decode('${btoa(unescape(encodeURIComponent(JSON.stringify(x))))}'), true)`;\n  const torol = p => { for (const n of FS.readdir(p)) if (n !== '.' && n !== '..') { const q = p + '/' + n; if (FS.isDir(FS.stat(q).mode)) { torol(q); FS.rmdir(q); } else FS.unlink(q); } };\n  if (FS.analyzePath('/app').exists) torol('/app'); else FS.mkdir('/app');\n  for (const [n, t] of Object.entries(k.fajlok)) { const r = n.split('/'); r.pop(); let p = '/app'; for (const x of r) { p += '/' + x; if (!FS.analyzePath(p).exists) FS.mkdir(p); } FS.writeFile('/app/' + n, t); }\n  let ki = ''; const be = e => { ki += e.detail.join(''); }; php.addEventListener('output', be);\n  const sv = { REQUEST_METHOD: k.metodus || 'GET', REQUEST_URI: k.uri || '/' + fo, SCRIPT_NAME: '/' + fo, PHP_SELF: '/' + fo, SCRIPT_FILENAME: '/app/' + fo, HTTP_HOST: 'localhost:3000', SERVER_NAME: 'localhost', SERVER_PORT: '3000', SERVER_SOFTWARE: 'PHP Development Server', REMOTE_ADDR: '127.0.0.1' };\n  let all = 'kesz';\n  try {\n    await php.run(`<?php ini_set('html_errors', '1'); chdir('/app'); $_GET = ${J(k.get || {})}; $_POST = ${J(k.post || {})}; $_REQUEST = $_GET + $_POST; $_SERVER = ${J(sv)} + ['REQUEST_TIME' => time(), 'REQUEST_TIME_FLOAT' => microtime(true)]; $_ENV = []; unset($argv, $argc); require '/app/${fo}';`);\n  } catch (e) { all = 'hiba'; }\n  php.flush && php.flush(); php.removeEventListener('output', be);\n  ki = ki.replace(/\\/app\\//g, '').replace(/\\n#\\d+ [^\\n]*php-wasm run script[^\\n]*(?=\\n#\\d+ \\{main\\})/g, '').replace(/\\n#\\d+ \\{main\\}/g, '\\n#' + 0 + ' {main}').replace(/<br \\/>\\n<b>PHP /g, '<br />\\n<b>');\n  ki = ki.replace(/(on line <b>\\d+<\\/b><br \\/>\\n)Stack trace:\\n#0 \\{main\\}\\n?/g, '$1');   // a 8.5 a fordítási hibák után is kiírja\n  if (/<b>(Fatal error|Parse error)<\\/b>/.test(ki)) all = 'hiba';\n  return { ki, all };\n}\nconst PHPINI = 'html_errors=1\\ndisplay_errors=1\\nlog_errors=0\\nerror_reporting=32767\\ndate.timezone=Europe/Budapest\\noutput_buffering=4096\\n';\n";
+const { cserel } = new Function(PHPMAG + '\nreturn { cserel };')();
+const PhpGep = {
+  w: null, kesz: null, feladat: null, nem: null,
+  indit() {
+    if (this.kesz) return this.kesz;
+    const src = `(async () => {
+self.window = self; self.screen = {}; self.document = { addEventListener() { }, querySelector: () => null, baseURI: '${PHPURL}' };
+const [{ PhpBase }, mb] = await Promise.all([import('${PHPURL}PhpBase.mjs'), import('${MBURL}index.mjs')]);
+${PHPMAG}
+/* a lefordított wasm egyszer készül el, a példányosítás utána néhány ezredmásodperc */
+const MOD = {}; WebAssembly.instantiateStreaming = async (r, imp) => { r = await r; const m = await (MOD[r.url] ??= WebAssembly.compileStreaming(r)); return { module: m, instance: await WebAssembly.instantiate(m, imp) }; };
+const uj = async () => { const p = new PhpBase(import('${PHPURL}php8.5-web.mjs'), { version: '8.5', ini: PHPINI, sharedLibs: [mb] }); await p.binary; return p; };
+let kov = uj(); await kov;
+onmessage = async e => { try { const k = e.data, php = await kov; kov = null; postMessage({ t: 'vege', ...await phpFut(php, { ...k, fajlok: fajlokra(k.kod, k.fo) }) }); } catch (h) { postMessage({ t: 'vege', ki: '', all: 'baj', s: String(h) }); } kov ??= uj(); };
+postMessage({ t: 'kesz' });
+})().catch(e => postMessage({ t: 'baj', s: String(e) }));`;
+    this.kesz = new Promise((ok, nem) => { this.nem = nem;
+      const u = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      this.w = location.protocol === 'file:' ? new Worker(u) : new Worker(u, { type: 'module' });
+      const ora = setTimeout(() => { nem(new Error('időtúllépés')); this.stop(); }, 90000);
+      this.w.onerror = e => { clearTimeout(ora); nem(new Error(e.message || 'betöltési hiba')); this.stop(); };
+      this.w.onmessage = e => {
+        const d = e.data;
+        if (d.t === 'kesz') { clearTimeout(ora); ok(); }
+        else if (d.t === 'baj') { clearTimeout(ora); nem(new Error(d.s)); this.stop(); }
+        else if (d.t === 'vege') { const f = this.feladat; this.feladat = null; if (f) f(d); }
+      };
+    });
+    return this.kesz;
+  },
+  stop(all = 'stop') { if (this.w) this.w.terminate(); this.w = this.kesz = null; if (this.nem) this.nem(new Error('leállítva')); this.nem = null; const f = this.feladat; this.feladat = null; if (f) f({ all, ki: '' }); },
+  async fut(k) {
+    await this.indit();
+    if (this.feladat) this.stop(), await this.indit();
+    return new Promise(ok => { const ora = setTimeout(() => this.stop('ido'), 10000); this.feladat = d => { clearTimeout(ora); ok(d); }; this.w.postMessage(k); });
+  }
+};
+
+/* A PHP hibaüzenete a kimenetben: <br /><b>Warning</b>:  … in <b>index.php</b> on line <b>3</b><br /> */
+const HIBARE = /<br \/>\n<b>([A-Z][\w ]*)<\/b>:  ([\s\S]*?) in <b>([^<]*)<\/b> on line <b>(\d+)<\/b><br \/>\n?/g;
+const vissza = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&');
+const hibak = ki => [...ki.matchAll(HIBARE)].map(m => ({ faj: m[1], uz: vissza(m[2]), sor: +m[4], f: m[3] }));
+const forrasH = ki => { let o = '', i = 0; for (const m of ki.matchAll(HIBARE)) { o += escH(ki.slice(i, m.index)) + `<span class="pyhiba">${escH(`${m[1]}: ${vissza(m[2])} in ${m[3]} on line ${m[4]}`)}</span>\n`; i = m.index + m[0].length; } return o + escH(ki.slice(i)); };
+
+/* A leggyakoribb hibaüzenetek magyarul */
+const MAGYAR = [
+  [/Undefined variable \$(\S+)/, m => `A <code>$${escH(m[1])}</code> változónak még nincs értéke. Elgépelted a nevét, vagy csak lejjebb kap értéket?`],
+  [/Undefined array key (.+)/, m => `A tömbben nincs ilyen kulcs: <code>${escH(m[1])}</code>.`],
+  [/Undefined constant "(.+?)"/, m => `A PHP állandónak nézte ezt: <code>${escH(m[1])}</code>. Lemaradt elé a <code>$</code>, vagy köré az idézőjel.`],
+  [/Call to undefined function (\S+)\(\)/, m => `Nincs <code>${escH(m[1])}</code> nevű függvény. Elgépelted, vagy egy másik nyelv függvényét írtad be.`],
+  [/Call to a member function (\S+?)\(\) on (\w+)/, m => `A PHP-ban a ${m[2] === 'string' ? 'szövegnek' : m[2] === 'array' ? 'tömbnek' : 'értéknek'} nincsenek metódusai. Függvényt kell hívni, például <code>strtoupper($szoveg)</code>.`],
+  [/Attempt to read property "(.+?)" on (\w+)/, m => `Ennek az értéknek nincs <code>${escH(m[1])}</code> tulajdonsága (<code>${escH(m[2])}</code>). A PHP-ban a hosszt például a <code>strlen</code>, a <code>mb_strlen</code> vagy a <code>count</code> adja meg.`],
+  [/A non-numeric value encountered/, () => 'Olyan szöveggel számolsz, amely nem számmal kezdődik. Összefűzni ponttal (<code>.</code>) kell, nem pluszjellel.'],
+  [/A well formed|A non-numeric|Unsupported operand types: string \+ (\w+)/, () => 'Szöveget akarsz összeadni számmal. Összefűzni ponttal (<code>.</code>) kell, nem pluszjellel.'],
+  [/A non-well formed|A well-formed/, () => 'A szöveg csak az elején tartalmaz számot.'],
+  [/Unsupported operand types: (\w+) (\S+) (\w+)/, m => `Ez a művelet (<code>${escH(m[2])}</code>) nem végezhető el ezzel a két típussal: <code>${m[1]}</code> és <code>${m[3]}</code>.`],
+  [/Division by zero|Modulo by zero/, () => 'Nullával osztani nem lehet.'],
+  [/Unhandled match case (.+)/, m => `A <code>match</code> egyik ága sem illik erre: <code>${escH(m[1])}</code>. Írj bele <code>default</code> ágat.`],
+  [/Array to string conversion/, () => 'Tömböt akarsz szövegként kiírni. Járd be <code>foreach</code>-csel, vagy nézd meg <code>var_dump</code>-pal.'],
+  [/Too few arguments to function (\S+?)\(\)/, m => `A <code>${escH(m[1])}</code> kevesebb értéket kapott, mint amennyit vár.`],
+  [/(\w+)\(\) expects exactly (\d+) arguments?, (\d+) given/, m => `A <code>${escH(m[1])}</code> pontosan ${m[2]} értéket vár, de ${m[3]} érkezett.`],
+  [/(\w+)\(\): Argument #(\d+) \((\$\w+)\) must be of type (\S+), (\w+) given/, m => `A <code>${escH(m[1])}</code> ${m[2]}. paramétere <code>${escH(m[4])}</code> típusú legyen, de <code>${escH(m[5])}</code> érkezett. Jó a paraméterek sorrendje?`],
+  [/unexpected end of file/, () => 'A fájl véget ért, de valami nyitva maradt: egy <code>{</code>, egy <code>(</code>, egy idézőjel, vagy hiányzik egy <code>endif</code>, <code>endfor</code>, <code>endforeach</code>.'],
+  [/Unclosed '(.)'(?: on line (\d+))?/, m => `Nincs bezárva: <code>${escH(m[1])}</code>${m[2] ? ` (${m[2]}. sor)` : ''}.`],
+  [/Unmatched '(.)'/, m => `Eggyel több <code>${escH(m[1])}</code> van, mint kellene.`],
+  [/unexpected (?:token|identifier|variable|string content|double-quoted string|single-quoted string).*expecting "," or ";"/, () => 'Az <b>előző</b> utasítás végéről hiányzik a pontosvessző, vagy két érték közül az összefűző pont.'],
+  [/unexpected token "else"|unexpected token "elseif"/, () => 'Az <code>else</code> nem talál hozzá tartozó <code>if</code>-et. Nézd meg a kapcsos zárójeleket, sablonban a kettőspontot.'],
+  [/unexpected token "(end\w+)"/, m => `Az <code>${m[1]}</code> nem talál hozzá tartozó nyitó sort. Kimaradt onnan a kettőspont?`],
+  [/unexpected identifier "(.+?)"/, m => `Váratlan szó: <code>${escH(m[1])}</code>. Az előző sor végéről hiányzik a pontosvessző, vagy egy idézőjel rossz helyen van.`],
+  [/unexpected token "=", expecting variable|Cannot assign|Can't use .* in write context/, () => 'Az <code>=</code> bal oldalán csak változó állhat. Megvan előtte a <code>$</code>?'],
+  [/unexpected token "="/, () => 'Az értékadás bal oldaláról hiányzik a <code>$</code>.'],
+  [/^syntax error, unexpected variable/, () => 'A változó előtt hiányzik valami: pontosvessző, pont vagy zárójel. A hiba gyakran az előző sorban van.'],
+  [/^syntax error/, () => 'Nyelvtani hiba: a PHP nem tudja értelmezni a kódot, ezért egyetlen sora sem futott le. Nézd meg a jelzett sort és az előtte lévőt is.'],
+  [/Maximum execution time|Allowed memory size/, () => 'A program túl sokáig futott, vagy túl sok memóriát foglalt. Valószínűleg végtelen ciklus.'],
+  [/headers already sent/, () => 'A fejlécet a kimenet előtt kell beállítani, de már kiírtál valamit.'],
+  [/must be of type (\S+), (\w+) given/, m => `Itt <code>${escH(m[1])}</code> típusú érték kell, de <code>${escH(m[2])}</code> érkezett.`],
+];
+const magyaraz = h => { if (!h) return ''; const u = h.uz.replace(/^Uncaught \w+: /, ''); for (const [re, f] of MAGYAR) { const m = u.match(re); if (m) return f(m); } return ''; };
+
+/* Az eredmény keretben: Böngésző (iframe) és Forráskód nézet */
+function eredmeny(el, nez) {
+  const eredeti = el.querySelector('pre')?.textContent; let ki = '', n = nez || el.dataset.nez || 'f';
+  el.classList.add('eri'); el.innerHTML = '<div class="et"><button type="button">Böngésző</button><button type="button">Forráskód</button><span class="cimsor">localhost:3000/index.php</span><span class="all"></span></div><iframe sandbox="allow-same-origin" title="Az oldal a böngészőben" loading="lazy"></iframe><pre tabindex="0"></pre>';
+  const [bb, bf] = el.querySelectorAll('button'), fr = el.querySelector('iframe'), pre = el.querySelector('pre');
+  const meret = () => { try { const d = fr.contentDocument; if (d && d.body && fr.offsetParent) { fr.style.height = '40px'; fr.style.height = Math.min(560, Math.max(60, d.documentElement.scrollHeight)) + 'px'; } } catch (e) { } };
+  fr.addEventListener('load', () => { try { fr.contentDocument.addEventListener('click', e => { if (e.target.closest('a[href]')) e.preventDefault(); }); } catch (e) { } meret(); });
+  new ResizeObserver(() => { const w = el.clientWidth; if (w && w !== el._w) { el._w = w; meret(); } }).observe(el);
+  const upd = () => { bb.setAttribute('aria-pressed', n === 'b'); bf.setAttribute('aria-pressed', n === 'f'); fr.hidden = n !== 'b'; pre.hidden = n !== 'f'; if (n === 'b') { if (fr._ki !== ki) { fr._ki = ki; fr.srcdoc = ki || ' '; } else meret(); } };
+  bb.addEventListener('click', () => { n = 'b'; upd(); }); bf.addEventListener('click', () => { n = 'f'; upd(); });
+  const o = { el, mutat(k, all = '') { ki = k; pre.innerHTML = forrasH(k) || '<span class="halv">(üres válasz)</span>'; el.querySelector('.all').textContent = all; upd(); }, uzenet(h) { ki = ''; n = 'f'; upd(); pre.innerHTML = h; }, nezet(x) { n = x; }, get n() { return n; } };
+  if (eredeti !== undefined) o.mutat(eredeti); return o;
+}
+document.querySelectorAll('.eri').forEach(e => { e._o = eredmeny(e); });
+const vanHtml = ki => /<(?!br \/>\n<b>)[a-z][^>]*>/i.test(ki.replace(HIBARE, ''));
+
+/* Egy program futtatása */
+async function futtatja(er, kod, gombok, nez) {
+  const n = nez || er.n; er.el.hidden = false; er.el.parentNode.querySelectorAll('.pymagy').forEach(x => x.remove());
+  gombok.fut.disabled = true; gombok.stop.hidden = false; let el = true; gombok.stop.onclick = () => { el = false; PhpGep.stop(); };
+  er.uzenet(PhpGep.kesz ? '' : '<span class="halv">A PHP betöltése… (az első alkalommal néhány másodperc)</span>');
+  try {
+    const r = await PhpGep.fut({ kod });
+    if (r.all === 'stop') er.uzenet('<span class="halv">(leállítva)</span>');
+    else if (r.all === 'ido') er.uzenet('<span class="pyhiba">10 másodperc után leállítva. Valószínűleg végtelen ciklus.</span>');
+    else if (r.all === 'baj') { er.uzenet('<span class="pyhiba">A program összeomlott.</span>'); PhpGep.stop(); }
+    else {
+      er.nezet(n === 'auto' ? (vanHtml(r.ki) ? 'b' : 'f') : n); er.mutat(r.ki);
+      const h = hibak(r.ki)[0], m = magyaraz(h); if (h) er.el.insertAdjacentHTML('afterend', `<p class="pymagy"><b>${escH(h.faj)}, ${h.sor}. sor.</b> ${m || escH(h.uz)}</p>`);
+    }
+  } catch (e) { if (el) er.uzenet('<span class="pyhiba">Nem sikerült betölteni a PHP-t. Internetkapcsolat kell hozzá.\nAddig futtasd a programot a VS Code-ban.</span>'); else er.uzenet('<span class="halv">(leállítva)</span>'); PhpGep.stop(); }
+  gombok.fut.disabled = false; gombok.stop.hidden = true;
+}
+
+/* Szerkesztő: színezett kód fölötti, átlátszó szövegmező */
+function szerkeszto(hova, kod, valt) {
+  hova.innerHTML = '<div class="pyed"><pre aria-hidden="true"><code></code></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="PHP-kód szerkesztése (a Tab beljebb húz; a mezőből Esc, majd Tab visz tovább)"></textarea></div>';
+  const t = hova.querySelector('textarea'), c = hova.querySelector('code'); let esc = false;
+  const rajz = () => { c.innerHTML = szinez(t.value) + '\n'; t.rows = Math.max(2, t.value.split('\n').length); valt && valt(t.value); };
+  const beir = s => { if (!document.execCommand('insertText', false, s)) { t.setRangeText(s, t.selectionStart, t.selectionEnd, 'end'); rajz(); } };
+  t.addEventListener('input', rajz);
+  t.addEventListener('scroll', () => { c.parentNode.scrollLeft = t.scrollLeft; });
+  t.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { esc = true; return; }
+    if (e.key === 'Tab' && !esc) {
+      e.preventDefault(); const s = t.selectionStart, sor = t.value.lastIndexOf('\n', s - 1) + 1;
+      if (e.shiftKey) { const n = t.value.slice(sor).match(/^ {0,4}/)[0].length; if (n) { t.setRangeText('', sor, sor + n); t.selectionStart = t.selectionEnd = Math.max(sor, s - n); rajz(); } }
+      else beir(' '.repeat(4 - (s - sor) % 4));
+    } else if (e.key === 'Enter' && !e.ctrlKey) {
+      e.preventDefault(); const s = t.selectionStart, l = t.value.slice(t.value.lastIndexOf('\n', s - 1) + 1, s);
+      beir('\n' + l.match(/^ */)[0] + (/[{:(\[]\s*$|:\s*\?>\s*$/.test(l) ? '    ' : ''));
+    } else if (e.key === 'Enter') { e.preventDefault(); hova.dispatchEvent(new Event('futtat')); }
+    if (e.key !== 'Shift') esc = false;
+  });
+  t.value = kod; rajz(); window.addEventListener('load', rajz);
+  return { get kod() { return t.value; }, set kod(x) { t.value = x; rajz(); }, fokusz: () => t.focus() };
+}
+const ujEri = () => { const d = document.createElement('div'); d.hidden = true; return d; };
+
+/* Futtatható példák: a kód alatt Futtatás és Átírom gomb */
+document.querySelectorAll('.cb.fut').forEach(cb => {
+  const eredeti = cb.querySelector('code').textContent, sor = document.createElement('div'); let ed = null;
+  sor.className = 'pygomb';
+  sor.innerHTML = '<button type="button" class="pyb">▶ Futtatás</button><button type="button" class="pyb g" hidden>■ Leállítás</button><button type="button" class="pyb g">✎ Átírom</button>';
+  cb.after(sor); const [fut, stop, at] = sor.querySelectorAll('button');
+  let e = sor.nextElementSibling, er; if (e && e.classList.contains('eri')) er = e._o; else { e = ujEri(); sor.after(e); er = eredmeny(e); e.hidden = true; }
+  let elso = !e._o; const indul = () => { if (fut.disabled) return; futtatja(er, ed ? ed.kod : eredeti, { fut, stop }, elso ? 'auto' : ''); elso = false; };
+  fut.addEventListener('click', indul);
+  at.addEventListener('click', () => {
+    const m = cb.querySelector('.copy'), p = cb.querySelector('pre');
+    if (!ed) { const d = document.createElement('div'); p.hidden = true; if (m) m.hidden = true; cb.appendChild(d); ed = szerkeszto(d, eredeti); d.addEventListener('futtat', indul); ed.fokusz(); at.textContent = '↺ Eredeti kód'; }
+    else { cb.querySelector('.pyed').parentNode.remove(); ed = null; p.hidden = false; if (m) m.hidden = false; at.textContent = '✎ Átírom'; }
+  });
+});
+
+/* Összevetéshez: HTML-nél a szerkezet számít, a sortörés és a behúzás nem */
+const soronkent = s => s.split('\n').map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean);
+function alak(ki) {
+  if (!vanHtml(ki)) return soronkent(ki);
+  const d = new DOMParser().parseFromString(ki, 'text/html'), L = [];
+  const jar = e => e.childNodes.forEach(x => {
+    if (x.nodeType === 3) { const t = x.data.replace(/\s+/g, ' ').trim(); if (t) L.push(t); }
+    else if (x.nodeType === 1) { L.push('<' + x.localName + [...x.attributes].map(a => [a.name, a.value.trim().replace(/\s*([:;])\s*/g, '$1').replace(/;$/, '').split(/\s+/).join(' ')]).sort().map(a => ` ${a[0]}="${a[1]}"`).join('') + '>'); jar(x); if (x.childNodes.length) L.push('</' + x.localName + '>'); }
+  });
+  jar(d.head); jar(d.body); return L;
+}
+
+/* Saját kód írása egy gyakorlathoz. tesztek: [{csere: {valtozo: kifejezes}, ki}] vagy null; kell: [[regex, üzenet]] */
+function irdMeg(id, kezdo, tesztek, kell) {
+  const el = document.getElementById(id), kulcs = 'php:' + location.pathname.split('/').slice(-2).join('/') + '#' + id;
+  const tar = { be() { try { return localStorage.getItem(kulcs); } catch (e) { return null; } }, ki(x) { try { x === kezdo ? localStorage.removeItem(kulcs) : localStorage.setItem(kulcs, x); } catch (e) { } } };
+  el.classList.add('ird'); el.innerHTML = '<div class="irdc">A te kódod</div><div class="ed"></div><div class="pygomb"><button type="button" class="pyb">▶ Futtatás</button><button type="button" class="pyb g" hidden>■ Leállítás</button>' + (tesztek ? '<button type="button" class="pyb z">✓ Ellenőrzés</button>' : '') + '<button type="button" class="pyb g" title="A beírt kód törlése">↺ Elölről</button></div><p class="ered" aria-live="polite"></p>';
+  const b = [...el.querySelectorAll('.pygomb button')], fut = b[0], stop = b[1], uj = b[b.length - 1], er = el.querySelector('.ered');
+  const e = ujEri(); er.before(e); const eri = eredmeny(e); e.hidden = true; let elso = true;
+  const d = el.querySelector('.ed'), ed = szerkeszto(d, tar.be() ?? kezdo, x => tar.ki(x));
+  const indul = () => { er.innerHTML = ''; er.className = 'ered'; if (fut.disabled) return; futtatja(eri, ed.kod, { fut, stop }, elso ? 'auto' : ''); elso = false; };
+  fut.addEventListener('click', indul); d.addEventListener('futtat', indul);
+  uj.addEventListener('click', () => { if (ed.kod !== kezdo) { const regi = ed.kod; ed.kod = kezdo; er.className = 'ered'; er.innerHTML = 'A kódod törölve. <button type="button" class="link">Mégis kell, vissza!</button>'; er.querySelector('button').onclick = () => { ed.kod = regi; er.innerHTML = ''; }; } });
+  if (!tesztek) return;
+  b[2].addEventListener('click', async () => {
+    const mond = (c, h) => { er.className = 'ered ' + c; er.innerHTML = h; };
+    if (!ed.kod.trim() || ed.kod.trim() === kezdo.trim()) return mond('rossz', 'Előbb írd meg a kódot!');
+    b[2].disabled = true; mond('', 'Ellenőrzöm…' + (PhpGep.kesz ? '' : ' (előbb betöltöm a PHP-t)'));
+    try {
+      for (const t of tesztek) {
+        const cs = cserel(ed.kod, t.csere), ertek = Object.entries(t.csere || {}).map(([n, x]) => `<code>$${escH(n)} = ${escH(x)}</code>`).join(', '), bem = ertek ? ` (ha ${ertek})` : '';
+        if (cs.nincs.length) return mond('rossz', `Nem találom ezt a változót: ${cs.nincs.map(x => `<code>${escH(x)}</code>`).join(', ')}. Az ellenőrzés más értékkel is kipróbálja a kódodat, ezért a megadott változónevek maradjanak meg.`);
+        const r = await PhpGep.fut({ kod: cs.kod }), h = r.all === 'kesz' || r.all === 'hiba' ? hibak(r.ki)[0] : null, vart = hibak(t.ki)[0];
+        if (h && !(vart && vart.uz === h.uz)) return mond('rossz', `${escH(h.faj)}${bem}, ${h.sor}. sor: <code>${escH(h.uz.split('\n')[0])}</code> ${magyaraz(h)}`);
+        if (r.all === 'ido') return mond('rossz', 'A program 10 másodperc alatt sem ért véget.'); if (r.all === 'stop' || r.all === 'baj') return mond('rossz', 'A futás megszakadt.');
+        const A = alak(r.ki), E = alak(t.ki), k = E.findIndex((x, i) => x !== A[i]); if (k < 0 && A.length === E.length) continue;
+        const i = k < 0 ? E.length : k, l = x => x === undefined ? '<i>(itt már nincs semmi)</i>' : `<code class="sorv">${escH(x)}</code>`;
+        return mond('rossz', `Még nem egyezik. Az első eltérés${bem}:<span class="ossz"><b>minta</b>${l(E[i])}<b>a tiéd</b>${l(A[i])}</span>`);
+      }
+      for (const [re, uz] of kell || []) if (!new RegExp(re, 'm').test(ed.kod)) return mond('rossz', 'Az eredmény jó, de ' + uz);
+      mond('jo', 'Helyes! Az eredmény egyezik a mintával.');
+    } catch (e) { mond('rossz', 'Nem sikerült betölteni a PHP-t. Internetkapcsolat kell hozzá.'); PhpGep.stop(); }
+    finally { b[2].disabled = false; }
+  });
+}
+
+irdMeg("ird1", "<?php\n$nev = \"Nagy Lilla\";\n$hangszer = \"basszusgitár\";\n$pont = 42;\n?>", [{"csere": {}, "ki": "<h1>Nagy Lilla</h1>\n<p>Hangszer: basszusgitár</p>\n<p>Pontszám: 42</p>"}, {"csere": {"nev": "'Kiss Ádám'", "pont": "7"}, "ki": "<h1>Kiss Ádám</h1>\n<p>Hangszer: basszusgitár</p>\n<p>Pontszám: 7</p>"}], [["<\\?=", "használd a <code><?= … ?></code> jelet."]]);
+irdMeg("ird2", "<?php\n$ar = 4990;\n$db = 3;\n?>\n<p>3 lemez ára összesen ??? Ft</p>", [{"csere": {}, "ki": "<p>3 lemez ára összesen 14970 Ft</p>"}, {"csere": {"ar": "1000", "db": "12"}, "ki": "<p>12 lemez ára összesen 12000 Ft</p>"}], [["\\$ar *\\* *\\$db|\\$db *\\* *\\$ar", "a szorzást a kódban végezd el."]]);
+irdMeg("ird3", "<?php\necho \"Éjjeli járat\";\necho \"Peronfény\";\necho \"Utolsó megálló\";\n?>", [{"csere": {}, "ki": "<ul>\n<li>Éjjeli járat</li>\n<li>Peronfény</li>\n<li>Utolsó megálló</li>\n</ul>\n"}], [["\\\\n", "a forrásban is legyen minden elem külön sorban: <code>\\n</code>."]]);
+irdMeg("ird4", "<?php\n$cim = \"Éjjeli járat\"\n$eloado = 'Holdfény Expressz';\nar = 4990;\n?>\n<h1><?= $cim ?></h1>\n<p>Előadó: <?php $eloado ?></p>\n<p>Ára: <?= $ár ?> Ft</p>\n<p>Két példány: <?= $ar * 2 Ft</p>", [{"csere": {}, "ki": "<h1>Éjjeli járat</h1>\n<p>Előadó: Holdfény Expressz</p>\n<p>Ára: 4990 Ft</p>\n<p>Két példány: 9980 Ft</p>"}, {"csere": {"ar": "3500"}, "ki": "<h1>Éjjeli járat</h1>\n<p>Előadó: Holdfény Expressz</p>\n<p>Ára: 3500 Ft</p>\n<p>Két példány: 7000 Ft</p>"}], []);</script>
+</body>
+</html>
