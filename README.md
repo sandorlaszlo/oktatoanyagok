@@ -28,6 +28,10 @@ Programozás a nulláról, semmilyen előismeret nem kell hozzá. A példák a b
 | 12 | [Listák](anyagok/python-alapok/12-listak/jegyzet.html) | [rajtlista](anyagok/python-alapok/mintaprojektek/rajtlista/) |
 | 13 | [Függvények](anyagok/python-alapok/13-fuggvenyek/jegyzet.html) | [kincsesbolt](anyagok/python-alapok/mintaprojektek/kincsesbolt/) |
 | 14 | [Hibakeresés VS Code-ban](anyagok/python-alapok/14-hibakereses/jegyzet.html) | [hibas_kassza](anyagok/python-alapok/mintaprojektek/hibas_kassza/) |
+| 15 | [Programozási tételek I.](anyagok/python-alapok/15-tetelek-1/jegyzet.html) | [meccsnaplo](anyagok/python-alapok/mintaprojektek/meccsnaplo/) |
+| 16 | [Programozási tételek II.](anyagok/python-alapok/16-tetelek-2/jegyzet.html) | [osztalykirandulas](anyagok/python-alapok/mintaprojektek/osztalykirandulas/) |
+| 17 | [Szövegek](anyagok/python-alapok/17-szovegek/jegyzet.html) | [koridok](anyagok/python-alapok/mintaprojektek/koridok/) |
+| 18 | [Menüs program több fájlból](anyagok/python-alapok/18-tobb-fajl/jegyzet.html) | [teendolista](anyagok/python-alapok/mintaprojektek/teendolista/) |
 
 ### Adatbázis I.
 

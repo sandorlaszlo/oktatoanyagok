@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python alapok 18. rész: Menüs program több fájlból – jegyzet</title>
+<meta name="claude:search" content="Python alapok 18. rész: saját modul, import, from import, több fájl, __name__, menü, felvétel, törlés, módosítás, keresés, program felépítése, teendőlista. Böngészőben futtatható példákkal és ellenőrizhető gyakorlatokkal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* konzol-kimenet a kód alatt */
+.con{background:#0c0c0c;color:#d6d6d6;border-radius:8px;margin:-6px 0 18px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;overflow-x:auto}
+.con .ct{font:600 12px Inter,sans-serif;color:#9a9a9a;padding:7px 14px 0}
+.con pre{margin:0;padding:6px 14px 12px;white-space:pre;font:inherit;min-height:1.55em}
+.ti{color:#ffd28a;font-weight:600}
+.cur{display:inline-block;width:.55em;height:1.05em;background:#d6d6d6;vertical-align:-.18em;animation:blk 1s steps(1) infinite}
+@keyframes blk{50%{opacity:0}}
+/* gyakorlat a jegyzetben */
+.gy{border:2px solid #65a30d;border-radius:12px;padding:14px 18px 10px;margin:22px 0;max-width:none;background:light-dark(#f6fbec,#0d2f2a)}
+.gy>h4{font:700 18px "Space Grotesk",sans-serif;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.gy>h4 span{font:700 12px Inter,sans-serif;background:#65a30d;color:#fff;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.gy .con{margin:10px 0 12px}
+.gy details{background:var(--bg);max-width:none}
+.gy details .cb{margin-bottom:8px}
+/* lépésenként futó kód */
+.stp .lab-row{align-items:stretch}
+.stp .lc{min-height:100%}
+.stp .lc div{border-left:4px solid transparent;padding-left:6px}
+.stp .lc .on{border-left-color:#ffd28a}
+.stp .lc i{display:inline-block;width:24px;color:#5f8593;font-style:normal;user-select:none}
+.mem{display:flex;flex-wrap:wrap;gap:8px;min-height:62px;margin:0 0 10px}
+.mem div{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;font:13px "JetBrains Mono",monospace;min-width:84px;background:var(--bg)}
+.mem div b{display:block;background:var(--ice);padding:3px 9px;font-weight:600}
+.mem div b small{color:var(--mute);font-weight:400}
+.mem div span{display:block;padding:5px 9px;white-space:pre}
+.mem div.new{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33}
+.mem p{margin:0;color:var(--mute);font-size:14px;align-self:center}
+.stp .con{margin:0;min-height:92px}
+.stp .say{min-height:3.2em;margin:12px 0 0}
+.bt{font:600 14px Inter,sans-serif;background:var(--teal);color:light-dark(#fff,#06222e);border:0;border-radius:8px;padding:9px 16px;min-height:40px;cursor:pointer}
+.bt.g{background:var(--ice);color:var(--ink)}
+.bt:disabled{opacity:.4;cursor:default}
+.bt:focus-visible,.seg button:focus-visible,.presets button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+/* hibakereső: kattints a hibás sorra */
+.hk .lc div{cursor:pointer}
+.hk .lc div:hover{background:#17404d}
+.hk .lc .jo{background:#1f6a3f}.hk .lc .rossz{background:#7a2a45}
+.hk .say{min-height:4.8em;margin:12px 0 0}
+.kv{list-style:none;padding:0;margin:0}
+.kv>li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;max-width:none}
+.kv .o{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.kv .o button{font:14px "JetBrains Mono",monospace;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+.kv .o .jo{background:#1f7a45;border-color:#1f7a45;color:#fff}.kv .o .rossz{background:#b3264f;border-color:#b3264f;color:#fff}
+.kv .m{margin:8px 0 0;font-size:15px}
+kbd{font:600 12.5px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.lab input[type=text]:focus-visible{outline:2px solid var(--teal)}
+.elist{border:1px solid var(--line);border-radius:8px;margin:10px 0 0;overflow:hidden;font-size:14px}
+.elist .eh{background:var(--ice);padding:6px 12px;font-weight:600}
+.elist .eh b{color:light-dark(#b3264f,#ff8fa3);margin-left:10px;font-weight:600}
+.elist button{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:7px 12px;min-height:34px;cursor:pointer}
+.elist button:hover,.elist button:focus-visible{background:var(--ice);outline:none}
+.elist button span:first-child{color:light-dark(#b3264f,#ff8fa3)}
+.elist p{margin:0;padding:8px 12px;color:var(--green)}
+/* Visual Studio-makett */
+.vs{border:1px solid #3b3b44;border-radius:10px;overflow:hidden;background:#1f1f24;color:#d6d6dc;font:13px/1.45 "Segoe UI",Inter,sans-serif;display:grid;grid-template:"m m" auto "t t" auto "e s" minmax(210px,auto) "l l" auto/minmax(0,1fr) minmax(150px,230px);gap:5px;padding:5px;box-shadow:0 10px 30px #06222e2e}
+.vs button{all:unset;box-sizing:border-box;background:#2b2b31;border:2px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer;overflow:hidden}
+.vs button:hover{border-color:#7a7ae0}
+.vs button:focus-visible{border-color:#fff}
+.vs button[aria-pressed=true]{border-color:#ffd28a;box-shadow:0 0 0 2px #ffd28a55}
+.vs .m{grid-area:m;white-space:nowrap}
+.vs .t{grid-area:t;display:flex;flex-wrap:wrap;gap:5px;padding:0}
+.vs .t button{background:#2b2b31}
+.vs .e{grid-area:e;display:flex;flex-direction:column;gap:5px}
+.vs .e .tab{padding:3px 12px;align-self:flex-start;border-radius:6px 6px 0 0}
+.vs .e .ed{flex:1;font:12.5px/1.6 "JetBrains Mono",monospace;white-space:pre;overflow:auto;background:#1a1a1e}
+.vs .s{grid-area:s;font-size:12.5px;white-space:pre;display:flex;flex-direction:column;justify-content:flex-start;padding-top:8px}
+.vs .s .fa{display:block;margin-top:6px}
+.vs .l{grid-area:l;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vs .k{color:#569cd6}.vs .tp{color:#4ec9b0}.vs .st{color:#d69d85}.vs .fz{color:#dcdcaa}.vs .zo{color:#7bd88f}
+.vs .hd{color:#9d9dab;display:block;font:600 11.5px "Segoe UI",Inter,sans-serif}
+.vsay{min-height:5.2em;margin:12px 0 0}
+@media(max-width:640px){.vs{grid-template:"m" auto "t" auto "e" auto "s" auto "l" auto/minmax(0,1fr)}.vs .l{grid-template-columns:1fr}.vs .m{white-space:normal}}
+.sx{border:1px solid var(--line);border-radius:8px;padding:8px;font:14px "Segoe UI",Inter,sans-serif}
+.sx button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:6px 10px 6px 22px;border-radius:5px;cursor:pointer;min-height:34px}
+.sx button[aria-pressed=true]{background:var(--ice);outline:1px solid var(--teal)}
+.sx button.fo{font-weight:700}
+.dlg{background:#f7f7f7;color:#111;border:1px solid #888;border-radius:8px;padding:14px 16px;font:14px "Segoe UI",Inter,sans-serif;max-width:430px;box-shadow:0 8px 24px #0004}
+.dlg p{margin:0 0 12px}
+.dlg button{font:inherit;border:1px solid #888;background:#e6e6e6;color:#111;border-radius:4px;padding:5px 22px;min-height:32px;margin-right:8px;cursor:pointer}
+.dlg button:hover{border-color:#0067c0;background:#e0eef9}
+.lc .kj{background:#2f5f86;border-radius:2px}
+.oszto{height:26px;border-radius:13px;background:linear-gradient(90deg,var(--teal) var(--p),var(--ice) var(--p));margin:6px 0 10px}
+.nevki{font:15px/1.5 Inter,sans-serif;margin:0}
+.nevki li{margin:3px 0;list-style:none}
+.nevki .y{color:var(--green)}.nevki .n{color:light-dark(#b3264f,#ff8fa3)}.nevki .w{color:light-dark(#9a5b00,#ffd28a)}
+/* melyik ág fut le? */
+.agak{display:grid;gap:6px;margin:10px 0}
+.agak div{display:grid;grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:7px 12px;font:14px "JetBrains Mono",monospace;transition:all .15s}
+.agak div span:nth-child(2){font:600 13px Inter,sans-serif;color:var(--mute)}
+.agak div.ig{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33;background:light-dark(#f6fbec,#0d2f2a)}
+.agak div.ki{opacity:.45}
+@media(max-width:600px){.agak div{grid-template-columns:1fr}}
+.igt td:not(:first-child),.igt th:not(:first-child){text-align:center}
+.igt .on td{background:var(--ice)}
+.szal{display:grid;gap:3px;justify-content:start}
+.szal div{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 13px "JetBrains Mono",monospace;background:var(--bg);color:transparent}
+.szal div.k{background:var(--ice);color:var(--ink)}
+.szal div.a{background:#ffd28a;color:#06222e;border-color:#c98a1d}
+.hiszt{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1.5px solid var(--line);margin:10px 0 0}
+.hiszt div{flex:1;background:var(--teal);border-radius:5px 5px 0 0;min-height:1px;position:relative;transition:height .2s}
+.hiszt div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+.hcim{display:flex;gap:8px;font:13px "JetBrains Mono",monospace;color:var(--mute);margin:4px 0 0}
+.hcim span{flex:1;text-align:center}
+/* hibakereső-makett */
+.dbtn small{font-weight:400;opacity:.85}
+.dgr2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.dgr2{grid-template-columns:minmax(0,1fr)}}
+.dcode{background:#1a1a1e;color:#e6eef2;border-radius:8px;padding:8px 0;font:13px/1.6 "JetBrains Mono",monospace;overflow-x:auto}
+.dcode div{display:flex;align-items:center;white-space:pre;padding-right:14px;width:max-content;min-width:100%}
+.dcode div button{all:unset;flex:none;width:26px;height:21px;cursor:pointer;background:#2b2b31;display:grid;place-items:center}
+.dcode div button:disabled{cursor:default}
+.dcode div button::before{content:"";width:12px;height:12px;border-radius:50%;background:transparent}
+.dcode div button:not(:disabled):hover::before,.dcode div button:focus-visible::before{background:#7a3b46}
+.dcode div button.bp::before{background:#e5334b!important}
+.dcode i{font-style:normal;color:#6f7f88;width:30px;text-align:right;margin-right:12px;flex:none;user-select:none}
+.dcode .most span{background:#ffe08a;color:#111;border-radius:2px}.dcode .most span *{color:#111!important}
+.dcode .most button{position:relative}.dcode .most button::after{content:"➜";position:absolute;left:8px;top:0;color:#ffd84d;font-size:15px;line-height:21px}
+.dpan{display:flex;flex-direction:column;gap:8px}
+.dpan .con{margin:0;min-height:80px}
+.dt{font:600 12px Inter,sans-serif;background:var(--ice);padding:4px 10px;border-radius:6px 6px 0 0;margin-top:2px}
+.dlist table{font:13px "JetBrains Mono",monospace;margin:0 0 6px;border:1px solid var(--line)}
+.dlist td{padding:4px 10px}.dlist td:first-child{width:48%;border-right:1px solid var(--line)}
+.dlist .valt td:last-child{color:light-dark(#c8102e,#ff8fa3);font-weight:600}
+.ures{color:var(--mute)}
+.dstack{font:13px/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px}.dstack:empty{display:none}.dstack>div:not(.dt){padding:0 10px}
+.dcode .most.kiv span{background:#ffb3bd}
+.exc{margin-top:8px;border:1px solid #e5334b;border-left-width:5px;border-radius:6px;padding:8px 12px;font-size:14px}.exc:empty{display:none}
+.dcode u{text-decoration:none}.dbg .con pre{white-space:pre-wrap;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+/* futtatható Python */
+.pygomb{display:flex;flex-wrap:wrap;gap:8px;margin:-10px 0 12px}
+.pyb{font:600 13.5px Inter,sans-serif;background:#3776ab;color:#fff;border:0;border-radius:8px;padding:7px 13px;min-height:36px;cursor:pointer}
+.pyb.g{background:var(--ice);color:var(--ink);border:1px solid var(--line)}.pyb.z{background:#4d7c0f}
+.pyb:hover{filter:brightness(1.12)}.pyb:disabled{opacity:.5;cursor:default}
+.pyb:focus-visible,.sorba button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+.pygomb+.con{margin-top:0}.con+.pymagy{margin:-8px 0 18px}
+.pymagy{background:light-dark(#fff4f7,#3a1a28);border-left:4px solid var(--pink);border-radius:0 8px 8px 0;padding:8px 14px;max-width:none;font-size:15px}
+.halv{color:#9a9a9a;font-weight:400}
+.pyhiba{color:#ff8fa3}
+.con pre:has(.pybe){overflow-x:auto}
+.pybe{font:600 14px/1.4 "JetBrains Mono",Consolas,monospace;background:#1d1d1d;color:#ffd28a;border:0;border-bottom:2px solid #ffd28a;padding:1px 6px;width:min(60%,320px);outline:none;border-radius:3px 3px 0 0}
+.pybe:focus{background:#2a2618}
+.pyed{position:relative;border-radius:8px;background:var(--code);overflow:hidden;box-shadow:inset 0 0 0 1.5px #3776ab}
+.pyed pre,.pyed textarea{font:14px/1.55 "JetBrains Mono",Consolas,monospace!important;padding:14px 16px!important;margin:0!important;white-space:pre!important;tab-size:4;letter-spacing:0;border:0;width:100%}
+.pyed pre{background:none!important;color:#e6f1f4;overflow:hidden;border-radius:0!important}
+.pyed pre code{font:inherit!important;background:none;padding:0;overflow-wrap:normal;white-space:pre}
+.pyed textarea{display:block;position:absolute;inset:0;height:100%;background:transparent;color:transparent;caret-color:#ffd28a;resize:none;outline:none;overflow-x:auto;overflow-y:hidden}
+.pyed:focus-within{box-shadow:inset 0 0 0 2px #ffd28a}
+.pyed textarea::selection{background:#4b8bbe66;color:transparent}
+.ird{margin:12px 0}
+.irdc{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 5px}
+.ird .pygomb{margin:10px 0}
+.ered{margin:6px 0;max-width:none;font-size:15px}.ered:empty{display:none}
+.ered.jo{color:var(--green);font-weight:600}.ered.rossz{color:light-dark(#a61e46,#ff9db1)}
+.ossz{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 0;color:var(--ink);align-items:baseline;font-size:14px}
+.sorv{white-space:pre;overflow-x:auto;display:block}
+.link{font:inherit;background:none;border:0;color:var(--teal);text-decoration:underline;cursor:pointer;padding:4px}
+.sorba ol{list-style:none;padding:0;margin:0}
+.sorba li{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:8px;padding:5px 6px 5px 12px;margin:6px 0;max-width:none;background:var(--bg)}
+.sorba li span{flex:1}.sorba li .k{font:14px/1.5 "JetBrains Mono",monospace;background:#0b1f27;color:#e6eef2;border-radius:5px;padding:4px 10px;white-space:pre;overflow-x:auto}
+.sorba li button{border:1px solid var(--line);background:var(--ice);color:var(--ink);border-radius:6px;width:36px;height:34px;cursor:pointer;flex:none}.sorba li button:disabled{opacity:.3;cursor:default}
+.sorba li.jo{border-color:#65a30d}.sorba li.rossz{border-color:#e0406b;box-shadow:0 0 0 3px #e0406b33}
+.gy details .cb.fut{margin-bottom:18px}.ird .pyed pre{min-height:72px}
+.dbt{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.dbt button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif}
+.dbt button small{display:block;font:400 11.5px "JetBrains Mono",monospace;opacity:.75}
+.dbt button:disabled{opacity:.4;cursor:default}
+.dbt button:focus-visible,.dbg .bp:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+.dbg .lc div{padding-left:4px}
+.dbg .lc .on{background:#5b5312}
+.dbg .lc i{display:inline-block;width:26px;color:#8fb3c0;font-style:normal;user-select:none}
+.dbg .bp{width:22px;height:18px;padding:0;margin-right:4px;border:0;background:none;cursor:pointer;vertical-align:middle;position:relative}
+.dbg .bp::after{content:"";position:absolute;left:5px;top:3px;width:12px;height:12px;border-radius:50%;background:#e5484d;opacity:0}
+.dbg .bp:hover:not(:disabled)::after{opacity:.45}.dbg .bp.be::after{opacity:1}
+.dbg .bp:disabled{cursor:default}
+.dbf{font:600 12px Inter,sans-serif;letter-spacing:.06em;margin:0 0 6px}
+.dbg .mem{min-height:64px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Menüs program több fájlból</h1>
+    <p class="lead">A nagyobb programot több fájlra bontjuk, mindegyiknek egy dolga van. Közben megírod az első igazi, menüből vezérelt alkalmazásodat.</p>
+    <p class="meta">Python alapok · 18. rész · Python 3.14 · példa: Teendőlista</p>
+<div class="lab" id="moLab"><h4>Két fájl, egy program: kattints a kiemelt hívásokra!</h4>
+<div class="lab-row"><div><div class="fn">main.py</div><div class="lc" id="moM"></div></div><div><div class="fn">kocka.py</div><div class="lc" id="moK"></div></div></div><p class="say" id="moS" aria-live="polite" style="min-height:3em;margin:10px 0 0"></p></div>
+<style>#moM button{all:unset;cursor:pointer;width:100%;box-sizing:border-box;border-left:3px solid #ffd28a;padding-left:7px;margin-left:-10px}#moM button:hover,#moM button[aria-pressed=true]{background:#1f6375}#moM button:focus-visible{outline:3px solid var(--pink)}</style>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. import, menü)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#miert">1. Miért több fájl?</a><a href="#elso">2. Az első modul</a><a href="#name">3. __name__</a><a href="#menu">4. Menü</a><a href="#muveletek">5. Négy művelet</a><a href="#szetosztas">6. Mi hova kerül?</a><a href="#vscode">7. VS Code</a><a href="#hibauzenet">8. Hibák</a><a href="#pelda">9. Teljes példa</a><a href="#hibak">10. Gyakori hibák</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="miert" data-toc="1. Miért több fájl?"><div class="wrap">
+<h2>1. Miért bontjuk szét?</h2>
+<p class="point">Ugyanazért, amiért a konyhában is külön fiókban van az evőeszköz és a fakanál.</p>
+<ul>
+<li><b>Könnyebb megtalálni</b> valamit: a bekérő függvények egy fájlban, a számolás egy másikban.</li>
+<li><b>Újra felhasználhatod:</b> az egyszer megírt <code>szamot_ker</code> függvényt minden programodba beimportálhatod.</li>
+<li><b>Többen dolgozhattok rajta</b> egyszerre, mindenki a saját fájljában.</li>
+<li>A vizsgán is kérhetik, hogy a függvények vagy az osztály <b>külön fájlban</b> legyen.</li>
+</ul>
+<p>Az importálás nem új: az <code>import random</code> és az <code>import math</code> is egy-egy fájlt olvas be, amelyet mások írtak meg. Az ilyen fájl neve: <b>modul</b>.</p>
+</div></section>
+
+<section class="sec" id="elso" data-toc="2. Az első modul"><div class="wrap">
+<h2>2. Saját modul készítése</h2>
+<p class="point">Nincs benne semmi különleges: egy sima Python-fájl, függvényekkel.</p>
+<p>A VS Code-ban két külön fájlt hozol létre <b>ugyanabban a mappában</b>, és mindig a <code>main.py</code>-t futtatod. Itt a böngészőben a fájlokat egymás alá írjuk, a <code># ===== nev.py =====</code> sorok választják el őket:</p>
+<div><div class="cb fut"><pre><code class="language-python"># ===== terulet.py =====
+def teglalap(a, b):
+    return a * b
+
+def kor(r):
+    return r * r * 3.14
+
+# ===== main.py =====
+import terulet
+
+print(terulet.teglalap(4, 5))
+print(terulet.kor(10))</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>20
+314.0</pre></div></div>
+<p>Az elválasztó sorokat a VS Code-ba <b>ne</b> másold át: ott maguk a fájlok választják el a részeket.</p>
+<h3>Az importálás formái</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Import</th><th>Hívás</th><th>Mikor?</th></tr></thead><tbody>
+<tr><td><code>import terulet</code></td><td><code>terulet.kor(10)</code></td><td>alapeset: látszik, honnan jön a függvény</td></tr>
+<tr><td><code>from terulet import kor</code></td><td><code>kor(10)</code></td><td>ha csak egy-két függvény kell, és sokszor hívod</td></tr>
+<tr><td><code>from terulet import kor, teglalap</code></td><td><code>teglalap(2, 3)</code></td><td>több név, vesszővel</td></tr>
+<tr><td><code>import terulet as t</code></td><td><code>t.kor(10)</code></td><td>hosszú modulnévnél, rövidítéssel</td></tr>
+</tbody></table></div>
+<div class="note warn"><p><b>A fájlnév szabályai:</b> az importban nincs <code>.py</code>. A név ne tartalmazzon szóközt, kötőjelet, ékezetet, ne kezdődjön számmal, és ne egyezzen beépített modul nevével (<code>random.py</code>, <code>math.py</code>).</p></div>
+<div class="gy"><h4><span>Gyakorlat 18.1</span>Átváltó modul</h4>
+<p>Írj <code>atvalto.py</code> modult két függvénnyel: <code>celsius(f)</code> Fahrenheitből Celsiusba vált ((F − 32) / 1.8), <code>kilometer(merfold)</code> mérföldből kilométerbe (1 mérföld = 1.609 km). A <code>main.py</code> már kész, ne változtass rajta!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>100.0
+160.9</pre></div>
+<div id="ird1"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-python"># ===== atvalto.py =====
+def celsius(f):
+    return (f - 32) / 1.8
+
+def kilometer(merfold):
+    return merfold * 1.609
+
+# ===== main.py =====
+import atvalto
+
+print(f"{atvalto.celsius(212):.1f}")
+print(f"{atvalto.kilometer(100):.1f}")</code></pre></div></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="name" data-toc="3. __name__"><div class="wrap">
+<h2>3. Mi történik importáláskor?</h2>
+<p class="point">A Python az importált fájlt lefuttatja, az elejétől a végéig. Ennek van egy meglepő következménye.</p>
+<div class="pair">
+<div><div class="cb fut"><div class="fn"><span class="tag bad">fölösleges kiírás</span>az importnál is lefut</div><pre><code class="language-python"># ===== kocka.py =====
+import random
+
+def dob():
+    return random.randint(1, 6)
+
+print("Próba:", 3)
+
+# ===== main.py =====
+import kocka
+print("Indul a játék!")</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Próba: 3
+Indul a játék!</pre></div></div>
+<div><div class="cb fut"><div class="fn"><span class="tag ok">jó</span>csak önállóan fut le</div><pre><code class="language-python"># ===== kocka.py =====
+import random
+
+def dob():
+    return random.randint(1, 6)
+
+if __name__ == "__main__":
+    print("Próba:", 3)
+
+# ===== main.py =====
+import kocka
+print("Indul a játék!")</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Indul a játék!</pre></div></div>
+</div>
+<p>A <code>__name__</code> egy rejtett változó, amelyet a Python állít be. Abban a fájlban, amelyiket <b>elindítottál</b>, az értéke <code>"__main__"</code>. Az importált fájlban viszont a modul neve:</p>
+<div><div class="cb fut"><pre><code class="language-python"># ===== segito.py =====
+print("A segito.py neve:", __name__)
+
+# ===== main.py =====
+import segito
+print("A main.py neve:", __name__)</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>A segito.py neve: segito
+A main.py neve: __main__</pre></div></div>
+<p>Ezért írják sok program végére ezt a két sort. Így a fájl önállóan is futtatható, de importálni is lehet, anélkül hogy elindulna:</p>
+<div><div class="cb fut"><pre><code class="language-python">def main():
+    print("Fut a program.")
+
+if __name__ == "__main__":
+    main()</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Fut a program.</pre></div></div>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>modul (<code>kocka.py</code>)</th><th>főprogram (<code>main.py</code>)</th></tr></thead><tbody>
+<tr><td>mi van benne?</td><td>függvények, konstansok</td><td>importok, <code>main()</code>, a hívása</td></tr>
+<tr><td>mit <b>ne</b> tegyél bele?</td><td>bekérést és kiírást a függvényeken kívül</td><td>hosszú számolást: az modulba való</td></tr>
+<tr><td>ezt indítod el?</td><td>csak ha ki akarod próbálni</td><td>igen</td></tr>
+</tbody></table></div>
+<div class="gy"><h4><span>Gyakorlat 18.2</span>Halkítsd el!</h4>
+<p>A <code>koszones.py</code> modul próbasora az importáláskor is megjelenik. Javítsd ki úgy, hogy a <code>main.py</code> futtatásakor csak a két név köszöntése látszódjon, de a próbasor <b>megmaradjon</b> a modulban!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Szia, Anna!
+Szia, Bence!</pre></div>
+<div id="ird2"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-python"># ===== koszones.py =====
+def szia(nev):
+    return f"Szia, {nev}!"
+
+if __name__ == "__main__":
+    print(szia("Próba"))
+
+# ===== main.py =====
+from koszones import szia
+
+for nev in ["Anna", "Bence"]:
+    print(szia(nev))</code></pre></div></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="menu" data-toc="4. Menü"><div class="wrap">
+<h2>4. A menü mintája</h2>
+<p class="point">Kiírjuk a lehetőségeket, bekérjük a választást, végrehajtjuk, és kezdjük elölről, amíg a kilépést nem választják.</p>
+<div><div class="cb fut"><pre><code class="language-python">def main():
+    lista = []
+    valasz = menu()
+    while valasz != "0":
+        match valasz:
+            case "1":
+                lista.append(input("Mit vegyek fel? "))
+            case "2":
+                kiir(lista)
+            case _:
+                print("Nincs ilyen menüpont.")
+        valasz = menu()
+    print("Viszlát!")
+
+def menu():
+    print()
+    print("1 - Felvétel")
+    print("2 - Lista")
+    print("0 - Kilépés")
+    return input("Választás: ").strip()
+
+def kiir(lista):
+    for i in range(len(lista)):
+        print(f"{i + 1}. {lista[i]}")
+
+main()</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>
+1 - Felvétel
+2 - Lista
+0 - Kilépés
+Választás: <b class="ti">1</b>
+Mit vegyek fel? <b class="ti">tej</b>
+
+1 - Felvétel
+2 - Lista
+0 - Kilépés
+Választás: <b class="ti">1</b>
+Mit vegyek fel? <b class="ti">kenyér</b>
+
+1 - Felvétel
+2 - Lista
+0 - Kilépés
+Választás: <b class="ti">2</b>
+1. tej
+2. kenyér
+
+1 - Felvétel
+2 - Lista
+0 - Kilépés
+Választás: <b class="ti">7</b>
+Nincs ilyen menüpont.
+
+1 - Felvétel
+2 - Lista
+0 - Kilépés
+Választás: <b class="ti">0</b>
+Viszlát!</pre></div></div>
+<p>Három dolog ismétlődik minden menüs programban:</p>
+<ol>
+<li>A <b>menü kiírása</b> és a választás bekérése egy függvény. Az elején és a ciklusmag végén hívjuk, mint a végjeles bekérésnél (10. rész).</li>
+<li>A <code>match</code> csak <b>irányít</b>: minden menüpont egy függvényhívás. Ha egy ág három sornál hosszabb, készíts belőle függvényt.</li>
+<li>Az adatok (<code>lista</code>) a <code>main</code>-ben élnek, a függvények <b>paraméterként</b> kapják meg.</li>
+</ol>
+<div class="note"><p><b>Szövegként kérjük be</b> a választást (<code>"1"</code>), így egy elgépelt betűtől nem áll le a program, csak azt írja, hogy nincs ilyen menüpont.</p></div>
+</div></section>
+
+<section class="sec" id="muveletek" data-toc="5. Négy művelet"><div class="wrap">
+<h2>5. Felvétel, listázás, módosítás, törlés</h2>
+<p class="point">Szinte minden adatkezelő program ezt a négyet tudja, a névjegyzéktől a webáruházig.</p>
+<p>Felvételnél és listázásnál nincs kérdés. Módosításnál és törlésnél viszont előbb <b>ki kell választani</b> egy létező elemet. Ez ugyanaz a lépés, ezért közös függvényt kap:</p>
+<div><div class="cb fut"><pre><code class="language-python">def sorszamot_ker(lista, kerdes):
+    """Létező elem indexe, vagy -1, ha üres a lista."""
+    if len(lista) == 0:
+        print("Üres a lista.")
+        return -1
+    szam = input(kerdes)
+    while not szam.isdigit() or not 1 &lt;= int(szam) &lt;= len(lista):
+        szam = input(f"1 és {len(lista)} közötti szám kell: ")
+    return int(szam) - 1
+
+def torles(lista):
+    i = sorszamot_ker(lista, "Melyiket töröljem? ")
+    if i != -1:
+        print(f"Törölve: {lista.pop(i)}")
+
+def modositas(lista):
+    i = sorszamot_ker(lista, "Melyiket módosítsam? ")
+    if i != -1:
+        lista[i] = input(f"{lista[i]} helyett: ")
+
+kosar = ["tej", "kenyér", "sajt", "üdítő"]
+torles(kosar)
+modositas(kosar)
+print(kosar)</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Melyiket töröljem? <b class="ti">9</b>
+1 és 4 közötti szám kell: <b class="ti">2</b>
+Törölve: kenyér
+Melyiket módosítsam? <b class="ti">3</b>
+üdítő helyett: <b class="ti">almalé</b>
+['tej', 'sajt', 'almalé']</pre></div></div>
+<p>A felhasználó 1-től számol, a lista 0-tól: a váltás egyetlen helyen, a <code>sorszamot_ker</code> végén történik. Így nem lehet elfelejteni.</p>
+<div class="gy"><h4><span>Gyakorlat 18.3</span>Vendéglista</h4>
+<p>Írj menüs programot a minta szerint. Menüpontok: 1 – felvétel (kétszer ugyanaz a név ne kerülhessen be), 2 – törlés név szerint (ha nincs ilyen, jelezze), 3 – lista, 0 – kilépés.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>1: felvétel, 2: törlés, 3: lista, 0: kilépés &gt; <b class="ti">1</b>
+Név: <b class="ti">Anna</b>
+1: felvétel, 2: törlés, 3: lista, 0: kilépés &gt; <b class="ti">1</b>
+Név: <b class="ti">Bence</b>
+1: felvétel, 2: törlés, 3: lista, 0: kilépés &gt; <b class="ti">1</b>
+Név: <b class="ti">Anna</b>
+Már szerepel.
+1: felvétel, 2: törlés, 3: lista, 0: kilépés &gt; <b class="ti">2</b>
+Név: <b class="ti">Zoli</b>
+Nincs ilyen vendég.
+1: felvétel, 2: törlés, 3: lista, 0: kilépés &gt; <b class="ti">2</b>
+Név: <b class="ti">Anna</b>
+1: felvétel, 2: törlés, 3: lista, 0: kilépés &gt; <b class="ti">3</b>
+Vendégek (1): Bence
+1: felvétel, 2: törlés, 3: lista, 0: kilépés &gt; <b class="ti">0</b></pre></div>
+<div id="ird3"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-python">def main():
+    vendegek = []
+    valasz = menu()
+    while valasz != "0":
+        match valasz:
+            case "1":
+                felvetel(vendegek)
+            case "2":
+                torles(vendegek)
+            case "3":
+                print(f"Vendégek ({len(vendegek)}): {', '.join(vendegek)}")
+            case _:
+                print("Nincs ilyen menüpont.")
+        valasz = menu()
+
+def menu():
+    return input("1: felvétel, 2: törlés, 3: lista, 0: kilépés &gt; ").strip()
+
+def felvetel(vendegek):
+    nev = input("Név: ")
+    if nev in vendegek:
+        print("Már szerepel.")
+    else:
+        vendegek.append(nev)
+
+def torles(vendegek):
+    nev = input("Név: ")
+    if nev in vendegek:
+        vendegek.remove(nev)
+    else:
+        print("Nincs ilyen vendég.")
+
+main()</code></pre></div></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="szetosztas" data-toc="6. Mi hova kerül?"><div class="wrap">
+<h2>6. Mi hova kerüljön?</h2>
+<p class="point">Nincs egyetlen jó felosztás, de ez a három fájl szinte mindig beválik.</p>
+<div class="two">
+<div class="card"><h4>main.py</h4><p>A program váza: a menü és a fő ciklus. Ezt indítod el. Ő tudja, <b>mi után mi</b> következik.</p></div>
+<div class="card"><h4>bevitel.py</h4><p>Ellenőrzött bekérések: <code>szamot_ker</code>, <code>nem_ures</code>. Bármelyik programodba átviheted.</p></div>
+<div class="card"><h4>muveletek.py</h4><p>A tényleges munka: számolás, keresés, tételek. Nem kér be, és lehetőleg nem is ír ki: <b>visszaad</b>.</p></div>
+</div>
+<div><div class="cb fut"><pre><code class="language-python"># ===== bevitel.py =====
+def szamot_ker(kerdes, also, felso):
+    valasz = input(kerdes).strip()
+    while not valasz.isdigit() or not also &lt;= int(valasz) &lt;= felso:
+        valasz = input(f"{also} és {felso} közötti szám kell: ").strip()
+    return int(valasz)
+
+# ===== muveletek.py =====
+def atlag(lista):
+    return sum(lista) / len(lista)
+
+def legjobb_helye(lista):
+    hely = 0
+    for i in range(1, len(lista)):
+        if lista[i] &gt; lista[hely]:
+            hely = i
+    return hely
+
+# ===== main.py =====
+from bevitel import szamot_ker
+import muveletek
+
+def main():
+    pontok = []
+    for i in range(1, 4):
+        pontok.append(szamot_ker(f"{i}. dobás (1-10): ", 1, 10))
+    print(f"Átlag: {muveletek.atlag(pontok):.1f}")
+    print(f"A legjobb dobás sorszáma: {muveletek.legjobb_helye(pontok) + 1}")
+
+main()</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>1. dobás (1-10): <b class="ti">abc</b>
+1 és 10 közötti szám kell: <b class="ti">12</b>
+1 és 10 közötti szám kell: <b class="ti">0</b>
+1 és 10 közötti szám kell: <b class="ti">5</b>
+2. dobás (1-10): <b class="ti">7</b>
+3. dobás (1-10): <b class="ti">9</b>
+Átlag: 7.0
+A legjobb dobás sorszáma: 3</pre></div></div>
+<div id="kvHova"><h4>Próbáld ki: melyik fájlba tennéd?</h4></div>
+<div class="gy"><h4><span>Gyakorlat 18.4</span>Szedd szét!</h4>
+<p>Ez a program egyetlen fájlban van. Bontsd három részre: <code>bevitel.py</code> (<code>arat_ker</code>), <code>szamlalo.py</code> (<code>AFA</code>, <code>brutto</code>, <code>osszeg</code>) és <code>main.py</code>. A működés ne változzon!</p>
+<div id="ird4"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-python"># ===== bevitel.py =====
+def arat_ker():
+    ar = int(input("Nettó ár (0 = vége): "))
+    while ar &lt; 0:
+        ar = int(input("Nem lehet negatív: "))
+    return ar
+
+# ===== szamlalo.py =====
+AFA = 27
+
+def brutto(ar):
+    return round(ar * (100 + AFA) / 100)
+
+def osszeg(arak):
+    s = 0
+    for ar in arak:
+        s += brutto(ar)
+    return s
+
+# ===== main.py =====
+from bevitel import arat_ker
+import szamlalo
+
+arak = []
+ar = arat_ker()
+while ar != 0:
+    arak.append(ar)
+    ar = arat_ker()
+print(f"{len(arak)} tétel, {szamlalo.AFA}% áfával összesen {szamlalo.osszeg(arak)} Ft")</code></pre></div></div>
+<p>Az <code>osszeg</code> és a <code>brutto</code> ugyanabban a fájlban van, ezért egymást modulnév nélkül hívják.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="vscode" data-toc="7. VS Code"><div class="wrap">
+<h2>7. Több fájl a VS Code-ban</h2>
+<p class="point">Néhány apróság, amely sok időt megspórol.</p>
+<ul>
+<li><b>A mappát nyisd meg</b>, ne egy-egy fájlt: <b>File → Open Folder…</b> Így a bal oldalon minden fájl látszik, és az import is működik.</li>
+<li>Futtatás előtt <b>kattints bele a <code>main.py</code>-ba</b>: a ▷ gomb mindig az éppen látható fájlt indítja.</li>
+<li><b>Mentsd el mindegyiket.</b> A nem mentett fájl fülén pont látszik az × helyén. Importáláskor a mentett változat fut le.</li>
+<li><b>Ugrás a függvényhez:</b> <kbd>Ctrl</kbd> + kattintás a hívásra, vagy <kbd>F12</kbd>. Visszafelé: <kbd>Alt</kbd>+<kbd>←</kbd>.</li>
+<li>Hibakeresésnél az <kbd>F11</kbd> a másik fájlba is belép, ott is tehetsz töréspontot.</li>
+<li>A megjelenő <code>__pycache__</code> mappát a Python készíti a gyorsabb induláshoz. Nem kell hozzányúlnod, beadáskor kihagyható.</li>
+</ul>
+<h3>Traceback több fájllal</h3>
+<div><div class="cb fut"><div class="fn"><span class="tag bad">hiba</span></div><pre><code class="language-python"># ===== muveletek.py =====
+def atlag(lista):
+    return sum(lista) / len(lista)
+
+# ===== main.py =====
+import muveletek
+
+pontok = []
+print(muveletek.atlag(pontok))</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre><span class="pyhiba">Traceback (most recent call last):
+  File "main.py", line 4, in &lt;module&gt;
+    print(muveletek.atlag(pontok))
+          ~~~~~~~~~~~~~~~^^^^^^^^
+  File "muveletek.py", line 2, in atlag
+    return sum(lista) / len(lista)
+           ~~~~~~~~~~~^~~~~~~~~~~~
+ZeroDivisionError: division by zero</span></pre></div></div>
+<p>A hiba a <code>muveletek.py</code> 2. sorában <b>jelentkezik</b>, de az oka a <code>main.py</code>: üres listát adott át. Figyeld a fájlneveket is, ne csak a sorszámot!</p>
+</div></section>
+
+<section class="sec" id="hibauzenet" data-toc="8. Hibák"><div class="wrap">
+<h2>8. Hibák több fájlnál</h2>
+<p class="point">A legtöbb hiba az importnál van.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Üzenet</th><th>Jelentése</th><th>Mit nézz meg?</th></tr></thead><tbody>
+<tr><td><code>ModuleNotFoundError: No module named 'bevitell'</code></td><td>nincs ilyen fájl</td><td>elgépelés; ugyanabban a mappában van-e; elmentetted-e</td></tr>
+<tr><td><code>ImportError: cannot import name 'x' from 'bevitel'</code></td><td>a fájl megvan, de nincs benne ilyen nevű függvény</td><td>a függvény neve és a mentés</td></tr>
+<tr><td><code>AttributeError: module 'bevitel' has no attribute 'x'</code></td><td>ugyanez <code>import bevitel</code> után</td><td>ugyanaz</td></tr>
+<tr><td><code>NameError: name 'szamot_ker' is not defined</code></td><td><code>import bevitel</code> után modulnév nélkül hívtad</td><td><code>bevitel.szamot_ker(…)</code></td></tr>
+<tr><td><code>partially initialized module … circular import</code></td><td>a két fájl egymást importálja</td><td>a modul ne importálja a <code>main</code>-t</td></tr>
+</tbody></table></div>
+<div class="gy"><h4><span>Gyakorlat 18.5</span>Javítsd ki!</h4>
+<p>A program egy kvíz. <b>Öt</b> hiba van benne, kettőről a Python nem szól.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Franciaország fővárosa? <b class="ti">Párizs</b>
+3 + 4 = ? <b class="ti">7</b>
+Pontszám: 2/2</pre></div>
+<div id="ird5"></div>
+<details><summary>Tipp</summary>
+<p>A válasz akkor is jó, ha kisbetűvel írják, és szóköz marad a végén. Az összehasonlítás <b>mindkét</b> oldala legyen kisbetűs.</p>
+</details>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><div class="fn"><span class="tag ok">javítva</span></div><pre><code class="language-python"># ===== kerdesek.py =====
+KERDES = ["Franciaország fővárosa?", "3 + 4 = ?"]
+VALASZ = ["Párizs", "7"]
+
+def helyes(i, valasz):
+    return valasz.strip().lower() == VALASZ[i].lower()    # mindkét oldal kisbetűs
+
+if __name__ == "__main__":                                # importáláskor ne fusson le
+    print("A modul működik!")
+
+# ===== main.py =====
+import kerdesek                                           # .py nélkül
+
+def main():
+    pont = 0
+    for i in range(len(kerdesek.KERDES)):                 # a modul neve is kell
+        valasz = input(kerdesek.KERDES[i] + " ")
+        if kerdesek.helyes(i, valasz):                    # hiányzott az i
+            pont += 1
+    print(f"Pontszám: {pont}/2")
+
+main()</code></pre></div></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="9. Teljes példa"><div class="wrap">
+<h2>9. Teljes példa: Teendőlista</h2>
+<p class="point">Három fájl, négy menüpont, két összetartozó lista. Ezt a vázat bármilyen nyilvántartáshoz használhatod.</p>
+<div><div class="cb fut"><div class="fn">main.py</div><pre><code class="language-python"># ===== bevitel.py =====
+"""Ellenőrzött bekérések."""
+
+def nem_ures(kerdes):
+    valasz = input(kerdes).strip()
+    while valasz == "":
+        valasz = input("Nem lehet üres. " + kerdes).strip()
+    return valasz
+
+def sorszam(kerdes, hossz):
+    """1 és hossz közötti számot kér, és az indexet adja vissza."""
+    valasz = input(kerdes).strip()
+    while not valasz.isdigit() or not 1 &lt;= int(valasz) &lt;= hossz:
+        valasz = input(f"1 és {hossz} közötti szám kell: ").strip()
+    return int(valasz) - 1
+
+# ===== teendok.py =====
+"""A teendők adatai és műveletei. A két lista azonos indexű elemei összetartoznak."""
+
+szovegek = []
+keszek = []
+
+def uj(szoveg):
+    szovegek.append(szoveg)
+    keszek.append(False)
+
+def pipal(i):
+    keszek[i] = not keszek[i]
+
+def torol(i):
+    keszek.pop(i)
+    return szovegek.pop(i)
+
+def hatravan():
+    db = 0
+    for kesz in keszek:
+        if not kesz:
+            db += 1
+    return db
+
+def sorok():
+    """A lista kiírható soraival tér vissza."""
+    eredmeny = []
+    for i in range(len(szovegek)):
+        jel = "x" if keszek[i] else " "
+        eredmeny.append(f"{i + 1}. [{jel}] {szovegek[i]}")
+    return eredmeny
+
+# ===== main.py =====
+import teendok
+from bevitel import nem_ures, sorszam
+
+def main():
+    print("=== TEENDŐLISTA ===")
+    valasz = menu()
+    while valasz != "0":
+        match valasz:
+            case "1":
+                teendok.uj(nem_ures("Új teendő: "))
+            case "2":
+                lista()
+            case "3":
+                if van_mit():
+                    teendok.pipal(sorszam("Melyik? ", len(teendok.szovegek)))
+            case "4":
+                if van_mit():
+                    i = sorszam("Melyik? ", len(teendok.szovegek))
+                    print(f"Törölve: {teendok.torol(i)}")
+            case _:
+                print("Nincs ilyen menüpont.")
+        valasz = menu()
+    print("Viszlát!")
+
+def menu():
+    return input("1: új, 2: lista, 3: pipa, 4: törlés, 0: kilépés &gt; ").strip()
+
+def van_mit():
+    if len(teendok.szovegek) == 0:
+        print("Üres a lista.")
+        return False
+    return True
+
+def lista():
+    for sor in teendok.sorok():
+        print(sor)
+    print(f"Hátravan: {teendok.hatravan()}")
+
+if __name__ == "__main__":
+    main()</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>=== TEENDŐLISTA ===
+1: új, 2: lista, 3: pipa, 4: törlés, 0: kilépés &gt; <b class="ti">1</b>
+Új teendő: <b class="ti">matek házi</b>
+1: új, 2: lista, 3: pipa, 4: törlés, 0: kilépés &gt; <b class="ti">1</b>
+Új teendő: <b class="ti">kutyasétáltatás</b>
+1: új, 2: lista, 3: pipa, 4: törlés, 0: kilépés &gt; <b class="ti">3</b>
+Melyik? <b class="ti">2</b>
+1: új, 2: lista, 3: pipa, 4: törlés, 0: kilépés &gt; <b class="ti">3</b>
+Melyik? <b class="ti">1</b>
+1: új, 2: lista, 3: pipa, 4: törlés, 0: kilépés &gt; <b class="ti">2</b>
+1. [x] matek házi
+2. [x] kutyasétáltatás
+Hátravan: 0
+1: új, 2: lista, 3: pipa, 4: törlés, 0: kilépés &gt; <b class="ti">4</b>
+Melyik? <b class="ti">1</b>
+Törölve: matek házi
+1: új, 2: lista, 3: pipa, 4: törlés, 0: kilépés &gt; <b class="ti">0</b>
+Viszlát!</pre></div></div>
+<ul>
+<li>A <code>teendok.py</code> őrzi az adatokat, és csak ő nyúl hozzájuk. A <code>main.py</code> mindig a függvényein keresztül kéri, amit szeretne.</li>
+<li>A <code>"x" if keszek[i] else " "</code> rövid elágazás: ha igaz, az első érték, különben a második.</li>
+<li>Kilépéskor minden adat elveszik. A 21. részben fájlba mentjük őket.</li>
+</ul>
+<h3>Fejleszd tovább</h3>
+<ul>
+<li>Legyen módosítás és keresés is.</li>
+<li>Kapjon minden teendő fontosságot (1–3), és lehessen aszerint rendezve listázni. Ehhez harmadik lista kell.</li>
+<li>Írj a <code>teendok.py</code> végére <code>if __name__ == "__main__":</code> alá néhány <code>assert</code>-et (14. rész).</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="10. Gyakori hibák"><div class="wrap">
+<h2>10. Gyakori hibák</h2>
+<p class="point">Ha elakadsz, először itt nézd meg, ismerős-e a tünet.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>a javítás nem látszik</td><td>nem mentetted el a modult</td><td><kbd>Ctrl</kbd>+<kbd>S</kbd> minden fájlban, vagy <b>File → Save All</b></td></tr>
+<tr><td>„nem történik semmi”</td><td>a modult futtattad a <code>main.py</code> helyett</td><td>kattints a <code>main.py</code> fülre, és úgy indítsd</td></tr>
+<tr><td>importáláskor kiír vagy bekér valamit</td><td>utasítások vannak a modulban a függvényeken kívül</td><td><code>if __name__ == "__main__":</code></td></tr>
+<tr><td>a menü egyszer fut le, aztán vége</td><td>nem kérted be újra a választást a ciklus végén</td><td><code>valasz = menu()</code> a ciklusmag utolsó sora legyen</td></tr>
+<tr><td>a menü végtelenül ismétli ugyanazt</td><td>ugyanaz: a <code>valasz</code> nem változik</td><td>ugyanaz</td></tr>
+<tr><td>törlés után elcsúsznak az adatok</td><td>csak az egyik listából töröltél</td><td>az összes összetartozó listából törölj, ugyanazzal az indexszel</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="11. Kérdések"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">Előbb válaszolj magadban, aztán kattints a kérdésre.</p>
+<details><summary>Mi a modul?</summary><p>Egy Python-fájl, amelynek függvényeit és konstansait más fájlok importálhatják.</p></details>
+<details><summary>Mi a különbség az <code>import kocka</code> és a <code>from kocka import dob</code> között?</summary><p>Az elsőnél <code>kocka.dob()</code> a hívás, a másodiknál elég a <code>dob()</code>.</p></details>
+<details><summary>Hova kell tenni a saját modult?</summary><p>Ugyanabba a mappába, ahol a <code>main.py</code> van.</p></details>
+<details><summary>Mire jó az <code>if __name__ == "__main__":</code>?</summary><p>Az alatta lévő rész csak akkor fut le, ha ezt a fájlt indítottad el, importáláskor nem.</p></details>
+<details><summary>Mi a menüs program váza?</summary><p>Menü kiírása és bekérés, <code>while</code> a kilépésig, <code>match</code> a menüpontokra, a végén újabb bekérés.</p></details>
+<details><summary>Mi a négy alapművelet egy nyilvántartásban?</summary><p>Felvétel, listázás, módosítás, törlés.</p></details>
+<details><summary>Melyik fájlt futtatod?</summary><p>Mindig a főprogramot, a <code>main.py</code>-t.</p></details>
+<details><summary>Mit jelent a <code>ModuleNotFoundError</code>?</summary><p>A Python nem találja az importált fájlt: elgépelted a nevét, vagy nem jó mappában van.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Előző rész: <a href="../17-szovegek/jegyzet.html" style="color:var(--teal)">17. Szövegek</a>. Következő rész: 19. Az első osztály (készül).</p><p>A sorozat eddig elkészült részei: <a href="../01-mi-az-a-program/jegyzet.html" style="color:var(--teal)">1. Mi az a program?</a> · <a href="../02-munkakornyezet/jegyzet.html" style="color:var(--teal)">2. A munkakörnyezet: VS Code</a> · <a href="../03-valtozok-es-tipusok/jegyzet.html" style="color:var(--teal)">3. Változók és típusok</a> · <a href="../04-bekeres-es-atalakitas/jegyzet.html" style="color:var(--teal)">4. Bekérés és átalakítás</a> · <a href="../05-szamolas/jegyzet.html" style="color:var(--teal)">5. Számolás</a> · <a href="../06-elagazas-1/jegyzet.html" style="color:var(--teal)">6. Elágazás I.: if és else</a> · <a href="../07-elagazas-2/jegyzet.html" style="color:var(--teal)">7. Elágazás II.: elif és összetett feltételek</a> · <a href="../08-for-ciklus/jegyzet.html" style="color:var(--teal)">8. A for ciklus</a> · <a href="../09-gyujtes-es-veletlen/jegyzet.html" style="color:var(--teal)">9. Gyűjtés és véletlen</a> · <a href="../10-while-ciklus/jegyzet.html" style="color:var(--teal)">10. A while ciklus</a> · <a href="../11-algoritmusok/jegyzet.html" style="color:var(--teal)">11. Algoritmusok számokkal</a> · <a href="../12-listak/jegyzet.html" style="color:var(--teal)">12. Listák</a> · <a href="../13-fuggvenyek/jegyzet.html" style="color:var(--teal)">13. Függvények</a> · <a href="../14-hibakereses/jegyzet.html" style="color:var(--teal)">14. Hibakeresés VS Code-ban</a> · <a href="../15-tetelek-1/jegyzet.html" style="color:var(--teal)">15. Programozási tételek I.</a> · <a href="../16-tetelek-2/jegyzet.html" style="color:var(--teal)">16. Programozási tételek II.</a> · <a href="../17-szovegek/jegyzet.html" style="color:var(--teal)">17. Szövegek</a> · <b>18. Menüs program több fájlból</b></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+<script>
+/* ---- A kurzus közös szemléltetői ---- */
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const conH = s => escH(s).replace(/«([^»]*)»/g, '<b class="ti">$1</b>');
+const szinez = l => (window.Prism && Prism.languages.python) ? Prism.highlight(l, Prism.languages.python, 'python') : escH(l);
+
+/* Lépésenként futó kód. steps: [sor, konzolra kerülő szöveg, {változó: [típus, érték]} vagy null = törlés, magyarázat] */
+function lepteto(id, code, steps) {
+  const el = document.getElementById(id), lines = code.split('\n');
+  el.classList.add('lab', 'stp');
+  el.insertAdjacentHTML('beforeend', `<div class="lab-row"><div class="lc"></div><div><div class="mem"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>
+<p class="say" aria-live="polite"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Következő sor ▶</button><button class="bt g" type="button">Elölről</button></div>`);
+  const [bp, bn, br] = el.querySelectorAll('.btnrow button');
+  let i = 0;
+  const upd = () => {
+    const on = i ? steps[i - 1][0] : 0;
+    el.querySelector('.lc').innerHTML = lines.map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i>${k + 1}</i>${szinez(l) || ' '}</div>`).join('');
+    let out = '', vars = {}, last = {};
+    steps.slice(0, i).forEach((s, k) => { out += s[1]; last = s[2] || {}; for (const v in last) { if (last[v]) vars[v] = last[v]; else delete vars[v]; } });
+    el.querySelector('.con pre').innerHTML = conH(out) + '<span class="cur"></span>';
+    const n = Object.keys(vars);
+    el.querySelector('.mem').innerHTML = n.length ? n.map(v => `<div class="${last[v] ? 'new' : ''}"><b>${escH(v)} <small>${escH(vars[v][0])}</small></b><span>${escH(vars[v][1])}</span></div>`).join('') : '<p>Még nincs változó.</p>';
+    el.querySelector('.mem').style.display = steps.some(s => s[2]) ? '' : 'none';
+    el.querySelector('.say').innerHTML = i ? steps[i - 1][3] : 'Kattints a „Következő sor” gombra, és figyeld, melyik sor mit csinál.';
+    bp.disabled = br.disabled = i === 0; bn.disabled = i === steps.length;
+  };
+  bn.addEventListener('click', () => { i++; upd(); });
+  bp.addEventListener('click', () => { i--; upd(); });
+  br.addEventListener('click', () => { i = 0; upd(); });
+  upd(); window.addEventListener('load', upd);
+}
+
+/* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, sor2 (a Python által jelzett sor), uzenet, magy}] */
+function hibakereso(id, esetek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'hk');
+  el.insertAdjacentHTML('beforeend', `<div class="presets">${esetek.map((e, k) => `<button type="button">${k + 1}. program</button>`).join('')}</div><div class="lc"></div><div class="say" aria-live="polite"></div>`);
+  const bt = el.querySelectorAll('.presets button'), lc = el.querySelector('.lc'), say = el.querySelector('.say');
+  const load = k => {
+    const e = esetek[k];
+    bt.forEach((b, j) => b.setAttribute('aria-pressed', j === k));
+    lc.innerHTML = e.code.split('\n').map((l, j) => `<div data-s="${j + 1}" role="button" tabindex="0">${escH(l) || ' '}</div>`).join('');
+    say.innerHTML = '<p>Melyik sorban van a hiba? Kattints rá!</p>';
+    lc.querySelectorAll('div').forEach(d => {
+      const f = () => {
+        if (+d.dataset.s === e.sor || +d.dataset.s === e.sor2) {
+          d.className = 'jo';
+          say.innerHTML = `<p><b>Megvan!</b> ${e.magy}</p><p>A Python üzenete: <code>${escH(e.uzenet)}</code></p>`;
+        } else if (!lc.querySelector('.jo')) { d.className = 'rossz'; say.innerHTML = '<p>Ez a sor rendben van, keresd tovább.</p>'; }
+      };
+      d.addEventListener('click', f);
+      d.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } });
+    });
+  };
+  bt.forEach((b, k) => b.addEventListener('click', () => load(k)));
+  load(0);
+}
+
+/* Gyors kérdések: [{k: kérdés (HTML), o: [lehetőségek], j: jó sorszáma, m: magyarázat}] */
+function kviz(id, kerdesek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  const ul = document.createElement('ul'); ul.className = 'kv'; el.appendChild(ul);
+  kerdesek.forEach(q => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div>${q.k}</div><div class="o">${q.o.map(o => `<button type="button">${escH(o)}</button>`).join('')}</div><p class="m" aria-live="polite"></p>`;
+    const b = li.querySelectorAll('button');
+    b.forEach((x, k) => x.addEventListener('click', () => {
+      b.forEach(y => y.classList.remove('rossz'));
+      if (k === q.j) { x.className = 'jo'; li.querySelector('.m').innerHTML = q.m; }
+      else if (!li.querySelector('.jo')) { x.className = 'rossz'; li.querySelector('.m').textContent = 'Nem ez az, próbáld újra.'; }
+    }));
+    ul.appendChild(li);
+  });
+}
+
+/* Sorbarakás: a sorok fel-le mozgathatók. sorok: a jó sorrend, kezd: a kiinduló sorrend indexei */
+function sorba(id, sorok, kezd, kod, jo) {
+  const el = document.getElementById(id); let s = [...kezd], uz = '', cl = '';
+  el.classList.add('lab', 'sorba');
+  const d = document.createElement('div'); el.appendChild(d);
+  const rajz = f => {
+    d.innerHTML = '<ol>' + s.map((x, k) => `<li class="${cl === 'rossz' && k === f ? 'rossz' : cl === 'jo' ? 'jo' : ''}"><span class="${kod ? 'k' : ''}">${kod ? szinez(sorok[x]) : escH(sorok[x])}</span><button type="button" data-m="-1" data-k="${k}" ${k ? '' : 'disabled'} aria-label="Feljebb: ${escH(sorok[x]).replace(/"/g, '&quot;')}">▲</button><button type="button" data-m="1" data-k="${k}" ${k < s.length - 1 ? '' : 'disabled'} aria-label="Lejjebb: ${escH(sorok[x]).replace(/"/g, '&quot;')}">▼</button></li>`).join('') + `</ol><div class="btnrow"><button class="bt" type="button">Ellenőrzés</button></div><p class="ered ${cl}" aria-live="polite">${uz}</p>`;
+    d.querySelectorAll('li button').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.k, m = +b.dataset.m; [s[k], s[k + m]] = [s[k + m], s[k]]; uz = cl = ''; rajz(); const u = d.querySelector(`[data-k="${k + m}"][data-m="${m}"]`); (u.disabled ? d.querySelector(`[data-k="${k + m}"][data-m="${-m}"]`) : u).focus(); }));
+    d.querySelector('.bt').addEventListener('click', () => { const r = s.findIndex((x, k) => sorok[x] !== sorok[k]); cl = r < 0 ? 'jo' : 'rossz'; uz = r < 0 ? jo : `A(z) ${r + 1}. sorig minden jó, ott viszont más kell.`.replace('A(z) 1. sorig minden jó, ott viszont más kell.', 'Már az első sor sem az, aminek lennie kell.'); rajz(r); });
+  };
+  rajz(); window.addEventListener('load', () => rajz());
+}
+
+/* Nyomkövető: a VS Code hibakeresőjének mása. ny: [sor, kimenet, változások, mélység, visszatérés-e] */
+function nyomkoveto(id, code, ny) {
+  const el = document.getElementById(id), L = code.split('\n'), BP = new Set(), jo = new Set(ny.map(s => s[0]));
+  el.classList.add('lab', 'dbg');
+  const G = [['▶', 'Indítás / Folytatás', 'F5'], ['↷', 'Átlépés', 'F10'], ['↓', 'Belépés', 'F11'], ['↑', 'Kilépés', 'Shift+F11'], ['■', 'Leállítás', 'Shift+F5']];
+  el.insertAdjacentHTML('beforeend', `<div class="dbt" role="toolbar" aria-label="Hibakereső eszköztár">${G.map(g => `<button type="button"><b aria-hidden="true">${g[0]}</b> ${g[1]}<small>${g[2]}</small></button>`).join('')}</div>
+<div class="lab-row"><div class="lc"></div><div><p class="dbf">VÁLTOZÓK</p><div class="mem"></div><div class="con"><div class="ct">Terminál</div><pre></pre></div></div></div><p class="say" aria-live="polite"></p>`);
+  const b = [...el.querySelectorAll('.dbt button')]; let p = -1, uz = '';
+  const upd = () => {
+    const fut = p >= 0, on = fut ? ny[p][0] : 0; let out = '', v = {}, u = {};
+    if (fut) ny.slice(0, p).forEach(s => { out += s[1]; u = s[2] || {}; for (const n in u) { if (u[n]) v[n] = u[n]; else delete v[n]; } });
+    if (fut && ny[p][4]) for (const n in ny[p][2] || {}) if (!ny[p][2][n]) delete v[n];
+    el.querySelector('.lc').innerHTML = L.map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><button type="button" class="bp${BP.has(k + 1) ? ' be' : ''}" data-n="${k + 1}" ${jo.has(k + 1) ? '' : 'disabled'} aria-pressed="${BP.has(k + 1)}" aria-label="Töréspont: ${k + 1}. sor"></button><i>${k + 1}</i>${szinez(l) || ' '}</div>`).join('');
+    el.querySelector('.con pre').innerHTML = conH(fut ? out : el.vegKi || '');
+    const n = Object.keys(v); el.querySelector('.mem').innerHTML = n.length ? n.map(x => `<div class="${u[x] ? 'new' : ''}"><b>${escH(x)} <small>${escH(v[x][0])}</small></b><span>${escH(v[x][1])}</span></div>`).join('') : `<p>${fut ? 'Még nincs változó.' : 'Nem fut.'}</p>`;
+    b[1].disabled = b[2].disabled = b[4].disabled = !fut; b[3].disabled = !fut || !ny[p][3];
+    el.querySelector('.say').textContent = uz || (fut && ny[p][4] ? `Visszatértél a hívás helyére: ${on}. sor. A kapott érték eltárolása még hátravan.` : fut ? `Megállt itt: ${on}. sor. Ez még nem futott le, ez lesz a következő.` : 'Kattints egy sorszám elé, hogy töréspontot tegyél, aztán indítsd el!');
+  };
+  const vege = t => { el.vegKi = ny.map(s => s[1]).join(''); p = -1; uz = t; upd(); };
+  const ugr = f => { let q = p + 1; while (q < ny.length && !f(ny[q], q)) q++; uz = ''; if (q >= ny.length) return vege('A program véget ért.'); p = q; upd(); };
+  b[0].onclick = () => { if (p < 0) { el.vegKi = ''; if (!BP.size) return vege('Nem volt töréspont, ezért a program megállás nélkül végigfutott.'); } ugr(s => BP.has(s[0]) && !s[4]); };
+  b[1].onclick = () => { const d = ny[p][3]; ugr(s => s[3] < d || (s[3] === d && !s[4])); };
+  b[2].onclick = () => { const d = ny[p][3]; ugr(s => !s[4] || s[3] < d); };
+  b[3].onclick = () => { const d = ny[p][3]; ugr(s => s[3] < d); };
+  b[4].onclick = () => { p = -1; el.vegKi = ''; uz = 'Leállítva.'; upd(); };
+  el.querySelector('.lc').addEventListener('click', e => { const x = e.target.closest('.bp'); if (!x || x.disabled) return; const n = +x.dataset.n; BP.has(n) ? BP.delete(n) : BP.add(n); uz = ''; upd(); el.querySelector(`.bp[data-n="${n}"]`).focus(); });
+  upd(); window.addEventListener('load', upd);
+}
+
+kviz("kvHova", [{"k": "Függvény, amely addig kér e-mail-címet, amíg nem érvényes.", "o": ["main.py", "bevitel.py", "muveletek.py"], "j": 1, "m": "Bekérés, ellenőrzéssel."}, {"k": "Függvény, amely megkeresi a legdrágább terméket egy listában.", "o": ["main.py", "bevitel.py", "muveletek.py"], "j": 2, "m": "Tétel: adatot kap, és eredményt ad vissza."}, {"k": "A <code>while</code> ciklus, amely a menüt ismételgeti.", "o": ["main.py", "bevitel.py", "muveletek.py"], "j": 0, "m": "Ez a program váza, ő irányít."}, {"k": "Áfakulcs: <code>AFA = 27</code>, amelyet a számoló függvények használnak.", "o": ["main.py", "bevitel.py", "muveletek.py"], "j": 2, "m": "A konstans oda kerül, ahol használják. Kívülről így érhető el: <code>muveletek.AFA</code>"}]);
+{
+  const $ = x => document.getElementById(x);
+  const M = [['import kocka', [], 'A Python megkeresi a kocka.py fájlt ugyanabban a mappában, és megtanulja a benne lévő függvényeket.'], [''], ['for i in range(3):'], ['    print(kocka.dob())', [3, 4], 'kocka.dob(): „a kocka fájl dob nevű függvénye”. A pont előtt a fájl neve áll, .py nélkül.'], ['print(kocka.hatos_esely())', [6, 7], 'Ugyanabból a fájlból egy másik függvény. A main.py-nak nem kell tudnia, hogyan működik belül.']];
+  const K = ['import random', '', 'def dob():', '    return random.randint(1, 6)', '', 'def hatos_esely():', '    return "1 a 6-hoz"'];
+  const ki = k => { $('moM').innerHTML = M.map(([t, c], i) => `<div>${c ? `<button type="button" data-i="${i}" aria-pressed="${i === k}">${szinez(t)}</button>` : szinez(t) || ' '}</div>`).join(''); $('moK').innerHTML = K.map((t, i) => `<div class="${k >= 0 && (M[k][1].includes(i + 1) || k === 0) ? 'on' : ''}">${szinez(t) || ' '}</div>`).join(''); $('moS').textContent = k < 0 ? 'A main.py a főprogram, a kocka.py a segédje.' : M[k][2]; $('moM').querySelectorAll('button').forEach(b => b.onclick = () => { const i = +b.dataset.i; ki(i); $('moM').querySelector(`[data-i="${i}"]`).focus(); }); };
+  ki(-1); window.addEventListener('load', () => ki(-1));
+}
+</script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+<script>
+/* ---- Python a böngészőben (Pyodide). Az első futtatáskor töltődik le, utána a böngésző gyorsítótárából jön. ---- */
+const PYURL = 'https://cdn.jsdelivr.net/npm/pyodide@314.0.8/';
+const PYMAG = "# A futtató magja: ugyanez fut a böngészőben (Pyodide) és a jegyzet építésekor (CPython).\nimport sys, io, re, builtins, linecache, random, time, traceback, types\n\nFN = 'main.py'\n\nclass Varj(BaseException):\n    \"\"\"Elfogyott a bemenet: a lapon ilyenkor beviteli mező jelenik meg.\"\"\"\n\nclass TulSok(BaseException):\n    pass\n\nclass Ki(io.TextIOBase):\n    def __init__(self, kuld): self.kuld, self.n = kuld, 0\n    def writable(self): return True\n    def write(self, s):\n        self.n += len(s)\n        if self.n > 200000: raise TulSok()\n        self.kuld(s)\n        return len(s)\n\ndef fajlok(kod):\n    \"\"\"Több fájl egy szövegben: '# ===== nev.py =====' sorok választják el. Vissza: {név: kód}; fájlnév nélkül main.py.\"\"\"\n    d = re.split(r'(?m)^# =+ (\\w+\\.py) =+[ ]*\\n?', kod)\n    if len(d) == 1: return {FN: kod}\n    f = {d[i]: d[i + 1].rstrip('\\n') for i in range(1, len(d), 2)}\n    if FN not in f: f[FN] = d[0]\n    return f\n\nclass Modulok:\n    \"\"\"A lap többi fájlja importálható modulként.\"\"\"\n    def __init__(self, f): self.f, self.volt = f, []\n    def find_spec(self, nev, ut=None, cel=None):\n        if nev + '.py' not in self.f: return None\n        from importlib.machinery import ModuleSpec\n        self.volt.append(nev); return ModuleSpec(nev, self, origin=nev + '.py')\n    def create_module(self, spec): return None\n    def exec_module(self, m):\n        m.__file__ = m.__name__ + '.py'; exec(compile(self.f[m.__file__], m.__file__, 'exec'), m.__dict__)\n\ndef futtat(kod, bemenet, kuld, latott=0, mag=1, jel=('\\x02', '\\x03')):\n    \"\"\"A kód lefuttatása. Visszaadja: ('kesz' | 'var' | 'hiba' | 'sok', hibaszöveg).\"\"\"\n    be, elfogyott = list(bemenet), [False]\n    ki = Ki(kuld)\n    def input_(prompt='', /):\n        ki.write(str(prompt))\n        if not be:\n            elfogyott[0] = True\n            raise Varj()\n        s = be.pop(0)\n        ki.write(jel[0] + s + jel[1] + '\\n')\n        return s\n    alvas = time.sleep\n    def sleep_(mp):\n        if ki.n >= latott: alvas(mp)\n    F = fajlok(kod); kod = F[FN]; M = Modulok({n: s for n, s in F.items() if n != FN})\n    for n, s in F.items(): linecache.cache[n] = (len(s), None, [l + '\\n' for l in s.split('\\n')], n)\n    if M.f: sys.meta_path.insert(0, M)\n    regi = (sys.stdout, sys.stderr, builtins.input, time.sleep)\n    sys.stdout = sys.stderr = ki\n    builtins.input, time.sleep = input_, sleep_\n    random.seed(mag)\n    try:\n        ns = {'__name__': '__main__', '__builtins__': builtins, '__file__': FN}\n        exec(compile(kod, FN, 'exec'), ns)\n        return ('var', '') if elfogyott[0] else ('kesz', '')\n    except Varj: return ('var', '')\n    except TulSok: return ('sok', '')\n    except SystemExit: return ('kesz', '')\n    except BaseException as e:\n        if elfogyott[0]: return ('var', '')\n        tb = e.__traceback__\n        while tb and tb.tb_frame.f_code.co_filename != FN: tb = tb.tb_next\n        return ('hiba', ''.join(traceback.format_exception(type(e), e, tb)))\n    finally:\n        sys.stdout, sys.stderr, builtins.input, time.sleep = regi\n        if M in sys.meta_path: sys.meta_path.remove(M)\n        for n in M.volt: sys.modules.pop(n, None)\n";
+const PyGep = {
+  w: null, kesz: null, feladat: null, nem: null,
+  indit() {
+    if (this.kesz) return this.kesz;
+    /* Helyben megnyitott (file:) lapon a modul-worker nem indul el: ott sima workerben, a Pyodide ellenőrzését megkerülve fut */
+    const helyi = location.protocol === 'file:';
+    const src = `(async () => {
+${helyi ? "self.importScripts = () => { throw new Error('nincs'); };" : ''}
+const { loadPyodide } = await import('${PYURL}pyodide.mjs');
+const py = await loadPyodide({ indexURL: '${PYURL}' });
+py.runPython(${JSON.stringify(PYMAG)});
+const fut = py.globals.get('futtat');
+onmessage = e => {
+  const d = e.data; let buf = '', t = performance.now();
+  const ki = s => { buf += s; if (buf.length > 4000 || performance.now() - t > 120) { postMessage({ t: 'ki', s: buf }); buf = ''; t = performance.now(); } };
+  const r = fut(d.kod, d.be, ki, d.latott, d.mag), [all, hiba] = r.toJs(); r.destroy();
+  postMessage({ t: 'vege', s: buf, all, hiba });
+};
+postMessage({ t: 'kesz' });
+})().catch(e => postMessage({ t: 'baj', s: String(e) }));`;
+    this.kesz = new Promise((ok, nem) => { this.nem = nem;
+      const u = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      this.w = helyi ? new Worker(u) : new Worker(u, { type: 'module' });
+      const ora = setTimeout(() => { this.stop(); nem(new Error('időtúllépés')); }, 90000);
+      this.w.onerror = e => { clearTimeout(ora); nem(new Error(e.message || 'betöltési hiba')); this.stop(); };
+      this.w.onmessage = e => {
+        const d = e.data;
+        if (d.t === 'kesz') { clearTimeout(ora); ok(); }
+        else if (d.t === 'baj') { clearTimeout(ora); nem(new Error(d.s)); this.stop(); }
+        else if (d.t === 'ki') this.feladat && this.feladat.ki(d.s);
+        else if (d.t === 'vege') { const f = this.feladat; this.feladat = null; if (f) { f.ki(d.s); f.ok(d); } }
+      };
+    });
+    return this.kesz;
+  },
+  stop() { if (this.w) this.w.terminate(); this.w = this.kesz = null; if (this.nem) this.nem(new Error('leállítva')); this.nem = null; const f = this.feladat; this.feladat = null; if (f) f.ok({ all: 'stop', hiba: '' }); },
+  async fut(kod, be, latott, mag, ki) {
+    await this.indit();
+    if (this.feladat) this.stop(), await this.indit();
+    return new Promise(ok => { this.feladat = { ki, ok }; this.w.postMessage({ kod, be: [...be], latott, mag }); });
+  }
+};
+
+/* A leggyakoribb hibaüzenetek magyarul */
+const MAGYAR = [
+  [/'(.)' was never closed/, m => `Van egy nyitó <code>${escH(m[1])}</code>, amelynek nincs párja. Keresd meg, hol kellene bezárni.`],
+  [/unterminated string literal/, () => 'A szövegnek nincs vége: hiányzik a záró idézőjel.'],
+  [/unterminated f-string/, () => 'Az f-stringnek nincs vége: hiányzik a záró idézőjel.'],
+  [/unmatched '(.)'/, m => `Eggyel több <code>${escH(m[1])}</code> van, mint kellene.`],
+  [/Missing parentheses in call to 'print'/, () => 'A <code>print</code> után zárójel kell: <code>print("…")</code>'],
+  [/forgot a comma/, () => 'Két dolog között hiányzik valami: vessző, vagy egy idézőjel rossz helyen van.'],
+  [/unexpected indent/, () => 'A sor elején fölösleges szóköz van. A sor elejét csak akkor húzzuk beljebb, ha oka van rá.'],
+  [/expected an indented block/, () => 'A kettőspont utáni sort beljebb kell húzni (4 szóköz).'],
+  [/unindent does not match/, () => 'A behúzás nem egyezik: ugyanannyi szóköz legyen az összetartozó sorok elején.'],
+  [/Maybe you meant '==' or ':='/, () => 'A feltételben az egyenlőséget két egyenlőségjel vizsgálja: <code>==</code>. Az egy <code>=</code> értékadás.'],
+  [/expected ':'/, () => 'Hiányzik a kettőspont a sor végéről.'],
+  [/cannot assign to|Maybe you meant '=='/, () => 'Az <code>=</code> bal oldalán csak egy változónév állhat.'],
+  [/invalid decimal literal/, () => 'Számmal kezdődő név, vagy betű egy számban. A név betűvel kezdődjön.'],
+  [/leading zeros/, () => 'Egész szám nem kezdődhet nullával.'],
+  [/invalid character '(.+?)'/, m => `Ezt a karaktert a Python nem érti: <code>${escH(m[1])}</code>. Gyakran a bemásolt, „ferde” idézőjel okozza.`],
+  [/unexpected character after line continuation/, () => 'Egy visszaper (<code>\\</code>) az idézőjelen kívülre került.'],
+  [/^SyntaxError/m, () => 'Nyelvtani hiba: a Python nem tudja értelmezni a jelzett sort. Nézd meg a zárójeleket, az idézőjeleket, és az előző sort is.'],
+  [/UnboundLocalError/, () => 'A függvényen belül előbb használod a változót, mint hogy értéket adnál neki.'],
+  [/NameError: name '(.+?)' is not defined(?:.*Did you mean: '(.+?)')?/, m => `A Python nem ismer <code>${escH(m[1])}</code> nevű dolgot. Elgépelted, más a kis- és nagybetű, vagy lemaradt az idézőjel.${m[2] ? ` A tippje: <code>${escH(m[2])}</code>.` : ''}`],
+  [/can only concatenate str|unsupported operand type\(s\) for \+: '(int|float)' and 'str'/, () => 'Szöveget és számot nem lehet összeadni. Alakítsd át az egyiket, vagy használj f-stringet.'],
+  [/can't multiply sequence by non-int/, () => 'Szöveget csak egész számmal lehet szorozni (ismételni).'],
+  [/not supported between.*'NoneType'/, () => 'Az egyik érték semmi (<code>None</code>). Kimaradt egy <code>return</code>?'],
+  [/not supported between instances of/, () => 'Szöveget és számot nem lehet összehasonlítani. Valószínűleg kimaradt az <code>int()</code> a bekérésnél.'],
+  [/module '(\w+)' has no attribute '(\w+)'/, m => `A <code>${escH(m[1])}</code> modulban nincs <code>${escH(m[2])}</code> nevű dolog. Elgépelted?`],
+  [/unsupported operand.*'NoneType'|not supported between.*'NoneType'/, () => 'Az egyik érték semmi (<code>None</code>). Kimaradt egy <code>return</code>?'],
+  [/unsupported operand/, () => 'Ez a művelet ezzel a két típussal nem végezhető el.'],
+  [/could not convert string to float: (.+)/, m => `Ezt a szöveget nem lehet számmá alakítani: <code>${escH(m[1])}</code>. Tizedespontot írj, ne vesszőt.`],
+  [/invalid literal for int\(\).*: (.+)/, m => `Ezt a szöveget nem lehet egész számmá alakítani: <code>${escH(m[1])}</code>`],
+  [/'(\w+)' object is not callable/, m => `Zárójel áll valami után, ami nem utasítás, hanem <code>${escH(m[1])}</code> típusú érték. Lehet, hogy egy változónak adtad a <code>print</code> vagy más beépített név nevét.`],
+  [/ZeroDivisionError/, () => 'Nullával osztani nem lehet.'],
+  [/'(int|float)' object is not iterable/, () => 'A <code>for</code> egy számon nem tud végigmenni. Kimaradt a <code>range( )</code>.'],
+  [/'float' object cannot be interpreted as an integer/, () => 'Ide egész szám kell, de tört számot kapott. Használj <code>//</code> osztást vagy <code>int()</code>-et.'],
+  [/'str' object cannot be interpreted as an integer/, () => 'A <code>range</code> egész számot vár, de szöveget kapott. Kimaradt az <code>int()</code> a bekérésnél.'],
+  [/arg 3 must not be zero/, () => 'A lépésköz nem lehet nulla, mert akkor sosem érne a végére.'],
+  [/empty range/, () => 'A <code>randint</code> első száma nem lehet nagyobb a másodiknál.'],
+  [/pop from empty list/, () => 'A lista már üres, nincs mit kivenni belőle.'],
+  [/IndexError/, () => 'Nincs ilyen sorszámú elem. Az első elem a 0., az utolsó a <code>len(lista) - 1</code>.'],
+  [/list\.remove\(x\): x not in list/, () => 'Ez az elem nincs a listában, ezért nem lehet törölni. Előbb nézd meg: <code>if x in lista:</code>'],
+  [/is not in list/, () => 'Ez az elem nincs a listában. Előbb nézd meg: <code>if x in lista:</code>'],
+  [/list indices must be integers or slices, not (\w+)/, m => `A szögletes zárójelbe sorszám (egész szám) kell, de <code>${escH(m[1])}</code> került oda.`],
+  [/'str' object does not support item assignment/, () => 'Egy szöveg betűjét nem lehet átírni. Gyűjts új szöveget.'],
+  [/'(\w+)' object has no attribute '(\w+)'/, m => m[1] === 'NoneType' ? `A változóban semmi (<code>None</code>) van, ezért nem működik rajta: <code>.${escH(m[2])}</code>.` : `Ilyen nincs: <code>.${escH(m[2])}</code> egy <code>${escH(m[1])}</code> típusú értéken. Elgépelted?`],
+  [/(\w+)\(\) missing (\d+) required positional argument/, m => `A <code>${escH(m[1])}</code> hívásakor ${m[2]} paraméter hiányzik.`],
+  [/(\w+)\(\) takes (\d+) positional arguments? but (\d+) (?:was|were) given/, m => `A <code>${escH(m[1])}</code> ${m[2]} paramétert vár, de ${m[3]} értéket kapott.`],
+  [/'NoneType'/, () => 'Egy függvény nem adott vissza semmit (<code>None</code>). Kimaradt belőle a <code>return</code>, vagy olyan utasítás eredményét tetted változóba, amely nem ad vissza semmit.'],
+  [/'return' outside function/, () => 'A <code>return</code> nincs függvényben. Nézd meg a behúzást.'],
+  [/'(break|continue)' (?:outside|not properly in) loop/, m => `A <code>${m[1]}</code> nincs ciklusban. Nézd meg a behúzást.`],
+  [/cannot import name '(\w+)' from '(\w+)'/, m => `A <code>${escH(m[2])}</code> fájl megvan, de nincs benne <code>${escH(m[1])}</code> nevű dolog. Elgépelted?`],
+  [/not enough values to unpack \(expected (\d+), got (\d+)\)/, m => `${m[1]} változót írtál, de csak ${m[2]} érték van hozzá. Jó az elválasztó a <code>split</code>-ben?`],
+  [/too many values to unpack/, () => 'Több érték van, mint ahány változót írtál a bal oldalra.'],
+  [/ModuleNotFoundError/, () => 'Nincs ilyen nevű modul. Elgépelted a nevét?'],
+];
+const magyaraz = h => { for (const [re, f] of MAGYAR) { const m = h.match(re); if (m) return f(m); } return ''; };
+const pyH = s => escH(s).replace(/\x02([^\x03]*)\x03/g, '<b class="ti">$1</b>').replace(/\x02([^\x03]*)$/, '<b class="ti">$1</b>');
+
+/* Egy program futtatása egy konzolban. con: .con elem; kész: visszahívás */
+async function konzolban(con, kod, gombok) {
+  const pre = con.querySelector('pre'), ct = con.querySelector('.ct'); let ki = '', be = [], el = true;
+  const mag = Math.floor(Math.random() * 1e9), cim = t => { ct.innerHTML = t; };
+  con.parentNode.querySelectorAll('.pymagy').forEach(x => x.remove());
+  gombok.fut.disabled = true; gombok.stop.hidden = false;
+  cim('Konzol'); pre.innerHTML = PyGep.kesz ? '<span class="cur"></span>' : '<span class="halv">A Python betöltése… (az első alkalommal néhány másodperc)</span>';
+  const stop = () => { el = false; PyGep.stop(); }; gombok.stop.onclick = stop;
+  const vege = (szo, hiba) => {
+    gombok.fut.disabled = false; gombok.stop.hidden = true; cim('Konzol <span class="halv">· ' + szo + '</span>');
+    if (hiba) { pre.innerHTML = pyH(ki) + `<span class="pyhiba">${escH(hiba.trimEnd())}</span>`; const m = magyaraz(hiba); if (m) con.insertAdjacentHTML('afterend', `<p class="pymagy"><b>Mit jelent?</b> ${m}</p>`); }
+    else pre.innerHTML = pyH(ki) || '<span class="halv">(a program nem írt ki semmit)</span>';
+  };
+  try {
+    for (;;) {
+      let uj = ''; const r = await PyGep.fut(kod, be, ki.length, mag, s => {
+        uj += s; if (uj.length > ki.length) { pre.innerHTML = pyH(uj) + '<span class="cur"></span>'; }
+      });
+      if (!el || r.all === 'stop') { if (uj.length > ki.length) ki = uj; return vege('leállítva'); }
+      ki = uj;
+      if (r.all === 'kesz') return vege('a program véget ért');
+      if (r.all === 'sok') return vege('túl sok kiírás, leállítva');
+      if (r.all === 'hiba') return vege('hibával leállt', r.hiba);
+      const s = await new Promise(ok => {
+        cim('Konzol <span class="halv">· bevitelre vár: írj be valamit, és nyomj Entert</span>');
+        pre.innerHTML = pyH(ki) + '<input type="text" class="pybe" aria-label="A program bevitelre vár" autocomplete="off" spellcheck="false">';
+        const i = pre.querySelector('input'); i.focus({ preventScroll: true });
+        i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(i.value); } });
+        gombok.stop.onclick = () => { el = false; ok(null); };
+      });
+      if (s === null) return vege('leállítva');
+      be.push(s); gombok.stop.onclick = stop; cim('Konzol');
+      pre.innerHTML = pyH(ki + '\x02' + s + '\x03\n') + '<span class="cur"></span>';
+    }
+  } catch (e) { if (!el) return vege('leállítva'); PyGep.stop(); ki = ''; vege('nem indult el'); pre.innerHTML = '<span class="pyhiba">Nem sikerült betölteni a Pythont. Internetkapcsolat kell hozzá.\nAddig futtasd a programot a VS Code-ban.</span>'; }
+}
+
+/* Szerkesztő: színezett kód fölötti, átlátszó szövegmező */
+function szerkeszto(hova, kod, valt) {
+  hova.innerHTML = '<div class="pyed"><pre aria-hidden="true"><code></code></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python-kód szerkesztése (a Tab beljebb húz; a mezőből Esc, majd Tab visz tovább)"></textarea></div>';
+  const t = hova.querySelector('textarea'), c = hova.querySelector('code'); let esc = false;
+  const rajz = () => { c.innerHTML = szinez(t.value) + '\n'; t.rows = Math.max(2, t.value.split('\n').length); valt && valt(t.value); };
+  const beir = s => { if (!document.execCommand('insertText', false, s)) { t.setRangeText(s, t.selectionStart, t.selectionEnd, 'end'); rajz(); } };
+  t.addEventListener('input', rajz);
+  t.addEventListener('scroll', () => { c.parentNode.scrollLeft = t.scrollLeft; });
+  t.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { esc = true; return; }
+    if (e.key === 'Tab' && !esc) {
+      e.preventDefault(); const s = t.selectionStart, sor = t.value.lastIndexOf('\n', s - 1) + 1;
+      if (e.shiftKey) { const n = t.value.slice(sor).match(/^ {0,4}/)[0].length; if (n) { t.setRangeText('', sor, sor + n); t.selectionStart = t.selectionEnd = Math.max(sor, s - n); rajz(); } }
+      else beir(' '.repeat(4 - (s - sor) % 4));
+    } else if (e.key === 'Enter' && !e.ctrlKey) {
+      e.preventDefault(); const s = t.selectionStart, l = t.value.slice(t.value.lastIndexOf('\n', s - 1) + 1, s);
+      beir('\n' + l.match(/^ */)[0] + (/:\s*$/.test(l) ? '    ' : ''));
+    } else if (e.key === 'Enter') { e.preventDefault(); hova.dispatchEvent(new Event('futtat')); }
+    if (e.key !== 'Shift') esc = false;
+  });
+  t.value = kod; rajz(); window.addEventListener('load', rajz);
+  return { get kod() { return t.value; }, set kod(x) { t.value = x; rajz(); }, fokusz: () => t.focus() };
+}
+const ujKon = () => { const d = document.createElement('div'); d.className = 'con'; d.innerHTML = '<div class="ct">Konzol</div><pre></pre>'; return d; };
+
+/* Futtatható példák: a kód alatt Futtatás és Átírom gomb */
+document.querySelectorAll('.cb.fut').forEach(cb => {
+  const eredeti = cb.querySelector('code').textContent, sor = document.createElement('div'); let ed = null;
+  sor.className = 'pygomb';
+  sor.innerHTML = '<button type="button" class="pyb">▶ Futtatás</button><button type="button" class="pyb g" hidden>■ Leállítás</button><button type="button" class="pyb g">✎ Átírom</button>';
+  cb.after(sor); const [fut, stop, at] = sor.querySelectorAll('button');
+  let con = sor.nextElementSibling; if (!con || !con.classList.contains('con')) { con = ujKon(); con.hidden = true; sor.after(con); }
+  const indul = () => { con.hidden = false; if (!fut.disabled) konzolban(con, ed ? ed.kod : eredeti, { fut, stop }); };
+  fut.addEventListener('click', indul);
+  at.addEventListener('click', () => {
+    if (!ed) { const d = document.createElement('div'); cb.querySelector('pre').hidden = true; const m = cb.querySelector('.copy'); if (m) m.hidden = true; cb.appendChild(d); ed = szerkeszto(d, eredeti); d.addEventListener('futtat', indul); ed.fokusz(); at.textContent = '↺ Eredeti kód'; }
+    else { cb.querySelector('.pyed').parentNode.remove(); ed = null; cb.querySelector('pre').hidden = false; const m = cb.querySelector('.copy'); if (m) m.hidden = false; at.textContent = '✎ Átírom'; }
+  });
+});
+
+/* Saját kód írása egy gyakorlathoz. tesztek: [{be: [...], ki: '...'}] vagy null; kell: [[regex, üzenet]] */
+function irdMeg(id, kezdo, tesztek, kell) {
+  const el = document.getElementById(id), kulcs = 'py:' + location.pathname.split('/').slice(-2).join('/') + '#' + id;
+  const tar = { be() { try { return localStorage.getItem(kulcs); } catch (e) { return null; } }, ki(x) { try { x === kezdo ? localStorage.removeItem(kulcs) : localStorage.setItem(kulcs, x); } catch (e) { } } };
+  el.classList.add('ird'); el.innerHTML = '<div class="irdc">A te programod</div><div class="ed"></div><div class="pygomb"><button type="button" class="pyb">▶ Futtatás</button><button type="button" class="pyb g" hidden>■ Leállítás</button>' + (tesztek ? '<button type="button" class="pyb z">✓ Ellenőrzés</button>' : '') + '<button type="button" class="pyb g" title="A beírt kód törlése">↺ Elölről</button></div><p class="ered" aria-live="polite"></p>';
+  const b = [...el.querySelectorAll('.pygomb button')], fut = b[0], stop = b[1], uj = b[b.length - 1], er = el.querySelector('.ered');
+  const con = ujKon(); con.hidden = true; er.before(con);
+  const d = el.querySelector('.ed'), ed = szerkeszto(d, tar.be() ?? kezdo, x => tar.ki(x));
+  const indul = () => { con.hidden = false; er.innerHTML = ''; er.className = 'ered'; if (!fut.disabled) konzolban(con, ed.kod, { fut, stop }); };
+  fut.addEventListener('click', indul); d.addEventListener('futtat', indul);
+  uj.addEventListener('click', () => { if (ed.kod !== kezdo) { const regi = ed.kod; ed.kod = kezdo; er.className = 'ered'; er.innerHTML = 'A kódod törölve. <button type="button" class="link">Mégis kell, vissza!</button>'; er.querySelector('button').onclick = () => { ed.kod = regi; er.innerHTML = ''; }; } });
+  if (!tesztek) return;
+  const tiszta = s => s.replace(/[\x02\x03]/g, '').split('\n').map(x => x.trimEnd()).join('\n').replace(/\n+$/, '').split('\n');
+  b[2].addEventListener('click', async () => {
+    const mond = (c, h) => { er.className = 'ered ' + c; er.innerHTML = h; };
+    if (!ed.kod.trim() || ed.kod.trim() === kezdo.trim()) return mond('rossz', 'Előbb írd meg a programot!');
+    b[2].disabled = true; mond('', 'Ellenőrzöm…' + (PyGep.kesz ? '' : ' (előbb betöltöm a Pythont)'));
+    try {
+      for (const t of tesztek) {
+        let ki = ''; const ora = setTimeout(() => PyGep.kesz && PyGep.feladat && PyGep.stop(), 30000);
+        const r = await PyGep.fut(ed.kod, t.be, 1e9, 1, s => { ki += s; }); clearTimeout(ora);
+        const bem = t.be.length ? ` (bemenet: ${t.be.map(x => `<code>${escH(x)}</code>`).join(', ')})` : '';
+        if (r.all === 'hiba') return mond('rossz', `A program hibával leállt${bem}: <code>${escH(r.hiba.trim().split('\n').pop())}</code> ${magyaraz(r.hiba)}`);
+        if (r.all === 'var') return mond('rossz', `A program több adatot kér be, mint a minta${bem}.`);
+        if (r.all !== 'kesz') return mond('rossz', 'A program nem ért véget időben.');
+        const a = tiszta(ki), e = tiszta(t.ki), k = e.findIndex((x, i) => x !== a[i]);
+        if (k < 0 && a.length === e.length) continue;
+        const i = k < 0 ? e.length : k, l = x => x === undefined ? '<i>(nincs ilyen sor)</i>' : x === '' ? '<i>(üres sor)</i>' : `<code class="sorv">${escH(x)}</code>`;
+        return mond('rossz', `Még nem egyezik. Az első eltérés a kimenet ${i + 1}. sorában${bem}:<span class="ossz"><b>minta</b>${l(e[i])}<b>a tiéd</b>${l(a[i])}</span>`);
+      }
+      for (const [re, uz] of kell || []) if (!new RegExp(re, 'm').test(ed.kod)) return mond('rossz', 'A kimenet jó, de ' + uz);
+      mond('jo', 'Helyes! A program kimenete pontosan egyezik a mintával.');
+    } catch (e) { mond('rossz', 'Nem sikerült betölteni a Pythont. Internetkapcsolat kell hozzá.'); }
+    finally { b[2].disabled = false; }
+  });
+}
+
+irdMeg("ird1", "# ===== atvalto.py =====\n\n\n# ===== main.py =====\nimport atvalto\n\nprint(f\"{atvalto.celsius(212):.1f}\")\nprint(f\"{atvalto.kilometer(100):.1f}\")", [{"be": [], "ki": "100.0\n160.9\n"}], [["^def celsius\\(", "legyen celsius függvényed."], ["^def kilometer\\(", "legyen kilometer függvényed."], ["^# =+ atvalto.py =+", "maradjon meg az atvalto.py elválasztó sora."]]);
+irdMeg("ird2", "# ===== koszones.py =====\ndef szia(nev):\n    return f\"Szia, {nev}!\"\n\nprint(szia(\"Próba\"))\n\n# ===== main.py =====\nfrom koszones import szia\n\nfor nev in [\"Anna\", \"Bence\"]:\n    print(szia(nev))", [{"be": [], "ki": "Szia, Anna!\nSzia, Bence!\n"}], [["__name__", "használd a __name__ változót."], ["Próba", "a próbasor maradjon meg a modulban."]]);
+irdMeg("ird3", "", [{"be": ["1", "Anna", "1", "Bence", "1", "Anna", "2", "Zoli", "2", "Anna", "3", "0"], "ki": "1: felvétel, 2: törlés, 3: lista, 0: kilépés > 1\nNév: Anna\n1: felvétel, 2: törlés, 3: lista, 0: kilépés > 1\nNév: Bence\n1: felvétel, 2: törlés, 3: lista, 0: kilépés > 1\nNév: Anna\nMár szerepel.\n1: felvétel, 2: törlés, 3: lista, 0: kilépés > 2\nNév: Zoli\nNincs ilyen vendég.\n1: felvétel, 2: törlés, 3: lista, 0: kilépés > 2\nNév: Anna\n1: felvétel, 2: törlés, 3: lista, 0: kilépés > 3\nVendégek (1): Bence\n1: felvétel, 2: törlés, 3: lista, 0: kilépés > 0\n"}, {"be": ["3", "5", "0"], "ki": "1: felvétel, 2: törlés, 3: lista, 0: kilépés > 3\nVendégek (0): \n1: felvétel, 2: törlés, 3: lista, 0: kilépés > 5\nNincs ilyen menüpont.\n1: felvétel, 2: törlés, 3: lista, 0: kilépés > 0\n"}, {"be": ["0"], "ki": "1: felvétel, 2: törlés, 3: lista, 0: kilépés > 0\n"}], [["^def main\\(", "legyen main függvényed."], ["^def menu\\(", "legyen menu függvényed."]]);
+irdMeg("ird4", "AFA = 27\n\ndef arat_ker():\n    ar = int(input(\"Nettó ár (0 = vége): \"))\n    while ar < 0:\n        ar = int(input(\"Nem lehet negatív: \"))\n    return ar\n\ndef brutto(ar):\n    return round(ar * (100 + AFA) / 100)\n\ndef osszeg(arak):\n    s = 0\n    for ar in arak:\n        s += brutto(ar)\n    return s\n\narak = []\nar = arat_ker()\nwhile ar != 0:\n    arak.append(ar)\n    ar = arat_ker()\nprint(f\"{len(arak)} tétel, {AFA}% áfával összesen {osszeg(arak)} Ft\")", [{"be": ["1000", "-5", "2500", "0"], "ki": "Nettó ár (0 = vége): 1000\nNettó ár (0 = vége): -5\nNem lehet negatív: 2500\nNettó ár (0 = vége): 0\n2 tétel, 27% áfával összesen 4445 Ft\n"}, {"be": ["0"], "ki": "Nettó ár (0 = vége): 0\n0 tétel, 27% áfával összesen 0 Ft\n"}], [["^# =+ bevitel.py =+", "legyen bevitel.py fájlod."], ["^# =+ szamlalo.py =+", "legyen szamlalo.py fájlod."], ["^# =+ main.py =+", "legyen main.py fájlod."], ["^(import|from) bevitel", "importáld a bevitel modult."], ["^(import|from) szamlalo", "importáld a szamlalo modult."]]);
+irdMeg("ird5", "# ===== kerdesek.py =====\nKERDES = [\"Franciaország fővárosa?\", \"3 + 4 = ?\"]\nVALASZ = [\"Párizs\", \"7\"]\n\ndef helyes(i, valasz):\n    return valasz.lower() == VALASZ[i]\n\nprint(\"A modul működik!\")\n\n# ===== main.py =====\nimport kerdesek.py\n\ndef main():\n    pont = 0\n    for i in range(len(KERDES)):\n        valasz = input(kerdesek.KERDES[i] + \" \")\n        if kerdesek.helyes(valasz):\n            pont += 1\n    print(f\"Pontszám: {pont}/2\")\n\nmain()", [{"be": ["Párizs", "7"], "ki": "Franciaország fővárosa? Párizs\n3 + 4 = ? 7\nPontszám: 2/2\n"}, {"be": ["párizs ", "8"], "ki": "Franciaország fővárosa? párizs \n3 + 4 = ? 8\nPontszám: 1/2\n"}, {"be": ["Róma", "6"], "ki": "Franciaország fővárosa? Róma\n3 + 4 = ? 6\nPontszám: 0/2\n"}], [["^# =+ kerdesek.py =+", "maradjon meg a kerdesek.py fájl."], ["^def helyes\\(", "maradjon meg a helyes függvény."]]);</script>
+</body>
+</html>
