@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python alapok 24. rész: Kivételkezelés – jegyzet</title>
+<meta name="claude:search" content="Python alapok 24. rész: kivételkezelés, try, except, ValueError, FileNotFoundError, else, finally, as e, raise, ellenőrzött bekérés, hibás sorok fájlban. Böngészőben futtatható példákkal és ellenőrizhető gyakorlatokkal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* konzol-kimenet a kód alatt */
+.con{background:#0c0c0c;color:#d6d6d6;border-radius:8px;margin:-6px 0 18px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;overflow-x:auto}
+.con .ct{font:600 12px Inter,sans-serif;color:#9a9a9a;padding:7px 14px 0}
+.con pre{margin:0;padding:6px 14px 12px;white-space:pre;font:inherit;min-height:1.55em}
+.ti{color:#ffd28a;font-weight:600}
+.cur{display:inline-block;width:.55em;height:1.05em;background:#d6d6d6;vertical-align:-.18em;animation:blk 1s steps(1) infinite}
+@keyframes blk{50%{opacity:0}}
+/* gyakorlat a jegyzetben */
+.gy{border:2px solid #65a30d;border-radius:12px;padding:14px 18px 10px;margin:22px 0;max-width:none;background:light-dark(#f6fbec,#0d2f2a)}
+.gy>h4{font:700 18px "Space Grotesk",sans-serif;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.gy>h4 span{font:700 12px Inter,sans-serif;background:#65a30d;color:#fff;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.gy .con{margin:10px 0 12px}
+.gy details{background:var(--bg);max-width:none}
+.gy details .cb{margin-bottom:8px}
+/* lépésenként futó kód */
+.stp .lab-row{align-items:stretch}
+.stp .lc{min-height:100%}
+.stp .lc div{border-left:4px solid transparent;padding-left:6px}
+.stp .lc .on{border-left-color:#ffd28a}
+.stp .lc i{display:inline-block;width:24px;color:#5f8593;font-style:normal;user-select:none}
+.mem{display:flex;flex-wrap:wrap;gap:8px;min-height:62px;margin:0 0 10px}
+.mem div{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;font:13px "JetBrains Mono",monospace;min-width:84px;background:var(--bg)}
+.mem div b{display:block;background:var(--ice);padding:3px 9px;font-weight:600}
+.mem div b small{color:var(--mute);font-weight:400}
+.mem div span{display:block;padding:5px 9px;white-space:pre}
+.mem div.new{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33}
+.mem p{margin:0;color:var(--mute);font-size:14px;align-self:center}
+.stp .con{margin:0;min-height:92px}
+.stp .say{min-height:3.2em;margin:12px 0 0}
+.bt{font:600 14px Inter,sans-serif;background:var(--teal);color:light-dark(#fff,#06222e);border:0;border-radius:8px;padding:9px 16px;min-height:40px;cursor:pointer}
+.bt.g{background:var(--ice);color:var(--ink)}
+.bt:disabled{opacity:.4;cursor:default}
+.bt:focus-visible,.seg button:focus-visible,.presets button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+/* hibakereső: kattints a hibás sorra */
+.hk .lc div{cursor:pointer}
+.hk .lc div:hover{background:#17404d}
+.hk .lc .jo{background:#1f6a3f}.hk .lc .rossz{background:#7a2a45}
+.hk .say{min-height:4.8em;margin:12px 0 0}
+.kv{list-style:none;padding:0;margin:0}
+.kv>li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;max-width:none}
+.kv .o{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.kv .o button{font:14px "JetBrains Mono",monospace;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+.kv .o .jo{background:#1f7a45;border-color:#1f7a45;color:#fff}.kv .o .rossz{background:#b3264f;border-color:#b3264f;color:#fff}
+.kv .m{margin:8px 0 0;font-size:15px}
+kbd{font:600 12.5px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.lab input[type=text]:focus-visible{outline:2px solid var(--teal)}
+.elist{border:1px solid var(--line);border-radius:8px;margin:10px 0 0;overflow:hidden;font-size:14px}
+.elist .eh{background:var(--ice);padding:6px 12px;font-weight:600}
+.elist .eh b{color:light-dark(#b3264f,#ff8fa3);margin-left:10px;font-weight:600}
+.elist button{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:7px 12px;min-height:34px;cursor:pointer}
+.elist button:hover,.elist button:focus-visible{background:var(--ice);outline:none}
+.elist button span:first-child{color:light-dark(#b3264f,#ff8fa3)}
+.elist p{margin:0;padding:8px 12px;color:var(--green)}
+/* Visual Studio-makett */
+.vs{border:1px solid #3b3b44;border-radius:10px;overflow:hidden;background:#1f1f24;color:#d6d6dc;font:13px/1.45 "Segoe UI",Inter,sans-serif;display:grid;grid-template:"m m" auto "t t" auto "e s" minmax(210px,auto) "l l" auto/minmax(0,1fr) minmax(150px,230px);gap:5px;padding:5px;box-shadow:0 10px 30px #06222e2e}
+.vs button{all:unset;box-sizing:border-box;background:#2b2b31;border:2px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer;overflow:hidden}
+.vs button:hover{border-color:#7a7ae0}
+.vs button:focus-visible{border-color:#fff}
+.vs button[aria-pressed=true]{border-color:#ffd28a;box-shadow:0 0 0 2px #ffd28a55}
+.vs .m{grid-area:m;white-space:nowrap}
+.vs .t{grid-area:t;display:flex;flex-wrap:wrap;gap:5px;padding:0}
+.vs .t button{background:#2b2b31}
+.vs .e{grid-area:e;display:flex;flex-direction:column;gap:5px}
+.vs .e .tab{padding:3px 12px;align-self:flex-start;border-radius:6px 6px 0 0}
+.vs .e .ed{flex:1;font:12.5px/1.6 "JetBrains Mono",monospace;white-space:pre;overflow:auto;background:#1a1a1e}
+.vs .s{grid-area:s;font-size:12.5px;white-space:pre;display:flex;flex-direction:column;justify-content:flex-start;padding-top:8px}
+.vs .s .fa{display:block;margin-top:6px}
+.vs .l{grid-area:l;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vs .k{color:#569cd6}.vs .tp{color:#4ec9b0}.vs .st{color:#d69d85}.vs .fz{color:#dcdcaa}.vs .zo{color:#7bd88f}
+.vs .hd{color:#9d9dab;display:block;font:600 11.5px "Segoe UI",Inter,sans-serif}
+.vsay{min-height:5.2em;margin:12px 0 0}
+@media(max-width:640px){.vs{grid-template:"m" auto "t" auto "e" auto "s" auto "l" auto/minmax(0,1fr)}.vs .l{grid-template-columns:1fr}.vs .m{white-space:normal}}
+.sx{border:1px solid var(--line);border-radius:8px;padding:8px;font:14px "Segoe UI",Inter,sans-serif}
+.sx button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:6px 10px 6px 22px;border-radius:5px;cursor:pointer;min-height:34px}
+.sx button[aria-pressed=true]{background:var(--ice);outline:1px solid var(--teal)}
+.sx button.fo{font-weight:700}
+.dlg{background:#f7f7f7;color:#111;border:1px solid #888;border-radius:8px;padding:14px 16px;font:14px "Segoe UI",Inter,sans-serif;max-width:430px;box-shadow:0 8px 24px #0004}
+.dlg p{margin:0 0 12px}
+.dlg button{font:inherit;border:1px solid #888;background:#e6e6e6;color:#111;border-radius:4px;padding:5px 22px;min-height:32px;margin-right:8px;cursor:pointer}
+.dlg button:hover{border-color:#0067c0;background:#e0eef9}
+.lc .kj{background:#2f5f86;border-radius:2px}
+.oszto{height:26px;border-radius:13px;background:linear-gradient(90deg,var(--teal) var(--p),var(--ice) var(--p));margin:6px 0 10px}
+.nevki{font:15px/1.5 Inter,sans-serif;margin:0}
+.nevki li{margin:3px 0;list-style:none}
+.nevki .y{color:var(--green)}.nevki .n{color:light-dark(#b3264f,#ff8fa3)}.nevki .w{color:light-dark(#9a5b00,#ffd28a)}
+/* melyik ág fut le? */
+.agak{display:grid;gap:6px;margin:10px 0}
+.agak div{display:grid;grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:7px 12px;font:14px "JetBrains Mono",monospace;transition:all .15s}
+.agak div span:nth-child(2){font:600 13px Inter,sans-serif;color:var(--mute)}
+.agak div.ig{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33;background:light-dark(#f6fbec,#0d2f2a)}
+.agak div.ki{opacity:.45}
+@media(max-width:600px){.agak div{grid-template-columns:1fr}}
+.igt td:not(:first-child),.igt th:not(:first-child){text-align:center}
+.igt .on td{background:var(--ice)}
+.szal{display:grid;gap:3px;justify-content:start}
+.szal div{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 13px "JetBrains Mono",monospace;background:var(--bg);color:transparent}
+.szal div.k{background:var(--ice);color:var(--ink)}
+.szal div.a{background:#ffd28a;color:#06222e;border-color:#c98a1d}
+.hiszt{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1.5px solid var(--line);margin:10px 0 0}
+.hiszt div{flex:1;background:var(--teal);border-radius:5px 5px 0 0;min-height:1px;position:relative;transition:height .2s}
+.hiszt div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+.hcim{display:flex;gap:8px;font:13px "JetBrains Mono",monospace;color:var(--mute);margin:4px 0 0}
+.hcim span{flex:1;text-align:center}
+/* hibakereső-makett */
+.dbtn small{font-weight:400;opacity:.85}
+.dgr2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.dgr2{grid-template-columns:minmax(0,1fr)}}
+.dcode{background:#1a1a1e;color:#e6eef2;border-radius:8px;padding:8px 0;font:13px/1.6 "JetBrains Mono",monospace;overflow-x:auto}
+.dcode div{display:flex;align-items:center;white-space:pre;padding-right:14px;width:max-content;min-width:100%}
+.dcode div button{all:unset;flex:none;width:26px;height:21px;cursor:pointer;background:#2b2b31;display:grid;place-items:center}
+.dcode div button:disabled{cursor:default}
+.dcode div button::before{content:"";width:12px;height:12px;border-radius:50%;background:transparent}
+.dcode div button:not(:disabled):hover::before,.dcode div button:focus-visible::before{background:#7a3b46}
+.dcode div button.bp::before{background:#e5334b!important}
+.dcode i{font-style:normal;color:#6f7f88;width:30px;text-align:right;margin-right:12px;flex:none;user-select:none}
+.dcode .most span{background:#ffe08a;color:#111;border-radius:2px}.dcode .most span *{color:#111!important}
+.dcode .most button{position:relative}.dcode .most button::after{content:"➜";position:absolute;left:8px;top:0;color:#ffd84d;font-size:15px;line-height:21px}
+.dpan{display:flex;flex-direction:column;gap:8px}
+.dpan .con{margin:0;min-height:80px}
+.dt{font:600 12px Inter,sans-serif;background:var(--ice);padding:4px 10px;border-radius:6px 6px 0 0;margin-top:2px}
+.dlist table{font:13px "JetBrains Mono",monospace;margin:0 0 6px;border:1px solid var(--line)}
+.dlist td{padding:4px 10px}.dlist td:first-child{width:48%;border-right:1px solid var(--line)}
+.dlist .valt td:last-child{color:light-dark(#c8102e,#ff8fa3);font-weight:600}
+.ures{color:var(--mute)}
+.dstack{font:13px/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px}.dstack:empty{display:none}.dstack>div:not(.dt){padding:0 10px}
+.dcode .most.kiv span{background:#ffb3bd}
+.exc{margin-top:8px;border:1px solid #e5334b;border-left-width:5px;border-radius:6px;padding:8px 12px;font-size:14px}.exc:empty{display:none}
+.dcode u{text-decoration:none}.dbg .con pre{white-space:pre-wrap;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+/* futtatható Python */
+.pygomb{display:flex;flex-wrap:wrap;gap:8px;margin:-10px 0 12px}
+.pyb{font:600 13.5px Inter,sans-serif;background:#3776ab;color:#fff;border:0;border-radius:8px;padding:7px 13px;min-height:36px;cursor:pointer}
+.pyb.g{background:var(--ice);color:var(--ink);border:1px solid var(--line)}.pyb.z{background:#4d7c0f}
+.pyb:hover{filter:brightness(1.12)}.pyb:disabled{opacity:.5;cursor:default}
+.pyb:focus-visible,.sorba button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+.pygomb+.con{margin-top:0}.con+.pymagy{margin:-8px 0 18px}
+.pymagy{background:light-dark(#fff4f7,#3a1a28);border-left:4px solid var(--pink);border-radius:0 8px 8px 0;padding:8px 14px;max-width:none;font-size:15px}
+.halv{color:#9a9a9a;font-weight:400}
+.pyhiba{color:#ff8fa3}
+.con pre:has(.pybe){overflow-x:auto}
+.pybe{font:600 14px/1.4 "JetBrains Mono",Consolas,monospace;background:#1d1d1d;color:#ffd28a;border:0;border-bottom:2px solid #ffd28a;padding:1px 6px;width:min(60%,320px);outline:none;border-radius:3px 3px 0 0}
+.pybe:focus{background:#2a2618}
+.pyed{position:relative;border-radius:8px;background:var(--code);overflow:hidden;box-shadow:inset 0 0 0 1.5px #3776ab}
+.pyed pre,.pyed textarea{font:14px/1.55 "JetBrains Mono",Consolas,monospace!important;padding:14px 16px!important;margin:0!important;white-space:pre!important;tab-size:4;letter-spacing:0;border:0;width:100%}
+.pyed pre{background:none!important;color:#e6f1f4;overflow:hidden;border-radius:0!important}
+.pyed pre code{font:inherit!important;background:none;padding:0;overflow-wrap:normal;white-space:pre}
+.pyed textarea{display:block;position:absolute;inset:0;height:100%;background:transparent;color:transparent;caret-color:#ffd28a;resize:none;outline:none;overflow-x:auto;overflow-y:hidden}
+.pyed:focus-within{box-shadow:inset 0 0 0 2px #ffd28a}
+.pyed textarea::selection{background:#4b8bbe66;color:transparent}
+.ird{margin:12px 0}
+.irdc{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 5px}
+.ird .pygomb{margin:10px 0}
+.ered{margin:6px 0;max-width:none;font-size:15px}.ered:empty{display:none}
+.ered.jo{color:var(--green);font-weight:600}.ered.rossz{color:light-dark(#a61e46,#ff9db1)}
+.ossz{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 0;color:var(--ink);align-items:baseline;font-size:14px}
+.sorv{white-space:pre;overflow-x:auto;display:block}
+.link{font:inherit;background:none;border:0;color:var(--teal);text-decoration:underline;cursor:pointer;padding:4px}
+.sorba ol{list-style:none;padding:0;margin:0}
+.sorba li{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:8px;padding:5px 6px 5px 12px;margin:6px 0;max-width:none;background:var(--bg)}
+.sorba li span{flex:1}.sorba li .k{font:14px/1.5 "JetBrains Mono",monospace;background:#0b1f27;color:#e6eef2;border-radius:5px;padding:4px 10px;white-space:pre;overflow-x:auto}
+.sorba li button{border:1px solid var(--line);background:var(--ice);color:var(--ink);border-radius:6px;width:36px;height:34px;cursor:pointer;flex:none}.sorba li button:disabled{opacity:.3;cursor:default}
+.sorba li.jo{border-color:#65a30d}.sorba li.rossz{border-color:#e0406b;box-shadow:0 0 0 3px #e0406b33}
+.gy details .cb.fut{margin-bottom:18px}.ird .pyed pre{min-height:72px}
+.dbt{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.dbt button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif}
+.dbt button small{display:block;font:400 11.5px "JetBrains Mono",monospace;opacity:.75}
+.dbt button:disabled{opacity:.4;cursor:default}
+.dbt button:focus-visible,.dbg .bp:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+.dbg .lc div{padding-left:4px}
+.dbg .lc .on{background:#5b5312}
+.dbg .lc i{display:inline-block;width:26px;color:#8fb3c0;font-style:normal;user-select:none}
+.dbg .bp{width:22px;height:18px;padding:0;margin-right:4px;border:0;background:none;cursor:pointer;vertical-align:middle;position:relative}
+.dbg .bp::after{content:"";position:absolute;left:5px;top:3px;width:12px;height:12px;border-radius:50%;background:#e5484d;opacity:0}
+.dbg .bp:hover:not(:disabled)::after{opacity:.45}.dbg .bp.be::after{opacity:1}
+.dbg .bp:disabled{cursor:default}
+.dbf{font:600 12px Inter,sans-serif;letter-spacing:.06em;margin:0 0 6px}
+.dbg .mem{min-height:64px}
+.pyfajl{display:block;margin:10px 0 4px;padding:8px 12px;border:1px dashed #6f8f9b;border-radius:8px;color:#f0e6c8}.pyfajl b{display:block;font:600 12px Inter,sans-serif;color:#9fd0e0;margin-bottom:3px}.pyfajl b::before{content:"Kiírt fájl: "}.token.adat{color:#f0e6c8}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Kivételkezelés</h1>
+    <p class="lead">A felhasználó betűt ír szám helyett, a fájl nincs meg, egy sor hibás. A jó program ilyenkor nem áll le, hanem tudja, mit tegyen.</p>
+    <p class="meta">Python alapok · 24. rész · Python 3.14 · példa: Mérésnapló</p>
+<div class="lab" id="trLab"><h4>Merre megy a program? Válassz bemenetet!</h4>
+<div class="btnrow" id="trG"></div><div class="lab-row"><div class="lc" id="trK"></div><div class="con" style="margin:0"><div class="ct">Konzol</div><pre id="trO" aria-live="polite"></pre></div></div><p class="say" id="trS" style="min-height:3em;margin:10px 0 0"></p></div>
+<style>#trG .bt{background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}#trG .bt[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}#trK div.hi{background:#7a2440}#trK div.kim{opacity:.4}</style>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. except, raise)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#mi">1. Mi a kivétel?</a><a href="#tryex">2. try és except</a><a href="#ujra">3. Kérdezd újra!</a><a href="#pontos">4. Pontosan mit?</a><a href="#elsefin">5. else és finally</a><a href="#fajl">6. Fájloknál</a><a href="#raise">7. raise</a><a href="#mikor">8. Mikor ne?</a><a href="#pelda">9. Teljes példa</a><a href="#hibak">10. Gyakori hibák</a><a href="#kerdesek">11. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="mi" data-toc="1. Mi a kivétel?"><div class="wrap">
+<h2>1. Mi az a kivétel?</h2>
+<p class="point">Hiba, amely futás közben derül ki. A program nyelvtanilag jó, csak éppen olyasmivel találkozott, amit nem tud végrehajtani.</p>
+<div><div class="cb fut"><div class="fn"><span class="tag bad">leáll</span></div><pre><code class="language-python">kor = int(input("Hány éves vagy? "))
+print(f"Jövőre {kor + 1} leszel.")
+print("Viszlát!")</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Hány éves vagy? <b class="ti">tizenöt</b>
+<span class="pyhiba">Traceback (most recent call last):
+  File "main.py", line 1, in &lt;module&gt;
+    kor = int(input("Hány éves vagy? "))
+          ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'tizenöt'</span></pre></div></div>
+<p>A Python ilyenkor <b>kivételt vált ki</b> (angolul: <i>raises an exception</i>). Ha senki nem foglalkozik vele, a program leáll, a maradék sorok kimaradnak. Ezeket már mind láttad:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Kivétel</th><th>Mikor?</th><th>Ki tehet róla?</th></tr></thead><tbody>
+<tr><td><code>ValueError</code></td><td><code>int("alma")</code>, <code>float("3,5")</code></td><td>a felhasználó vagy az adat</td></tr>
+<tr><td><code>FileNotFoundError</code></td><td>nincs meg a fájl</td><td>a környezet</td></tr>
+<tr><td><code>ZeroDivisionError</code></td><td>nullával osztás</td><td>az adat, vagy a programozó</td></tr>
+<tr><td><code>IndexError</code>, <code>KeyError</code></td><td>nincs ilyen index vagy kulcs</td><td>többnyire a programozó</td></tr>
+<tr><td><code>NameError</code>, <code>AttributeError</code>, <code>TypeError</code></td><td>elgépelt név, rossz típus</td><td>a programozó</td></tr>
+</tbody></table></div>
+<p>Kivételkezeléssel az <b>első két</b> csoportot kezeljük: azt, amiről nem tehetünk. A saját programozási hibáinkat nem kezelni kell, hanem kijavítani.</p>
+</div></section>
+
+<section class="sec" id="tryex" data-toc="2. try és except"><div class="wrap">
+<h2>2. Próbáld meg, és ha nem megy…</h2>
+<p class="point">A try blokkba kerül a kockázatos sor, az except blokkba az, hogy mi legyen hiba esetén.</p>
+<div><div class="cb fut"><pre><code class="language-python">try:
+    kor = int(input("Hány éves vagy? "))
+    print(f"Jövőre {kor + 1} leszel.")
+except ValueError:
+    print("Számmal írd be, kérlek.")
+print("Viszlát!")</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Hány éves vagy? <b class="ti">tizenöt</b>
+Számmal írd be, kérlek.
+Viszlát!</pre></div></div>
+<div id="lpTry"><h4>Lépj végig rajta: mi történik, ha a második adat hibás?</h4></div>
+<ul>
+<li>Ha a <code>try</code> blokkban hiba van, a blokk <b>maradéka kimarad</b>.</li>
+<li>Az <code>except</code> csak a megnevezett kivételt kapja el. Más kivételnél a program ugyanúgy leáll, mint eddig.</li>
+<li>Az <code>except</code> blokk után a program <b>a következő soron</b> folytatódik, nem ugrik vissza a hibához.</li>
+</ul>
+<div class="gy"><h4><span>Gyakorlat 24.1</span>Óvatos osztás</h4>
+<p>Kérj be két egész számot, és írd ki a hányadosukat két tizedesre! Ha valamelyik nem szám, írd ki: <code>Számot kérek!</code> Ha a második nulla: <code>Nullával nem lehet osztani.</code> Ne használj <code>if</code>-et!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>a = <b class="ti">7</b>
+b = <b class="ti">2</b>
+3.50</pre></div>
+<div class="con"><div class="ct">Más bemenettel</div><pre>a = <b class="ti">7</b>
+b = <b class="ti">nulla</b>
+Számot kérek!</pre></div>
+<div class="con"><div class="ct">Más bemenettel</div><pre>a = <b class="ti">7</b>
+b = <b class="ti">0</b>
+Nullával nem lehet osztani.</pre></div>
+<div id="ird1"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-python">try:
+    a = int(input("a = "))
+    b = int(input("b = "))
+    print(f"{a / b:.2f}")
+except ValueError:
+    print("Számot kérek!")
+except ZeroDivisionError:
+    print("Nullával nem lehet osztani.")</code></pre></div></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="ujra" data-toc="3. Kérdezd újra!"><div class="wrap">
+<h2>3. Az igazi ellenőrzött bekérés</h2>
+<p class="point">A 17. rész óta tartozunk egy jó megoldással. Az isdigit nem fogadta el a mínuszjelet és a tizedespontot. Ez igen.</p>
+<div><div class="cb fut"><pre><code class="language-python">def egesz_ker(kerdes):
+    """Addig kérdez, amíg egész számot nem kap."""
+    while True:
+        try:
+            return int(input(kerdes))
+        except ValueError:
+            print("Egész számot írj!")
+
+fok = egesz_ker("Hány fok van? ")
+print(f"Holnap {fok + 2} fok lesz.")</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Hány fok van? <b class="ti">sok</b>
+Egész számot írj!
+Hány fok van? <b class="ti">3.5</b>
+Egész számot írj!
+Hány fok van? <b class="ti">-4</b>
+Holnap -2 fok lesz.</pre></div></div>
+<ul>
+<li>A <code>while True</code> örökké ismétel, a <code>return</code> lép ki belőle, de csak akkor fut le, ha az <code>int</code> sikerült.</li>
+<li>Ez a négysoros ciklus bekerülhet a 18. részben megismert <code>bevitel.py</code> fájlodba, és soha többé nem kell megírnod.</li>
+</ul>
+<p>Ha az érték tartománya is számít, egy <code>if</code> dönt a visszaadás előtt:</p>
+<div><div class="cb fut"><pre><code class="language-python">def egesz_ker(kerdes, also, felso):
+    while True:
+        try:
+            szam = int(input(kerdes))
+            if also &lt;= szam &lt;= felso:
+                return szam
+            print(f"{also} és {felso} közötti szám kell!")
+        except ValueError:
+            print("Egész számot írj!")
+
+jegy = egesz_ker("Jegy: ", 1, 5)
+print(f"Beírva: {jegy}")</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Jegy: <b class="ti">nem tudom</b>
+Egész számot írj!
+Jegy: <b class="ti">12</b>
+1 és 5 közötti szám kell!
+Jegy: <b class="ti">4</b>
+Beírva: 4</pre></div></div>
+<div class="gy"><h4><span>Gyakorlat 24.2</span>Tört szám kérése</h4>
+<p>Írj <code>tort_ker(kerdes)</code> függvényt, amely addig kérdez, amíg számot nem kap! A tizedesvesszőt is fogadja el. Kérd be vele egy téglalap két oldalát, és írd ki a területét egy tizedesre!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>a = <b class="ti">2,5</b>
+b = <b class="ti">négy</b>
+Számot írj!
+b = <b class="ti">4.2</b>
+Terület: 10.5</pre></div>
+<div id="ird2"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-python">def tort_ker(kerdes):
+    while True:
+        try:
+            return float(input(kerdes).replace(",", "."))
+        except ValueError:
+            print("Számot írj!")
+
+a = tort_ker("a = ")
+b = tort_ker("b = ")
+print(f"Terület: {a * b:.1f}")</code></pre></div></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="pontos" data-toc="4. Pontosan mit?"><div class="wrap">
+<h2>4. Mindig nevezd meg, mit kapsz el!</h2>
+<p class="point">A csupasz except mindent elnyel, a saját hibáidat is. Ettől a program nem jobb lesz, csak elhallgatja a bajt.</p>
+<div class="pair">
+<div><div class="cb fut"><div class="fn"><span class="tag bad">rossz</span>mindent elkap</div><pre><code class="language-python">try:
+    kor = int(input("Kor: "))
+    print(f"Jövőre {kro + 1} leszel.")
+except:
+    print("Számot írj be!")</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Kor: <b class="ti">15</b>
+Számot írj be!</pre></div></div>
+<div><div class="cb fut"><div class="fn"><span class="tag ok">jó</span>csak a várt hibát</div><pre><code class="language-python">try:
+    kor = int(input("Kor: "))
+    print(f"Jövőre {kro + 1} leszel.")
+except ValueError:
+    print("Számot írj be!")</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Kor: <b class="ti">15</b>
+<span class="pyhiba">Traceback (most recent call last):
+  File "main.py", line 3, in &lt;module&gt;
+    print(f"Jövőre {kro + 1} leszel.")
+                    ^^^
+NameError: name 'kro' is not defined</span></pre></div></div>
+</div>
+<p>A felhasználó mindkét esetben jó számot írt. A bal oldali program <b>őt hibáztatja</b>, és soha nem derül ki, hogy a programozó gépelte el a <code>kor</code> nevét. A jobb oldali leáll, és megmutatja a hibát: ez a fejlesztés közben pont így jó.</p>
+<h3>A hiba szövege: as e</h3>
+<div><div class="cb fut"><pre><code class="language-python">for adat in ["12", "3,5", ""]:
+    try:
+        print(int(adat))
+    except ValueError as e:
+        print("Hiba:", e)
+
+try:
+    print([1, 2, 3][7])
+except (IndexError, KeyError) as e:          # többféle, egy ágban
+    print(type(e).__name__, "-", e)</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>12
+Hiba: invalid literal for int() with base 10: '3,5'
+Hiba: invalid literal for int() with base 10: ''
+IndexError - list index out of range</pre></div></div>
+<div id="kvKiv"><h4>Melyik kivételt kell elkapni?</h4></div>
+</div></section>
+
+<section class="sec" id="elsefin" data-toc="5. else és finally"><div class="wrap">
+<h2>5. Ha minden jól ment, és ami mindig kell</h2>
+<p class="point">Két további ág. Ritkábban kellenek, de mások programjában találkozol velük.</p>
+<div><div class="cb fut"><pre><code class="language-python">try:
+    szam = int(input("Szám: "))
+except ValueError:
+    print("Ez nem szám.")
+else:
+    print(f"Köszönöm, a duplája {szam * 2}.")     # csak ha nem volt hiba
+finally:
+    print("Kész.")                                # mindig lefut</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Szám: <b class="ti">42</b>
+Köszönöm, a duplája 84.
+Kész.</pre></div></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Ág</th><th>Mikor fut le?</th><th>Mire jó?</th></tr></thead><tbody>
+<tr><td><code>try</code></td><td>mindig elindul</td><td>a kockázatos sor</td></tr>
+<tr><td><code>except</code></td><td>ha a megnevezett hiba történt</td><td>üzenet, pótérték, újrakérdezés</td></tr>
+<tr><td><code>else</code></td><td>ha <b>nem</b> volt hiba</td><td>a folytatás, ami nem kockázatos</td></tr>
+<tr><td><code>finally</code></td><td>mindenképp, hiba esetén is</td><td>lezárás, takarítás</td></tr>
+</tbody></table></div>
+<p>A <code>with open(…)</code> belül éppen egy ilyen <code>finally</code>-t használ: ezért záródik be a fájl akkor is, ha közben hiba történt.</p>
+</div></section>
+
+<section class="sec" id="fajl" data-toc="6. Fájloknál"><div class="wrap">
+<h2>6. Kivételek fájlkezelésnél</h2>
+<p class="point">Két helyen számíthatunk hibára: a megnyitásnál és a tartalomnál.</p>
+<div><div class="cb fut"><pre><code class="language-python">def rekordot_olvas():
+    try:
+        with open("rekord.txt", encoding="utf-8") as f:
+            return int(f.read())
+    except FileNotFoundError:
+        return 0                     # még nincs mentés
+    except ValueError:
+        print("A rekord.txt sérült, nulláról indulunk.")
+        return 0
+
+print(rekordot_olvas())</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>0</pre></div></div>
+<p>Ez a 21. rész <code>os.path.exists</code> vizsgálatának másik megoldása. Itt két dolgot kezeltünk: ha nincs fájl, és ha van, de nem szám van benne.</p>
+<h3>Egy hibás sor ne vigye el az egészet</h3>
+<p>Minden azon múlik, <b>hol van a <code>try</code></b>: a cikluson kívül vagy belül.</p>
+<div class="pair">
+<div><div class="cb fut"><div class="fn"><span class="tag bad">az elsőnél megáll</span>try a cikluson kívül</div><pre><code class="language-python"># ===== adatok.txt =====
+12
+hiba
+30
+# ===== main.py =====
+osszeg = 0
+try:
+    with open("adatok.txt", encoding="utf-8") as f:
+        for sor in f:
+            osszeg += int(sor)
+except ValueError:
+    print("Hibás sor!")
+print(osszeg)</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Hibás sor!
+12</pre></div></div>
+<div><div class="cb fut"><div class="fn"><span class="tag ok">csak azt hagyja ki</span>try a cikluson belül</div><pre><code class="language-python"># ===== adatok.txt =====
+12
+hiba
+30
+# ===== main.py =====
+osszeg = 0
+with open("adatok.txt", encoding="utf-8") as f:
+    for sor in f:
+        try:
+            osszeg += int(sor)
+        except ValueError:
+            print("Hibás sor:", sor.strip())
+print(osszeg)</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Hibás sor: hiba
+42</pre></div></div>
+</div>
+<div class="gy"><h4><span>Gyakorlat 24.3</span>Fájl bekérése</h4>
+<p>Kérd be egy fájl nevét, és írd ki, hány sora van! Ha nincs ilyen fájl, írd ki, hogy <code>Nincs ilyen fájl.</code>, és kérdezz újra. Üres névre a program érjen véget.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Fájl: <b class="ti">verz.txt</b>
+Nincs ilyen fájl.
+Fájl: <b class="ti">vers.txt</b>
+3 sor
+Fájl: <b class="ti"></b></pre></div>
+<div id="ird3"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-python"># ===== vers.txt =====
+első sor
+második sor
+harmadik sor
+# ===== lista.txt =====
+tej
+kenyér
+# ===== main.py =====
+nev = input("Fájl: ")
+while nev != "":
+    try:
+        db = 0
+        with open(nev, encoding="utf-8") as f:
+            for sor in f:
+                db += 1
+        print(f"{db} sor")
+    except FileNotFoundError:
+        print("Nincs ilyen fájl.")
+    nev = input("Fájl: ")</code></pre></div></div>
+</details>
+</div>
+<div class="gy"><h4><span>Gyakorlat 24.4</span>Hibás sorok a CSV-ben</h4>
+<p>A fájlban hibás sorok is vannak: rossz szám, hiányzó mező. Olvasd be a jókat <code>Termek</code> objektumokba, a hibásakat írd a <code>hibas.txt</code> fájlba <code>sorszám: sor</code> alakban (a fejléc az 1. sor)! Írd ki, hány jó és hány hibás volt, és a jók összértékét!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>2 jó, 2 hibás sor
+Összérték: 4760 Ft<span class="pyfajl"><b>hibas.txt</b>3: füzet;sok;5
+4: radír;190
+</span></pre></div>
+<div id="ird4"></div>
+<details><summary>Tipp</summary>
+<p>A rossz szám <code>ValueError</code>, a hiányzó mező <code>IndexError</code>. Egy ágban is kezelhetők: <code>except (ValueError, IndexError):</code></p>
+</details>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-python"># ===== termekek.csv =====
+nev;ar;db
+toll;350;10
+füzet;sok;5
+radír;190
+vonalzó;420;3
+# ===== main.py =====
+class Termek:
+    def __init__(self, sor):
+        a = sor.strip().split(";")
+        self.nev = a[0]
+        self.ar = int(a[1])
+        self.db = int(a[2])
+
+termekek = []
+hibasak = []
+with open("termekek.csv", encoding="utf-8") as f:
+    f.readline()
+    sorszam = 1
+    for sor in f:
+        sorszam += 1
+        try:
+            termekek.append(Termek(sor))
+        except (ValueError, IndexError):
+            hibasak.append(f"{sorszam}: {sor.strip()}")
+
+with open("hibas.txt", "w", encoding="utf-8") as f:
+    for h in hibasak:
+        f.write(h + "\n")
+
+osszeg = 0
+for t in termekek:
+    osszeg += t.ar * t.db
+print(f"{len(termekek)} jó, {len(hibasak)} hibás sor")
+print(f"Összérték: {osszeg} Ft")</code></pre></div></div>
+<p>A kivétel az <code>__init__</code>-ben keletkezik, de a hívásnál kapjuk el. Amit a függvény nem kezel, az továbbszáll ahhoz, aki hívta.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="raise" data-toc="7. raise"><div class="wrap">
+<h2>7. Te is kiválthatsz kivételt</h2>
+<p class="point">Ha az osztályod értelmetlen adatot kap, szólhat: ezt nem fogadom el. Erre való a raise.</p>
+<div><div class="cb fut"><pre><code class="language-python">class Jegy:
+    def __init__(self, targy, ertek):
+        if not 1 &lt;= ertek &lt;= 5:
+            raise ValueError(f"nincs {ertek}-es jegy")
+        self.targy = targy
+        self.ertek = ertek
+
+for targy, ertek in [("matek", 4), ("töri", 7)]:
+    try:
+        j = Jegy(targy, ertek)
+        print(f"{j.targy}: {j.ertek}")
+    except ValueError as e:
+        print(f"{targy}: hibás adat, {e}")</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>matek: 4
+töri: hibás adat, nincs 7-es jegy</pre></div></div>
+<p>Így <b>nem létezhet</b> olyan <code>Jegy</code> objektum, amelyben 7-es van. A <code>raise</code> után a metódus azonnal véget ér, és a hívó dönt, mit kezd a hibával.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Mivel jelezze a metódus a bajt?</th><th>Mikor?</th></tr></thead><tbody>
+<tr><td><code>return False</code></td><td>a sikertelenség természetes, gyakran előfordul: nincs elég pénz, betelt a busz</td></tr>
+<tr><td><code>return None</code></td><td>keresésnél nincs találat</td></tr>
+<tr><td><code>raise ValueError("…")</code></td><td>ilyen adatnak nem szabadna jönnie: negatív életkor, 7-es jegy</td></tr>
+</tbody></table></div>
+<div class="gy"><h4><span>Gyakorlat 24.5</span>Dolgozó</h4>
+<p>Írj <code>Dolgozo</code> osztályt névvel és órabérrel! Üres név vagy 1000 Ft alatti órabér esetén váltson ki <code>ValueError</code> kivételt a mintában látható üzenettel. A főprogram kész.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Felvéve: Kiss Anna, 2400 Ft/óra
+Nem vehető fel: hiányzik a név
+Nem vehető fel: túl alacsony órabér</pre></div>
+<div id="ird5"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-python">class Dolgozo:
+    def __init__(self, nev, oraber):
+        if nev.strip() == "":
+            raise ValueError("hiányzik a név")
+        if oraber &lt; 1000:
+            raise ValueError("túl alacsony órabér")
+        self.nev = nev
+        self.oraber = oraber
+
+for nev, ber in [("Kiss Anna", 2400), ("", 3000), ("Nagy Bence", 800)]:
+    try:
+        d = Dolgozo(nev, ber)
+        print(f"Felvéve: {d.nev}, {d.oraber} Ft/óra")
+    except ValueError as e:
+        print(f"Nem vehető fel: {e}")</code></pre></div></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="mikor" data-toc="8. Mikor ne?"><div class="wrap">
+<h2>8. Kivételkezelés vagy if?</h2>
+<p class="point">Amit egy egyszerű feltétellel meg tudsz nézni, arra elég az if.</p>
+<div class="pair">
+<div><div class="cb fut"><div class="fn"><span class="tag bad">fölösleges</span>try mindenre</div><pre><code class="language-python">lista = []
+try:
+    atlag = sum(lista) / len(lista)
+except ZeroDivisionError:
+    atlag = 0
+print(atlag)</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>0</pre></div></div>
+<div><div class="cb fut"><div class="fn"><span class="tag ok">egyszerűbb</span>egy feltétel</div><pre><code class="language-python">lista = []
+if len(lista) &gt; 0:
+    atlag = sum(lista) / len(lista)
+else:
+    atlag = 0
+print(atlag)</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>0</pre></div></div>
+</div>
+<ul>
+<li><b>Kívülről jövő adat</b> (bekérés, fájl): <code>try</code>. Nem tudhatod előre, mi jön.</li>
+<li><b>Saját adatod</b> (üres-e a lista, van-e ilyen kulcs): <code>if</code>.</li>
+<li><b>Legyen rövid a <code>try</code> blokk.</b> Ha harminc sor van benne, nem fogod tudni, melyik okozta a hibát.</li>
+<li><b>Soha ne hagyd üresen az <code>except</code> ágat.</b> Az <code>except: pass</code> azt jelenti: történt valami baj, de nem érdekel.</li>
+</ul>
+<div class="note"><p><b>A vizsgán</b> a feladat gyakran megengedi, hogy a felhasználó biztosan számot ad meg. Ilyenkor nem kell <code>try</code>, elég a tartomány ellenőrzése <code>while</code>-lal. Olvasd el figyelmesen, mit kérnek!</p></div>
+<div class="gy"><h4><span>Gyakorlat 24.6</span>Javítsd ki!</h4>
+<p>A program számokat kér „vége” szóig, a hibásakat kihagyja, majd kiírja az átlagot. <b>Öt</b> hiba van benne, és nem mindegyikről szól a Python.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Szám (vagy vége): <b class="ti">10</b>
+Szám (vagy vége): <b class="ti">húsz</b>
+Ez nem szám, kihagyom.
+Szám (vagy vége): <b class="ti">20</b>
+Szám (vagy vége): <b class="ti">vége</b>
+Átlag: 15.0</pre></div>
+<div class="con"><div class="ct">Más bemenettel</div><pre>Szám (vagy vége): <b class="ti">vége</b>
+Egyetlen szám sem volt.</pre></div>
+<div id="ird6"></div>
+<details><summary>Tipp</summary>
+<p>Mi történik hibás adatnál a következő bekéréssel, ha az a <code>try</code> blokkban van? És mit takar el a második, csupasz <code>except</code>? Az utolsó részhez elég egy <code>if</code> is.</p>
+</details>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><div class="fn"><span class="tag ok">javítva</span></div><pre><code class="language-python">szamok = []
+valasz = input("Szám (vagy vége): ")
+while valasz != "vége":
+    try:
+        szamok.append(int(valasz))             # számmá kell alakítani
+    except ValueError:                         # a rossz értékhez ez tartozik
+        print("Ez nem szám, kihagyom.")        # behúzás
+    valasz = input("Szám (vagy vége): ")       # a try UTÁN: hibánál is kell új adat
+
+if len(szamok) &gt; 0:                            # a csupasz except elrejtette volna a hibákat
+    print(f"Átlag: {sum(szamok) / len(szamok):.1f}")
+else:
+    print("Egyetlen szám sem volt.")</code></pre></div></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="9. Teljes példa"><div class="wrap">
+<h2>9. Teljes példa: Mérésnapló</h2>
+<p class="point">Hiányzó fájl, sérült sor, rossz bevitel, lehetetlen érték: egyik sem állítja meg.</p>
+<div><div class="cb fut"><div class="fn">main.py</div><pre><code class="language-python"># ===== meresek.csv =====
+nap;fok
+vasárnap;17,5
+hétfő;meleg
+hétfő;18,0
+hétfő
+# ===== meres.py =====
+LEGKISEBB = -40
+LEGNAGYOBB = 50
+
+class Meres:
+    def __init__(self, nap, fok):
+        if nap.strip() == "":
+            raise ValueError("hiányzik a nap neve")
+        if not LEGKISEBB &lt;= fok &lt;= LEGNAGYOBB:
+            raise ValueError(f"{fok} fok nem lehetséges")
+        self.nap = nap.strip()
+        self.fok = fok
+
+    def __str__(self):
+        return f"{self.nap}: {self.fok:.1f} fok"
+
+def szamma(szoveg):
+    """Tizedesvesszős szöveg átalakítása. Rossz szövegnél ValueError."""
+    return float(szoveg.replace(",", "."))
+
+# ===== tarolo.py =====
+from meres import Meres, szamma
+
+def betolt(fajlnev):
+    """Visszaadja a méréseket és a hibás sorok listáját."""
+    meresek = []
+    hibak = []
+    try:
+        with open(fajlnev, encoding="utf-8") as f:
+            f.readline()
+            for sor in f:
+                try:
+                    a = sor.strip().split(";")
+                    meresek.append(Meres(a[0], szamma(a[1])))
+                except (ValueError, IndexError):
+                    hibak.append(sor.strip())
+    except FileNotFoundError:
+        print("Még nincs mentett adat.")
+    return meresek, hibak
+
+def ment(fajlnev, meresek):
+    with open(fajlnev, "w", encoding="utf-8") as f:
+        f.write("nap;fok\n")
+        for m in meresek:
+            f.write(f"{m.nap};{str(m.fok).replace('.', ',')}\n")
+
+# ===== main.py =====
+import tarolo
+from meres import Meres, szamma
+
+FAJL = "meresek.csv"
+
+def main():
+    meresek, hibak = tarolo.betolt(FAJL)
+    print(f"{len(meresek)} mérés betöltve, {len(hibak)} hibás sor kihagyva.")
+    valasz = menu()
+    while valasz != "0":
+        match valasz:
+            case "1":
+                for m in meresek:
+                    print(m)
+            case "2":
+                meresek.append(merest_ker())
+            case "3":
+                if len(meresek) == 0:
+                    print("Nincs adat.")
+                else:
+                    print(f"Átlag: {atlag(meresek):.1f} fok")
+            case _:
+                print("Nincs ilyen menüpont.")
+        valasz = menu()
+    tarolo.ment(FAJL, meresek)
+    print("Elmentve.")
+
+def menu():
+    return input("1: lista, 2: új mérés, 3: átlag, 0: kilépés &gt; ").strip()
+
+def merest_ker():
+    """Addig kérdez, amíg érvényes mérés nem jön létre."""
+    nap = input("Nap: ")
+    while True:
+        try:
+            return Meres(nap, szamma(input("Fok: ")))
+        except ValueError as e:
+            print(f"Nem jó: {e}")
+
+def atlag(meresek):
+    osszeg = 0
+    for m in meresek:
+        osszeg += m.fok
+    return osszeg / len(meresek)
+
+if __name__ == "__main__":
+    main()</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>2 mérés betöltve, 2 hibás sor kihagyva.
+1: lista, 2: új mérés, 3: átlag, 0: kilépés &gt; <b class="ti">1</b>
+vasárnap: 17.5 fok
+hétfő: 18.0 fok
+1: lista, 2: új mérés, 3: átlag, 0: kilépés &gt; <b class="ti">2</b>
+Nap: <b class="ti">kedd</b>
+Fok: <b class="ti">harminc</b>
+Nem jó: could not convert string to float: 'harminc'
+Fok: <b class="ti">19,5</b>
+1: lista, 2: új mérés, 3: átlag, 0: kilépés &gt; <b class="ti">2</b>
+Nap: <b class="ti">szerda</b>
+Fok: <b class="ti">99</b>
+Nem jó: 99.0 fok nem lehetséges
+Fok: <b class="ti">21</b>
+1: lista, 2: új mérés, 3: átlag, 0: kilépés &gt; <b class="ti">3</b>
+Átlag: 19.0 fok
+1: lista, 2: új mérés, 3: átlag, 0: kilépés &gt; <b class="ti">0</b>
+Elmentve.<span class="pyfajl"><b>meresek.csv</b>nap;fok
+vasárnap;17,5
+hétfő;18,0
+kedd;19,5
+szerda;21,0
+</span></pre></div></div>
+<ul>
+<li>Két egymásba ágyazott <code>try</code> van a betöltésnél: a külső a hiányzó fájlra, a belső soronként a hibás adatra.</li>
+<li>A szabály (−40 és 50 között) egyetlen helyen, a <code>Meres</code> osztályban van. Fájlból és billentyűzetről is ugyanúgy érvényesül.</li>
+<li>Az átlagnál nincs <code>try</code>: az üres listát egy <code>if</code> kezeli.</li>
+</ul>
+<h3>Fejleszd tovább</h3>
+<ul>
+<li>A hibás sorokat írd egy <code>hibas_sorok.txt</code> fájlba, hogy ne vesszenek el.</li>
+<li>Üres nap megadásakor a program végtelenül kérdezné a fokot. Miért? Javítsd ki!</li>
+<li>Készíts naponkénti átlagot szótárral (23. rész).</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="10. Gyakori hibák"><div class="wrap">
+<h2>10. Gyakori hibák</h2>
+<p class="point">Ha elakadsz, először itt nézd meg, ismerős-e a tünet.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>a program mindig a hibaüzenetet írja ki</td><td>a csupasz <code>except</code> a saját hibádat rejti el</td><td>nevezd meg a kivételt, és olvasd el, mi történt</td></tr>
+<tr><td><code>expected 'except' or 'finally' block</code></td><td>a <code>try</code> után nincs <code>except</code>, vagy rossz a behúzása</td><td>az <code>except</code> a <code>try</code>-jal egy szinten legyen</td></tr>
+<tr><td>a kivétel mégis leállítja a programot</td><td>más kivételt neveztél meg, vagy a hibás sor a <code>try</code>-on kívül van</td><td>nézd meg a traceback utolsó sorában a kivétel nevét</td></tr>
+<tr><td><code>NameError</code> az <code>except</code> után</td><td>a változó a <code>try</code>-ban kapott volna értéket, de nem jutott el odáig</td><td>adj neki előtte kezdőértéket, vagy használj <code>else</code> ágat</td></tr>
+<tr><td>végtelen ciklus hibás adatnál</td><td>az új bekérés a <code>try</code> blokkban, a hibás sor után van</td><td>a bekérés legyen a hiba esetén is lefutó részen</td></tr>
+<tr><td>az egész beolvasás megáll egyetlen rossz sornál</td><td>a <code>try</code> a cikluson kívül van</td><td>tedd a cikluson belülre</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="11. Kérdések"><div class="wrap">
+<h2>11. Ellenőrző kérdések</h2>
+<p class="point">Előbb válaszolj magadban, aztán kattints a kérdésre.</p>
+<details><summary>Mi a kivétel?</summary><p>Futás közben keletkező hiba. Ha nem kezeljük, a program leáll.</p></details>
+<details><summary>Mi kerül a <code>try</code> és mi az <code>except</code> blokkba?</summary><p>A <code>try</code>-ba a kockázatos sor, az <code>except</code>-be az, amit hiba esetén tenni kell.</p></details>
+<details><summary>Mi történik a <code>try</code> blokk hátralévő soraival, ha hiba van?</summary><p>Kimaradnak.</p></details>
+<details><summary>Miért rossz a csupasz <code>except:</code>?</summary><p>Minden hibát elkap, a programozási hibáinkat is, így azok rejtve maradnak.</p></details>
+<details><summary>Mit jelent az <code>as e</code>?</summary><p>Az <code>e</code> változóba kerül a kivétel, amelynek kiírható a szövege.</p></details>
+<details><summary>Mikor fut le az <code>else</code>, és mikor a <code>finally</code>?</summary><p>Az <code>else</code> akkor, ha nem volt hiba. A <code>finally</code> mindig.</p></details>
+<details><summary>Mire jó a <code>raise</code>?</summary><p>Saját magunk váltunk ki vele kivételt, ha értelmetlen adatot kaptunk.</p></details>
+<details><summary>Mikor elég az <code>if</code> kivételkezelés helyett?</summary><p>Ha a feltétel könnyen megvizsgálható, például üres-e a lista vagy nulla-e az osztó.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Előző rész: <a href="../23-szotar-statisztika/jegyzet.html" style="color:var(--teal)">23. Szótár és statisztika</a>. Következő rész: 25. Vizsgafeladat lépésről lépésre (készül).</p><p>A sorozat eddig elkészült részei: <a href="../01-mi-az-a-program/jegyzet.html" style="color:var(--teal)">1. Mi az a program?</a> · <a href="../02-munkakornyezet/jegyzet.html" style="color:var(--teal)">2. A munkakörnyezet: VS Code</a> · <a href="../03-valtozok-es-tipusok/jegyzet.html" style="color:var(--teal)">3. Változók és típusok</a> · <a href="../04-bekeres-es-atalakitas/jegyzet.html" style="color:var(--teal)">4. Bekérés és átalakítás</a> · <a href="../05-szamolas/jegyzet.html" style="color:var(--teal)">5. Számolás</a> · <a href="../06-elagazas-1/jegyzet.html" style="color:var(--teal)">6. Elágazás I.: if és else</a> · <a href="../07-elagazas-2/jegyzet.html" style="color:var(--teal)">7. Elágazás II.: elif és összetett feltételek</a> · <a href="../08-for-ciklus/jegyzet.html" style="color:var(--teal)">8. A for ciklus</a> · <a href="../09-gyujtes-es-veletlen/jegyzet.html" style="color:var(--teal)">9. Gyűjtés és véletlen</a> · <a href="../10-while-ciklus/jegyzet.html" style="color:var(--teal)">10. A while ciklus</a> · <a href="../11-algoritmusok/jegyzet.html" style="color:var(--teal)">11. Algoritmusok számokkal</a> · <a href="../12-listak/jegyzet.html" style="color:var(--teal)">12. Listák</a> · <a href="../13-fuggvenyek/jegyzet.html" style="color:var(--teal)">13. Függvények</a> · <a href="../14-hibakereses/jegyzet.html" style="color:var(--teal)">14. Hibakeresés VS Code-ban</a> · <a href="../15-tetelek-1/jegyzet.html" style="color:var(--teal)">15. Programozási tételek I.</a> · <a href="../16-tetelek-2/jegyzet.html" style="color:var(--teal)">16. Programozási tételek II.</a> · <a href="../17-szovegek/jegyzet.html" style="color:var(--teal)">17. Szövegek</a> · <a href="../18-tobb-fajl/jegyzet.html" style="color:var(--teal)">18. Menüs program több fájlból</a> · <a href="../19-elso-osztaly/jegyzet.html" style="color:var(--teal)">19. Az első osztály</a> · <a href="../20-objektumok-listaja/jegyzet.html" style="color:var(--teal)">20. Objektumok listája</a> · <a href="../21-szovegfajlok/jegyzet.html" style="color:var(--teal)">21. Szövegfájlok</a> · <a href="../22-csv-objektumok/jegyzet.html" style="color:var(--teal)">22. CSV-ből objektumok</a> · <a href="../23-szotar-statisztika/jegyzet.html" style="color:var(--teal)">23. Szótár és statisztika</a> · <b>24. Kivételkezelés</b></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+<script>
+/* ---- A kurzus közös szemléltetői ---- */
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const conH = s => escH(s).replace(/«([^»]*)»/g, '<b class="ti">$1</b>');
+/* Adatfájl (.txt, .csv) a kódblokkban: ne színezze Pythonként */
+if (window.Prism && Prism.languages.python) Prism.languages.insertBefore('python', 'comment', { adat: { pattern: /(^# =+ \w+\.(?:txt|csv) =+[ ]*\n)(?:(?!# =+ \w+\.\w+ =)[^\n]*(?:\n|$))+/m, lookbehind: true, greedy: true } });
+const szinez = l => (window.Prism && Prism.languages.python) ? Prism.highlight(l, Prism.languages.python, 'python') : escH(l);
+
+/* Lépésenként futó kód. steps: [sor, konzolra kerülő szöveg, {változó: [típus, érték]} vagy null = törlés, magyarázat] */
+function lepteto(id, code, steps) {
+  const el = document.getElementById(id), lines = code.split('\n');
+  el.classList.add('lab', 'stp');
+  el.insertAdjacentHTML('beforeend', `<div class="lab-row"><div class="lc"></div><div><div class="mem"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>
+<p class="say" aria-live="polite"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Következő sor ▶</button><button class="bt g" type="button">Elölről</button></div>`);
+  const [bp, bn, br] = el.querySelectorAll('.btnrow button');
+  let i = 0;
+  const upd = () => {
+    const on = i ? steps[i - 1][0] : 0;
+    el.querySelector('.lc').innerHTML = lines.map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i>${k + 1}</i>${szinez(l) || ' '}</div>`).join('');
+    let out = '', vars = {}, last = {};
+    steps.slice(0, i).forEach((s, k) => { out += s[1]; last = s[2] || {}; for (const v in last) { if (last[v]) vars[v] = last[v]; else delete vars[v]; } });
+    el.querySelector('.con pre').innerHTML = conH(out) + '<span class="cur"></span>';
+    const n = Object.keys(vars);
+    el.querySelector('.mem').innerHTML = n.length ? n.map(v => `<div class="${last[v] ? 'new' : ''}"><b>${escH(v)} <small>${escH(vars[v][0])}</small></b><span>${escH(vars[v][1])}</span></div>`).join('') : '<p>Még nincs változó.</p>';
+    el.querySelector('.mem').style.display = steps.some(s => s[2]) ? '' : 'none';
+    el.querySelector('.say').innerHTML = i ? steps[i - 1][3] : 'Kattints a „Következő sor” gombra, és figyeld, melyik sor mit csinál.';
+    bp.disabled = br.disabled = i === 0; bn.disabled = i === steps.length;
+  };
+  bn.addEventListener('click', () => { i++; upd(); });
+  bp.addEventListener('click', () => { i--; upd(); });
+  br.addEventListener('click', () => { i = 0; upd(); });
+  upd(); window.addEventListener('load', upd);
+}
+
+/* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, sor2 (a Python által jelzett sor), uzenet, magy}] */
+function hibakereso(id, esetek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'hk');
+  el.insertAdjacentHTML('beforeend', `<div class="presets">${esetek.map((e, k) => `<button type="button">${k + 1}. program</button>`).join('')}</div><div class="lc"></div><div class="say" aria-live="polite"></div>`);
+  const bt = el.querySelectorAll('.presets button'), lc = el.querySelector('.lc'), say = el.querySelector('.say');
+  const load = k => {
+    const e = esetek[k];
+    bt.forEach((b, j) => b.setAttribute('aria-pressed', j === k));
+    lc.innerHTML = e.code.split('\n').map((l, j) => `<div data-s="${j + 1}" role="button" tabindex="0">${escH(l) || ' '}</div>`).join('');
+    say.innerHTML = '<p>Melyik sorban van a hiba? Kattints rá!</p>';
+    lc.querySelectorAll('div').forEach(d => {
+      const f = () => {
+        if (+d.dataset.s === e.sor || +d.dataset.s === e.sor2) {
+          d.className = 'jo';
+          say.innerHTML = `<p><b>Megvan!</b> ${e.magy}</p><p>A Python üzenete: <code>${escH(e.uzenet)}</code></p>`;
+        } else if (!lc.querySelector('.jo')) { d.className = 'rossz'; say.innerHTML = '<p>Ez a sor rendben van, keresd tovább.</p>'; }
+      };
+      d.addEventListener('click', f);
+      d.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } });
+    });
+  };
+  bt.forEach((b, k) => b.addEventListener('click', () => load(k)));
+  load(0);
+}
+
+/* Gyors kérdések: [{k: kérdés (HTML), o: [lehetőségek], j: jó sorszáma, m: magyarázat}] */
+function kviz(id, kerdesek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  const ul = document.createElement('ul'); ul.className = 'kv'; el.appendChild(ul);
+  kerdesek.forEach(q => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div>${q.k}</div><div class="o">${q.o.map(o => `<button type="button">${escH(o)}</button>`).join('')}</div><p class="m" aria-live="polite"></p>`;
+    const b = li.querySelectorAll('button');
+    b.forEach((x, k) => x.addEventListener('click', () => {
+      b.forEach(y => y.classList.remove('rossz'));
+      if (k === q.j) { x.className = 'jo'; li.querySelector('.m').innerHTML = q.m; }
+      else if (!li.querySelector('.jo')) { x.className = 'rossz'; li.querySelector('.m').textContent = 'Nem ez az, próbáld újra.'; }
+    }));
+    ul.appendChild(li);
+  });
+}
+
+/* Sorbarakás: a sorok fel-le mozgathatók. sorok: a jó sorrend, kezd: a kiinduló sorrend indexei */
+function sorba(id, sorok, kezd, kod, jo) {
+  const el = document.getElementById(id); let s = [...kezd], uz = '', cl = '';
+  el.classList.add('lab', 'sorba');
+  const d = document.createElement('div'); el.appendChild(d);
+  const rajz = f => {
+    d.innerHTML = '<ol>' + s.map((x, k) => `<li class="${cl === 'rossz' && k === f ? 'rossz' : cl === 'jo' ? 'jo' : ''}"><span class="${kod ? 'k' : ''}">${kod ? szinez(sorok[x]) : escH(sorok[x])}</span><button type="button" data-m="-1" data-k="${k}" ${k ? '' : 'disabled'} aria-label="Feljebb: ${escH(sorok[x]).replace(/"/g, '&quot;')}">▲</button><button type="button" data-m="1" data-k="${k}" ${k < s.length - 1 ? '' : 'disabled'} aria-label="Lejjebb: ${escH(sorok[x]).replace(/"/g, '&quot;')}">▼</button></li>`).join('') + `</ol><div class="btnrow"><button class="bt" type="button">Ellenőrzés</button></div><p class="ered ${cl}" aria-live="polite">${uz}</p>`;
+    d.querySelectorAll('li button').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.k, m = +b.dataset.m; [s[k], s[k + m]] = [s[k + m], s[k]]; uz = cl = ''; rajz(); const u = d.querySelector(`[data-k="${k + m}"][data-m="${m}"]`); (u.disabled ? d.querySelector(`[data-k="${k + m}"][data-m="${-m}"]`) : u).focus(); }));
+    d.querySelector('.bt').addEventListener('click', () => { const r = s.findIndex((x, k) => sorok[x] !== sorok[k]); cl = r < 0 ? 'jo' : 'rossz'; uz = r < 0 ? jo : `A(z) ${r + 1}. sorig minden jó, ott viszont más kell.`.replace('A(z) 1. sorig minden jó, ott viszont más kell.', 'Már az első sor sem az, aminek lennie kell.'); rajz(r); });
+  };
+  rajz(); window.addEventListener('load', () => rajz());
+}
+
+/* Nyomkövető: a VS Code hibakeresőjének mása. ny: [sor, kimenet, változások, mélység, visszatérés-e] */
+function nyomkoveto(id, code, ny) {
+  const el = document.getElementById(id), L = code.split('\n'), BP = new Set(), jo = new Set(ny.map(s => s[0]));
+  el.classList.add('lab', 'dbg');
+  const G = [['▶', 'Indítás / Folytatás', 'F5'], ['↷', 'Átlépés', 'F10'], ['↓', 'Belépés', 'F11'], ['↑', 'Kilépés', 'Shift+F11'], ['■', 'Leállítás', 'Shift+F5']];
+  el.insertAdjacentHTML('beforeend', `<div class="dbt" role="toolbar" aria-label="Hibakereső eszköztár">${G.map(g => `<button type="button"><b aria-hidden="true">${g[0]}</b> ${g[1]}<small>${g[2]}</small></button>`).join('')}</div>
+<div class="lab-row"><div class="lc"></div><div><p class="dbf">VÁLTOZÓK</p><div class="mem"></div><div class="con"><div class="ct">Terminál</div><pre></pre></div></div></div><p class="say" aria-live="polite"></p>`);
+  const b = [...el.querySelectorAll('.dbt button')]; let p = -1, uz = '';
+  const upd = () => {
+    const fut = p >= 0, on = fut ? ny[p][0] : 0; let out = '', v = {}, u = {};
+    if (fut) ny.slice(0, p).forEach(s => { out += s[1]; u = s[2] || {}; for (const n in u) { if (u[n]) v[n] = u[n]; else delete v[n]; } });
+    if (fut && ny[p][4]) for (const n in ny[p][2] || {}) if (!ny[p][2][n]) delete v[n];
+    el.querySelector('.lc').innerHTML = L.map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><button type="button" class="bp${BP.has(k + 1) ? ' be' : ''}" data-n="${k + 1}" ${jo.has(k + 1) ? '' : 'disabled'} aria-pressed="${BP.has(k + 1)}" aria-label="Töréspont: ${k + 1}. sor"></button><i>${k + 1}</i>${szinez(l) || ' '}</div>`).join('');
+    el.querySelector('.con pre').innerHTML = conH(fut ? out : el.vegKi || '');
+    const n = Object.keys(v); el.querySelector('.mem').innerHTML = n.length ? n.map(x => `<div class="${u[x] ? 'new' : ''}"><b>${escH(x)} <small>${escH(v[x][0])}</small></b><span>${escH(v[x][1])}</span></div>`).join('') : `<p>${fut ? 'Még nincs változó.' : 'Nem fut.'}</p>`;
+    b[1].disabled = b[2].disabled = b[4].disabled = !fut; b[3].disabled = !fut || !ny[p][3];
+    el.querySelector('.say').textContent = uz || (fut && ny[p][4] ? `Visszatértél a hívás helyére: ${on}. sor. A kapott érték eltárolása még hátravan.` : fut ? `Megállt itt: ${on}. sor. Ez még nem futott le, ez lesz a következő.` : 'Kattints egy sorszám elé, hogy töréspontot tegyél, aztán indítsd el!');
+  };
+  const vege = t => { el.vegKi = ny.map(s => s[1]).join(''); p = -1; uz = t; upd(); };
+  const ugr = f => { let q = p + 1; while (q < ny.length && !f(ny[q], q)) q++; uz = ''; if (q >= ny.length) return vege('A program véget ért.'); p = q; upd(); };
+  b[0].onclick = () => { if (p < 0) { el.vegKi = ''; if (!BP.size) return vege('Nem volt töréspont, ezért a program megállás nélkül végigfutott.'); } ugr(s => BP.has(s[0]) && !s[4]); };
+  b[1].onclick = () => { const d = ny[p][3]; ugr(s => s[3] < d || (s[3] === d && !s[4])); };
+  b[2].onclick = () => { const d = ny[p][3]; ugr(s => !s[4] || s[3] < d); };
+  b[3].onclick = () => { const d = ny[p][3]; ugr(s => s[3] < d); };
+  b[4].onclick = () => { p = -1; el.vegKi = ''; uz = 'Leállítva.'; upd(); };
+  el.querySelector('.lc').addEventListener('click', e => { const x = e.target.closest('.bp'); if (!x || x.disabled) return; const n = +x.dataset.n; BP.has(n) ? BP.delete(n) : BP.add(n); uz = ''; upd(); el.querySelector(`.bp[data-n="${n}"]`).focus(); });
+  upd(); window.addEventListener('load', upd);
+}
+
+lepteto("lpTry", "adatok = [\"12\", \"x\", \"30\"]\nosszeg = 0\nfor a in adatok:\n    try:\n        osszeg += int(a)\n        print(\"rendben\")\n    except ValueError:\n        print(\"kihagyva\")\nprint(osszeg)", [[1, "", {"adatok": ["list", "[\"12\", \"x\", \"30\"]"]}, "Három szöveg, a középső nem szám."], [2, "", {"osszeg": ["int", "0"]}, "Ide gyűjtünk."], [3, "", {"a": ["str", "\"12\""]}, "Az első adat: \"12\"."], [4, "", null, "Belépünk a <code>try</code> blokkba."], [5, "", {"osszeg": ["int", "12"]}, "Az átalakítás sikerül."], [6, "rendben\n", null, "Nem volt hiba, a <code>try</code> blokk folytatódik. Az <code>except</code> kimarad."], [3, "", {"a": ["str", "\"x\""]}, "A következő adat: \"x\"."], [4, "", null, "Újra belépünk a <code>try</code> blokkba."], [5, "", null, "Az <code>int(\"x\")</code> kivételt vált ki. Az összeg nem változik, és a következő sor <b>kimarad</b>."], [7, "", null, "Ugrás ide: a kivétel típusa <code>ValueError</code>, ez az ág illik rá."], [8, "kihagyva\n", null, "Lefut a hibakezelés."], [3, "", {"a": ["str", "\"30\""]}, "A ciklus megy tovább, mintha mi sem történt volna."], [4, "", null, "Megint próbálkozunk."], [5, "", {"osszeg": ["int", "42"]}, "Ez sikerül."], [6, "rendben\n", null, "Rendben."], [3, "", null, "Nincs több adat."], [9, "42\n", null, "A két jó szám összege."]]);
+kviz("kvKiv", [{"k": "<code>float(input(\"Magasság: \"))</code>", "o": ["TypeError", "ValueError", "NameError"], "j": 1, "m": "Rossz értéket kapott az átalakítás. Az <code>input</code> mindig szöveget ad, tehát a típus jó."}, {"k": "<code>open(\"mentes.txt\", encoding=\"utf-8\")</code>", "o": ["ValueError", "KeyError", "FileNotFoundError"], "j": 2, "m": "Ha nincs ilyen fájl, ez a kivétel jön."}, {"k": "<code>arak[input(\"Termék: \")]</code>, ahol az <code>arak</code> egy szótár", "o": ["IndexError", "KeyError", "ValueError"], "j": 1, "m": "Szótárnál a hiányzó kulcs <code>KeyError</code>. Listánál volna <code>IndexError</code>."}, {"k": "<code>print(osszge)</code>, mert elgépelted a változót", "o": ["NameError", "ValueError", "egyiket sem, ki kell javítani"], "j": 2, "m": "Programozási hiba: nem elkapni kell, hanem kijavítani."}]);
+{
+  const $ = x => document.getElementById(x), K = ['try:', '    szam = int(input("Szám: "))', '    print(100 / szam)', 'except ValueError:', '    print("Ez nem szám.")', 'except ZeroDivisionError:', '    print("Nullával nem osztunk.")', 'print("A program megy tovább.")'];
+  const E = { '8': [[1, 2, 7], -1, '12.5', 'Nem volt hiba: a try ág végigfutott, az except ágakat a program átugrotta.'], 'alma': [[3, 4, 7], 1, 'Ez nem szám.', 'Az int() ValueError kivételt váltott ki. A try ág maradéka kimaradt, a program a hozzá illő except ágba ugrott.'], '0': [[1, 5, 6, 7], 2, 'Nullával nem osztunk.', 'Az átalakítás sikerült, az osztás nem: ZeroDivisionError. A program a második except ágba ugrott.'] };
+  const ki = b => { const [jo, hi, o, m] = E[b]; $('trG').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.b === b)); $('trK').innerHTML = K.map((l, i) => `<div class="${i === hi ? 'hi' : jo.includes(i) || i === 0 ? 'on' : 'kim'}">${szinez(l)}</div>`).join(''); $('trO').innerHTML = `Szám: <b class="ti">${b}</b>\n${o}\nA program megy tovább.`; $('trS').textContent = m; };
+  $('trG').innerHTML = Object.keys(E).sort((a, b) => b === 'alma' ? -1 : a === '8' ? -1 : 0).map(b => `<button type="button" class="bt" data-b="${b}">beírjuk: ${b}</button>`).join('');
+  $('trG').querySelectorAll('button').forEach(b => b.addEventListener('click', () => ki(b.dataset.b))); ki('alma'); window.addEventListener('load', () => ki('alma'));
+}
+</script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+<script>
+/* ---- Python a böngészőben (Pyodide). Az első futtatáskor töltődik le, utána a böngésző gyorsítótárából jön. ---- */
+const PYURL = 'https://cdn.jsdelivr.net/npm/pyodide@314.0.8/';
+const PYMAG = "# A futtató magja: ugyanez fut a böngészőben (Pyodide) és a jegyzet építésekor (CPython).\nimport sys, io, os, re, gc, builtins, linecache, random, shutil, tempfile, time, traceback, types\n\nFN = 'main.py'\n\nclass Varj(BaseException):\n    \"\"\"Elfogyott a bemenet: a lapon ilyenkor beviteli mező jelenik meg.\"\"\"\n\nclass TulSok(BaseException):\n    pass\n\nclass Ki(io.TextIOBase):\n    def __init__(self, kuld): self.kuld, self.n, self.nema = kuld, 0, False\n    def writable(self): return True\n    def write(self, s):\n        if self.nema: return len(s)      # a bevitelre váró program finally vagy except ága már ne írjon\n        self.n += len(s)\n        if self.n > 200000: raise TulSok()\n        self.kuld(s)\n        return len(s)\n\ndef fajlok(kod):\n    \"\"\"Több fájl egy szövegben: '# ===== nev.py =====' sorok választják el. Vissza: {név: kód}; fájlnév nélkül main.py.\n    A .txt és .csv fájlok adatfájlok: a program mappájába kerülnek.\"\"\"\n    d = re.split(r'(?m)^# =+ (\\w+\\.(?:py|txt|csv)) =+[ ]*\\n?', kod)\n    if len(d) == 1: return {FN: kod}\n    f = {d[i]: d[i + 1].rstrip('\\n') + ('' if d[i].endswith('.py') or not d[i + 1].strip('\\n') else '\\n') for i in range(1, len(d), 2)}\n    if FN not in f: f[FN] = d[0]\n    return f\n\nclass Modulok:\n    \"\"\"A lap többi fájlja importálható modulként.\"\"\"\n    def __init__(self, f): self.f, self.volt = f, []\n    def find_spec(self, nev, ut=None, cel=None):\n        if nev + '.py' not in self.f: return None\n        from importlib.machinery import ModuleSpec\n        self.volt.append(nev); return ModuleSpec(nev, self, origin=nev + '.py')\n    def create_module(self, spec): return None\n    def exec_module(self, m):\n        m.__file__ = m.__name__ + '.py'; exec(compile(self.f[m.__file__], m.__file__, 'exec'), m.__dict__)\n\ndef ujak(f):\n    \"\"\"A program által létrehozott vagy módosított fájlok: [(név, tartalom)]\"\"\"\n    e = []\n    for n in sorted(os.listdir('.')):\n        if os.path.isfile(n):\n            b = open(n, 'rb').read(); t = b.decode('utf-8', 'replace').replace('\\r\\n', '\\n')\n            if f.get(n) != t: e.append((n, t[:20000]))\n    return e\n\ndef futtat(kod, bemenet, kuld, latott=0, mag=1, jel=('\\x02', '\\x03')):\n    \"\"\"A kód lefuttatása. Visszaadja: ('kesz' | 'var' | 'hiba' | 'sok', hibaszöveg).\"\"\"\n    be, elfogyott = list(bemenet), [False]\n    ki = Ki(kuld)\n    def input_(prompt='', /):\n        ki.write(str(prompt))\n        if not be:\n            elfogyott[0] = ki.nema = True\n            # csupasz except elkapná: a következő sor végrehajtásakor még egyszer kiváltjuk\n            def ujra(fr, esemeny, arg):\n                if esemeny == 'line': raise Varj()\n                return ujra\n            f = sys._getframe(1)\n            while f and f.f_code.co_filename in F: f.f_trace = ujra; f = f.f_back\n            sys.settrace(ujra)\n            raise Varj()\n        s = be.pop(0)\n        ki.write(jel[0] + s + jel[1] + '\\n')\n        return s\n    alvas = time.sleep\n    def sleep_(mp):\n        if ki.n >= latott: alvas(mp)\n    F = fajlok(kod); A = {n: s for n, s in F.items() if not n.endswith('.py')}; F = {n: s for n, s in F.items() if n not in A}\n    kod = F[FN]; M = Modulok({n: s for n, s in F.items() if n != FN})\n    hol = os.getcwd(); mappa = tempfile.mkdtemp(); os.chdir(mappa)\n    for n, s in A.items(): open(n, 'w', encoding='utf-8', newline='\\n').write(s)\n    def irt():\n        ns.clear(); gc.collect()\n        for n, t in ujak(A): kuld('\\x04' + n + '\\x05' + t + '\\x06')\n    ns = {'__name__': '__main__', '__builtins__': builtins, '__file__': FN}\n    for n, s in F.items(): linecache.cache[n] = (len(s), None, [l + '\\n' for l in s.split('\\n')], n)\n    if M.f: sys.meta_path.insert(0, M)\n    regi = (sys.stdout, sys.stderr, builtins.input, time.sleep)\n    sys.stdout = sys.stderr = ki\n    builtins.input, time.sleep = input_, sleep_\n    random.seed(mag)\n    try:\n        exec(compile(kod, FN, 'exec'), ns)\n        if elfogyott[0]: return ('var', '')\n        irt(); return ('kesz', '')\n    except Varj: return ('var', '')\n    except TulSok: return ('sok', '')\n    except SystemExit: irt(); return ('kesz', '')\n    except BaseException as e:\n        if elfogyott[0]: return ('var', '')\n        tb = e.__traceback__\n        while tb and tb.tb_frame.f_code.co_filename != FN: tb = tb.tb_next\n        h = ''.join(traceback.format_exception(type(e), e, tb)).replace('[Errno 44]', '[Errno 2]'); e = tb = None\n        irt(); return ('hiba', h)\n    finally:\n        if elfogyott[0]: sys.settrace(None)\n        sys.stdout, sys.stderr, builtins.input, time.sleep = regi\n        if M in sys.meta_path: sys.meta_path.remove(M)\n        for n in M.volt: sys.modules.pop(n, None)\n        os.chdir(hol); shutil.rmtree(mappa, ignore_errors=True)\n";
+const PyGep = {
+  w: null, kesz: null, feladat: null, nem: null,
+  indit() {
+    if (this.kesz) return this.kesz;
+    /* Helyben megnyitott (file:) lapon a modul-worker nem indul el: ott sima workerben, a Pyodide ellenőrzését megkerülve fut */
+    const helyi = location.protocol === 'file:';
+    const src = `(async () => {
+${helyi ? "self.importScripts = () => { throw new Error('nincs'); };" : ''}
+const { loadPyodide } = await import('${PYURL}pyodide.mjs');
+const py = await loadPyodide({ indexURL: '${PYURL}' });
+py.runPython(${JSON.stringify(PYMAG)});
+const fut = py.globals.get('futtat');
+onmessage = e => {
+  const d = e.data; let buf = '', t = performance.now();
+  const ki = s => { buf += s; if (buf.length > 4000 || performance.now() - t > 120) { postMessage({ t: 'ki', s: buf }); buf = ''; t = performance.now(); } };
+  const r = fut(d.kod, d.be, ki, d.latott, d.mag), [all, hiba] = r.toJs(); r.destroy();
+  postMessage({ t: 'vege', s: buf, all, hiba });
+};
+postMessage({ t: 'kesz' });
+})().catch(e => postMessage({ t: 'baj', s: String(e) }));`;
+    this.kesz = new Promise((ok, nem) => { this.nem = nem;
+      const u = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      this.w = helyi ? new Worker(u) : new Worker(u, { type: 'module' });
+      const ora = setTimeout(() => { this.stop(); nem(new Error('időtúllépés')); }, 90000);
+      this.w.onerror = e => { clearTimeout(ora); nem(new Error(e.message || 'betöltési hiba')); this.stop(); };
+      this.w.onmessage = e => {
+        const d = e.data;
+        if (d.t === 'kesz') { clearTimeout(ora); ok(); }
+        else if (d.t === 'baj') { clearTimeout(ora); nem(new Error(d.s)); this.stop(); }
+        else if (d.t === 'ki') this.feladat && this.feladat.ki(d.s);
+        else if (d.t === 'vege') { const f = this.feladat; this.feladat = null; if (f) { f.ki(d.s); f.ok(d); } }
+      };
+    });
+    return this.kesz;
+  },
+  stop() { if (this.w) this.w.terminate(); this.w = this.kesz = null; if (this.nem) this.nem(new Error('leállítva')); this.nem = null; const f = this.feladat; this.feladat = null; if (f) f.ok({ all: 'stop', hiba: '' }); },
+  async fut(kod, be, latott, mag, ki) {
+    await this.indit();
+    if (this.feladat) this.stop(), await this.indit();
+    return new Promise(ok => { this.feladat = { ki, ok }; this.w.postMessage({ kod, be: [...be], latott, mag }); });
+  }
+};
+
+/* A leggyakoribb hibaüzenetek magyarul */
+const MAGYAR = [
+  [/'(.)' was never closed/, m => `Van egy nyitó <code>${escH(m[1])}</code>, amelynek nincs párja. Keresd meg, hol kellene bezárni.`],
+  [/unterminated string literal/, () => 'A szövegnek nincs vége: hiányzik a záró idézőjel.'],
+  [/unterminated f-string/, () => 'Az f-stringnek nincs vége: hiányzik a záró idézőjel.'],
+  [/unmatched '(.)'/, m => `Eggyel több <code>${escH(m[1])}</code> van, mint kellene.`],
+  [/Missing parentheses in call to 'print'/, () => 'A <code>print</code> után zárójel kell: <code>print("…")</code>'],
+  [/forgot a comma/, () => 'Két dolog között hiányzik valami: vessző, vagy egy idézőjel rossz helyen van.'],
+  [/unexpected indent/, () => 'A sor elején fölösleges szóköz van. A sor elejét csak akkor húzzuk beljebb, ha oka van rá.'],
+  [/expected an indented block/, () => 'A kettőspont utáni sort beljebb kell húzni (4 szóköz).'],
+  [/unindent does not match/, () => 'A behúzás nem egyezik: ugyanannyi szóköz legyen az összetartozó sorok elején.'],
+  [/Maybe you meant '==' or ':='/, () => 'A feltételben az egyenlőséget két egyenlőségjel vizsgálja: <code>==</code>. Az egy <code>=</code> értékadás.'],
+  [/expected ':'/, () => 'Hiányzik a kettőspont a sor végéről.'],
+  [/cannot assign to|Maybe you meant '=='/, () => 'Az <code>=</code> bal oldalán csak egy változónév állhat.'],
+  [/invalid decimal literal/, () => 'Számmal kezdődő név, vagy betű egy számban. A név betűvel kezdődjön.'],
+  [/leading zeros/, () => 'Egész szám nem kezdődhet nullával.'],
+  [/invalid character '(.+?)'/, m => `Ezt a karaktert a Python nem érti: <code>${escH(m[1])}</code>. Gyakran a bemásolt, „ferde” idézőjel okozza.`],
+  [/unexpected character after line continuation/, () => 'Egy visszaper (<code>\\</code>) az idézőjelen kívülre került.'],
+  [/^SyntaxError/m, () => 'Nyelvtani hiba: a Python nem tudja értelmezni a jelzett sort. Nézd meg a zárójeleket, az idézőjeleket, és az előző sort is.'],
+  [/UnboundLocalError/, () => 'A függvényen belül előbb használod a változót, mint hogy értéket adnál neki.'],
+  [/NameError: name '(.+?)' is not defined(?:.*Did you mean: '(.+?)')?/, m => `A Python nem ismer <code>${escH(m[1])}</code> nevű dolgot. Elgépelted, más a kis- és nagybetű, vagy lemaradt az idézőjel.${m[2] ? ` A tippje: <code>${escH(m[2])}</code>.` : ''}`],
+  [/can only concatenate str|unsupported operand type\(s\) for \+: '(int|float)' and 'str'/, () => 'Szöveget és számot nem lehet összeadni. Alakítsd át az egyiket, vagy használj f-stringet.'],
+  [/can't multiply sequence by non-int/, () => 'Szöveget csak egész számmal lehet szorozni (ismételni).'],
+  [/not supported between.*'NoneType'/, () => 'Az egyik érték semmi (<code>None</code>). Kimaradt egy <code>return</code>?'],
+  [/not supported between instances of/, () => 'Szöveget és számot nem lehet összehasonlítani. Valószínűleg kimaradt az <code>int()</code> a bekérésnél.'],
+  [/module '(\w+)' has no attribute '(\w+)'/, m => `A <code>${escH(m[1])}</code> modulban nincs <code>${escH(m[2])}</code> nevű dolog. Elgépelted?`],
+  [/unsupported operand.*'NoneType'|not supported between.*'NoneType'/, () => 'Az egyik érték semmi (<code>None</code>). Kimaradt egy <code>return</code>?'],
+  [/unsupported operand/, () => 'Ez a művelet ezzel a két típussal nem végezhető el.'],
+  [/could not convert string to float: (.+)/, m => `Ezt a szöveget nem lehet számmá alakítani: <code>${escH(m[1])}</code>. Tizedespontot írj, ne vesszőt.`],
+  [/invalid literal for int\(\).*: (.+)/, m => `Ezt a szöveget nem lehet egész számmá alakítani: <code>${escH(m[1])}</code>`],
+  [/'(\w+)' object is not callable/, m => `Zárójel áll valami után, ami nem utasítás, hanem <code>${escH(m[1])}</code> típusú érték. Lehet, hogy egy változónak adtad a <code>print</code> vagy más beépített név nevét.`],
+  [/ZeroDivisionError/, () => 'Nullával osztani nem lehet.'],
+  [/'(int|float)' object is not iterable/, () => 'A <code>for</code> egy számon nem tud végigmenni. Kimaradt a <code>range( )</code>.'],
+  [/'float' object cannot be interpreted as an integer/, () => 'Ide egész szám kell, de tört számot kapott. Használj <code>//</code> osztást vagy <code>int()</code>-et.'],
+  [/'str' object cannot be interpreted as an integer/, () => 'A <code>range</code> egész számot vár, de szöveget kapott. Kimaradt az <code>int()</code> a bekérésnél.'],
+  [/arg 3 must not be zero/, () => 'A lépésköz nem lehet nulla, mert akkor sosem érne a végére.'],
+  [/empty range/, () => 'A <code>randint</code> első száma nem lehet nagyobb a másodiknál.'],
+  [/pop from empty list/, () => 'A lista már üres, nincs mit kivenni belőle.'],
+  [/IndexError/, () => 'Nincs ilyen sorszámú elem. Az első elem a 0., az utolsó a <code>len(lista) - 1</code>.'],
+  [/list\.remove\(x\): x not in list/, () => 'Ez az elem nincs a listában, ezért nem lehet törölni. Előbb nézd meg: <code>if x in lista:</code>'],
+  [/is not in list/, () => 'Ez az elem nincs a listában. Előbb nézd meg: <code>if x in lista:</code>'],
+  [/list indices must be integers or slices, not (\w+)/, m => `A szögletes zárójelbe sorszám (egész szám) kell, de <code>${escH(m[1])}</code> került oda.`],
+  [/'str' object does not support item assignment/, () => 'Egy szöveg betűjét nem lehet átírni. Gyűjts új szöveget.'],
+  [/__init__\(\) missing (\d+) required positional argument/, m => `Az objektum létrehozásakor ${m[1]} adat hiányzik a zárójelből.`],
+  [/(\w+)\(\) takes no arguments/, m => `A <code>${escH(m[1])}</code> osztálynak nincs <code>__init__</code> metódusa. Elgépelted a nevét? Két-két aláhúzás kell.`],
+  [/__str__ returned non-string/, () => 'A <code>__str__</code> metódus adjon vissza szöveget: <code>return f"…"</code>'],
+  [/missing 1 required positional argument: 'self'/, () => 'A metódust nem egy objektumon hívtad meg, hanem az osztályon.'],
+  [/takes 0 positional arguments but 1 was given/, () => 'A metódus első paramétere a <code>self</code>. Kimaradt a <code>def</code> sorából?'],
+  [/FileNotFoundError/, () => 'Nincs ilyen nevű fájl a program mappájában. Nézd meg a nevét és a kiterjesztését.'],
+  [/KeyError: (.+)/, m => `Nincs ilyen kulcs a szótárban: <code>${escH(m[1])}</code>. Előbb nézd meg: <code>if kulcs in szotar:</code>`],
+  [/dictionary changed size during iteration/, () => 'Bejárás közben nem lehet a szótárhoz hozzáadni vagy belőle törölni. Gyűjtsd ki előbb a kulcsokat egy listába.'],
+  [/unhashable type: '(\w+)'/, m => `Kulcs nem lehet <code>${escH(m[1])}</code>. Szöveg vagy szám legyen.`],
+  [/expected 'except' or 'finally' block/, () => 'A <code>try</code> után legyen <code>except</code> ág, ugyanazzal a behúzással.'],
+  [/FileExistsError/, () => 'Ilyen nevű fájl már van.'],
+  [/not writable/, () => 'A fájlt olvasásra nyitottad meg. Íráshoz <code>"w"</code> vagy <code>"a"</code> mód kell.'],
+  [/not readable/, () => 'A fájlt írásra nyitottad meg. Olvasáshoz <code>"r"</code> mód kell.'],
+  [/I\/O operation on closed file/, () => 'A fájl már be van zárva. A fájlt használó sorok legyenek a <code>with</code> blokkban.'],
+  [/write\(\) argument must be str/, () => 'A <code>write</code> csak szöveget fogad el. Használj f-stringet vagy <code>str()</code>-t.'],
+  [/invalid mode/, () => 'Ilyen megnyitási mód nincs. A leggyakoribbak: <code>"r"</code>, <code>"w"</code>, <code>"a"</code>.'],
+  [/type object '(\w+)' has no attribute/, m => `A(z) <code>${escH(m[1])}</code> az osztály neve, nem egy objektumé. A változó nevét írd a pont elé.`],
+  [/UnicodeDecodeError/, () => 'A fájl más kódolású, mint amit megadtál. Próbáld <code>encoding="utf-8"</code>-cal.'],
+  [/'(\w+)' object has no attribute '(\w+)'/, m => m[1] === 'NoneType' ? `A változóban semmi (<code>None</code>) van, ezért nem működik rajta: <code>.${escH(m[2])}</code>.` : `Ilyen nincs: <code>.${escH(m[2])}</code> egy <code>${escH(m[1])}</code> típusú értéken. Elgépelted?`],
+  [/(\w+)\(\) missing (\d+) required positional argument/, m => `A <code>${escH(m[1])}</code> hívásakor ${m[2]} paraméter hiányzik.`],
+  [/(\w+)\(\) takes (\d+) positional arguments? but (\d+) (?:was|were) given/, m => `A <code>${escH(m[1])}</code> ${m[2]} paramétert vár, de ${m[3]} értéket kapott.`],
+  [/'NoneType'/, () => 'Egy függvény nem adott vissza semmit (<code>None</code>). Kimaradt belőle a <code>return</code>, vagy olyan utasítás eredményét tetted változóba, amely nem ad vissza semmit.'],
+  [/'return' outside function/, () => 'A <code>return</code> nincs függvényben. Nézd meg a behúzást.'],
+  [/'(break|continue)' (?:outside|not properly in) loop/, m => `A <code>${m[1]}</code> nincs ciklusban. Nézd meg a behúzást.`],
+  [/cannot import name '(\w+)' from '(\w+)'/, m => `A <code>${escH(m[2])}</code> fájl megvan, de nincs benne <code>${escH(m[1])}</code> nevű dolog. Elgépelted?`],
+  [/not enough values to unpack \(expected (\d+), got (\d+)\)/, m => `${m[1]} változót írtál, de csak ${m[2]} érték van hozzá. Jó az elválasztó a <code>split</code>-ben?`],
+  [/too many values to unpack/, () => 'Több érték van, mint ahány változót írtál a bal oldalra.'],
+  [/ModuleNotFoundError/, () => 'Nincs ilyen nevű modul. Elgépelted a nevét?'],
+];
+const magyaraz = h => { for (const [re, f] of MAGYAR) { const m = h.match(re); if (m) return f(m); } return ''; };
+const pyF = s => s.replace(/\n+\x04/g, '\x04').replace(/\x04([^\x05]*)\x05([^\x06]*)\x06/g, '<span class="pyfajl"><b>$1</b>$2</span>');
+const pyH = s => pyF(escH(s)).replace(/\x02([^\x03]*)\x03/g, '<b class="ti">$1</b>').replace(/\x02([^\x03]*)$/, '<b class="ti">$1</b>');
+
+/* Egy program futtatása egy konzolban. con: .con elem; kész: visszahívás */
+async function konzolban(con, kod, gombok) {
+  const pre = con.querySelector('pre'), ct = con.querySelector('.ct'); let ki = '', be = [], el = true;
+  const mag = Math.floor(Math.random() * 1e9), cim = t => { ct.innerHTML = t; };
+  con.parentNode.querySelectorAll('.pymagy').forEach(x => x.remove());
+  gombok.fut.disabled = true; gombok.stop.hidden = false;
+  cim('Konzol'); pre.innerHTML = PyGep.kesz ? '<span class="cur"></span>' : '<span class="halv">A Python betöltése… (az első alkalommal néhány másodperc)</span>';
+  const stop = () => { el = false; PyGep.stop(); }; gombok.stop.onclick = stop;
+  const vege = (szo, hiba) => {
+    gombok.fut.disabled = false; gombok.stop.hidden = true; cim('Konzol <span class="halv">· ' + szo + '</span>');
+    const [szov, ...irt] = ki.split('\x04');
+    if (hiba) { pre.innerHTML = pyH(szov) + `<span class="pyhiba">${escH(hiba.trimEnd())}</span>` + pyH(irt.map(x => '\x04' + x).join('')); const m = magyaraz(hiba); if (m) con.insertAdjacentHTML('afterend', `<p class="pymagy"><b>Mit jelent?</b> ${m}</p>`); }
+    else pre.innerHTML = pyH(ki) || '<span class="halv">(a program nem írt ki semmit)</span>';
+  };
+  try {
+    for (;;) {
+      let uj = ''; const r = await PyGep.fut(kod, be, ki.length, mag, s => {
+        uj += s; if (uj.length > ki.length) { pre.innerHTML = pyH(uj) + '<span class="cur"></span>'; }
+      });
+      if (!el || r.all === 'stop') { if (uj.length > ki.length) ki = uj; return vege('leállítva'); }
+      ki = uj;
+      if (r.all === 'kesz') return vege('a program véget ért');
+      if (r.all === 'sok') return vege('túl sok kiírás, leállítva');
+      if (r.all === 'hiba') return vege('hibával leállt', r.hiba);
+      const s = await new Promise(ok => {
+        cim('Konzol <span class="halv">· bevitelre vár: írj be valamit, és nyomj Entert</span>');
+        pre.innerHTML = pyH(ki) + '<input type="text" class="pybe" aria-label="A program bevitelre vár" autocomplete="off" spellcheck="false">';
+        const i = pre.querySelector('input'); i.focus({ preventScroll: true });
+        i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(i.value); } });
+        gombok.stop.onclick = () => { el = false; ok(null); };
+      });
+      if (s === null) return vege('leállítva');
+      be.push(s); gombok.stop.onclick = stop; cim('Konzol');
+      pre.innerHTML = pyH(ki + '\x02' + s + '\x03\n') + '<span class="cur"></span>';
+    }
+  } catch (e) { if (!el) return vege('leállítva'); PyGep.stop(); ki = ''; vege('nem indult el'); pre.innerHTML = '<span class="pyhiba">Nem sikerült betölteni a Pythont. Internetkapcsolat kell hozzá.\nAddig futtasd a programot a VS Code-ban.</span>'; }
+}
+
+/* Szerkesztő: színezett kód fölötti, átlátszó szövegmező */
+function szerkeszto(hova, kod, valt) {
+  hova.innerHTML = '<div class="pyed"><pre aria-hidden="true"><code></code></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python-kód szerkesztése (a Tab beljebb húz; a mezőből Esc, majd Tab visz tovább)"></textarea></div>';
+  const t = hova.querySelector('textarea'), c = hova.querySelector('code'); let esc = false;
+  const rajz = () => { c.innerHTML = szinez(t.value) + '\n'; t.rows = Math.max(2, t.value.split('\n').length); valt && valt(t.value); };
+  const beir = s => { if (!document.execCommand('insertText', false, s)) { t.setRangeText(s, t.selectionStart, t.selectionEnd, 'end'); rajz(); } };
+  t.addEventListener('input', rajz);
+  t.addEventListener('scroll', () => { c.parentNode.scrollLeft = t.scrollLeft; });
+  t.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { esc = true; return; }
+    if (e.key === 'Tab' && !esc) {
+      e.preventDefault(); const s = t.selectionStart, sor = t.value.lastIndexOf('\n', s - 1) + 1;
+      if (e.shiftKey) { const n = t.value.slice(sor).match(/^ {0,4}/)[0].length; if (n) { t.setRangeText('', sor, sor + n); t.selectionStart = t.selectionEnd = Math.max(sor, s - n); rajz(); } }
+      else beir(' '.repeat(4 - (s - sor) % 4));
+    } else if (e.key === 'Enter' && !e.ctrlKey) {
+      e.preventDefault(); const s = t.selectionStart, l = t.value.slice(t.value.lastIndexOf('\n', s - 1) + 1, s);
+      beir('\n' + l.match(/^ */)[0] + (/:\s*$/.test(l) ? '    ' : ''));
+    } else if (e.key === 'Enter') { e.preventDefault(); hova.dispatchEvent(new Event('futtat')); }
+    if (e.key !== 'Shift') esc = false;
+  });
+  t.value = kod; rajz(); window.addEventListener('load', rajz);
+  return { get kod() { return t.value; }, set kod(x) { t.value = x; rajz(); }, fokusz: () => t.focus() };
+}
+const ujKon = () => { const d = document.createElement('div'); d.className = 'con'; d.innerHTML = '<div class="ct">Konzol</div><pre></pre>'; return d; };
+
+/* Futtatható példák: a kód alatt Futtatás és Átírom gomb */
+document.querySelectorAll('.cb.fut').forEach(cb => {
+  const eredeti = cb.querySelector('code').textContent, sor = document.createElement('div'); let ed = null;
+  sor.className = 'pygomb';
+  sor.innerHTML = '<button type="button" class="pyb">▶ Futtatás</button><button type="button" class="pyb g" hidden>■ Leállítás</button><button type="button" class="pyb g">✎ Átírom</button>';
+  cb.after(sor); const [fut, stop, at] = sor.querySelectorAll('button');
+  let con = sor.nextElementSibling; if (!con || !con.classList.contains('con')) { con = ujKon(); con.hidden = true; sor.after(con); }
+  const indul = () => { con.hidden = false; if (!fut.disabled) konzolban(con, ed ? ed.kod : eredeti, { fut, stop }); };
+  fut.addEventListener('click', indul);
+  at.addEventListener('click', () => {
+    if (!ed) { const d = document.createElement('div'); cb.querySelector('pre').hidden = true; const m = cb.querySelector('.copy'); if (m) m.hidden = true; cb.appendChild(d); ed = szerkeszto(d, eredeti); d.addEventListener('futtat', indul); ed.fokusz(); at.textContent = '↺ Eredeti kód'; }
+    else { cb.querySelector('.pyed').parentNode.remove(); ed = null; cb.querySelector('pre').hidden = false; const m = cb.querySelector('.copy'); if (m) m.hidden = false; at.textContent = '✎ Átírom'; }
+  });
+});
+
+/* Saját kód írása egy gyakorlathoz. tesztek: [{be: [...], ki: '...'}] vagy null; kell: [[regex, üzenet]] */
+function irdMeg(id, kezdo, tesztek, kell) {
+  const el = document.getElementById(id), kulcs = 'py:' + location.pathname.split('/').slice(-2).join('/') + '#' + id;
+  const tar = { be() { try { return localStorage.getItem(kulcs); } catch (e) { return null; } }, ki(x) { try { x === kezdo ? localStorage.removeItem(kulcs) : localStorage.setItem(kulcs, x); } catch (e) { } } };
+  el.classList.add('ird'); el.innerHTML = '<div class="irdc">A te programod</div><div class="ed"></div><div class="pygomb"><button type="button" class="pyb">▶ Futtatás</button><button type="button" class="pyb g" hidden>■ Leállítás</button>' + (tesztek ? '<button type="button" class="pyb z">✓ Ellenőrzés</button>' : '') + '<button type="button" class="pyb g" title="A beírt kód törlése">↺ Elölről</button></div><p class="ered" aria-live="polite"></p>';
+  const b = [...el.querySelectorAll('.pygomb button')], fut = b[0], stop = b[1], uj = b[b.length - 1], er = el.querySelector('.ered');
+  const con = ujKon(); con.hidden = true; er.before(con);
+  const d = el.querySelector('.ed'), ed = szerkeszto(d, tar.be() ?? kezdo, x => tar.ki(x));
+  const indul = () => { con.hidden = false; er.innerHTML = ''; er.className = 'ered'; if (!fut.disabled) konzolban(con, ed.kod, { fut, stop }); };
+  fut.addEventListener('click', indul); d.addEventListener('futtat', indul);
+  uj.addEventListener('click', () => { if (ed.kod !== kezdo) { const regi = ed.kod; ed.kod = kezdo; er.className = 'ered'; er.innerHTML = 'A kódod törölve. <button type="button" class="link">Mégis kell, vissza!</button>'; er.querySelector('button').onclick = () => { ed.kod = regi; er.innerHTML = ''; }; } });
+  if (!tesztek) return;
+  const tiszta = s => s.replace(/[\x02\x03\x06]/g, '').replace(/\n?\x04([^\x05]*)\x05/g, '\n— $1 —\n').split('\n').map(x => x.trimEnd()).join('\n').replace(/\n+$/, '').split('\n');
+  b[2].addEventListener('click', async () => {
+    const mond = (c, h) => { er.className = 'ered ' + c; er.innerHTML = h; };
+    if (!ed.kod.trim() || ed.kod.trim() === kezdo.trim()) return mond('rossz', 'Előbb írd meg a programot!');
+    b[2].disabled = true; mond('', 'Ellenőrzöm…' + (PyGep.kesz ? '' : ' (előbb betöltöm a Pythont)'));
+    try {
+      for (const t of tesztek) {
+        let ki = ''; const ora = setTimeout(() => PyGep.kesz && PyGep.feladat && PyGep.stop(), 30000);
+        const r = await PyGep.fut(ed.kod, t.be, 1e9, 1, s => { ki += s; }); clearTimeout(ora);
+        const bem = t.be.length ? ` (bemenet: ${t.be.map(x => `<code>${escH(x)}</code>`).join(', ')})` : '';
+        if (r.all === 'hiba') return mond('rossz', `A program hibával leállt${bem}: <code>${escH(r.hiba.trim().split('\n').pop())}</code> ${magyaraz(r.hiba)}`);
+        if (r.all === 'var') return mond('rossz', `A program több adatot kér be, mint a minta${bem}.`);
+        if (r.all !== 'kesz') return mond('rossz', 'A program nem ért véget időben.');
+        const a = tiszta(ki), e = tiszta(t.ki), k = e.findIndex((x, i) => x !== a[i]);
+        if (k < 0 && a.length === e.length) continue;
+        const i = k < 0 ? e.length : k, l = x => x === undefined ? '<i>(nincs ilyen sor)</i>' : x === '' ? '<i>(üres sor)</i>' : `<code class="sorv">${escH(x)}</code>`;
+        return mond('rossz', `Még nem egyezik. Az első eltérés a kimenet ${i + 1}. sorában${bem}:<span class="ossz"><b>minta</b>${l(e[i])}<b>a tiéd</b>${l(a[i])}</span>`);
+      }
+      for (const [re, uz] of kell || []) if (!new RegExp(re, 'm').test(ed.kod)) return mond('rossz', 'A kimenet jó, de ' + uz);
+      mond('jo', 'Helyes! A program kimenete pontosan egyezik a mintával.');
+    } catch (e) { mond('rossz', 'Nem sikerült betölteni a Pythont. Internetkapcsolat kell hozzá.'); }
+    finally { b[2].disabled = false; }
+  });
+}
+
+irdMeg("ird1", "", [{"be": ["7", "2"], "ki": "a = 7\nb = 2\n3.50\n"}, {"be": ["7", "nulla"], "ki": "a = 7\nb = nulla\nSzámot kérek!\n"}, {"be": ["7", "0"], "ki": "a = 7\nb = 0\nNullával nem lehet osztani.\n"}, {"be": ["hét"], "ki": "a = hét\nSzámot kérek!\n"}], [["except ValueError", "kezeld a ValueError kivételt."], ["except ZeroDivisionError", "kezeld a ZeroDivisionError kivételt."]]);
+irdMeg("ird2", "", [{"be": ["2,5", "négy", "4.2"], "ki": "a = 2,5\nb = négy\nSzámot írj!\nb = 4.2\nTerület: 10.5\n"}, {"be": ["3", "2"], "ki": "a = 3\nb = 2\nTerület: 6.0\n"}, {"be": ["1,2,3", "1", "1"], "ki": "a = 1,2,3\nSzámot írj!\na = 1\nb = 1\nTerület: 1.0\n"}], [["^def tort_ker\\(\\w+\\)", "legyen tort_ker függvényed."], ["except ValueError", "kezeld a ValueError kivételt."]]);
+irdMeg("ird3", "# ===== vers.txt =====\nelső sor\nmásodik sor\nharmadik sor\n# ===== lista.txt =====\ntej\nkenyér\n# ===== main.py =====", [{"be": ["verz.txt", "vers.txt", ""], "ki": "Fájl: verz.txt\nNincs ilyen fájl.\nFájl: vers.txt\n3 sor\nFájl: \n"}, {"be": [""], "ki": "Fájl: \n"}, {"be": ["lista.txt", ""], "ki": "Fájl: lista.txt\n2 sor\nFájl: \n"}], [["except FileNotFoundError", "kezeld a FileNotFoundError kivételt."]]);
+irdMeg("ird4", "# ===== termekek.csv =====\nnev;ar;db\ntoll;350;10\nfüzet;sok;5\nradír;190\nvonalzó;420;3\n# ===== main.py =====", [{"be": [], "ki": "2 jó, 2 hibás sor\nÖsszérték: 4760 Ft\n\u0004hibas.txt\u00053: füzet;sok;5\n4: radír;190\n\u0006"}], [["^class Termek", "legyen Termek nevű osztályod."], ["IndexError", "gondolj a hiányzó mezőre is."], ["hibas.txt", "a hibás sorok a hibas.txt fájlba kerüljenek."]]);
+irdMeg("ird5", "for nev, ber in [(\"Kiss Anna\", 2400), (\"\", 3000), (\"Nagy Bence\", 800)]:\n    try:\n        d = Dolgozo(nev, ber)\n        print(f\"Felvéve: {d.nev}, {d.oraber} Ft/óra\")\n    except ValueError as e:\n        print(f\"Nem vehető fel: {e}\")", [{"be": [], "ki": "Felvéve: Kiss Anna, 2400 Ft/óra\nNem vehető fel: hiányzik a név\nNem vehető fel: túl alacsony órabér\n"}], [["^class Dolgozo", "legyen Dolgozo nevű osztályod."], ["raise ValueError\\(", "válts ki ValueError kivételt."]]);
+irdMeg("ird6", "szamok = []\nvalasz = input(\"Szám (vagy vége): \")\nwhile valasz != \"vége\":\n    try:\n        szamok.append(valasz)\n        valasz = input(\"Szám (vagy vége): \")\n    except TypeError:\n    print(\"Ez nem szám, kihagyom.\")\n\ntry:\n    print(f\"Átlag: {sum(szamok) / len(szamok):.1f}\")\nexcept:\n    print(\"Egyetlen szám sem volt.\")", [{"be": ["10", "húsz", "20", "vége"], "ki": "Szám (vagy vége): 10\nSzám (vagy vége): húsz\nEz nem szám, kihagyom.\nSzám (vagy vége): 20\nSzám (vagy vége): vége\nÁtlag: 15.0\n"}, {"be": ["vége"], "ki": "Szám (vagy vége): vége\nEgyetlen szám sem volt.\n"}, {"be": ["x", "-5", "vége"], "ki": "Szám (vagy vége): x\nEz nem szám, kihagyom.\nSzám (vagy vége): -5\nSzám (vagy vége): vége\nÁtlag: -5.0\n"}], [["except ValueError", "nevezd meg a kivételt: ValueError."]]);</script>
+</body>
+</html>
