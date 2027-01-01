@@ -38,6 +38,7 @@ Programozás a nulláról, semmilyen előismeret nem kell hozzá. A példák a b
 | 22 | [CSV-ből objektumok](anyagok/python-alapok/22-csv-objektumok/jegyzet.html) | [turanaplo](anyagok/python-alapok/mintaprojektek/turanaplo/) |
 | 23 | [Szótár és statisztika](anyagok/python-alapok/23-szotar-statisztika/jegyzet.html) | [zenehallgatas](anyagok/python-alapok/mintaprojektek/zenehallgatas/) |
 | 24 | [Kivételkezelés](anyagok/python-alapok/24-kivetelkezeles/jegyzet.html) | [meresnaplo](anyagok/python-alapok/mintaprojektek/meresnaplo/) |
+| 25 | [Vizsgafeladat lépésről lépésre](anyagok/python-alapok/25-vizsgafeladat/jegyzet.html) | [vilagitotornyok](anyagok/python-alapok/mintaprojektek/vilagitotornyok/) |
 
 ### Adatbázis I.
 
