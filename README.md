@@ -117,7 +117,7 @@ Weboldalak Laravellel: a megoldások áttekintésétől a Blade-en át az Inerti
 
 ### C# alapok
 
-Programozás C# nyelven a nulláról, konzolos programokkal: sok rövid gyakorlat a Visual Studióban, az első kiírástól az osztályokig és a fájlkezelésig. A C# WPF sorozat előzménye. A sorozat folyamatosan bővül.
+Programozás C# nyelven a nulláról, konzolos programokkal: sok rövid gyakorlat a Visual Studióban, az első kiírástól az osztályokon és a fájlkezelésen át egy saját játékig. A C# WPF sorozat előzménye.
 
 | # | Rész | Mintaprojekt |
 |---|---|---|
@@ -142,6 +142,8 @@ Programozás C# nyelven a nulláról, konzolos programokkal: sok rövid gyakorla
 | 19 | [Szövegfájlok](anyagok/csharp-alapok/19-szovegfajlok/jegyzet.html) | [turanaplo](anyagok/csharp-alapok/mintaprojektek/turanaplo/) |
 | 20 | [Dictionary és statisztika](anyagok/csharp-alapok/20-dictionary/jegyzet.html) | [bufeforgalom](anyagok/csharp-alapok/mintaprojektek/bufeforgalom/) |
 | 21 | [Vizsgafeladat lépésről lépésre](anyagok/csharp-alapok/21-vizsgafeladat/jegyzet.html) | [madargyuruzes](anyagok/csharp-alapok/mintaprojektek/madargyuruzes/) |
+| 22 | [Queue, Stack, HashSet](anyagok/csharp-alapok/22-queue-stack-hashset/jegyzet.html) | [menza](anyagok/csharp-alapok/mintaprojektek/menza/) |
+| 23 | [Záró projekt: állatkert-szimulátor](anyagok/csharp-alapok/23-zaro-projekt/jegyzet.html) | [allatkertszimulator](anyagok/csharp-alapok/mintaprojektek/allatkertszimulator/) |
 
 ### C# OOP
 
