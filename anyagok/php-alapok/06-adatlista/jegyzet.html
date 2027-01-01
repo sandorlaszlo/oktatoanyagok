@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHP alapok 6. rész: Adatlista táblázatban és kártyákon – jegyzet</title>
+<meta name="claude:search" content="PHP alapok 6. rész: lista megjelenítése táblázatban és Bootstrap kártyákon, htmlspecialchars, e() függvény, XSS, biztonságos kiírás szövegben és attribútumban, dupla kódolás, nl2br, kép és alt, sablonrész külön fájlban, require ciklusban, üres lista, hiányzó adat. Összevetve a JavaScript innerHTML és textContent tulajdonságával, böngészőben futtatható példákkal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.fn .tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.fn .tag.ok{background:#9fe0bb}.fn .tag.bad{background:#ffb3cf}.fn .tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* konzol-kimenet a kód alatt */
+.con{background:#0c0c0c;color:#d6d6d6;border-radius:8px;margin:-6px 0 18px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;overflow-x:auto}
+.con .ct{font:600 12px Inter,sans-serif;color:#9a9a9a;padding:7px 14px 0}
+.con pre{margin:0;padding:6px 14px 12px;white-space:pre;font:inherit;min-height:1.55em}
+.ti{color:#ffd28a;font-weight:600}
+.cur{display:inline-block;width:.55em;height:1.05em;background:#d6d6d6;vertical-align:-.18em;animation:blk 1s steps(1) infinite}
+@keyframes blk{50%{opacity:0}}
+/* gyakorlat a jegyzetben */
+.gy{border:2px solid #65a30d;border-radius:12px;padding:14px 18px 10px;margin:22px 0;max-width:none;background:light-dark(#f6fbec,#0d2f2a)}
+.gy>h4{font:700 18px "Space Grotesk",sans-serif;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.gy>h4 span{font:700 12px Inter,sans-serif;background:#65a30d;color:#fff;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.gy .con{margin:10px 0 12px}
+.gy details{background:var(--bg);max-width:none}
+.gy details .cb{margin-bottom:8px}
+/* lépésenként futó kód */
+.stp .lab-row{align-items:stretch}
+.stp .lc{min-height:100%}
+.stp .lc div{border-left:4px solid transparent;padding-left:6px}
+.stp .lc .on{border-left-color:#ffd28a}
+.stp .lc i{display:inline-block;width:24px;color:#5f8593;font-style:normal;user-select:none}
+.mem{display:flex;flex-wrap:wrap;gap:8px;min-height:62px;margin:0 0 10px}
+.mem div{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;font:13px "JetBrains Mono",monospace;min-width:84px;background:var(--bg)}
+.mem div b{display:block;background:var(--ice);padding:3px 9px;font-weight:600}
+.mem div b small{color:var(--mute);font-weight:400}
+.mem div span{display:block;padding:5px 9px;white-space:pre}
+.mem div.new{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33}
+.mem p{margin:0;color:var(--mute);font-size:14px;align-self:center}
+.stp .con{margin:0;min-height:92px}
+.stp .say{min-height:3.2em;margin:12px 0 0}
+.bt{font:600 14px Inter,sans-serif;background:var(--teal);color:light-dark(#fff,#06222e);border:0;border-radius:8px;padding:9px 16px;min-height:40px;cursor:pointer}
+.bt.g{background:var(--ice);color:var(--ink)}
+.bt:disabled{opacity:.4;cursor:default}
+.bt:focus-visible,.seg button:focus-visible,.presets button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+/* hibakereső: kattints a hibás sorra */
+.hk .lc div{cursor:pointer}
+.hk .lc div:hover{background:#17404d}
+.hk .lc .jo{background:#1f6a3f}.hk .lc .rossz{background:#7a2a45}
+.hk .say{min-height:4.8em;margin:12px 0 0}
+.kv{list-style:none;padding:0;margin:0}
+.kv>li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;max-width:none}
+.kv .o{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.kv .o button{font:14px "JetBrains Mono",monospace;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+.kv .o .jo{background:#1f7a45;border-color:#1f7a45;color:#fff}.kv .o .rossz{background:#b3264f;border-color:#b3264f;color:#fff}
+.kv .m{margin:8px 0 0;font-size:15px}
+kbd{font:600 12.5px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.lab input[type=text]:focus-visible{outline:2px solid var(--teal)}
+.elist{border:1px solid var(--line);border-radius:8px;margin:10px 0 0;overflow:hidden;font-size:14px}
+.elist .eh{background:var(--ice);padding:6px 12px;font-weight:600}
+.elist .eh b{color:light-dark(#b3264f,#ff8fa3);margin-left:10px;font-weight:600}
+.elist button{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:7px 12px;min-height:34px;cursor:pointer}
+.elist button:hover,.elist button:focus-visible{background:var(--ice);outline:none}
+.elist button span:first-child{color:light-dark(#b3264f,#ff8fa3)}
+.elist p{margin:0;padding:8px 12px;color:var(--green)}
+/* Visual Studio-makett */
+.vs{border:1px solid #3b3b44;border-radius:10px;overflow:hidden;background:#1f1f24;color:#d6d6dc;font:13px/1.45 "Segoe UI",Inter,sans-serif;display:grid;grid-template:"m m" auto "t t" auto "e s" minmax(210px,auto) "l l" auto/minmax(0,1fr) minmax(150px,230px);gap:5px;padding:5px;box-shadow:0 10px 30px #06222e2e}
+.vs button{all:unset;box-sizing:border-box;background:#2b2b31;border:2px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer;overflow:hidden}
+.vs button:hover{border-color:#7a7ae0}
+.vs button:focus-visible{border-color:#fff}
+.vs button[aria-pressed=true]{border-color:#ffd28a;box-shadow:0 0 0 2px #ffd28a55}
+.vs .m{grid-area:m;white-space:nowrap}
+.vs .t{grid-area:t;display:flex;flex-wrap:wrap;gap:5px;padding:0}
+.vs .t button{background:#2b2b31}
+.vs .e{grid-area:e;display:flex;flex-direction:column;gap:5px}
+.vs .e .tab{padding:3px 12px;align-self:flex-start;border-radius:6px 6px 0 0}
+.vs .e .ed{flex:1;font:12.5px/1.6 "JetBrains Mono",monospace;white-space:pre;overflow:auto;background:#1a1a1e}
+.vs .s{grid-area:s;font-size:12.5px;white-space:pre;display:flex;flex-direction:column;justify-content:flex-start;padding-top:8px}
+.vs .s .fa{display:block;margin-top:6px}
+.vs .l{grid-area:l;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vs .k{color:#569cd6}.vs .tp{color:#4ec9b0}.vs .st{color:#d69d85}.vs .fz{color:#dcdcaa}.vs .zo{color:#7bd88f}
+.vs .hd{color:#9d9dab;display:block;font:600 11.5px "Segoe UI",Inter,sans-serif}
+.vsay{min-height:5.2em;margin:12px 0 0}
+@media(max-width:640px){.vs{grid-template:"m" auto "t" auto "e" auto "s" auto "l" auto/minmax(0,1fr)}.vs .l{grid-template-columns:1fr}.vs .m{white-space:normal}}
+.sx{border:1px solid var(--line);border-radius:8px;padding:8px;font:14px "Segoe UI",Inter,sans-serif}
+.sx button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:6px 10px 6px 22px;border-radius:5px;cursor:pointer;min-height:34px}
+.sx button[aria-pressed=true]{background:var(--ice);outline:1px solid var(--teal)}
+.sx button.fo{font-weight:700}
+.dlg{background:#f7f7f7;color:#111;border:1px solid #888;border-radius:8px;padding:14px 16px;font:14px "Segoe UI",Inter,sans-serif;max-width:430px;box-shadow:0 8px 24px #0004}
+.dlg p{margin:0 0 12px}
+.dlg button{font:inherit;border:1px solid #888;background:#e6e6e6;color:#111;border-radius:4px;padding:5px 22px;min-height:32px;margin-right:8px;cursor:pointer}
+.dlg button:hover{border-color:#0067c0;background:#e0eef9}
+.lc .kj{background:#2f5f86;border-radius:2px}
+.oszto{height:26px;border-radius:13px;background:linear-gradient(90deg,var(--teal) var(--p),var(--ice) var(--p));margin:6px 0 10px}
+.nevki{font:15px/1.5 Inter,sans-serif;margin:0}
+.nevki li{margin:3px 0;list-style:none}
+.nevki .y{color:var(--green)}.nevki .n{color:light-dark(#b3264f,#ff8fa3)}.nevki .w{color:light-dark(#9a5b00,#ffd28a)}
+/* melyik ág fut le? */
+.agak{display:grid;gap:6px;margin:10px 0}
+.agak div{display:grid;grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:7px 12px;font:14px "JetBrains Mono",monospace;transition:all .15s}
+.agak div span:nth-child(2){font:600 13px Inter,sans-serif;color:var(--mute)}
+.agak div.ig{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33;background:light-dark(#f6fbec,#0d2f2a)}
+.agak div.ki{opacity:.45}
+@media(max-width:600px){.agak div{grid-template-columns:1fr}}
+.igt td:not(:first-child),.igt th:not(:first-child){text-align:center}
+.igt .on td{background:var(--ice)}
+.szal{display:grid;gap:3px;justify-content:start}
+.szal div{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 13px "JetBrains Mono",monospace;background:var(--bg);color:transparent}
+.szal div.k{background:var(--ice);color:var(--ink)}
+.szal div.a{background:#ffd28a;color:#06222e;border-color:#c98a1d}
+.hiszt{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1.5px solid var(--line);margin:10px 0 0}
+.hiszt div{flex:1;background:var(--teal);border-radius:5px 5px 0 0;min-height:1px;position:relative;transition:height .2s}
+.hiszt div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+.hcim{display:flex;gap:8px;font:13px "JetBrains Mono",monospace;color:var(--mute);margin:4px 0 0}
+.hcim span{flex:1;text-align:center}
+/* hibakereső-makett */
+.dbtn small{font-weight:400;opacity:.85}
+.dgr2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.dgr2{grid-template-columns:minmax(0,1fr)}}
+.dcode{background:#1a1a1e;color:#e6eef2;border-radius:8px;padding:8px 0;font:13px/1.6 "JetBrains Mono",monospace;overflow-x:auto}
+.dcode div{display:flex;align-items:center;white-space:pre;padding-right:14px;width:max-content;min-width:100%}
+.dcode div button{all:unset;flex:none;width:26px;height:21px;cursor:pointer;background:#2b2b31;display:grid;place-items:center}
+.dcode div button:disabled{cursor:default}
+.dcode div button::before{content:"";width:12px;height:12px;border-radius:50%;background:transparent}
+.dcode div button:not(:disabled):hover::before,.dcode div button:focus-visible::before{background:#7a3b46}
+.dcode div button.bp::before{background:#e5334b!important}
+.dcode i{font-style:normal;color:#6f7f88;width:30px;text-align:right;margin-right:12px;flex:none;user-select:none}
+.dcode .most span{background:#ffe08a;color:#111;border-radius:2px}.dcode .most span *{color:#111!important}
+.dcode .most button{position:relative}.dcode .most button::after{content:"➜";position:absolute;left:8px;top:0;color:#ffd84d;font-size:15px;line-height:21px}
+.dpan{display:flex;flex-direction:column;gap:8px}
+.dpan .con{margin:0;min-height:80px}
+.dt{font:600 12px Inter,sans-serif;background:var(--ice);padding:4px 10px;border-radius:6px 6px 0 0;margin-top:2px}
+.dlist table{font:13px "JetBrains Mono",monospace;margin:0 0 6px;border:1px solid var(--line)}
+.dlist td{padding:4px 10px}.dlist td:first-child{width:48%;border-right:1px solid var(--line)}
+.dlist .valt td:last-child{color:light-dark(#c8102e,#ff8fa3);font-weight:600}
+.ures{color:var(--mute)}
+.dstack{font:13px/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px}.dstack:empty{display:none}.dstack>div:not(.dt){padding:0 10px}
+.dcode .most.kiv span{background:#ffb3bd}
+.exc{margin-top:8px;border:1px solid #e5334b;border-left-width:5px;border-radius:6px;padding:8px 12px;font-size:14px}.exc:empty{display:none}
+.dcode u{text-decoration:none}.dbg .con pre{white-space:pre-wrap;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+/* futtatható Python */
+.pygomb{display:flex;flex-wrap:wrap;gap:8px;margin:-10px 0 12px}
+.pyb{font:600 13.5px Inter,sans-serif;background:#4f5b93;color:#fff;border:0;border-radius:8px;padding:7px 13px;min-height:36px;cursor:pointer}
+.pyb.g{background:var(--ice);color:var(--ink);border:1px solid var(--line)}.pyb.z{background:#4d7c0f}
+.pyb:hover{filter:brightness(1.12)}.pyb:disabled{opacity:.5;cursor:default}
+.pyb:focus-visible,.sorba button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+.pygomb+.con{margin-top:0}.con+.pymagy{margin:-8px 0 18px}
+.pymagy{background:light-dark(#fff4f7,#3a1a28);border-left:4px solid var(--pink);border-radius:0 8px 8px 0;padding:8px 14px;max-width:none;font-size:15px}
+.halv{color:#9a9a9a;font-weight:400}
+.pyhiba{color:#ff8fa3}
+.con pre:has(.pybe){overflow-x:auto}
+.pybe{font:600 14px/1.4 "JetBrains Mono",Consolas,monospace;background:#1d1d1d;color:#ffd28a;border:0;border-bottom:2px solid #ffd28a;padding:1px 6px;width:min(60%,320px);outline:none;border-radius:3px 3px 0 0}
+.pybe:focus{background:#2a2618}
+.pyed{position:relative;border-radius:8px;background:var(--code);overflow:hidden;box-shadow:inset 0 0 0 1.5px #4f5b93}
+.pyed pre,.pyed textarea{font:14px/1.55 "JetBrains Mono",Consolas,monospace!important;padding:14px 16px!important;margin:0!important;white-space:pre!important;tab-size:4;letter-spacing:0;border:0;width:100%}
+.pyed pre{background:none!important;color:#e6f1f4;overflow:hidden;border-radius:0!important}
+.pyed pre code{font:inherit!important;background:none;padding:0;overflow-wrap:normal;white-space:pre}
+.pyed textarea{display:block;position:absolute;inset:0;height:100%;background:transparent;color:transparent;caret-color:#ffd28a;resize:none;outline:none;overflow-x:auto;overflow-y:hidden}
+.pyed:focus-within{box-shadow:inset 0 0 0 2px #ffd28a}
+.pyed textarea::selection{background:#8f9bd666;color:transparent}
+.ird{margin:12px 0}
+.irdc{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 5px}
+.ird .pygomb{margin:10px 0}
+.ered{margin:6px 0;max-width:none;font-size:15px}.ered:empty{display:none}
+.ered.jo{color:var(--green);font-weight:600}.ered.rossz{color:light-dark(#a61e46,#ff9db1)}
+.ossz{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 0;color:var(--ink);align-items:baseline;font-size:14px}
+.sorv{white-space:pre;overflow-x:auto;display:block}
+.link{font:inherit;background:none;border:0;color:var(--teal);text-decoration:underline;cursor:pointer;padding:4px}
+.sorba ol{list-style:none;padding:0;margin:0}
+.sorba li{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:8px;padding:5px 6px 5px 12px;margin:6px 0;max-width:none;background:var(--bg)}
+.sorba li span{flex:1}.sorba li .k{font:14px/1.5 "JetBrains Mono",monospace;background:#0b1f27;color:#e6eef2;border-radius:5px;padding:4px 10px;white-space:pre;overflow-x:auto}
+.sorba li button{border:1px solid var(--line);background:var(--ice);color:var(--ink);border-radius:6px;width:36px;height:34px;cursor:pointer;flex:none}.sorba li button:disabled{opacity:.3;cursor:default}
+.sorba li.jo{border-color:#65a30d}.sorba li.rossz{border-color:#e0406b;box-shadow:0 0 0 3px #e0406b33}
+.gy details .cb.fut{margin-bottom:18px}.ird .pyed pre{min-height:72px}
+.dbt{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.dbt button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif}
+.dbt button small{display:block;font:400 11.5px "JetBrains Mono",monospace;opacity:.75}
+.dbt button:disabled{opacity:.4;cursor:default}
+.dbt button:focus-visible,.dbg .bp:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+.dbg .lc div{padding-left:4px}
+.dbg .lc .on{background:#5b5312}
+.dbg .lc i{display:inline-block;width:26px;color:#8fb3c0;font-style:normal;user-select:none}
+.dbg .bp{width:22px;height:18px;padding:0;margin-right:4px;border:0;background:none;cursor:pointer;vertical-align:middle;position:relative}
+.dbg .bp::after{content:"";position:absolute;left:5px;top:3px;width:12px;height:12px;border-radius:50%;background:#e5484d;opacity:0}
+.dbg .bp:hover:not(:disabled)::after{opacity:.45}.dbg .bp.be::after{opacity:1}
+.dbg .bp:disabled{cursor:default}
+.dbf{font:600 12px Inter,sans-serif;letter-spacing:.06em;margin:0 0 6px}
+.dbg .mem{min-height:64px}
+.pyfajl{display:block;margin:10px 0 4px;padding:8px 12px;border:1px dashed #6f8f9b;border-radius:8px;color:#f0e6c8}.pyfajl b{display:block;font:600 12px Inter,sans-serif;color:#9fd0e0;margin-bottom:3px}.pyfajl b::before{content:"Kiírt fájl: "}.token.adat{color:#f0e6c8}
+
+/* a futás eredménye: Böngésző / Forráskód */
+.eri{border:1.5px solid var(--line);border-radius:10px;overflow:hidden;margin:-4px 0 18px;background:var(--bg)}
+.pygomb+.eri{margin-top:0}.gy .eri{margin:10px 0 12px}
+.eri .et{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--ice);padding:6px 8px;font:13px Inter,sans-serif}
+.eri .et button{font:600 13px Inter,sans-serif;border:1px solid transparent;background:none;color:var(--ink);border-radius:7px;padding:5px 11px;min-height:32px;cursor:pointer}
+.eri .et button[aria-pressed=true]{background:var(--bg);border-color:var(--line)}
+.eri .et button:focus-visible{outline:3px solid var(--pink);outline-offset:-1px}
+.eri .cimsor{flex:1 1 150px;font:12.5px "JetBrains Mono",monospace;color:var(--mute);background:var(--bg);border-radius:20px;padding:4px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eri .all{color:var(--mute);margin-left:auto}
+.eri iframe{display:block;width:100%;height:60px;border:0;background:#fff}
+.eri pre{margin:0;background:#0c0c0c;color:#d6d6d6;padding:10px 14px 12px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;white-space:pre;overflow-x:auto;min-height:2.6em;max-height:520px}
+.eri+.pymagy{margin:-8px 0 18px}
+/* nyelvek egymás mellett */
+.nyelvek{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;margin:14px 0 18px}
+.nyelvek>div{background:var(--code);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.nyelvek b{font:700 12px Inter,sans-serif;padding:6px 12px;background:#173a47;color:#d7e9ef}
+.nyelvek .php b{background:#4f5b93;color:#fff}
+.nyelvek pre{margin:0;padding:10px 12px 12px;font:13px/1.55 "JetBrains Mono",Consolas,monospace;color:#e6f1f4;overflow-x:auto}
+.nyelvek pre code{background:none;padding:0;font:inherit;overflow-wrap:normal}
+.mcim{margin:12px 0 6px;font-weight:600;font-size:15px}.mcim+.eri{margin-top:0!important}
+/* fájlfülek */
+.ft{display:flex;overflow-x:auto;scrollbar-width:thin;gap:4px;padding:0 6px}
+.ft button{font:600 13px "JetBrains Mono",monospace;border:0;border-radius:8px 8px 0 0;background:var(--ice);color:var(--mute);padding:7px 13px;min-height:34px;flex:none;cursor:pointer}
+.ft button[aria-pressed=true]{background:var(--code);color:#e6f1f4;box-shadow:inset 0 2px 0 #8f9bd6}
+.ft button:focus-visible{outline:3px solid var(--pink);outline-offset:-2px}
+.cb.mf .copy{top:44px}.cb.mf .fn~.copy{top:66px}.mfn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:8px 0 4px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Adatlista táblázatban és kártyákon</h1>
+    <p class="lead">Ugyanaz a tömb kétféle ruhában: táblázatként, ha összehasonlítani kell, kártyákon, ha nézegetni. Közben megtanulunk valamit, ami nélkül egyetlen oldal sem mehet ki a netre: a biztonságos kiírást.</p>
+    <p class="meta">PHP alapok · 6. rész · PHP 8.5 · példa: a Lemezbolt katalógusa</p>
+<div class="lab" id="biLab"><h4>Próbáld ki: mit csinál a böngésző a kiírt szöveggel?</h4>
+<style>.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start}.big iframe{width:100%;height:170px;border:1.5px solid var(--line);border-radius:10px;background:#fff}.big p{margin:0 0 6px;font:600 13px Inter,sans-serif;color:var(--mute)}.big .lc{min-height:170px}</style>
+<div class="presets" id="biB"></div><div class="presets" id="biV"><button type="button">&lt;?= $cim ?&gt;</button><button type="button">&lt;?= htmlspecialchars($cim) ?&gt;</button></div>
+<div class="big"><div><p>Ezt küldi a PHP</p><div class="lc" id="biK"></div></div><div><p>Ezt látja a vevő</p><iframe id="biF" sandbox="" title="A böngésző nézete"></iframe></div></div>
+<p class="say" id="biS" aria-live="polite" style="min-height:4.8em;margin:12px 0 0"></p></div>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. htmlspecialchars, kártya, alt)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#tablazat">1. Táblázat</a><a href="#biztonsag">2. Biztonságos kiírás</a><a href="#kartya">3. Kártyák</a><a href="#resz">4. Kártya külön fájlban</a><a href="#hianyos">5. Üres és hiányos</a><a href="#pelda">6. Teljes példa</a><a href="#hibak">7. Hibák</a><a href="#kerdesek">8. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="tablazat" data-toc="1. Táblázat"><div class="wrap">
+<h2>1. Lista táblázatban</h2>
+<p class="point">A fejléc egyszer kell, a sor annyiszor, ahány elem van. Ennyi az egész.</p>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+$lemezek = [
+    ["cim" =&gt; "Éjjeli járat", "ev" =&gt; 2024, "ar" =&gt; 5990],
+    ["cim" =&gt; "Hajnali köd", "ev" =&gt; 2025, "ar" =&gt; 4490],
+    ["cim" =&gt; "Forgószél", "ev" =&gt; 2023, "ar" =&gt; 12990],
+];
+?&gt;
+&lt;table border="1" cellpadding="6"&gt;
+    &lt;thead&gt;
+        &lt;tr&gt;&lt;th&gt;#&lt;/th&gt;&lt;th&gt;Cím&lt;/th&gt;&lt;th&gt;Év&lt;/th&gt;&lt;th&gt;Ár&lt;/th&gt;&lt;/tr&gt;
+    &lt;/thead&gt;
+    &lt;tbody&gt;
+        &lt;?php foreach ($lemezek as $i =&gt; $lemez): ?&gt;
+            &lt;tr&gt;
+                &lt;td&gt;&lt;?= $i + 1 ?&gt;.&lt;/td&gt;
+                &lt;td&gt;&lt;?= $lemez["cim"] ?&gt;&lt;/td&gt;
+                &lt;td&gt;&lt;?= $lemez["ev"] ?&gt;&lt;/td&gt;
+                &lt;td align="right"&gt;&lt;?= number_format($lemez["ar"], 0, ",", " ") ?&gt; Ft&lt;/td&gt;
+            &lt;/tr&gt;
+        &lt;?php endforeach ?&gt;
+    &lt;/tbody&gt;
+&lt;/table&gt;</code></pre></div><div class="eri" data-nez="b"><pre>&lt;table border="1" cellpadding="6"&gt;
+    &lt;thead&gt;
+        &lt;tr&gt;&lt;th&gt;#&lt;/th&gt;&lt;th&gt;Cím&lt;/th&gt;&lt;th&gt;Év&lt;/th&gt;&lt;th&gt;Ár&lt;/th&gt;&lt;/tr&gt;
+    &lt;/thead&gt;
+    &lt;tbody&gt;
+                    &lt;tr&gt;
+                &lt;td&gt;1.&lt;/td&gt;
+                &lt;td&gt;Éjjeli járat&lt;/td&gt;
+                &lt;td&gt;2024&lt;/td&gt;
+                &lt;td align="right"&gt;5 990 Ft&lt;/td&gt;
+            &lt;/tr&gt;
+                    &lt;tr&gt;
+                &lt;td&gt;2.&lt;/td&gt;
+                &lt;td&gt;Hajnali köd&lt;/td&gt;
+                &lt;td&gt;2025&lt;/td&gt;
+                &lt;td align="right"&gt;4 490 Ft&lt;/td&gt;
+            &lt;/tr&gt;
+                    &lt;tr&gt;
+                &lt;td&gt;3.&lt;/td&gt;
+                &lt;td&gt;Forgószél&lt;/td&gt;
+                &lt;td&gt;2023&lt;/td&gt;
+                &lt;td align="right"&gt;12 990 Ft&lt;/td&gt;
+            &lt;/tr&gt;
+            &lt;/tbody&gt;
+&lt;/table&gt;</pre></div></div>
+<ul>
+<li>A <code>foreach</code> a <code>&lt;tbody&gt;</code>-n <b>belül</b> van. Ha kívülre kerül, minden sor külön táblatörzset kap.</li>
+<li>A számokat igazítsd jobbra, különben az 5 990 és a 12 990 nem összehasonlítható. Bootstrappel: <code>class="text-end"</code>.</li>
+<li>A <code>$i</code> a tömb kulcsa. Sorszámnak csak addig jó, amíg a kulcsok 0-tól folyamatosak (7. rész).</li>
+</ul>
+<h3>Táblázat vagy kártya?</h3>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>Táblázat</th><th>Kártya</th></tr></thead><tbody>
+<tr><td><b>Mire jó?</b></td><td>keresni, összehasonlítani</td><td>nézegetni, választani</td></tr>
+<tr><td><b>Milyen adathoz?</b></td><td>sok rövid adat, számok</td><td>kép, hosszabb szöveg, kevés szám</td></tr>
+<tr><td><b>Telefonon</b></td><td>vízszintesen görgetni kell</td><td>egymás alá rendeződnek</td></tr>
+<tr><td><b>Példa</b></td><td>leltár, tabella, rendelések</td><td>termékek, filmek, felhasználók</td></tr>
+</tbody></table></div>
+<div class="gy"><h4><span>Gyakorlat 6.1</span>Maratoni eredmények</h4>
+<p>Készíts táblázatot a futókból: helyezés, név, idő. Fejléc is legyen. A tömb már célba érkezési sorrendben van. Az első három sora <code>class="erem"</code>, a többié <code>class=""</code> (ezt a <b>Forráskód</b> fülön látod).</p>
+<p class="mcim">Ilyen legyen az eredmény:</p><div class="eri" data-nez="b"><pre>&lt;table&gt;
+    &lt;thead&gt;
+        &lt;tr&gt;&lt;th&gt;Helyezés&lt;/th&gt;&lt;th&gt;Név&lt;/th&gt;&lt;th&gt;Idő&lt;/th&gt;&lt;/tr&gt;
+    &lt;/thead&gt;
+    &lt;tbody&gt;
+                    &lt;tr class="erem"&gt;
+                &lt;td&gt;1&lt;/td&gt;
+                &lt;td&gt;Nagy Lilla&lt;/td&gt;
+                &lt;td&gt;2:48:10&lt;/td&gt;
+            &lt;/tr&gt;
+                    &lt;tr class="erem"&gt;
+                &lt;td&gt;2&lt;/td&gt;
+                &lt;td&gt;Kiss Ádám&lt;/td&gt;
+                &lt;td&gt;2:51:33&lt;/td&gt;
+            &lt;/tr&gt;
+                    &lt;tr class="erem"&gt;
+                &lt;td&gt;3&lt;/td&gt;
+                &lt;td&gt;Tóth Zoé&lt;/td&gt;
+                &lt;td&gt;2:51:40&lt;/td&gt;
+            &lt;/tr&gt;
+                    &lt;tr class=""&gt;
+                &lt;td&gt;4&lt;/td&gt;
+                &lt;td&gt;Varga Bence&lt;/td&gt;
+                &lt;td&gt;3:04:02&lt;/td&gt;
+            &lt;/tr&gt;
+            &lt;/tbody&gt;
+&lt;/table&gt;</pre></div>
+<div id="ird1"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+$futok = [
+    ["nev" =&gt; "Nagy Lilla", "ido" =&gt; "2:48:10"],
+    ["nev" =&gt; "Kiss Ádám", "ido" =&gt; "2:51:33"],
+    ["nev" =&gt; "Tóth Zoé", "ido" =&gt; "2:51:40"],
+    ["nev" =&gt; "Varga Bence", "ido" =&gt; "3:04:02"],
+];
+?&gt;
+&lt;table&gt;
+    &lt;thead&gt;
+        &lt;tr&gt;&lt;th&gt;Helyezés&lt;/th&gt;&lt;th&gt;Név&lt;/th&gt;&lt;th&gt;Idő&lt;/th&gt;&lt;/tr&gt;
+    &lt;/thead&gt;
+    &lt;tbody&gt;
+        &lt;?php foreach ($futok as $i =&gt; $futo): ?&gt;
+            &lt;tr class="&lt;?= $i &lt; 3 ? "erem" : "" ?&gt;"&gt;
+                &lt;td&gt;&lt;?= $i + 1 ?&gt;&lt;/td&gt;
+                &lt;td&gt;&lt;?= $futo["nev"] ?&gt;&lt;/td&gt;
+                &lt;td&gt;&lt;?= $futo["ido"] ?&gt;&lt;/td&gt;
+            &lt;/tr&gt;
+        &lt;?php endforeach ?&gt;
+    &lt;/tbody&gt;
+&lt;/table&gt;</code></pre></div></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="biztonsag" data-toc="2. Biztonságos kiírás"><div class="wrap">
+<h2>2. Biztonságos kiírás: htmlspecialchars</h2>
+<p class="point">Eddig minden szöveget mi írtunk a kódba. Mostantól az adat máshonnan jön, és nem bízhatsz benne.</p>
+<p>JavaScriptben ismered a különbséget. A PHP-ban ugyanez a választás, csak itt az <b>alapeset a veszélyes</b>:</p>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>JavaScript</th><th>PHP-sablon</th></tr></thead><tbody>
+<tr><td>HTML-ként értelmezi</td><td><code>elem.innerHTML = cim</code></td><td><code>&lt;?= $cim ?&gt;</code></td></tr>
+<tr><td>szövegként írja ki</td><td><code>elem.textContent = cim</code></td><td><code>&lt;?= htmlspecialchars($cim) ?&gt;</code></td></tr>
+</tbody></table></div>
+<p>A <code>htmlspecialchars</code> öt jelet cserél le olyan kódra, amelyet a böngésző jelként rajzol ki:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Jel</th><th>Ebből lesz</th><th>Miért veszélyes?</th></tr></thead><tbody>
+<tr><td><code>&lt;</code> és <code>&gt;</code></td><td><code>&amp;lt;</code> és <code>&amp;gt;</code></td><td>elemet nyit és zár</td></tr>
+<tr><td><code>"</code> és <code>'</code></td><td><code>&amp;quot;</code> és <code>&amp;#039;</code></td><td>lezárja az attribútumot</td></tr>
+<tr><td><code>&amp;</code></td><td><code>&amp;amp;</code></td><td>kódot kezd</td></tr>
+</tbody></table></div>
+<p>Mivel minden oldalon tucatszor kell, rövid nevet adunk neki. Az <code>e</code> az <i>escape</i> szóból jön, és a Laravelben is pontosan így hívják:</p>
+<div><div class="cb fut mf"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php
+require_once "functions.php";
+
+$hozzaszolasok = [
+    ["nev" =&gt; "Lilla", "szoveg" =&gt; "Nekem &lt;b&gt;nagyon&lt;/b&gt; tetszett!"],
+    ["nev" =&gt; "O'Hara", "szoveg" =&gt; "3 &lt; 5, tehát ez a lemez jobb."],
+    ["nev" =&gt; "Rossz Aurél", "szoveg" =&gt; "&lt;h1&gt;A bolt bezárt&lt;/h1&gt;&lt;script&gt;alert('hoppá')&lt;/script&gt;"],
+];
+?&gt;
+&lt;h3&gt;Hozzászólások&lt;/h3&gt;
+&lt;?php foreach ($hozzaszolasok as $h): ?&gt;
+    &lt;p&gt;&lt;b&gt;&lt;?= e($h["nev"]) ?&gt;&lt;/b&gt;: &lt;?= e($h["szoveg"]) ?&gt;&lt;/p&gt;
+&lt;?php endforeach ?&gt;</code></pre><div class="mfn">functions.php</div><pre data-f="functions.php"><code class="language-php">&lt;?php
+
+function e(?string $szoveg): string {
+    return htmlspecialchars($szoveg ?? "");
+}</code></pre></div><div class="eri" data-nez="b"><pre>&lt;h3&gt;Hozzászólások&lt;/h3&gt;
+    &lt;p&gt;&lt;b&gt;Lilla&lt;/b&gt;: Nekem &amp;lt;b&amp;gt;nagyon&amp;lt;/b&amp;gt; tetszett!&lt;/p&gt;
+    &lt;p&gt;&lt;b&gt;O&amp;#039;Hara&lt;/b&gt;: 3 &amp;lt; 5, tehát ez a lemez jobb.&lt;/p&gt;
+    &lt;p&gt;&lt;b&gt;Rossz Aurél&lt;/b&gt;: &amp;lt;h1&amp;gt;A bolt bezárt&amp;lt;/h1&amp;gt;&amp;lt;script&amp;gt;alert(&amp;#039;hoppá&amp;#039;)&amp;lt;/script&amp;gt;&lt;/p&gt;
+</pre></div></div>
+<p>Nyomd meg az <b>Átírom</b> gombot, vedd ki az <code>e</code> hívást a szöveg elől, és futtasd újra! Ezt a támadást <b>XSS</b>-nek hívják (<i>cross-site scripting</i>): valaki a te oldaladon keresztül juttat kódot mások böngészőjébe.</p>
+<h3>Mikor kell, és mikor nem?</h3>
+<ul>
+<li><b>Mindig kiíráskor</b>, közvetlenül a <code>&lt;?=</code> után. Nem beolvasáskor, és nem mentés előtt: az adat maradjon eredeti.</li>
+<li><b>Minden szövegnél</b>, amely változóból jön. Nem kell eldönteni, melyik „megbízható”: ma a te tömböd, holnap egy űrlap.</li>
+<li><b>Attribútumban is</b>, és az attribútum értéke legyen mindig idézőjelek között.</li>
+<li><b>Egyszer.</b> Ha kétszer hívod, a látogató <code>Rock &amp;amp; Roll</code> feliratot lát.</li>
+<li><b>Számnál</b> nem muszáj: az <code>arFt($ar)</code> eredményében nem lehet veszélyes jel.</li>
+</ul>
+<h3>HTML-t adó függvények</h3>
+<p>Az 5. részben írt <code>jelveny</code> HTML-t ad vissza, ezért az eredményére <b>nem</b> szabad <code>e</code>-t hívni, különben a <code>&lt;span&gt;</code> is szöveggé válik. A függvénynek kell belül megvédenie azt, amit kapott:</p>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+function e(?string $szoveg): string {
+    return htmlspecialchars($szoveg ?? "");
+}
+
+function jelveny(string $szoveg, string $szin = "gray"): string {
+    return "&lt;span style='background: $szin; color: white; padding: 2px 10px; border-radius: 12px'&gt;" . e($szoveg) . "&lt;/span&gt;";
+}
+?&gt;
+&lt;p&gt;Jó: &lt;?= jelveny("R&amp;B", "crimson") ?&gt; &lt;?= jelveny("drum &lt; bass", "navy") ?&gt;&lt;/p&gt;
+&lt;p&gt;Rossz: &lt;?= e(jelveny("R&amp;B", "crimson")) ?&gt;&lt;/p&gt;</code></pre></div><div class="eri" data-nez="b"><pre>&lt;p&gt;Jó: &lt;span style='background: crimson; color: white; padding: 2px 10px; border-radius: 12px'&gt;R&amp;amp;B&lt;/span&gt; &lt;span style='background: navy; color: white; padding: 2px 10px; border-radius: 12px'&gt;drum &amp;lt; bass&lt;/span&gt;&lt;/p&gt;
+&lt;p&gt;Rossz: &amp;lt;span style=&amp;#039;background: crimson; color: white; padding: 2px 10px; border-radius: 12px&amp;#039;&amp;gt;R&amp;amp;amp;B&amp;lt;/span&amp;gt;&lt;/p&gt;</pre></div></div>
+<div class="note"><p><b>Jegyezd meg így:</b> aki a HTML-jeleket írja, az felel az értékek védelméért. A sablonban te írod őket, tehát te hívod az <code>e</code>-t. A <code>jelveny</code> függvényben a függvény írja, tehát ott a helye.</p></div>
+<div id="kvE"><h4>Kell ide e()?</h4></div>
+<div class="gy"><h4><span>Gyakorlat 6.2</span>Vendégkönyv</h4>
+<p>Az oldal működik, de az utolsó bejegyzés szétveri. Írj <code>e</code> függvényt, és használd mindenhol, ahol kell.</p>
+<p class="mcim">Ilyen legyen az eredmény:</p><div class="eri" data-nez="b"><pre>    &lt;h4&gt;Lilla (Győr)&lt;/h4&gt;
+    &lt;p&gt;Szép bolt!&lt;/p&gt;
+    &lt;h4&gt;Kovács &amp;amp; Fia (Sopron)&lt;/h4&gt;
+    &lt;p&gt;Jövünk máskor is :)&lt;/p&gt;
+    &lt;h4&gt;&amp;lt;u&amp;gt;Vicces&amp;lt;/u&amp;gt; (Pécs)&lt;/h4&gt;
+    &lt;p&gt;Figyelj: &amp;lt;!-- ez itt a vége&lt;/p&gt;
+&lt;p&gt;Összesen 3 bejegyzés.&lt;/p&gt;</pre></div>
+<div id="ird2"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+$bejegyzesek = [
+    ["nev" =&gt; "Lilla", "varos" =&gt; "Győr", "szoveg" =&gt; "Szép bolt!"],
+    ["nev" =&gt; "Kovács &amp; Fia", "varos" =&gt; "Sopron", "szoveg" =&gt; "Jövünk máskor is :)"],
+    ["nev" =&gt; "&lt;u&gt;Vicces&lt;/u&gt;", "varos" =&gt; "Pécs", "szoveg" =&gt; "Figyelj: &lt;!-- ez itt a vége"],
+];
+
+function e(?string $szoveg): string {
+    return htmlspecialchars($szoveg ?? "");
+}
+?&gt;
+&lt;?php foreach ($bejegyzesek as $b): ?&gt;
+    &lt;h4&gt;&lt;?= e($b["nev"]) ?&gt; (&lt;?= e($b["varos"]) ?&gt;)&lt;/h4&gt;
+    &lt;p&gt;&lt;?= e($b["szoveg"]) ?&gt;&lt;/p&gt;
+&lt;?php endforeach ?&gt;
+&lt;p&gt;Összesen &lt;?= count($bejegyzesek) ?&gt; bejegyzés.&lt;/p&gt;</code></pre></div></div>
+</details>
+</div>
+<div class="gy"><h4><span>Gyakorlat 6.3</span>Szerkesztő mező</h4>
+<p>A szerkesztő oldalon a mezők a mostani értékkel töltődnek ki, a képnek pedig a lemez címe lesz az <code>alt</code> szövege. Az idézőjelek miatt most mindkettő hibás. Nézd meg a <b>Forráskód</b> fülön, hol törik el, aztán javítsd ki!</p>
+<p class="mcim">Ilyen legyen az eredmény:</p><div class="eri" data-nez="b"><pre>&lt;label&gt;Cím &lt;input name="cim" value="Az &amp;quot;utolsó&amp;quot; villamos"&gt;&lt;/label&gt;
+&lt;label&gt;Előadó &lt;input name="eloado" value="O&amp;#039;Hara &amp;amp; Társai"&gt;&lt;/label&gt;
+&lt;img src="borito.jpg" alt="Az &amp;quot;utolsó&amp;quot; villamos"&gt;</pre></div>
+<div id="ird3"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+$cim = 'Az "utolsó" villamos';
+$eloado = "O'Hara &amp; Társai";
+?&gt;
+&lt;label&gt;Cím &lt;input name="cim" value="&lt;?= htmlspecialchars($cim) ?&gt;"&gt;&lt;/label&gt;
+&lt;label&gt;Előadó &lt;input name="eloado" value="&lt;?= htmlspecialchars($eloado) ?&gt;"&gt;&lt;/label&gt;
+&lt;img src="borito.jpg" alt="&lt;?= htmlspecialchars($cim) ?&gt;"&gt;</code></pre></div></div>
+<p>Az aposztrófos attribútum is jó így, mert az <code>'</code> jelet is lecseréli. A HTML-ben mégis érdemes mindig dupla idézőjelet használni.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="kartya" data-toc="3. Kártyák"><div class="wrap">
+<h2>3. Lista kártyákon</h2>
+<p class="point">Írd meg egyetlen kártya HTML-jét, aztán tedd köré a ciklust.</p>
+<p>A Bootstrap rácsában a <code>foreach</code> az oszlopot ismétli, a <code>row</code> kívül marad:</p>
+<div><div class="cb fut mf"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php
+function e(?string $szoveg): string {
+    return htmlspecialchars($szoveg ?? "");
+}
+
+$lemezek = [
+    ["cim" =&gt; "Éjjeli járat", "leiras" =&gt; "Éjszakai buszok és üres peronok zenéje.", "ar" =&gt; 5990, "borito" =&gt; "kepek/hold.svg"],
+    ["cim" =&gt; "Hajnali köd", "leiras" =&gt; "Halk zongora.", "ar" =&gt; 4490, "borito" =&gt; "kepek/kod.svg"],
+];
+?&gt;
+&lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;div class="container py-3"&gt;
+    &lt;div class="row row-cols-2 row-cols-md-3 g-3"&gt;
+        &lt;?php foreach ($lemezek as $lemez): ?&gt;
+            &lt;div class="col"&gt;
+                &lt;div class="card h-100"&gt;
+                    &lt;img src="&lt;?= e($lemez["borito"]) ?&gt;" alt="&lt;?= e($lemez["cim"]) ?&gt; borítója" class="card-img-top"&gt;
+                    &lt;div class="card-body d-flex flex-column"&gt;
+                        &lt;h5 class="card-title"&gt;&lt;?= e($lemez["cim"]) ?&gt;&lt;/h5&gt;
+                        &lt;p class="small"&gt;&lt;?= e($lemez["leiras"]) ?&gt;&lt;/p&gt;
+                        &lt;p class="mt-auto mb-0 fw-bold"&gt;&lt;?= number_format($lemez["ar"], 0, ",", " ") ?&gt; Ft&lt;/p&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+        &lt;?php endforeach ?&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre><div class="mfn">kepek/hold.svg</div><pre data-f="kepek/hold.svg"><code class="language-markup">&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"&gt;
+    &lt;rect width="200" height="120" fill="#16213e"/&gt;
+    &lt;circle cx="150" cy="38" r="20" fill="#f6e7a1"/&gt;
+    &lt;rect y="92" width="200" height="6" fill="#e94560"/&gt;
+&lt;/svg&gt;</code></pre><div class="mfn">kepek/kod.svg</div><pre data-f="kepek/kod.svg"><code class="language-markup">&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"&gt;
+    &lt;rect width="200" height="120" fill="#b8c9d1"/&gt;
+    &lt;circle cx="60" cy="60" r="24" fill="#f4d9b0"/&gt;
+    &lt;rect y="64" width="200" height="56" fill="#dfe8ec" opacity=".8"/&gt;
+&lt;/svg&gt;</code></pre></div><div class="eri" data-nez="b"><pre>&lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;div class="container py-3"&gt;
+    &lt;div class="row row-cols-2 row-cols-md-3 g-3"&gt;
+                    &lt;div class="col"&gt;
+                &lt;div class="card h-100"&gt;
+                    &lt;img src="kepek/hold.svg" alt="Éjjeli járat borítója" class="card-img-top"&gt;
+                    &lt;div class="card-body d-flex flex-column"&gt;
+                        &lt;h5 class="card-title"&gt;Éjjeli járat&lt;/h5&gt;
+                        &lt;p class="small"&gt;Éjszakai buszok és üres peronok zenéje.&lt;/p&gt;
+                        &lt;p class="mt-auto mb-0 fw-bold"&gt;5 990 Ft&lt;/p&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+                    &lt;div class="col"&gt;
+                &lt;div class="card h-100"&gt;
+                    &lt;img src="kepek/kod.svg" alt="Hajnali köd borítója" class="card-img-top"&gt;
+                    &lt;div class="card-body d-flex flex-column"&gt;
+                        &lt;h5 class="card-title"&gt;Hajnali köd&lt;/h5&gt;
+                        &lt;p class="small"&gt;Halk zongora.&lt;/p&gt;
+                        &lt;p class="mt-auto mb-0 fw-bold"&gt;4 490 Ft&lt;/p&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+            &lt;/div&gt;
+&lt;/div&gt;
+</pre></div></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Osztály</th><th>Mit csinál?</th></tr></thead><tbody>
+<tr><td><code>row-cols-2 row-cols-md-3</code></td><td>telefonon 2, szélesebb képernyőn 3 kártya egy sorban</td></tr>
+<tr><td><code>g-3</code></td><td>térköz a kártyák között</td></tr>
+<tr><td><code>h-100</code></td><td>egy sorban minden kártya egyforma magas</td></tr>
+<tr><td><code>d-flex flex-column</code> és <code>mt-auto</code></td><td>az ár a kártya <b>aljára</b> kerül, akármilyen hosszú a leírás</td></tr>
+</tbody></table></div>
+<p>A kép helye az adatok között van, nem a kódban. Az <code>alt</code> szövegét a képernyőolvasó mondja ki, és ez látszik akkor is, ha a kép nem tölt be.</p>
+<h3>Lista a kártyán belül</h3>
+<p>Ha egy adat maga is tömb (műfajok, platformok, szereplők), még egy ciklus kell, vagy egy <code>implode</code>. Jelvényeknél a ciklus az egyszerűbb, mert minden elemet külön kell megvédeni:</p>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+function e(?string $szoveg): string {
+    return htmlspecialchars($szoveg ?? "");
+}
+
+$szinek = ["rock" =&gt; "crimson", "jazz" =&gt; "navy"];
+$mufajok = ["rock", "R&amp;B", "jazz"];
+?&gt;
+&lt;p&gt;
+    &lt;?php foreach ($mufajok as $mufaj): ?&gt;
+        &lt;span style="background: &lt;?= $szinek[$mufaj] ?? "gray" ?&gt;; color: white; padding: 2px 10px"&gt;&lt;?= e($mufaj) ?&gt;&lt;/span&gt;
+    &lt;?php endforeach ?&gt;
+&lt;/p&gt;
+&lt;p&gt;Felsorolva: &lt;?= e(implode(", ", $mufajok)) ?&gt;&lt;/p&gt;</code></pre></div><div class="eri" data-nez="b"><pre>&lt;p&gt;
+            &lt;span style="background: crimson; color: white; padding: 2px 10px"&gt;rock&lt;/span&gt;
+            &lt;span style="background: gray; color: white; padding: 2px 10px"&gt;R&amp;amp;B&lt;/span&gt;
+            &lt;span style="background: navy; color: white; padding: 2px 10px"&gt;jazz&lt;/span&gt;
+    &lt;/p&gt;
+&lt;p&gt;Felsorolva: rock, R&amp;amp;B, jazz&lt;/p&gt;</pre></div></div>
+<p>A <code>$szinek</code> tömb a <code>match</code> rövid változata: ha az értékhez csak egy szöveg tartozik, elég egy szótár és egy <code>??</code>.</p>
+<div class="gy"><h4><span>Gyakorlat 6.4</span>Csapatkártyák</h4>
+<p>Minden játékosból készüljön egy <code>&lt;div class="kartya"&gt;</code>. Benne <code>&lt;h4&gt;</code>-ben a név, alatta bekezdésben a poszt és a mezszám (<i>kapus, 1</i>), végül minden díjhoz egy <code>&lt;span&gt;</code>. A csapatkapitány kártyája <code>class="kartya kapitany"</code> legyen. A szövegeket védd meg!</p>
+<p class="mcim">Ilyen legyen az eredmény:</p><div class="eri" data-nez="b"><pre>    &lt;div class="kartya "&gt;
+        &lt;h4&gt;Nagy Lilla&lt;/h4&gt;
+        &lt;p&gt;kapus, 1&lt;/p&gt;
+            &lt;/div&gt;
+    &lt;div class="kartya kapitany"&gt;
+        &lt;h4&gt;Tóth &amp;quot;Tigris&amp;quot; Zoé&lt;/h4&gt;
+        &lt;p&gt;csatár, 9&lt;/p&gt;
+                    &lt;span&gt;gólkirály&lt;/span&gt;
+                    &lt;span&gt;a hónap játékosa&lt;/span&gt;
+            &lt;/div&gt;
+</pre></div>
+<div id="ird4"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+$jatekosok = [
+    ["nev" =&gt; "Nagy Lilla", "poszt" =&gt; "kapus", "mez" =&gt; 1, "kapitany" =&gt; false, "dijak" =&gt; []],
+    ["nev" =&gt; "Tóth \"Tigris\" Zoé", "poszt" =&gt; "csatár", "mez" =&gt; 9, "kapitany" =&gt; true, "dijak" =&gt; ["gólkirály", "a hónap játékosa"]],
+];
+
+function e(?string $szoveg): string {
+    return htmlspecialchars($szoveg ?? "");
+}
+?&gt;
+&lt;?php foreach ($jatekosok as $j): ?&gt;
+    &lt;div class="kartya &lt;?= $j["kapitany"] ? "kapitany" : "" ?&gt;"&gt;
+        &lt;h4&gt;&lt;?= e($j["nev"]) ?&gt;&lt;/h4&gt;
+        &lt;p&gt;&lt;?= e($j["poszt"]) ?&gt;, &lt;?= $j["mez"] ?&gt;&lt;/p&gt;
+        &lt;?php foreach ($j["dijak"] as $dij): ?&gt;
+            &lt;span&gt;&lt;?= e($dij) ?&gt;&lt;/span&gt;
+        &lt;?php endforeach ?&gt;
+    &lt;/div&gt;
+&lt;?php endforeach ?&gt;</code></pre></div></div>
+<p>A <code>class="kartya "</code> végén maradó szóköz nem számít. Üres díjlistánál a belső ciklus egyszer sem fut le, külön <code>if</code> nem kell.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="resz" data-toc="4. Kártya külön fájlban"><div class="wrap">
+<h2>4. A kártya külön fájlban</h2>
+<p class="point">Ha a kártya húszsoros, a ciklus közepén elveszik a szem elől. Tedd ki egy saját fájlba!</p>
+<p>Az 5. részben függvényeket és adatokat húztunk be. Ugyanígy <b>HTML-részletet</b> is lehet, akár egy ciklus minden körében. A behúzott fájl látja az ott érvényes változókat, tehát a <code>$lemez</code> mindig az aktuális elem:</p>
+<div><div class="cb fut mf"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php
+require_once "functions.php";
+
+$lemezek = [
+    ["cim" =&gt; "Éjjeli járat", "ar" =&gt; 5990],
+    ["cim" =&gt; "Hajnali köd", "ar" =&gt; 4490],
+    ["cim" =&gt; "Rock &amp; Roll", "ar" =&gt; 3990],
+];
+?&gt;
+&lt;h2&gt;Kínálatunk&lt;/h2&gt;
+&lt;?php foreach ($lemezek as $lemez): ?&gt;
+    &lt;?php require "kartya.php" ?&gt;
+&lt;?php endforeach ?&gt;</code></pre><div class="mfn">kartya.php</div><pre data-f="kartya.php"><code class="language-php">&lt;div style="border: 1px solid gray; padding: 4px 12px; margin: 6px 0"&gt;
+    &lt;h4&gt;&lt;?= e($lemez["cim"]) ?&gt;&lt;/h4&gt;
+    &lt;p&gt;&lt;?= arFt($lemez["ar"]) ?&gt;&lt;/p&gt;
+&lt;/div&gt;</code></pre><div class="mfn">functions.php</div><pre data-f="functions.php"><code class="language-php">&lt;?php
+
+function e(?string $szoveg): string {
+    return htmlspecialchars($szoveg ?? "");
+}
+
+function arFt(float $ar): string {
+    return number_format($ar, 0, ",", " ") . " Ft";
+}</code></pre></div><div class="eri" data-nez="b"><pre>&lt;h2&gt;Kínálatunk&lt;/h2&gt;
+    &lt;div style="border: 1px solid gray; padding: 4px 12px; margin: 6px 0"&gt;
+    &lt;h4&gt;Éjjeli járat&lt;/h4&gt;
+    &lt;p&gt;5 990 Ft&lt;/p&gt;
+&lt;/div&gt;
+    &lt;div style="border: 1px solid gray; padding: 4px 12px; margin: 6px 0"&gt;
+    &lt;h4&gt;Hajnali köd&lt;/h4&gt;
+    &lt;p&gt;4 490 Ft&lt;/p&gt;
+&lt;/div&gt;
+    &lt;div style="border: 1px solid gray; padding: 4px 12px; margin: 6px 0"&gt;
+    &lt;h4&gt;Rock &amp;amp; Roll&lt;/h4&gt;
+    &lt;p&gt;3 990 Ft&lt;/p&gt;
+&lt;/div&gt;
+</pre></div></div>
+<div class="note warn"><p><b>Itt <code>require</code> kell, nem <code>require_once</code>!</b> A <code>_once</code> a második körben azt mondaná, hogy ezt a fájlt már betöltötte, és csak az első kártya jelenne meg. Próbáld ki az Átírom gombbal!</p></div>
+
+<h3>Sablonrész vagy HTML-t adó függvény?</h3>
+<p>Ugyanezt függvénnyel is meg lehet írni, sok kódban így is látod:</p>
+<div class="pair">
+<div><div class="cb"><div class="fn"><span class="tag new">függvény</span></div><pre><code class="language-php">&lt;?php
+function lemezKartya(array $lemez): string {
+    $html = "&lt;div class='card'&gt;";
+    $html .= "&lt;h4&gt;" . e($lemez["cim"]) . "&lt;/h4&gt;";
+    $html .= "&lt;p&gt;" . arFt($lemez["ar"]) . "&lt;/p&gt;";
+    $html .= "&lt;/div&gt;";
+    return $html;
+}</code></pre></div></div>
+<div><div class="cb"><div class="fn"><span class="tag ok">sablonrész</span></div><pre><code class="language-php">&lt;div class="card"&gt;
+    &lt;h4&gt;&lt;?= e($lemez["cim"]) ?&gt;&lt;/h4&gt;
+    &lt;p&gt;&lt;?= arFt($lemez["ar"]) ?&gt;&lt;/p&gt;
+&lt;/div&gt;</code></pre></div></div>
+</div>
+<p>A bal oldalinak egy előnye van: a paraméterlistából látszik, mit vár. A jobb oldali viszont igazi HTML, a szerkesztő színezi és kiegészíti. A Laravel Blade részsablonjai is ilyenek lesznek, ezért mi a másodikat használjuk.</p>
+<div class="gy"><h4><span>Gyakorlat 6.5</span>Receptkártya</h4>
+<p>Vidd át a kártya HTML-jét a <code>kartya.php</code> fájlba, és húzd be a ciklusban. Az oldal tartalma ne változzon.</p>
+<p class="mcim">Ilyen legyen az eredmény:</p><div class="eri" data-nez="b"><pre>&lt;h2&gt;Receptek&lt;/h2&gt;
+    &lt;article&gt;
+    &lt;h3&gt;Gulyásleves&lt;/h3&gt;
+    &lt;p&gt;120 perc&lt;/p&gt;
+&lt;/article&gt;
+    &lt;article&gt;
+    &lt;h3&gt;Palacsinta&lt;/h3&gt;
+    &lt;p&gt;30 perc, gyors&lt;/p&gt;
+&lt;/article&gt;
+    &lt;article&gt;
+    &lt;h3&gt;Lecsó&lt;/h3&gt;
+    &lt;p&gt;45 perc&lt;/p&gt;
+&lt;/article&gt;
+</pre></div>
+<div id="ird5"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut mf"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php
+$receptek = [
+    ["nev" =&gt; "Gulyásleves", "perc" =&gt; 120],
+    ["nev" =&gt; "Palacsinta", "perc" =&gt; 30],
+    ["nev" =&gt; "Lecsó", "perc" =&gt; 45],
+];
+?&gt;
+&lt;h2&gt;Receptek&lt;/h2&gt;
+&lt;?php foreach ($receptek as $recept): ?&gt;
+    &lt;?php require "kartya.php" ?&gt;
+&lt;?php endforeach ?&gt;</code></pre><div class="mfn">kartya.php</div><pre data-f="kartya.php"><code class="language-php">&lt;article&gt;
+    &lt;h3&gt;&lt;?= htmlspecialchars($recept["nev"]) ?&gt;&lt;/h3&gt;
+    &lt;p&gt;&lt;?= $recept["perc"] ?&gt; perc&lt;?= $recept["perc"] &lt;= 30 ? ", gyors" : "" ?&gt;&lt;/p&gt;
+&lt;/article&gt;</code></pre></div></div>
+<p>A <code>kartya.php</code>-ban nincs szükség nyitó <code>&lt;?php</code> sorra: egy PHP-fájl alapállapotban HTML (1. rész).</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="hianyos" data-toc="5. Üres és hiányos"><div class="wrap">
+<h2>5. Üres lista, hiányzó adat</h2>
+<p class="point">A valódi adat sosem olyan szép, mint a példában. Két helyzetre mindig készülj fel.</p>
+<h3>Nincs egyetlen elem sem</h3>
+<p>Egy üres táblázat hibának látszik. Írd ki, hogy nincs mit mutatni. Ha a táblázat fejléce maradjon, egyetlen cella fogja át az összes oszlopot:</p>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+$rendelesek = [];
+?&gt;
+&lt;table border="1" cellpadding="6"&gt;
+    &lt;tr&gt;&lt;th&gt;Dátum&lt;/th&gt;&lt;th&gt;Lemez&lt;/th&gt;&lt;th&gt;Ár&lt;/th&gt;&lt;/tr&gt;
+    &lt;?php foreach ($rendelesek as $r): ?&gt;
+        &lt;tr&gt;&lt;td&gt;&lt;?= $r["datum"] ?&gt;&lt;/td&gt;&lt;td&gt;&lt;?= htmlspecialchars($r["lemez"]) ?&gt;&lt;/td&gt;&lt;td&gt;&lt;?= $r["ar"] ?&gt;&lt;/td&gt;&lt;/tr&gt;
+    &lt;?php endforeach ?&gt;
+    &lt;?php if (!$rendelesek): ?&gt;
+        &lt;tr&gt;&lt;td colspan="3"&gt;Még nincs rendelésed.&lt;/td&gt;&lt;/tr&gt;
+    &lt;?php endif ?&gt;
+&lt;/table&gt;</code></pre></div><div class="eri" data-nez="b"><pre>&lt;table border="1" cellpadding="6"&gt;
+    &lt;tr&gt;&lt;th&gt;Dátum&lt;/th&gt;&lt;th&gt;Lemez&lt;/th&gt;&lt;th&gt;Ár&lt;/th&gt;&lt;/tr&gt;
+                &lt;tr&gt;&lt;td colspan="3"&gt;Még nincs rendelésed.&lt;/td&gt;&lt;/tr&gt;
+    &lt;/table&gt;</pre></div></div>
+<p>A <code>!$rendelesek</code> ugyanaz, mint a <code>count($rendelesek) === 0</code>, mert az üres tömb hamisnak számít (2. rész).</p>
+<h3>Hiányzik egy adat</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Mi lehet?</th><th>Sablonban</th></tr></thead><tbody>
+<tr><td>nincs ilyen kulcs, vagy <code>null</code></td><td><code>&lt;?= e($lemez["kiado"] ?? "ismeretlen") ?&gt;</code></td></tr>
+<tr><td>üres szöveg is lehet</td><td><code>&lt;?= e(($lemez["kiado"] ?? "") ?: "ismeretlen") ?&gt;</code></td></tr>
+<tr><td>nincs kép: legyen helyette egy közös</td><td><code>&lt;img src="&lt;?= e($lemez["borito"] ?? "kepek/nincs.svg") ?&gt;" …&gt;</code></td></tr>
+<tr><td>hiányzó adatnál az egész sor maradjon el</td><td><code>&lt;?php if (!empty($lemez["leiras"])): ?&gt;</code> … <code>&lt;?php endif ?&gt;</code></td></tr>
+</tbody></table></div>
+<p>Az <code>empty($x)</code> akkor igaz, ha a változó nem létezik, vagy hamisnak számít. Figyelmeztetést sosem ad, viszont a <code>0</code>-t is üresnek veszi: készletnél vagy pontszámnál ne használd.</p>
+
+<div class="gy"><h4><span>Gyakorlat 6.6</span>Hiányos névjegyek</h4>
+<p>Írd ki a kapcsolatokat: a név <code>&lt;h4&gt;</code>, az e-mail bekezdés. Ha nincs e-mail (hiányzik, <code>null</code> vagy üres), <i>nincs e-mail</i> álljon ott. A telefon csak akkor jelenjen meg, ha van, <i>Tel.: …</i> bekezdésben. Üres listánál csak ennyi legyen: <i>Nincs kapcsolat.</i></p>
+<p class="mcim">Ilyen legyen az eredmény:</p><div class="eri" data-nez="b"><pre>    &lt;h4&gt;Nagy Lilla&lt;/h4&gt;
+    &lt;p&gt;lilla@pelda.hu&lt;/p&gt;
+            &lt;p&gt;Tel.: +36 30 123 4567&lt;/p&gt;
+        &lt;h4&gt;Kiss Ádám&lt;/h4&gt;
+    &lt;p&gt;nincs e-mail&lt;/p&gt;
+        &lt;h4&gt;Tóth &amp;amp; Társa&lt;/h4&gt;
+    &lt;p&gt;nincs e-mail&lt;/p&gt;
+            &lt;p&gt;Tel.: +36 1 234 5678&lt;/p&gt;
+    </pre></div>
+<p class="mcim">Ha $kapcsolatok = []:</p><div class="eri" data-nez="b"><pre>    &lt;p&gt;Nincs kapcsolat.&lt;/p&gt;
+</pre></div>
+<div id="ird6"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+$kapcsolatok = [
+    ["nev" =&gt; "Nagy Lilla", "email" =&gt; "lilla@pelda.hu", "tel" =&gt; "+36 30 123 4567"],
+    ["nev" =&gt; "Kiss Ádám", "email" =&gt; ""],
+    ["nev" =&gt; "Tóth &amp; Társa", "tel" =&gt; "+36 1 234 5678"],
+];
+
+function e(?string $szoveg): string {
+    return htmlspecialchars($szoveg ?? "");
+}
+?&gt;
+&lt;?php foreach ($kapcsolatok as $k): ?&gt;
+    &lt;h4&gt;&lt;?= e($k["nev"]) ?&gt;&lt;/h4&gt;
+    &lt;p&gt;&lt;?= e(($k["email"] ?? "") ?: "nincs e-mail") ?&gt;&lt;/p&gt;
+    &lt;?php if (!empty($k["tel"])): ?&gt;
+        &lt;p&gt;Tel.: &lt;?= e($k["tel"]) ?&gt;&lt;/p&gt;
+    &lt;?php endif ?&gt;
+&lt;?php endforeach ?&gt;
+&lt;?php if (!$kapcsolatok): ?&gt;
+    &lt;p&gt;Nincs kapcsolat.&lt;/p&gt;
+&lt;?php endif ?&gt;</code></pre></div></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="6. Teljes példa"><div class="wrap">
+<h2>6. Teljes példa: a Lemezbolt katalógusa</h2>
+<p class="point">Kártyák borítóval, alattuk árlista. A trükkös címek direkt vannak benne.</p>
+<div><div class="cb fut mf"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php
+require_once "functions.php";
+$lemezek = require "adatok.php";
+?&gt;
+&lt;!DOCTYPE html&gt;
+&lt;html lang="hu"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+    &lt;title&gt;Lemezbolt – katalógus&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body class="bg-light"&gt;
+    &lt;div class="container py-4"&gt;
+        &lt;h1 class="h3"&gt;Katalógus&lt;/h1&gt;
+
+        &lt;?php if (!$lemezek): ?&gt;
+            &lt;div class="alert alert-info"&gt;Jelenleg nincs lemez a boltban.&lt;/div&gt;
+        &lt;?php else: ?&gt;
+            &lt;div class="row row-cols-2 row-cols-lg-4 g-3"&gt;
+                &lt;?php foreach ($lemezek as $lemez): ?&gt;
+                    &lt;?php require "kartya.php" ?&gt;
+                &lt;?php endforeach ?&gt;
+            &lt;/div&gt;
+
+            &lt;h2 class="h5 mt-4"&gt;Árlista&lt;/h2&gt;
+            &lt;table class="table table-sm bg-white"&gt;
+                &lt;thead&gt;
+                    &lt;tr&gt;&lt;th&gt;Cím&lt;/th&gt;&lt;th&gt;Előadó&lt;/th&gt;&lt;th class="text-end"&gt;Ár&lt;/th&gt;&lt;/tr&gt;
+                &lt;/thead&gt;
+                &lt;tbody&gt;
+                    &lt;?php foreach ($lemezek as $lemez): ?&gt;
+                        &lt;tr&gt;
+                            &lt;td&gt;&lt;?= e($lemez["cim"]) ?&gt;&lt;/td&gt;
+                            &lt;td&gt;&lt;?= e($lemez["eloado"]) ?&gt;&lt;/td&gt;
+                            &lt;td class="text-end"&gt;&lt;?= arFt($lemez["ar"]) ?&gt;&lt;/td&gt;
+                        &lt;/tr&gt;
+                    &lt;?php endforeach ?&gt;
+                &lt;/tbody&gt;
+            &lt;/table&gt;
+        &lt;?php endif ?&gt;
+    &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><div class="mfn">kartya.php</div><pre data-f="kartya.php"><code class="language-php">&lt;div class="col"&gt;
+    &lt;div class="card h-100 &lt;?= $lemez["keszlet"] === 0 ? "opacity-50" : "" ?&gt;"&gt;
+        &lt;img src="&lt;?= e($lemez["borito"] ?? "boritok/nincs.svg") ?&gt;" alt="&lt;?= e($lemez["cim"]) ?&gt; borítója" class="card-img-top"&gt;
+        &lt;div class="card-body d-flex flex-column"&gt;
+            &lt;h2 class="h6 mb-0"&gt;&lt;?= e($lemez["cim"]) ?&gt;&lt;/h2&gt;
+            &lt;p class="small text-body-secondary"&gt;&lt;?= e($lemez["eloado"]) ?&gt;&lt;/p&gt;
+            &lt;p class="mb-2"&gt;
+                &lt;?php foreach ($lemez["mufajok"] as $mufaj): ?&gt;
+                    &lt;?= jelveny($mufaj, "light") ?&gt;
+                &lt;?php endforeach ?&gt;
+            &lt;/p&gt;
+            &lt;div class="mt-auto d-flex justify-content-between align-items-center"&gt;
+                &lt;b&gt;&lt;?= arFt($lemez["ar"]) ?&gt;&lt;/b&gt;
+                &lt;?= keszletJelveny($lemez["keszlet"]) ?&gt;
+            &lt;/div&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre><div class="mfn">functions.php</div><pre data-f="functions.php"><code class="language-php">&lt;?php
+
+// Szöveg kiírása HTML-be: minden változóból jövő szöveg elé kell
+function e(?string $szoveg): string {
+    return htmlspecialchars($szoveg ?? "");
+}
+
+function arFt(float $ar): string {
+    return number_format($ar, 0, ",", " ") . " Ft";
+}
+
+// HTML-t ad vissza, ezért belül védi meg a szöveget
+function jelveny(string $szoveg, string $szin): string {
+    return "&lt;span class='badge text-bg-$szin'&gt;" . e($szoveg) . "&lt;/span&gt;";
+}
+
+function keszletJelveny(int $db): string {
+    return match (true) {
+        $db === 0 =&gt; jelveny("Elfogyott", "secondary"),
+        $db &lt;= 3 =&gt; jelveny("$db db", "warning"),
+        default =&gt; jelveny("Van", "success"),
+    };
+}</code></pre><div class="mfn">adatok.php</div><pre data-f="adatok.php"><code class="language-php">&lt;?php
+
+return [
+    ["cim" =&gt; "Éjjeli járat", "eloado" =&gt; "Holdfény Expressz", "ar" =&gt; 5990, "keszlet" =&gt; 3, "mufajok" =&gt; ["rock", "blues"], "borito" =&gt; "boritok/ejjeli-jarat.svg"],
+    ["cim" =&gt; "Az \"utolsó\" villamos", "eloado" =&gt; "O'Hara &amp; Társai", "ar" =&gt; 4490, "keszlet" =&gt; 8, "mufajok" =&gt; ["R&amp;B"], "borito" =&gt; "boritok/villamos.svg"],
+    ["cim" =&gt; "Forgószél", "eloado" =&gt; "Szélmalom", "ar" =&gt; 6990, "keszlet" =&gt; 0, "mufajok" =&gt; ["pop", "rock"], "borito" =&gt; "boritok/forgoszel.svg"],
+    ["cim" =&gt; "Kék óra", "eloado" =&gt; "Holdfény Expressz", "ar" =&gt; 5490, "keszlet" =&gt; 5, "mufajok" =&gt; ["blues"], "borito" =&gt; null],
+];</code></pre><div class="mfn">boritok/ejjeli-jarat.svg</div><pre data-f="boritok/ejjeli-jarat.svg"><code class="language-markup">&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"&gt;
+    &lt;rect width="200" height="200" fill="#16213e"/&gt;
+    &lt;circle cx="148" cy="52" r="26" fill="#f6e7a1"/&gt;
+    &lt;rect y="150" width="200" height="8" fill="#e94560"/&gt;
+    &lt;rect y="166" width="200" height="8" fill="#e94560"/&gt;
+&lt;/svg&gt;</code></pre><div class="mfn">boritok/villamos.svg</div><pre data-f="boritok/villamos.svg"><code class="language-markup">&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"&gt;
+    &lt;rect width="200" height="200" fill="#f2c14e"/&gt;
+    &lt;rect x="35" y="62" width="130" height="80" rx="12" fill="#7a3b1d"/&gt;
+    &lt;rect x="50" y="76" width="45" height="30" fill="#fdf3d8"/&gt;
+    &lt;rect x="105" y="76" width="45" height="30" fill="#fdf3d8"/&gt;
+    &lt;circle cx="65" cy="146" r="12" fill="#2b2b2b"/&gt;
+    &lt;circle cx="135" cy="146" r="12" fill="#2b2b2b"/&gt;
+&lt;/svg&gt;</code></pre><div class="mfn">boritok/forgoszel.svg</div><pre data-f="boritok/forgoszel.svg"><code class="language-markup">&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"&gt;
+    &lt;rect width="200" height="200" fill="#2a9d8f"/&gt;
+    &lt;g fill="none" stroke="#e9f5f2" stroke-width="9"&gt;
+        &lt;ellipse cx="100" cy="55" rx="62" ry="14"/&gt;
+        &lt;ellipse cx="96" cy="95" rx="42" ry="11"/&gt;
+        &lt;ellipse cx="104" cy="130" rx="24" ry="8"/&gt;
+        &lt;ellipse cx="100" cy="158" rx="10" ry="4"/&gt;
+    &lt;/g&gt;
+&lt;/svg&gt;</code></pre><div class="mfn">boritok/nincs.svg</div><pre data-f="boritok/nincs.svg"><code class="language-markup">&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"&gt;
+    &lt;rect width="200" height="200" fill="#d5dde1"/&gt;
+    &lt;circle cx="100" cy="100" r="60" fill="#9fb0b8"/&gt;
+    &lt;circle cx="100" cy="100" r="16" fill="#d5dde1"/&gt;
+&lt;/svg&gt;</code></pre></div><div class="eri" data-nez="b"><pre>&lt;!DOCTYPE html&gt;
+&lt;html lang="hu"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+    &lt;title&gt;Lemezbolt – katalógus&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body class="bg-light"&gt;
+    &lt;div class="container py-4"&gt;
+        &lt;h1 class="h3"&gt;Katalógus&lt;/h1&gt;
+
+                    &lt;div class="row row-cols-2 row-cols-lg-4 g-3"&gt;
+                                    &lt;div class="col"&gt;
+    &lt;div class="card h-100 "&gt;
+        &lt;img src="boritok/ejjeli-jarat.svg" alt="Éjjeli járat borítója" class="card-img-top"&gt;
+        &lt;div class="card-body d-flex flex-column"&gt;
+            &lt;h2 class="h6 mb-0"&gt;Éjjeli járat&lt;/h2&gt;
+            &lt;p class="small text-body-secondary"&gt;Holdfény Expressz&lt;/p&gt;
+            &lt;p class="mb-2"&gt;
+                                    &lt;span class='badge text-bg-light'&gt;rock&lt;/span&gt;                                    &lt;span class='badge text-bg-light'&gt;blues&lt;/span&gt;                            &lt;/p&gt;
+            &lt;div class="mt-auto d-flex justify-content-between align-items-center"&gt;
+                &lt;b&gt;5 990 Ft&lt;/b&gt;
+                &lt;span class='badge text-bg-warning'&gt;3 db&lt;/span&gt;            &lt;/div&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;
+                                    &lt;div class="col"&gt;
+    &lt;div class="card h-100 "&gt;
+        &lt;img src="boritok/villamos.svg" alt="Az &amp;quot;utolsó&amp;quot; villamos borítója" class="card-img-top"&gt;
+        &lt;div class="card-body d-flex flex-column"&gt;
+            &lt;h2 class="h6 mb-0"&gt;Az &amp;quot;utolsó&amp;quot; villamos&lt;/h2&gt;
+            &lt;p class="small text-body-secondary"&gt;O&amp;#039;Hara &amp;amp; Társai&lt;/p&gt;
+            &lt;p class="mb-2"&gt;
+                                    &lt;span class='badge text-bg-light'&gt;R&amp;amp;B&lt;/span&gt;                            &lt;/p&gt;
+            &lt;div class="mt-auto d-flex justify-content-between align-items-center"&gt;
+                &lt;b&gt;4 490 Ft&lt;/b&gt;
+                &lt;span class='badge text-bg-success'&gt;Van&lt;/span&gt;            &lt;/div&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;
+                                    &lt;div class="col"&gt;
+    &lt;div class="card h-100 opacity-50"&gt;
+        &lt;img src="boritok/forgoszel.svg" alt="Forgószél borítója" class="card-img-top"&gt;
+        &lt;div class="card-body d-flex flex-column"&gt;
+            &lt;h2 class="h6 mb-0"&gt;Forgószél&lt;/h2&gt;
+            &lt;p class="small text-body-secondary"&gt;Szélmalom&lt;/p&gt;
+            &lt;p class="mb-2"&gt;
+                                    &lt;span class='badge text-bg-light'&gt;pop&lt;/span&gt;                                    &lt;span class='badge text-bg-light'&gt;rock&lt;/span&gt;                            &lt;/p&gt;
+            &lt;div class="mt-auto d-flex justify-content-between align-items-center"&gt;
+                &lt;b&gt;6 990 Ft&lt;/b&gt;
+                &lt;span class='badge text-bg-secondary'&gt;Elfogyott&lt;/span&gt;            &lt;/div&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;
+                                    &lt;div class="col"&gt;
+    &lt;div class="card h-100 "&gt;
+        &lt;img src="boritok/nincs.svg" alt="Kék óra borítója" class="card-img-top"&gt;
+        &lt;div class="card-body d-flex flex-column"&gt;
+            &lt;h2 class="h6 mb-0"&gt;Kék óra&lt;/h2&gt;
+            &lt;p class="small text-body-secondary"&gt;Holdfény Expressz&lt;/p&gt;
+            &lt;p class="mb-2"&gt;
+                                    &lt;span class='badge text-bg-light'&gt;blues&lt;/span&gt;                            &lt;/p&gt;
+            &lt;div class="mt-auto d-flex justify-content-between align-items-center"&gt;
+                &lt;b&gt;5 490 Ft&lt;/b&gt;
+                &lt;span class='badge text-bg-success'&gt;Van&lt;/span&gt;            &lt;/div&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;
+                            &lt;/div&gt;
+
+            &lt;h2 class="h5 mt-4"&gt;Árlista&lt;/h2&gt;
+            &lt;table class="table table-sm bg-white"&gt;
+                &lt;thead&gt;
+                    &lt;tr&gt;&lt;th&gt;Cím&lt;/th&gt;&lt;th&gt;Előadó&lt;/th&gt;&lt;th class="text-end"&gt;Ár&lt;/th&gt;&lt;/tr&gt;
+                &lt;/thead&gt;
+                &lt;tbody&gt;
+                                            &lt;tr&gt;
+                            &lt;td&gt;Éjjeli járat&lt;/td&gt;
+                            &lt;td&gt;Holdfény Expressz&lt;/td&gt;
+                            &lt;td class="text-end"&gt;5 990 Ft&lt;/td&gt;
+                        &lt;/tr&gt;
+                                            &lt;tr&gt;
+                            &lt;td&gt;Az &amp;quot;utolsó&amp;quot; villamos&lt;/td&gt;
+                            &lt;td&gt;O&amp;#039;Hara &amp;amp; Társai&lt;/td&gt;
+                            &lt;td class="text-end"&gt;4 490 Ft&lt;/td&gt;
+                        &lt;/tr&gt;
+                                            &lt;tr&gt;
+                            &lt;td&gt;Forgószél&lt;/td&gt;
+                            &lt;td&gt;Szélmalom&lt;/td&gt;
+                            &lt;td class="text-end"&gt;6 990 Ft&lt;/td&gt;
+                        &lt;/tr&gt;
+                                            &lt;tr&gt;
+                            &lt;td&gt;Kék óra&lt;/td&gt;
+                            &lt;td&gt;Holdfény Expressz&lt;/td&gt;
+                            &lt;td class="text-end"&gt;5 490 Ft&lt;/td&gt;
+                        &lt;/tr&gt;
+                                    &lt;/tbody&gt;
+            &lt;/table&gt;
+            &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</pre></div></div>
+<p>A <code>boritok</code> mappában lévő képek is szövegfájlok: az SVG alakzatokból leírt rajz. Ugyanígy használhatnál JPG- vagy PNG-képeket, a kód nem változna.</p>
+<h3>Fejleszd tovább</h3>
+<ul>
+<li>Vegyél fel egy lemezt ezzel a címmel: <code>&lt;script&gt; a színfalak mögött</code>. Ha jól írtál ki mindent, semmi különös nem történik.</li>
+<li>Írd ki a kártyákra a megjelenés évét is, de csak ott, ahol ismert.</li>
+<li>Az árlista sorait is tedd külön fájlba (<code>sor.php</code>).</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="7. Hibák"><div class="wrap">
+<h2>7. Gyakori hibák</h2>
+<p class="point">Ezek többségénél nincs hibaüzenet: az oldal elkészül, csak rosszul.</p>
+<h3>Hibaüzenet nélkül</h3>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>a <code>&lt;</code> jel után eltűnik a szöveg, vagy minden félkövér lesz</td><td>védelem nélkül kiírt szöveg</td><td><code>e($x)</code></td></tr>
+<tr><td><code>Rock &amp;amp; Roll</code> látszik az oldalon</td><td>kétszer hívtad a <code>htmlspecialchars</code> függvényt, vagy már mentéskor is</td><td>csak egyszer, kiíráskor</td></tr>
+<tr><td>a <code>&lt;span class=…</code> szövegként látszik</td><td>HTML-t adó függvény eredményére hívtál <code>e</code>-t</td><td>az <code>e</code> a függvénybe való</td></tr>
+<tr><td>csak az első kártya jelenik meg</td><td><code>require_once</code> a ciklusban</td><td><code>require</code></td></tr>
+<tr><td>a kártyák egymás alatt, teljes szélességben állnak</td><td>a <code>row</code> is a cikluson belülre került</td><td>csak a <code>col</code> ismétlődjön</td></tr>
+<tr><td>törött kép ikonja</td><td>rossz útvonal, vagy a fájlnévben kis- és nagybetű eltér</td><td>nyisd meg a kép címét külön lapon</td></tr>
+</tbody></table></div>
+<p>A kis- és nagybetű alattomos: a Windows nem különbözteti meg a <code>Borito.jpg</code> és a <code>borito.jpg</code> fájlt, a Linuxos webszerver viszont igen. Nálad működik, élesben nem. Legyen minden fájlnév kisbetűs, ékezet és szóköz nélkül.</p>
+<div id="hkTa"><h4>Hibavadászat: melyik sorban van a hiba?</h4></div>
+<div class="gy"><h4><span>Gyakorlat 6.7</span>Javítsd ki!</h4>
+<p>Öt hiba van az oldalon, és csak az egyikhez tartozik hibaüzenet. A kép adatai a helyükön vannak, a fájl valóban <code>kepek/tacsko.svg</code>.</p>
+<p class="mcim">Ilyen legyen az eredmény:</p><div class="eri" data-nez="b"><pre>&lt;h2&gt;Gazdit keresnek&lt;/h2&gt;
+    &lt;div&gt;
+    &lt;h3&gt;Bodri &amp;amp; Morzsa&lt;/h3&gt;
+    &lt;img src="kepek/nincs.svg" alt="Bodri &amp;amp; Morzsa"&gt;
+    &lt;p&gt;puli&lt;/p&gt;
+            &lt;span&gt;okos&lt;/span&gt;            &lt;span&gt;gyors&lt;/span&gt;    &lt;/div&gt;
+    &lt;div&gt;
+    &lt;h3&gt;Csöpi &amp;quot;Nagyfőnök&amp;quot;&lt;/h3&gt;
+    &lt;img src="kepek/tacsko.svg" alt="Csöpi &amp;quot;Nagyfőnök&amp;quot;"&gt;
+    &lt;p&gt;tacskó&lt;/p&gt;
+            &lt;span&gt;&amp;lt;3 kiló&lt;/span&gt;    &lt;/div&gt;
+</pre></div>
+<div id="ird7"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut mf"><div class="fn"><span class="tag ok">javítva</span></div><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php
+function e(?string $szoveg): string {
+    return htmlspecialchars($szoveg ?? "");
+}
+
+function cimke(string $szoveg): string {
+    return "&lt;span&gt;" . e($szoveg) . "&lt;/span&gt;";          // a függvény HTML-t ad, itt kell védeni
+}
+
+$kutyak = [
+    ["nev" =&gt; "Bodri &amp; Morzsa", "fajta" =&gt; "puli", "jelzok" =&gt; ["okos", "gyors"], "kep" =&gt; null],
+    ["nev" =&gt; "Csöpi \"Nagyfőnök\"", "fajta" =&gt; "tacskó", "jelzok" =&gt; ["&lt;3 kiló"], "kep" =&gt; "kepek/tacsko.svg"],
+];
+?&gt;
+&lt;h2&gt;Gazdit keresnek&lt;/h2&gt;
+&lt;?php foreach ($kutyak as $kutya): ?&gt;
+    &lt;?php require "kartya.php" /* ciklusban nem _once */ ?&gt;
+&lt;?php endforeach ?&gt;</code></pre><div class="mfn">kartya.php</div><pre data-f="kartya.php"><code class="language-php">&lt;div&gt;
+    &lt;h3&gt;&lt;?= e($kutya["nev"]) /* csak egyszer */ ?&gt;&lt;/h3&gt;
+    &lt;img src="&lt;?= e($kutya["kep"] ?? "kepek/nincs.svg") ?&gt;" alt="&lt;?= e($kutya["nev"]) /* attribútumban is kell */ ?&gt;"&gt;
+    &lt;p&gt;&lt;?= e($kutya["fajta"]) /* elgépelt kulcs */ ?&gt;&lt;/p&gt;
+    &lt;?php foreach ($kutya["jelzok"] as $jelzo): ?&gt;
+        &lt;?= cimke($jelzo) ?&gt;
+    &lt;?php endforeach ?&gt;
+&lt;/div&gt;</code></pre></div></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="8. Kérdések"><div class="wrap">
+<h2>8. Ellenőrző kérdések</h2>
+<p class="point">Előbb válaszolj magadban, aztán kattints a kérdésre.</p>
+<details><summary>Mit csinál a <code>htmlspecialchars</code>?</summary><p>A HTML-ben különleges jeleket (<code>&lt;</code>, <code>&gt;</code>, <code>&amp;</code>, <code>"</code>, <code>'</code>) olyan kódra cseréli, amelyet a böngésző szövegként jelenít meg.</p></details>
+<details><summary>Mi a JavaScriptes párja a <code>&lt;?= $x ?&gt;</code> és a <code>&lt;?= e($x) ?&gt;</code> sornak?</summary><p>Az első az <code>innerHTML</code>, a második a <code>textContent</code>.</p></details>
+<details><summary>Mikor kell meghívni: mentéskor vagy kiíráskor?</summary><p>Kiíráskor. Az adat eredeti formában tárolódik, és a kiírás helye dönti el, hogyan kell védeni.</p></details>
+<details><summary>Mi az az XSS?</summary><p>Olyan támadás, amikor valaki a te oldaladon keresztül juttat HTML- vagy JavaScript-kódot mások böngészőjébe, mert az oldal védelem nélkül írja ki, amit beküldött.</p></details>
+<details><summary>Miért nem hívunk <code>e</code>-t a <code>keszletJelveny</code> eredményére?</summary><p>Mert kész HTML-t ad vissza. A védelemnek a függvény belsejében a helye.</p></details>
+<details><summary>Mikor jobb a táblázat, és mikor a kártya?</summary><p>Táblázat, ha sok rövid adatot kell összehasonlítani. Kártya, ha képet és szöveget kell nézegetni.</p></details>
+<details><summary>Miért <code>require</code>, és nem <code>require_once</code> kell a kártyához?</summary><p>Mert a ciklus minden körében újra be kell illeszteni. A <code>_once</code> csak az első alkalommal tenné.</p></details>
+<details><summary>Honnan tudja a behúzott <code>kartya.php</code>, melyik lemezt írja ki?</summary><p>Látja a behúzás helyén érvényes változókat, így a ciklus aktuális <code>$lemez</code> változóját is.</p></details>
+<details><summary>Mi a különbség a <code>??</code> és az <code>empty</code> között?</summary><p>A <code>??</code> csak a hiányzó vagy <code>null</code> értékre lép. Az <code>empty</code> az üres szövegre, a 0-ra és az üres tömbre is igaz.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Előző rész: <a href="../05-fuggvenyek-es-tobb-fajl/jegyzet.html" style="color:var(--teal)">5. Függvények és több fájl</a>. Következő rész: <a href="../07-szures-rendezes-osszesites/jegyzet.html" style="color:var(--teal)">7. Szűrés, rendezés, összesítés</a>.</p><p>A sorozat eddig elkészült részei: <a href="../01-hogyan-keszul-egy-php-oldal/jegyzet.html" style="color:var(--teal)">1. Hogyan készül egy PHP-oldal?</a> · <a href="../02-valtozok-tipusok-szovegek/jegyzet.html" style="color:var(--teal)">2. Változók, típusok, szövegek</a> · <a href="../03-elagazas-es-ciklus-html-ben/jegyzet.html" style="color:var(--teal)">3. Elágazás és ciklus HTML-ben</a> · <a href="../04-tombok/jegyzet.html" style="color:var(--teal)">4. Tömbök</a> · <a href="../05-fuggvenyek-es-tobb-fajl/jegyzet.html" style="color:var(--teal)">5. Függvények és több fájl</a> · <b>6. Adatlista táblázatban és kártyákon</b> · <a href="../07-szures-rendezes-osszesites/jegyzet.html" style="color:var(--teal)">7. Szűrés, rendezés, összesítés</a> · <a href="../08-json-datum-ekezet/jegyzet.html" style="color:var(--teal)">8. JSON-fájlok, dátumok, ékezetes szövegek</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+/* ---- A kurzus közös szemléltetői ---- */
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const conH = s => escH(s).replace(/«([^»]*)»/g, '<b class="ti">$1</b>');
+/* Színezés: a <?php nélküli részlet HTML-ként színeződik */
+const szinez = (l, ny = 'php') => { const L = window.Prism && Prism.languages[ny]; return L ? Prism.highlight(l, L, ny) : escH(l); };
+
+/* PHP-sor színezése <?php nélkül, a jel elrejtésével */
+const szinezP = l => szinez('<?php ' + l).replace(/^((?:<span[^>]*>)*)&lt;\?php(<\/span>)?\s*/, '$1$2');
+
+/* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, sor2 (a PHP által jelzett sor), uzenet, magy}] */
+function hibakereso(id, esetek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'hk');
+  el.insertAdjacentHTML('beforeend', `<div class="presets">${esetek.map((e, k) => `<button type="button">${k + 1}. program</button>`).join('')}</div><div class="lc"></div><div class="say" aria-live="polite"></div>`);
+  const bt = el.querySelectorAll('.presets button'), lc = el.querySelector('.lc'), say = el.querySelector('.say');
+  const load = k => {
+    const e = esetek[k];
+    bt.forEach((b, j) => b.setAttribute('aria-pressed', j === k));
+    lc.innerHTML = e.code.split('\n').map((l, j) => `<div data-s="${j + 1}" role="button" tabindex="0">${escH(l) || ' '}</div>`).join('');
+    say.innerHTML = '<p>Melyik sorban van a hiba? Kattints rá!</p>';
+    lc.querySelectorAll('div').forEach(d => {
+      const f = () => {
+        if (+d.dataset.s === e.sor || +d.dataset.s === e.sor2) {
+          d.className = 'jo';
+          say.innerHTML = `<p><b>Megvan!</b> ${e.magy}</p><p>A PHP üzenete: <code>${escH(e.uzenet)}</code></p>`;
+        } else if (!lc.querySelector('.jo')) { d.className = 'rossz'; say.innerHTML = '<p>Ez a sor rendben van, keresd tovább.</p>'; }
+      };
+      d.addEventListener('click', f);
+      d.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } });
+    });
+  };
+  bt.forEach((b, k) => b.addEventListener('click', () => load(k)));
+  load(0);
+}
+
+/* Gyors kérdések: [{k: kérdés (HTML), o: [lehetőségek], j: jó sorszáma, m: magyarázat}] */
+function kviz(id, kerdesek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  const ul = document.createElement('ul'); ul.className = 'kv'; el.appendChild(ul);
+  kerdesek.forEach(q => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div>${q.k}</div><div class="o">${q.o.map(o => `<button type="button">${escH(o)}</button>`).join('')}</div><p class="m" aria-live="polite"></p>`;
+    const b = li.querySelectorAll('button');
+    b.forEach((x, k) => x.addEventListener('click', () => {
+      b.forEach(y => y.classList.remove('rossz'));
+      if (k === q.j) { x.className = 'jo'; li.querySelector('.m').innerHTML = q.m; }
+      else if (!li.querySelector('.jo')) { x.className = 'rossz'; li.querySelector('.m').textContent = 'Nem ez az, próbáld újra.'; }
+    }));
+    ul.appendChild(li);
+  });
+}
+
+/* Sorbarakás: a sorok fel-le mozgathatók. sorok: a jó sorrend, kezd: a kiinduló sorrend indexei */
+function sorba(id, sorok, kezd, kod, jo) {
+  const el = document.getElementById(id); let s = [...kezd], uz = '', cl = '';
+  el.classList.add('lab', 'sorba');
+  const d = document.createElement('div'); el.appendChild(d);
+  const rajz = f => {
+    d.innerHTML = '<ol>' + s.map((x, k) => `<li class="${cl === 'rossz' && k === f ? 'rossz' : cl === 'jo' ? 'jo' : ''}"><span class="${kod ? 'k' : ''}">${kod ? szinez(sorok[x]) : escH(sorok[x])}</span><button type="button" data-m="-1" data-k="${k}" ${k ? '' : 'disabled'} aria-label="Feljebb: ${escH(sorok[x]).replace(/"/g, '&quot;')}">▲</button><button type="button" data-m="1" data-k="${k}" ${k < s.length - 1 ? '' : 'disabled'} aria-label="Lejjebb: ${escH(sorok[x]).replace(/"/g, '&quot;')}">▼</button></li>`).join('') + `</ol><div class="btnrow"><button class="bt" type="button">Ellenőrzés</button></div><p class="ered ${cl}" aria-live="polite">${uz}</p>`;
+    d.querySelectorAll('li button').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.k, m = +b.dataset.m; [s[k], s[k + m]] = [s[k + m], s[k]]; uz = cl = ''; rajz(); const u = d.querySelector(`[data-k="${k + m}"][data-m="${m}"]`); (u.disabled ? d.querySelector(`[data-k="${k + m}"][data-m="${-m}"]`) : u).focus(); }));
+    d.querySelector('.bt').addEventListener('click', () => { const r = s.findIndex((x, k) => sorok[x] !== sorok[k]); cl = r < 0 ? 'jo' : 'rossz'; uz = r < 0 ? jo : `A(z) ${r + 1}. sorig minden jó, ott viszont más kell.`.replace('A(z) 1. sorig minden jó, ott viszont más kell.', 'Már az első sor sem az, aminek lennie kell.'); rajz(r); });
+  };
+  rajz(); window.addEventListener('load', () => rajz());
+}
+
+
+/* Több nyelv egymás mellett: [[nyelv, prism-név, kód]] – keskeny kijelzőn egymás alá kerül */
+document.querySelectorAll('.nyelvek pre code').forEach(c => { const f = () => { c.innerHTML = szinez(c.dataset.k ??= c.textContent, c.dataset.ny); }; f(); window.addEventListener('load', f); });
+
+hibakereso("hkTa", [{"code": "<?php\n$lemezek = [[\"cim\" => \"Éjjeli járat\", \"ar\" => 5990]];\n?>\n<?php foreach ($lemezek as $lemez): ?>\n    <b><?= htmlspecialchars($lemez[\"cim\"]) ?></b>\n    <i><?= $lemez[\"ár\"] ?> Ft</i>\n<?php endforeach ?>", "sor": 6, "sor2": 6, "uzenet": "Warning: Undefined array key \"ár\" on line 6", "magy": "A tömb elemének kulcsa <code>\"ar\"</code>, nem <code>\"ár\"</code>. Kulcsban sose használj ékezetet, így nem kell rajta gondolkodni."}, {"code": "<?php\n$lemez = [\"cim\" => \"Forgószél\", \"mufajok\" => [\"pop\", \"rock\"]];\n?>\n<h3><?= htmlspecialchars($lemez[\"cim\"]) ?></h3>\n<p><?= htmlspecialchars($lemez[\"mufajok\"]) ?></p>", "sor": 5, "sor2": 5, "uzenet": "Fatal error: Uncaught TypeError: htmlspecialchars(): Argument #1 ($string) must be of type string, array given in index.php:5 on line 5", "magy": "A <code>mufajok</code> tömb, a <code>htmlspecialchars</code> viszont egyetlen szöveget vár. Előbb fűzd össze: <code>htmlspecialchars(implode(\", \", $lemez[\"mufajok\"]))</code>."}, {"code": "<?php\n$lemez = [\"borito\" => \"hold.svg\", \"cim\" => \"Éjjeli járat\"];\n?>\n<img src=\"<?= $lemez[\"borito] ?>\" alt=\"borító\">\n<p>Éjjeli járat</p>", "sor": 4, "sor2": 4, "uzenet": "Parse error: syntax error, unexpected identifier \"alt\", expecting \"]\" on line 4", "magy": "Az attribútum idézőjelét is, a tömbkulcsét is <code>\"</code> jelöli, ez rendben van. A baj az, hogy a kulcs végéről lemaradt az idézőjel."}]);
+kviz("kvE", [{"k": "<code>&lt;?= $lemez[\"cim\"] ?&gt;</code> egy <code>&lt;td&gt;</code> belsejében", "o": ["igen", "nem"], "j": 0, "m": "Szöveg, változóból. Mindig kell."}, {"k": "<code>&lt;img alt=\"…\"&gt;</code>, a helyén a lemez címe", "o": ["igen", "nem"], "j": 0, "m": "Az attribútum különösen érzékeny: egyetlen idézőjel elrontja."}, {"k": "<code>&lt;?= count($lemezek) ?&gt;</code>", "o": ["igen", "nem"], "j": 1, "m": "A <code>count</code> egész számot ad, abban nem lehet HTML-jel."}, {"k": "<code>&lt;?= keszletJelveny($db) ?&gt;</code>, amely kész <code>&lt;span&gt;</code> elemet ad vissza", "o": ["igen", "nem"], "j": 1, "m": "HTML-t ad vissza, a védelem a függvény belsejében van."}, {"k": "Az űrlapból érkezett név, mielőtt fájlba mentjük", "o": ["igen", "nem"], "j": 1, "m": "Mentéskor az eredeti szöveget tároljuk. Az <code>e</code> a kiíráskor jön."}]);
+{
+  const T = [['Éjjeli járat', 'Ezzel nincs baj, ezért hónapokig fel sem tűnik, hogy a kód hibás.', 'Ártalmatlan szövegnél a kettő között nincs különbség.'],
+    ['a<b és b>c', 'Eltűnt a szöveg közepe! A böngésző <code>&lt;b és b&gt;</code> alakban egy félkövér elemet látott, és onnantól minden vastag.', 'A <code>&lt;</code> helyett <code>&amp;lt;</code> megy ki. Ezt a böngésző jelként rajzolja ki, nem elemként értelmezi.'],
+    ['Az "utolsó" villamos', 'Fent jó, a mezőben viszont csak <i>Az</i> látszik. Az idézőjel <b>lezárta a <code>value</code> attribútumot</b>, a többit eldobta a böngésző.', 'Az idézőjelből <code>&amp;quot;</code> lett, így az attribútum ott ér véget, ahol kell.'],
+    ['<h1>MA MINDEN INGYEN</h1>', 'Aki a címet beírhatja, az a te oldaladat szerkeszti. Most csak egy felirat, de lehetne hamis bejelentkező űrlap vagy <code>&lt;script&gt;</code> is.', 'Pontosan az látszik, amit begépeltek. Csúnya, de ártalmatlan.'],
+    ['Akció <!-- ', 'Hová lett az ár? A <code>&lt;!--</code> megjegyzést nyit, és a böngésző az oldal <b>teljes maradékát</b> megjegyzésnek veszi.', 'A megjegyzés jeléből is sima szöveg lett, az ár a helyén van.']];
+  const $ = x => document.getElementById(x), e = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); let k = 1, v = 0;
+  const upd = () => { const c = v ? e(T[k][0]) : T[k][0], h = `<h3>${c}</h3>\n<input value="${c}">\n<p>Ára: 5 990 Ft</p>`; $('biB').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === k)); $('biV').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === v)); $('biK').innerHTML = h.split('\n').map(l => `<div style="white-space:pre-wrap">${szinez(l, 'markup')}</div>`).join(''); $('biF').srcdoc = '<body style="font:16px sans-serif">' + h; $('biS').innerHTML = T[k][v + 1]; };
+  T.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t[0]; b.onclick = () => { k = i; upd(); }; $('biB').appendChild(b); }); $('biV').querySelectorAll('button').forEach((b, i) => { b.onclick = () => { v = i; upd(); }; }); upd(); window.addEventListener('load', upd);
+}
+</script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText((cb.querySelector('pre:not([hidden]) code') || cb.querySelector('code')).innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+<script>
+/* ---- PHP a böngészőben (php-wasm). A csomag webes változata workerben fut, ezért kell a window és a document pótlása. Az első futtatáskor töltődik le, utána a böngésző gyorsítótárából jön. ---- */
+const PHPURL = 'https://cdn.jsdelivr.net/npm/php-wasm@0.2.0/', MBURL = 'https://cdn.jsdelivr.net/npm/php-wasm-mbstring@0.2.0/';
+const PHPMAG = "/* A PHP-futtató magja: ugyanez fut a böngészőben (worker) és a jegyzet építésekor (Node).\n   keres: { fajlok: {név: tartalom}, fo: 'index.php', get: {}, post: {}, metodus, uri } → { ki, all: 'kesz' | 'hiba' } */\nfunction fajlokra(kod, fo = 'index.php') {\n  const d = kod.split(/^(?:\\/\\/|#|<!--) =+ ([\\w\\/-]+\\.\\w+) =+(?: -->)?[ ]*\\n/m);\n  if (d.length === 1) return { [fo]: kod };\n  const f = {}; for (let i = 1; i < d.length; i += 2) f[d[i]] = d[i + 1].replace(/\\n+$/, '') + '\\n';\n  return f;\n}\n/* Ellenőrzéshez: a program elején lévő változók más értékkel. csere: {nev: 'PHP-kifejezés'} */\nfunction cserel(kod, csere) {\n  const nincs = [];\n  for (const [n, e] of Object.entries(csere || {})) {\n    let volt = false; kod = kod.replace(new RegExp('(^|[\\\\s;{])\\\\$' + n + '\\\\s*=(?![=>])\\\\s*(?:\"[^\"]*\"|\\'[^\\']*\\'|[^;])*;'), (m, a) => { volt = true; return a + '$' + n + ' = ' + e + ';'; });\n    if (!volt) nincs.push('$' + n);\n  }\n  return { kod, nincs };\n}\n/* A beágyazott PHP a fájlos figyelmeztetéseknél „PHP Request Startup” szöveget ír a függvény neve helyére. Itt visszakapja a valódit. */\nconst HIBAKEZ = `set_error_handler(function ($fajta, $uz, $f, $sor) {\n  if (!str_contains($uz, 'PHP Request Startup: ') || !(error_reporting() & $fajta)) return false;\n  $t = debug_backtrace()[1] ?? []; $nev = '';\n  if (isset($t['function']) && ($t['file'] ?? '') === $f && ($t['line'] ?? 0) === $sor && !str_starts_with($t['function'], 'require') && !str_starts_with($t['function'], 'include')) $nev = $t['function'] . '(' . (is_string($t['args'][0] ?? null) && str_contains($uz, 'open stream') ? $t['args'][0] : '') . ')';\n  elseif (preg_match('/\\\\b((?:require|include)(?:_once)?)[\\\\s(]+(?:(__DIR__)\\\\s*\\\\.\\\\s*)?[\"\\\\']([^\"\\\\']+)/', file($f)[$sor - 1] ?? '', $m)) $nev = $m[1] . '(' . (str_contains($uz, 'open stream') ? ($m[2] ? dirname($f) : '') . $m[3] : '') . ')';\n  echo '<br />', \"\\\\n\", '<b>', [E_NOTICE => 'Notice', E_DEPRECATED => 'Deprecated'][$fajta] ?? 'Warning', '<\/b>:  ', htmlspecialchars(str_replace('PHP Request Startup', $nev ?: 'PHP', $uz)), ' in <b>', $f, '<\/b> on line <b>', $sor, '<\/b><br />', \"\\\\n\"; return true;\n});`.replace(/\\n\\s*/g, ' ');\n/* Minden futás friss PHP-példányt kap: a refresh() a második alkalommal elveszíti az mbstringet */\nconst egyben = f => Object.entries(f).map(([n, t]) => `// ===== ${n} =====\\n${t.replace(/\\n+$/, '')}\\n`).join('\\n');\nasync function phpFut(php, k) {\n  const FS = (await php.binary).FS, fo = k.fo || 'index.php', J = x => `json_decode(base64_decode('${btoa(unescape(encodeURIComponent(JSON.stringify(x))))}'), true)`;\n  const torol = p => { for (const n of FS.readdir(p)) if (n !== '.' && n !== '..') { const q = p + '/' + n; if (FS.isDir(FS.stat(q).mode)) { torol(q); FS.rmdir(q); } else FS.unlink(q); } };\n  if (FS.analyzePath('/app').exists) torol('/app'); else FS.mkdir('/app');\n  for (const [n, t] of Object.entries(k.fajlok)) { const r = n.split('/'); r.pop(); let p = '/app'; for (const x of r) { p += '/' + x; if (!FS.analyzePath(p).exists) FS.mkdir(p); } FS.writeFile('/app/' + n, t); }\n  let ki = ''; const be = e => { ki += e.detail.join(''); }; php.addEventListener('output', be);\n  const sv = { REQUEST_METHOD: k.metodus || 'GET', REQUEST_URI: k.uri || '/' + fo, SCRIPT_NAME: '/' + fo, PHP_SELF: '/' + fo, SCRIPT_FILENAME: '/app/' + fo, HTTP_HOST: 'localhost:3000', SERVER_NAME: 'localhost', SERVER_PORT: '3000', SERVER_SOFTWARE: 'PHP Development Server', REMOTE_ADDR: '127.0.0.1' };\n  let all = 'kesz';\n  try {\n    await php.run(`<?php ini_set('html_errors', '1'); chdir('/app'); ${HIBAKEZ} $_GET = ${J(k.get || {})}; $_POST = ${J(k.post || {})}; $_REQUEST = $_GET + $_POST; $_SERVER = ${J(sv)} + ['REQUEST_TIME' => time(), 'REQUEST_TIME_FLOAT' => microtime(true)]; $_ENV = []; unset($argv, $argc); require '/app/${fo}';`);\n  } catch (e) { all = 'hiba'; }\n  php.flush && php.flush(); php.removeEventListener('output', be);\n  ki = ki.replace(/\\/app\\//g, '').replace(/\\n#\\d+ [^\\n]*php-wasm run script[^\\n]*(?=\\n#\\d+ \\{main\\})/g, '').replace(/Stack trace:\\n((?:#\\d+ (?!\\{main\\}).*\\n)*)#\\d+ \\{main\\}/g, (m, e) => `Stack trace:\\n${e}#${e.split('\\n').length - 1} {main}`).replace(/<br \\/>\\n<b>PHP /g, '<br />\\n<b>');\n  ki = ki.replace(/(on line <b>\\d+<\\/b><br \\/>\\n)Stack trace:\\n#0 \\{main\\}\\n?/g, '$1');   // a 8.5 a fordítási hibák után is kiírja\n  if (/<b>(Fatal error|Parse error)<\\/b>/.test(ki)) all = 'hiba';\n  return { ki, all };\n}\nconst PHPINI = 'html_errors=1\\ndisplay_errors=1\\nlog_errors=0\\nerror_reporting=32767\\ndate.timezone=Europe/Budapest\\noutput_buffering=4096\\n';\n";
+const { cserel, fajlokra, egyben } = new Function(PHPMAG + '\nreturn { cserel, fajlokra, egyben };')();
+const tobb = kod => Object.keys(fajlokra(kod)).length > 1;
+const PhpGep = {
+  w: null, kesz: null, feladat: null, nem: null,
+  indit() {
+    if (this.kesz) return this.kesz;
+    const src = `(async () => {
+self.window = self; self.screen = {}; self.document = { addEventListener() { }, querySelector: () => null, baseURI: '${PHPURL}' };
+const [{ PhpBase }, mb] = await Promise.all([import('${PHPURL}PhpBase.mjs'), import('${MBURL}index.mjs')]);
+${PHPMAG}
+/* a lefordított wasm egyszer készül el, a példányosítás utána néhány ezredmásodperc */
+const MOD = {}; WebAssembly.instantiateStreaming = async (r, imp) => { r = await r; const m = await (MOD[r.url] ??= WebAssembly.compileStreaming(r)); return { module: m, instance: await WebAssembly.instantiate(m, imp) }; };
+const uj = async () => { const p = new PhpBase(import('${PHPURL}php8.5-web.mjs'), { version: '8.5', ini: PHPINI, sharedLibs: [mb] }); await p.binary; return p; };
+let kov = uj(); await kov;
+onmessage = async e => { try { const k = e.data, php = await kov; kov = null; postMessage({ t: 'vege', ...await phpFut(php, { ...k, fajlok: fajlokra(k.kod, k.fo) }) }); } catch (h) { postMessage({ t: 'vege', ki: '', all: 'baj', s: String(h) }); } kov ??= uj(); };
+postMessage({ t: 'kesz' });
+})().catch(e => postMessage({ t: 'baj', s: String(e) }));`;
+    this.kesz = new Promise((ok, nem) => { this.nem = nem;
+      const u = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      this.w = location.protocol === 'file:' ? new Worker(u) : new Worker(u, { type: 'module' });
+      const ora = setTimeout(() => { nem(new Error('időtúllépés')); this.stop(); }, 90000);
+      this.w.onerror = e => { clearTimeout(ora); nem(new Error(e.message || 'betöltési hiba')); this.stop(); };
+      this.w.onmessage = e => {
+        const d = e.data;
+        if (d.t === 'kesz') { clearTimeout(ora); ok(); }
+        else if (d.t === 'baj') { clearTimeout(ora); nem(new Error(d.s)); this.stop(); }
+        else if (d.t === 'vege') { const f = this.feladat; this.feladat = null; if (f) f(d); }
+      };
+    });
+    return this.kesz;
+  },
+  stop(all = 'stop') { if (this.w) this.w.terminate(); this.w = this.kesz = null; if (this.nem) this.nem(new Error('leállítva')); this.nem = null; const f = this.feladat; this.feladat = null; if (f) f({ all, ki: '' }); },
+  async fut(k) {
+    await this.indit();
+    if (this.feladat) this.stop(), await this.indit();
+    return new Promise(ok => { const ora = setTimeout(() => this.stop('ido'), 10000); this.feladat = d => { clearTimeout(ora); ok(d); }; this.w.postMessage(k); });
+  }
+};
+
+/* A PHP hibaüzenete a kimenetben: <br /><b>Warning</b>:  … in <b>index.php</b> on line <b>3</b><br /> */
+const HIBARE = /<br \/>\n<b>([A-Z][\w ]*)<\/b>:  ([\s\S]*?) in <b>([^<]*)<\/b> on line <b>(\d+)<\/b><br \/>\n?/g;
+const vissza = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&');
+const hibak = ki => [...ki.matchAll(HIBARE)].map(m => ({ faj: m[1], uz: vissza(m[2]), sor: +m[4], f: m[3] }));
+const forrasH = ki => { let o = '', i = 0; for (const m of ki.matchAll(HIBARE)) { o += escH(ki.slice(i, m.index)) + `<span class="pyhiba">${escH(`${m[1]}: ${vissza(m[2])} in ${m[3]} on line ${m[4]}`)}</span>\n`; i = m.index + m[0].length; } return o + escH(ki.slice(i)); };
+
+/* A leggyakoribb hibaüzenetek magyarul */
+const MAGYAR = [
+  [/file_get_contents\((.*?)\): Failed to open stream/, m => `Nincs ilyen fájl: <code>${escH(m[1])}</code>. Jó a neve és a mappája? Az eredmény <code>false</code> lett.`],
+  [/Cannot use object of type stdClass as array/, () => 'Ez objektum, nem tömb. A <code>json_decode</code> második paramétere legyen <code>true</code>, akkor tömböt ad.'],
+  [/^(?:Uncaught JsonException: )?Syntax error$/, () => 'A JSON szövege hibás, nem lehet feldolgozni. Fölösleges vessző a végén? Egyszeres idézőjel?'],
+  [/Failed to parse time string \((.*?)\)/, m => `Ezt nem tudja dátumként értelmezni: <code>${escH(m[1])}</code>. A biztos alak: <code>2027-03-15</code>.`],
+  [/(array_map|array_filter|usort)\(\): Argument #(\d) .* must be .*?(array|callback)/, m => `Az <code>${m[1]}</code> ${m[2]}. paramétere <code>${m[3] === 'array' ? 'tömb' : 'függvény'}</code> legyen. ${m[1] === 'array_map' ? 'Itt elöl áll a függvény, utána a tömb.' : 'Itt elöl áll a tömb, utána a függvény.'}`],
+  [/Failed opening required '(.+?)'|(?:require|include)(?:_once)?\((.+?)\): Failed to open stream/, m => `Nincs ilyen fájl: <code>${escH(m[1] || m[2])}</code>. Jó a neve és a mappája?`],
+  [/Cannot redeclare (?:function )?(\S+?)\(\)/, m => `A <code>${escH(m[1])}</code> függvény kétszer jött létre. Kétszer töltötted be a fájlját? Használj <code>require_once</code>-ot.`],
+  [/Unknown named parameter \$(\S+)/, m => `A függvénynek nincs <code>$${escH(m[1])}</code> nevű paramétere.`],
+  [/Return value must be of type (\S+), (\w+) (?:returned|given)/, m => `A függvény <code>${escH(m[1])}</code> értéket ígért, de <code>${escH(m[2])}</code> lett belőle. Kimaradt egy <code>return</code>?`],
+  [/Undefined array key (\d+|-\d+)/, m => `A tömbben nincs <code>${escH(m[1])}</code> kulcsú elem. Az első elem kulcsa általában 0.`],
+  [/Cannot access offset of type|Illegal offset type/, () => 'Tömb kulcsa csak szám vagy szöveg lehet.'],
+  [/Trying to access array offset on (?:value of type )?(\w+)/, m => `Ez nem tömb, hanem <code>${escH(m[1])}</code>, ezért nincs eleme.`],
+  [/foreach\(\) argument must be of type array\|object, (\w+) given/, m => `A <code>foreach</code> tömböt vár, de <code>${escH(m[1])}</code> érkezett.`],
+  [/Undefined variable \$(\S+)/, m => `A <code>$${escH(m[1])}</code> változónak még nincs értéke. Elgépelted a nevét, vagy csak lejjebb kap értéket?`],
+  [/Undefined array key (.+)/, m => `A tömbben nincs ilyen kulcs: <code>${escH(m[1])}</code>.`],
+  [/Undefined constant "(.+?)"/, m => `A PHP állandónak nézte ezt: <code>${escH(m[1])}</code>. Lemaradt elé a <code>$</code>, vagy köré az idézőjel.`],
+  [/Call to undefined function (\S+)\(\)/, m => `Nincs <code>${escH(m[1])}</code> nevű függvény. Elgépelted, vagy egy másik nyelv függvényét írtad be.`],
+  [/Call to a member function (\S+?)\(\) on (\w+)/, m => `A PHP-ban a ${m[2] === 'string' ? 'szövegnek' : m[2] === 'array' ? 'tömbnek' : 'értéknek'} nincsenek metódusai. Függvényt kell hívni, például <code>strtoupper($szoveg)</code>.`],
+  [/Attempt to read property "(.+?)" on (\w+)/, m => `Ennek az értéknek nincs <code>${escH(m[1])}</code> tulajdonsága (<code>${escH(m[2])}</code>). A PHP-ban a hosszt például a <code>strlen</code>, a <code>mb_strlen</code> vagy a <code>count</code> adja meg.`],
+  [/A non-numeric value encountered/, () => 'Olyan szöveggel számolsz, amely nem számmal kezdődik. Összefűzni ponttal (<code>.</code>) kell, nem pluszjellel.'],
+  [/A well formed|A non-numeric|Unsupported operand types: string \+ (\w+)/, () => 'Szöveget akarsz összeadni számmal. Összefűzni ponttal (<code>.</code>) kell, nem pluszjellel.'],
+  [/A non-well formed|A well-formed/, () => 'A szöveg csak az elején tartalmaz számot.'],
+  [/Unsupported operand types: (\w+) (\S+) (\w+)/, m => `Ez a művelet (<code>${escH(m[2])}</code>) nem végezhető el ezzel a két típussal: <code>${m[1]}</code> és <code>${m[3]}</code>.`],
+  [/Division by zero|Modulo by zero/, () => 'Nullával osztani nem lehet.'],
+  [/Unhandled match case (.+)/, m => `A <code>match</code> egyik ága sem illik erre: <code>${escH(m[1])}</code>. Írj bele <code>default</code> ágat.`],
+  [/Array to string conversion/, () => 'Tömböt akarsz szövegként kiírni. Járd be <code>foreach</code>-csel, vagy nézd meg <code>var_dump</code>-pal.'],
+  [/Too few arguments to function (\S+?)\(\)/, m => `A <code>${escH(m[1])}</code> kevesebb értéket kapott, mint amennyit vár.`],
+  [/(\w+)\(\) expects exactly (\d+) arguments?, (\d+) given/, m => `A <code>${escH(m[1])}</code> pontosan ${m[2]} értéket vár, de ${m[3]} érkezett.`],
+  [/(\w+)\(\): Argument #(\d+) \((\$\w+)\) must be of type (\S+), (\w+) given/, m => `A <code>${escH(m[1])}</code> ${m[2]}. paramétere <code>${escH(m[4])}</code> típusú legyen, de <code>${escH(m[5])}</code> érkezett. Jó a paraméterek sorrendje?`],
+  [/unexpected end of file/, () => 'A fájl véget ért, de valami nyitva maradt: egy <code>{</code>, egy <code>(</code>, egy idézőjel, vagy hiányzik egy <code>endif</code>, <code>endfor</code>, <code>endforeach</code>.'],
+  [/Unclosed '(.)'(?: on line (\d+))?/, m => `Nincs bezárva: <code>${escH(m[1])}</code>${m[2] ? ` (${m[2]}. sor)` : ''}.`],
+  [/Unmatched '(.)'/, m => `Eggyel több <code>${escH(m[1])}</code> van, mint kellene.`],
+  [/unexpected (?:token|identifier|variable|string content|double-quoted string|single-quoted string).*expecting "," or ";"/, () => 'Az <b>előző</b> utasítás végéről hiányzik a pontosvessző, vagy két érték közül az összefűző pont.'],
+  [/unexpected token "else"|unexpected token "elseif"/, () => 'Az <code>else</code> nem talál hozzá tartozó <code>if</code>-et. Nézd meg a kapcsos zárójeleket, sablonban a kettőspontot.'],
+  [/unexpected token "(end\w+)"/, m => `Az <code>${m[1]}</code> nem talál hozzá tartozó nyitó sort. Kimaradt onnan a kettőspont?`],
+  [/unexpected identifier "(.+?)"/, m => `Váratlan szó: <code>${escH(m[1])}</code>. Az előző sor végéről hiányzik a pontosvessző, vagy egy idézőjel rossz helyen van.`],
+  [/unexpected token "=", expecting variable|Cannot assign|Can't use .* in write context/, () => 'Az <code>=</code> bal oldalán csak változó állhat. Megvan előtte a <code>$</code>?'],
+  [/unexpected token "="/, () => 'Az értékadás bal oldaláról hiányzik a <code>$</code>.'],
+  [/^syntax error, unexpected variable/, () => 'A változó előtt hiányzik valami: pontosvessző, pont vagy zárójel. A hiba gyakran az előző sorban van.'],
+  [/^syntax error/, () => 'Nyelvtani hiba: a PHP nem tudja értelmezni a kódot, ezért egyetlen sora sem futott le. Nézd meg a jelzett sort és az előtte lévőt is.'],
+  [/Maximum execution time|Allowed memory size/, () => 'A program túl sokáig futott, vagy túl sok memóriát foglalt. Valószínűleg végtelen ciklus.'],
+  [/headers already sent/, () => 'A fejlécet a kimenet előtt kell beállítani, de már kiírtál valamit.'],
+  [/must be of type (\S+), (\w+) given/, m => `Itt <code>${escH(m[1])}</code> típusú érték kell, de <code>${escH(m[2])}</code> érkezett.`],
+];
+const magyaraz = h => { if (!h) return ''; const u = h.uz.replace(/^Uncaught \w+: /, ''); for (const [re, f] of MAGYAR) { const m = u.match(re); if (m) return f(m); } return ''; };
+
+function cbKod(cb) { return cb.classList.contains('mf') ? egyben(Object.fromEntries([...cb.querySelectorAll('pre[data-f]')].map(p => [p.dataset.f, p.textContent]))) : cb.querySelector('code').textContent; }
+/* A Böngésző nézetben a program saját fájljai (kép, css) is látszanak: a src és a href helyére a tartalmuk kerül */
+const MIME = { svg: 'image/svg+xml', css: 'text/css' }, NYELV = { json: 'javascript', css: 'css', svg: 'markup', html: 'markup' }, nyelve = n => NYELV[n.split('.').pop()] || 'php';
+const helyi = (ki, F) => F ? ki.replace(/\b(src|href)=(["'])([\w\/-]+\.(svg|css))\2/g, (m, a, i, n, k) => F[n] ? `${a}="data:${MIME[k]};charset=utf-8,${encodeURIComponent(F[n])}"` : m) : ki;
+/* Az eredmény keretben: Böngésző (iframe) és Forráskód nézet */
+function eredmeny(el, nez) {
+  const eredeti = el.querySelector('pre')?.textContent; let ki = '', F = null, n = nez || el.dataset.nez || 'f';
+  el.classList.add('eri'); el.innerHTML = '<div class="et"><button type="button">Böngésző</button><button type="button">Forráskód</button><span class="cimsor">localhost:3000/index.php</span><span class="all"></span></div><iframe sandbox="allow-same-origin" title="Az oldal a böngészőben" loading="lazy"></iframe><pre tabindex="0"></pre>';
+  const [bb, bf] = el.querySelectorAll('button'), fr = el.querySelector('iframe'), pre = el.querySelector('pre');
+  const meret = () => { try { const d = fr.contentDocument; if (d && d.body && fr.offsetParent) { fr.style.height = '40px'; fr.style.height = Math.min(560, Math.max(60, d.documentElement.scrollHeight)) + 'px'; } } catch (e) { } };
+  fr.addEventListener('load', () => { try { fr.contentDocument.addEventListener('click', e => { if (e.target.closest('a[href]')) e.preventDefault(); }); } catch (e) { } meret(); });
+  new ResizeObserver(() => { const w = el.clientWidth; if (w && w !== el._w) { el._w = w; meret(); } }).observe(el);
+  const upd = () => { bb.setAttribute('aria-pressed', n === 'b'); bf.setAttribute('aria-pressed', n === 'f'); fr.hidden = n !== 'b'; pre.hidden = n !== 'f'; if (n === 'b') { if (fr._ki !== ki) { fr._ki = ki; fr.srcdoc = helyi(ki, F) || ' '; } else meret(); } };
+  bb.addEventListener('click', () => { n = 'b'; upd(); }); bf.addEventListener('click', () => { n = 'f'; upd(); });
+  const o = { el, mutat(k, all = '', f = null) { ki = k; F = f || F; pre.innerHTML = forrasH(k) || '<span class="halv">(üres válasz)</span>'; el.querySelector('.all').textContent = all; upd(); }, uzenet(h) { ki = ''; n = 'f'; upd(); pre.innerHTML = h; }, nezet(x) { n = x; }, get n() { return n; } };
+  const cb = el.previousElementSibling; if (cb && cb.matches('.cb.mf')) F = fajlokra(cbKod(cb)); if (eredeti !== undefined) o.mutat(eredeti); return o;
+}
+document.querySelectorAll('.eri').forEach(e => { e._o = eredmeny(e); });
+const vanHtml = ki => /<(?!br \/>\n<b>)[a-z][^>]*>/i.test(ki.replace(HIBARE, ''));
+
+/* Egy program futtatása */
+async function futtatja(er, kod, gombok, nez) {
+  const n = nez || er.n; er.el.hidden = false; er.el.parentNode.querySelectorAll('.pymagy').forEach(x => x.remove());
+  gombok.fut.disabled = true; gombok.stop.hidden = false; let el = true; gombok.stop.onclick = () => { el = false; PhpGep.stop(); };
+  er.uzenet(PhpGep.kesz ? '' : '<span class="halv">A PHP betöltése… (az első alkalommal néhány másodperc)</span>');
+  try {
+    const r = await PhpGep.fut({ kod });
+    if (r.all === 'stop') er.uzenet('<span class="halv">(leállítva)</span>');
+    else if (r.all === 'ido') er.uzenet('<span class="pyhiba">10 másodperc után leállítva. Valószínűleg végtelen ciklus.</span>');
+    else if (r.all === 'baj') { er.uzenet('<span class="pyhiba">A program összeomlott.</span>'); PhpGep.stop(); }
+    else {
+      er.nezet(n === 'auto' ? (vanHtml(r.ki) ? 'b' : 'f') : n); er.mutat(r.ki, '', fajlokra(kod));
+      const h = hibak(r.ki)[0], m = magyaraz(h); if (h) er.el.insertAdjacentHTML('afterend', `<p class="pymagy"><b>${escH(h.faj)}, ${h.f === 'index.php' ? '' : escH(h.f) + ', '}${h.sor}. sor.</b> ${m || escH(h.uz)}</p>`);
+    }
+  } catch (e) { if (el) er.uzenet('<span class="pyhiba">Nem sikerült betölteni a PHP-t. Internetkapcsolat kell hozzá.\nAddig futtasd a programot a VS Code-ban.</span>'); else er.uzenet('<span class="halv">(leállítva)</span>'); PhpGep.stop(); }
+  gombok.fut.disabled = false; gombok.stop.hidden = true;
+}
+
+/* Szerkesztő: színezett kód fölötti, átlátszó szövegmező */
+function szerkeszto(hova, kod, valt) {
+  hova.innerHTML = '<div class="pyed"><pre aria-hidden="true"><code></code></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="PHP-kód szerkesztése (a Tab beljebb húz; a mezőből Esc, majd Tab visz tovább)"></textarea></div>';
+  const t = hova.querySelector('textarea'), c = hova.querySelector('code'); let esc = false;
+  let ny = 'php'; const rajz = () => { c.innerHTML = szinez(t.value, ny) + '\n'; t.rows = Math.max(2, t.value.split('\n').length); valt && valt(t.value); };
+  const beir = s => { if (!document.execCommand('insertText', false, s)) { t.setRangeText(s, t.selectionStart, t.selectionEnd, 'end'); rajz(); } };
+  t.addEventListener('input', rajz);
+  t.addEventListener('scroll', () => { c.parentNode.scrollLeft = t.scrollLeft; });
+  t.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { esc = true; return; }
+    if (e.key === 'Tab' && !esc) {
+      e.preventDefault(); const s = t.selectionStart, sor = t.value.lastIndexOf('\n', s - 1) + 1;
+      if (e.shiftKey) { const n = t.value.slice(sor).match(/^ {0,4}/)[0].length; if (n) { t.setRangeText('', sor, sor + n); t.selectionStart = t.selectionEnd = Math.max(sor, s - n); rajz(); } }
+      else beir(' '.repeat(4 - (s - sor) % 4));
+    } else if (e.key === 'Enter' && !e.ctrlKey) {
+      e.preventDefault(); const s = t.selectionStart, l = t.value.slice(t.value.lastIndexOf('\n', s - 1) + 1, s);
+      beir('\n' + l.match(/^ */)[0] + (/[{:(\[]\s*$|:\s*\?>\s*$/.test(l) ? '    ' : ''));
+    } else if (e.key === 'Enter') { e.preventDefault(); hova.dispatchEvent(new Event('futtat')); }
+    if (e.key !== 'Shift') esc = false;
+  });
+  t.value = kod; rajz(); window.addEventListener('load', rajz);
+  return { get kod() { return t.value; }, set kod(x) { t.value = x; rajz(); }, set ny(x) { ny = x; }, fokusz: () => t.focus() };
+}
+/* Több fájlos szerkesztő: fülek, alattuk egyetlen szövegmező. A kod a fájlokat // ===== nev.php ===== sorokkal elválasztva adja */
+function szerkesztoTobb(hova, kod, valt) {
+  if (!tobb(kod)) return szerkeszto(hova, kod, valt);
+  let F = fajlokra(kod), akt = Object.keys(F)[0], csend = true;
+  hova.innerHTML = '<div class="ft" role="group" aria-label="Fájlok"></div><div></div>'; const [ft, d] = hova.children;
+  const ed = szerkeszto(d, F[akt].trimEnd(), x => { if (csend) return; F[akt] = x; valt && valt(egyben(F)); });
+  const mutat = n => { akt = n; csend = true; ed.ny = nyelve(n); ed.kod = F[n].trimEnd(); csend = false; ft.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.textContent === n)); };
+  Object.keys(F).forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => mutat(n); ft.appendChild(b); });
+  d.addEventListener('futtat', () => hova.dispatchEvent(new Event('futtat'))); mutat(akt);
+  return { get kod() { return egyben(F); }, set kod(x) { F = fajlokra(x); mutat(akt in F ? akt : Object.keys(F)[0]); valt && valt(egyben(F)); }, fokusz: () => ed.fokusz() };
+}
+/* Több fájlos példa: fülek a kód fölött */
+document.querySelectorAll('.cb.mf').forEach(cb => {
+  const P = [...cb.querySelectorAll('pre')], ft = document.createElement('div'); ft.className = 'ft'; cb.querySelectorAll('.mfn').forEach(x => x.remove()); P[0].before(ft);
+  const mutat = k => { P.forEach((p, i) => { p.hidden = i !== k; }); ft.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === k)); };
+  P.forEach((p, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = p.dataset.f; b.onclick = () => mutat(k); ft.appendChild(b); }); mutat(0); cb._mutat = mutat;
+});
+const ujEri = () => { const d = document.createElement('div'); d.hidden = true; return d; };
+
+/* Futtatható példák: a kód alatt Futtatás és Átírom gomb */
+document.querySelectorAll('.cb.fut').forEach(cb => {
+  const eredeti = cbKod(cb), sor = document.createElement('div'); let ed = null;
+  sor.className = 'pygomb';
+  sor.innerHTML = '<button type="button" class="pyb">▶ Futtatás</button><button type="button" class="pyb g" hidden>■ Leállítás</button><button type="button" class="pyb g">✎ Átírom</button>';
+  cb.after(sor); const [fut, stop, at] = sor.querySelectorAll('button');
+  let e = sor.nextElementSibling, er; if (e && e.classList.contains('eri')) er = e._o; else { e = ujEri(); sor.after(e); er = eredmeny(e); e.hidden = true; }
+  let elso = !e._o; const indul = () => { if (fut.disabled) return; futtatja(er, ed ? ed.kod : eredeti, { fut, stop }, elso ? 'auto' : ''); elso = false; };
+  fut.addEventListener('click', indul);
+  at.addEventListener('click', () => {
+    const m = cb.querySelector('.copy'), ps = cb.querySelectorAll(':scope > pre, :scope > .ft'), latszik = x => { if (cb._mutat) { ps.forEach(p => { p.hidden = !x; }); if (x) cb._mutat(0); } else ps[0].hidden = !x; };
+    if (!ed) { const d = document.createElement('div'); latszik(false); if (m) m.hidden = true; cb.appendChild(d); d.className = 'edh'; ed = szerkesztoTobb(d, eredeti); d.addEventListener('futtat', indul); ed.fokusz(); at.textContent = '↺ Eredeti kód'; }
+    else { cb.querySelector('.edh').remove(); ed = null; latszik(true); if (m) m.hidden = false; at.textContent = '✎ Átírom'; }
+  });
+});
+
+/* Összevetéshez: HTML-nél a szerkezet számít, a sortörés és a behúzás nem */
+const soronkent = s => s.split('\n').map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean);
+function alak(ki) {
+  if (!vanHtml(ki)) return soronkent(ki);
+  const d = new DOMParser().parseFromString(ki, 'text/html'), L = [];
+  const jar = e => e.childNodes.forEach(x => {
+    if (x.nodeType === 3) { const t = x.data.replace(/\s+/g, ' ').trim(); if (t) L.push(t); }
+    else if (x.nodeType === 1) { L.push('<' + x.localName + [...x.attributes].map(a => [a.name, a.value.trim().replace(/\s*([:;])\s*/g, '$1').replace(/;$/, '').split(/\s+/).join(' ')]).sort().map(a => ` ${a[0]}="${a[1]}"`).join('') + '>'); jar(x); if (x.childNodes.length) L.push('</' + x.localName + '>'); }
+  });
+  jar(d.head); jar(d.body); return L;
+}
+
+/* Saját kód írása egy gyakorlathoz. tesztek: [{csere: {valtozo: kifejezes}, ki}] vagy null; kell: [[regex, üzenet]] */
+function irdMeg(id, kezdo, tesztek, kell) {
+  if (tobb(kezdo)) kezdo = egyben(fajlokra(kezdo));
+  const el = document.getElementById(id), kulcs = 'php:' + location.pathname.split('/').slice(-2).join('/') + '#' + id;
+  const tar = { be() { try { return localStorage.getItem(kulcs); } catch (e) { return null; } }, ki(x) { try { x === kezdo ? localStorage.removeItem(kulcs) : localStorage.setItem(kulcs, x); } catch (e) { } } };
+  el.classList.add('ird'); el.innerHTML = '<div class="irdc">A te kódod</div><div class="ed"></div><div class="pygomb"><button type="button" class="pyb">▶ Futtatás</button><button type="button" class="pyb g" hidden>■ Leállítás</button>' + (tesztek ? '<button type="button" class="pyb z">✓ Ellenőrzés</button>' : '') + '<button type="button" class="pyb g" title="A beírt kód törlése">↺ Elölről</button></div><p class="ered" aria-live="polite"></p>';
+  const b = [...el.querySelectorAll('.pygomb button')], fut = b[0], stop = b[1], uj = b[b.length - 1], er = el.querySelector('.ered');
+  const e = ujEri(); er.before(e); const eri = eredmeny(e); e.hidden = true; let elso = true;
+  const d = el.querySelector('.ed'), ed = szerkesztoTobb(d, tar.be() ?? kezdo, x => tar.ki(x)); el._ed = ed;
+  const indul = () => { er.innerHTML = ''; er.className = 'ered'; if (fut.disabled) return; futtatja(eri, ed.kod, { fut, stop }, elso ? 'auto' : ''); elso = false; };
+  fut.addEventListener('click', indul); d.addEventListener('futtat', indul);
+  uj.addEventListener('click', () => { if (ed.kod !== kezdo) { const regi = ed.kod; ed.kod = kezdo; er.className = 'ered'; er.innerHTML = 'A kódod törölve. <button type="button" class="link">Mégis kell, vissza!</button>'; er.querySelector('button').onclick = () => { ed.kod = regi; er.innerHTML = ''; }; } });
+  if (!tesztek) return;
+  b[2].addEventListener('click', async () => {
+    const mond = (c, h) => { er.className = 'ered ' + c; er.innerHTML = h; };
+    if (!ed.kod.trim() || ed.kod.trim() === kezdo.trim()) return mond('rossz', 'Előbb írd meg a kódot!');
+    b[2].disabled = true; mond('', 'Ellenőrzöm…' + (PhpGep.kesz ? '' : ' (előbb betöltöm a PHP-t)'));
+    try {
+      for (const t of tesztek) {
+        const cs = cserel(ed.kod, t.csere), ertek = Object.entries(t.csere || {}).map(([n, x]) => `<code>$${escH(n)} = ${escH(x)}</code>`).join(', '), bem = ertek ? ` (ha ${ertek})` : '';
+        if (cs.nincs.length) return mond('rossz', `Nem találom ezt a változót: ${cs.nincs.map(x => `<code>${escH(x)}</code>`).join(', ')}. Az ellenőrzés más értékkel is kipróbálja a kódodat, ezért a megadott változónevek maradjanak meg.`);
+        const r = await PhpGep.fut({ kod: cs.kod }), h = r.all === 'kesz' || r.all === 'hiba' ? hibak(r.ki)[0] : null, vart = hibak(t.ki)[0];
+        if (h && !(vart && vart.uz === h.uz)) return mond('rossz', `${escH(h.faj)}${bem}, ${h.f === 'index.php' ? '' : escH(h.f) + ', '}${h.sor}. sor: <code>${escH(h.uz.split('\n')[0])}</code> ${magyaraz(h)}`);
+        if (r.all === 'ido') return mond('rossz', 'A program 10 másodperc alatt sem ért véget.'); if (r.all === 'stop' || r.all === 'baj') return mond('rossz', 'A futás megszakadt.');
+        const A = alak(r.ki), E = alak(t.ki), k = E.findIndex((x, i) => x !== A[i]); if (k < 0 && A.length === E.length) continue;
+        const i = k < 0 ? E.length : k, l = x => x === undefined ? '<i>(itt már nincs semmi)</i>' : `<code class="sorv">${escH(x)}</code>`;
+        return mond('rossz', `Még nem egyezik. Az első eltérés${bem}:<span class="ossz"><b>minta</b>${l(E[i])}<b>a tiéd</b>${l(A[i])}</span>`);
+      }
+      for (const [re, uz] of kell || []) if (!new RegExp(re, 'm').test(ed.kod)) return mond('rossz', 'Az eredmény jó, de ' + uz);
+      mond('jo', 'Helyes! Az eredmény egyezik a mintával.');
+    } catch (e) { mond('rossz', 'Nem sikerült betölteni a PHP-t. Internetkapcsolat kell hozzá.'); PhpGep.stop(); }
+    finally { b[2].disabled = false; }
+  });
+}
+
+irdMeg("ird1", "<?php\n$futok = [\n    [\"nev\" => \"Nagy Lilla\", \"ido\" => \"2:48:10\"],\n    [\"nev\" => \"Kiss Ádám\", \"ido\" => \"2:51:33\"],\n    [\"nev\" => \"Tóth Zoé\", \"ido\" => \"2:51:40\"],\n    [\"nev\" => \"Varga Bence\", \"ido\" => \"3:04:02\"],\n];\n?>\n<table>\n    <thead>\n        <tr><th>Helyezés</th><th>Név</th><th>Idő</th></tr>\n    </thead>\n\n</table>", [{"csere": {}, "ki": "<table>\n    <thead>\n        <tr><th>Helyezés</th><th>Név</th><th>Idő</th></tr>\n    </thead>\n    <tbody>\n                    <tr class=\"erem\">\n                <td>1</td>\n                <td>Nagy Lilla</td>\n                <td>2:48:10</td>\n            </tr>\n                    <tr class=\"erem\">\n                <td>2</td>\n                <td>Kiss Ádám</td>\n                <td>2:51:33</td>\n            </tr>\n                    <tr class=\"erem\">\n                <td>3</td>\n                <td>Tóth Zoé</td>\n                <td>2:51:40</td>\n            </tr>\n                    <tr class=\"\">\n                <td>4</td>\n                <td>Varga Bence</td>\n                <td>3:04:02</td>\n            </tr>\n            </tbody>\n</table>"}, {"csere": {"futok": "[['nev' => 'Vera', 'ido' => '3:02:11']]"}, "ki": "<table>\n    <thead>\n        <tr><th>Helyezés</th><th>Név</th><th>Idő</th></tr>\n    </thead>\n    <tbody>\n                    <tr class=\"erem\">\n                <td>1</td>\n                <td>Vera</td>\n                <td>3:02:11</td>\n            </tr>\n            </tbody>\n</table>"}], []);
+irdMeg("ird2", "<?php\n$bejegyzesek = [\n    [\"nev\" => \"Lilla\", \"varos\" => \"Győr\", \"szoveg\" => \"Szép bolt!\"],\n    [\"nev\" => \"Kovács & Fia\", \"varos\" => \"Sopron\", \"szoveg\" => \"Jövünk máskor is :)\"],\n    [\"nev\" => \"<u>Vicces</u>\", \"varos\" => \"Pécs\", \"szoveg\" => \"Figyelj: <!-- ez itt a vége\"],\n];\n?>\n<?php foreach ($bejegyzesek as $b): ?>\n    <h4><?= $b[\"nev\"] ?> (<?= $b[\"varos\"] ?>)</h4>\n    <p><?= $b[\"szoveg\"] ?></p>\n<?php endforeach ?>\n<p>Összesen <?= count($bejegyzesek) ?> bejegyzés.</p>", [{"csere": {}, "ki": "    <h4>Lilla (Győr)</h4>\n    <p>Szép bolt!</p>\n    <h4>Kovács &amp; Fia (Sopron)</h4>\n    <p>Jövünk máskor is :)</p>\n    <h4>&lt;u&gt;Vicces&lt;/u&gt; (Pécs)</h4>\n    <p>Figyelj: &lt;!-- ez itt a vége</p>\n<p>Összesen 3 bejegyzés.</p>"}, {"csere": {"bejegyzesek": "[['nev' => 'A&B', 'varos' => '<i>Pécs</i>', 'szoveg' => 'x < y']]"}, "ki": "    <h4>A&amp;B (&lt;i&gt;Pécs&lt;/i&gt;)</h4>\n    <p>x &lt; y</p>\n<p>Összesen 1 bejegyzés.</p>"}], [["function +e\\(", "a függvény neve <code>e</code> legyen."]]);
+irdMeg("ird3", "<?php\n$cim = 'Az \"utolsó\" villamos';\n$eloado = \"O'Hara & Társai\";\n?>\n<label>Cím <input name=\"cim\" value=\"<?= $cim ?>\"></label>\n<label>Előadó <input name=\"eloado\" value='<?= $eloado ?>'></label>\n<img src=\"borito.jpg\" alt=\"<?= $cim ?>\">", [{"csere": {}, "ki": "<label>Cím <input name=\"cim\" value=\"Az &quot;utolsó&quot; villamos\"></label>\n<label>Előadó <input name=\"eloado\" value=\"O&#039;Hara &amp; Társai\"></label>\n<img src=\"borito.jpg\" alt=\"Az &quot;utolsó&quot; villamos\">"}, {"csere": {"cim": "'Rock \\x22n\\x22 Roll'", "eloado": "'Simon & Garázs'"}, "ki": "<label>Cím <input name=\"cim\" value=\"Rock \\x22n\\x22 Roll\"></label>\n<label>Előadó <input name=\"eloado\" value=\"Simon &amp; Garázs\"></label>\n<img src=\"borito.jpg\" alt=\"Rock \\x22n\\x22 Roll\">"}], [["^(?![\\s\\S]*(str_replace|addslashes))", "ne cserélgesd kézzel az idézőjeleket, a <code>htmlspecialchars</code> megoldja."]]);
+irdMeg("ird4", "<?php\n$jatekosok = [\n    [\"nev\" => \"Nagy Lilla\", \"poszt\" => \"kapus\", \"mez\" => 1, \"kapitany\" => false, \"dijak\" => []],\n    [\"nev\" => \"Tóth \\\"Tigris\\\" Zoé\", \"poszt\" => \"csatár\", \"mez\" => 9, \"kapitany\" => true, \"dijak\" => [\"gólkirály\", \"a hónap játékosa\"]],\n];\n?>", [{"csere": {}, "ki": "    <div class=\"kartya \">\n        <h4>Nagy Lilla</h4>\n        <p>kapus, 1</p>\n            </div>\n    <div class=\"kartya kapitany\">\n        <h4>Tóth &quot;Tigris&quot; Zoé</h4>\n        <p>csatár, 9</p>\n                    <span>gólkirály</span>\n                    <span>a hónap játékosa</span>\n            </div>\n"}, {"csere": {"jatekosok": "[['nev' => '<Zoé>', 'poszt' => 'x', 'mez' => 9, 'kapitany' => false, 'dijak' => ['A&B']]]"}, "ki": "    <div class=\"kartya \">\n        <h4>&lt;Zoé&gt;</h4>\n        <p>x, 9</p>\n                    <span>A&amp;B</span>\n            </div>\n"}], [["htmlspecialchars", "használd a <code>htmlspecialchars</code> függvényt."]]);
+irdMeg("ird5", "<!-- ===== index.php ===== -->\n<?php\n$receptek = [\n    [\"nev\" => \"Gulyásleves\", \"perc\" => 120],\n    [\"nev\" => \"Palacsinta\", \"perc\" => 30],\n    [\"nev\" => \"Lecsó\", \"perc\" => 45],\n];\n?>\n<h2>Receptek</h2>\n<?php foreach ($receptek as $recept): ?>\n    <article>\n        <h3><?= htmlspecialchars($recept[\"nev\"]) ?></h3>\n        <p><?= $recept[\"perc\"] ?> perc<?= $recept[\"perc\"] <= 30 ? \", gyors\" : \"\" ?></p>\n    </article>\n<?php endforeach ?>\n<!-- ===== kartya.php ===== -->\n<!-- ide kerül a kártya -->", [{"csere": {}, "ki": "<h2>Receptek</h2>\n    <article>\n    <h3>Gulyásleves</h3>\n    <p>120 perc</p>\n</article>\n    <article>\n    <h3>Palacsinta</h3>\n    <p>30 perc, gyors</p>\n</article>\n    <article>\n    <h3>Lecsó</h3>\n    <p>45 perc</p>\n</article>\n"}, {"csere": {"receptek": "[['nev' => 'Tea', 'perc' => 5]]"}, "ki": "<h2>Receptek</h2>\n    <article>\n    <h3>Tea</h3>\n    <p>5 perc, gyors</p>\n</article>\n"}], [["kartya\\.php =====\\s*(?=[\\s\\S]*<article)", "a kártya HTML-je a <code>kartya.php</code>-ban legyen."], ["require\\s*\\(?\\s*(__DIR__ *\\. *)?[\\x22']/?kartya\\.php", "húzd be a <code>kartya.php</code>-t <code>require</code>-rel."], ["^(?![\\s\\S]*index\\.php =====(?:(?!=====)[\\s\\S])*<article)", "az <code>index.php</code>-ban már ne legyen benne a kártya."]]);
+irdMeg("ird6", "<?php\n$kapcsolatok = [\n    [\"nev\" => \"Nagy Lilla\", \"email\" => \"lilla@pelda.hu\", \"tel\" => \"+36 30 123 4567\"],\n    [\"nev\" => \"Kiss Ádám\", \"email\" => \"\"],\n    [\"nev\" => \"Tóth & Társa\", \"tel\" => \"+36 1 234 5678\"],\n];\n?>", [{"csere": {}, "ki": "    <h4>Nagy Lilla</h4>\n    <p>lilla@pelda.hu</p>\n            <p>Tel.: +36 30 123 4567</p>\n        <h4>Kiss Ádám</h4>\n    <p>nincs e-mail</p>\n        <h4>Tóth &amp; Társa</h4>\n    <p>nincs e-mail</p>\n            <p>Tel.: +36 1 234 5678</p>\n    "}, {"csere": {"kapcsolatok": "[]"}, "ki": "    <p>Nincs kapcsolat.</p>\n"}, {"csere": {"kapcsolatok": "[['nev' => 'X', 'email' => null, 'tel' => '']]"}, "ki": "    <h4>X</h4>\n    <p>nincs e-mail</p>\n    "}], []);
+irdMeg("ird7", "<!-- ===== index.php ===== -->\n<?php\nfunction e(?string $szoveg): string {\n    return htmlspecialchars($szoveg ?? \"\");\n}\n\nfunction cimke(string $szoveg): string {\n    return \"<span>$szoveg</span>\";\n}\n\n$kutyak = [\n    [\"nev\" => \"Bodri & Morzsa\", \"fajta\" => \"puli\", \"jelzok\" => [\"okos\", \"gyors\"], \"kep\" => null],\n    [\"nev\" => \"Csöpi \\\"Nagyfőnök\\\"\", \"fajta\" => \"tacskó\", \"jelzok\" => [\"<3 kiló\"], \"kep\" => \"kepek/tacsko.svg\"],\n];\n?>\n<h2>Gazdit keresnek</h2>\n<?php foreach ($kutyak as $kutya): ?>\n    <?php require_once \"kartya.php\" ?>\n<?php endforeach ?>\n<!-- ===== kartya.php ===== -->\n<div>\n    <h3><?= e(e($kutya[\"nev\"])) ?></h3>\n    <img src=\"<?= e($kutya[\"kep\"] ?? \"kepek/nincs.svg\") ?>\" alt=\"<?= $kutya[\"nev\"] ?>\">\n    <p><?= e($kutya[\"faj\"]) ?></p>\n    <?php foreach ($kutya[\"jelzok\"] as $jelzo): ?>\n        <?= cimke($jelzo) ?>\n    <?php endforeach ?>\n</div>", [{"csere": {}, "ki": "<h2>Gazdit keresnek</h2>\n    <div>\n    <h3>Bodri &amp; Morzsa</h3>\n    <img src=\"kepek/nincs.svg\" alt=\"Bodri &amp; Morzsa\">\n    <p>puli</p>\n            <span>okos</span>            <span>gyors</span>    </div>\n    <div>\n    <h3>Csöpi &quot;Nagyfőnök&quot;</h3>\n    <img src=\"kepek/tacsko.svg\" alt=\"Csöpi &quot;Nagyfőnök&quot;\">\n    <p>tacskó</p>\n            <span>&lt;3 kiló</span>    </div>\n"}, {"csere": {"kutyak": "[['nev' => 'X&Y', 'fajta' => 'puli', 'jelzok' => ['<jó>'], 'kep' => 'a.svg']]"}, "ki": "<h2>Gazdit keresnek</h2>\n    <div>\n    <h3>X&amp;Y</h3>\n    <img src=\"a.svg\" alt=\"X&amp;Y\">\n    <p>puli</p>\n            <span>&lt;jó&gt;</span>    </div>\n"}], []);</script>
+</body>
+</html>
