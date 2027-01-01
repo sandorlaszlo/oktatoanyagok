@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# OOP 4. rész: Polimorfizmus – jegyzet</title>
+<meta name="claude:search" content="C# OOP 4. rész: polimorfizmus, virtual, override, base.Metodus(), new kulcsszó és CS0114, is és típusminta, cast, InvalidCastException, as, típusvizsgálat helyett virtual, Equals felülírása, GetHashCode. Kipróbálható szemléltetőkkel és gyakorlatokkal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* konzol-kimenet a kód alatt */
+.con{background:#0c0c0c;color:#d6d6d6;border-radius:8px;margin:-6px 0 18px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;overflow-x:auto}
+.con .ct{font:600 12px Inter,sans-serif;color:#9a9a9a;padding:7px 14px 0}
+.con pre{margin:0;padding:6px 14px 12px;white-space:pre;font:inherit;min-height:1.55em}
+.ti{color:#ffd28a;font-weight:600}
+.cur{display:inline-block;width:.55em;height:1.05em;background:#d6d6d6;vertical-align:-.18em;animation:blk 1s steps(1) infinite}
+@keyframes blk{50%{opacity:0}}
+/* gyakorlat a jegyzetben */
+.gy{border:2px solid #65a30d;border-radius:12px;padding:14px 18px 10px;margin:22px 0;max-width:none;background:light-dark(#f6fbec,#0d2f2a)}
+.gy>h4{font:700 18px "Space Grotesk",sans-serif;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.gy>h4 span{font:700 12px Inter,sans-serif;background:#65a30d;color:#fff;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.gy .con{margin:10px 0 12px}
+.gy details{background:var(--bg);max-width:none}
+.gy details .cb{margin-bottom:8px}
+/* lépésenként futó kód */
+.stp .lab-row{align-items:stretch}
+.stp .lc{min-height:100%}
+.stp .lc div{border-left:4px solid transparent;padding-left:6px}
+.stp .lc .on{border-left-color:#ffd28a}
+.stp .lc i{display:inline-block;width:24px;color:#5f8593;font-style:normal;user-select:none}
+.mem{display:flex;flex-wrap:wrap;gap:8px;min-height:62px;margin:0 0 10px}
+.mem div{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;font:13px "JetBrains Mono",monospace;min-width:84px;background:var(--bg)}
+.mem div b{display:block;background:var(--ice);padding:3px 9px;font-weight:600}
+.mem div b small{color:var(--mute);font-weight:400}
+.mem div span{display:block;padding:5px 9px;white-space:pre}
+.mem div.new{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33}
+.mem p{margin:0;color:var(--mute);font-size:14px;align-self:center}
+.stp .con{margin:0;min-height:92px}
+.stp .say{min-height:3.2em;margin:12px 0 0}
+.bt{font:600 14px Inter,sans-serif;background:var(--teal);color:light-dark(#fff,#06222e);border:0;border-radius:8px;padding:9px 16px;min-height:40px;cursor:pointer}
+.bt.g{background:var(--ice);color:var(--ink)}
+.bt:disabled{opacity:.4;cursor:default}
+.bt:focus-visible,.seg button:focus-visible,.presets button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+/* hibakereső: kattints a hibás sorra */
+.hk .lc div{cursor:pointer}
+.hk .lc div:hover{background:#17404d}
+.hk .lc .jo{background:#1f6a3f}.hk .lc .rossz{background:#7a2a45}
+.hk .say{min-height:4.8em;margin:12px 0 0}
+.kv{list-style:none;padding:0;margin:0}
+.kv>li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;max-width:none}
+.kv .o{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.kv .o button{font:14px "JetBrains Mono",monospace;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+.kv .o .jo{background:#1f7a45;border-color:#1f7a45;color:#fff}.kv .o .rossz{background:#b3264f;border-color:#b3264f;color:#fff}
+.kv .m{margin:8px 0 0;font-size:15px}
+kbd{font:600 12.5px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.lab input[type=text]:focus-visible{outline:2px solid var(--teal)}
+.elist{border:1px solid var(--line);border-radius:8px;margin:10px 0 0;overflow:hidden;font-size:14px}
+.elist .eh{background:var(--ice);padding:6px 12px;font-weight:600}
+.elist .eh b{color:light-dark(#b3264f,#ff8fa3);margin-left:10px;font-weight:600}
+.elist button{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:7px 12px;min-height:34px;cursor:pointer}
+.elist button:hover,.elist button:focus-visible{background:var(--ice);outline:none}
+.elist button span:first-child{color:light-dark(#b3264f,#ff8fa3)}
+.elist p{margin:0;padding:8px 12px;color:var(--green)}
+/* Visual Studio-makett */
+.vs{border:1px solid #3b3b44;border-radius:10px;overflow:hidden;background:#1f1f24;color:#d6d6dc;font:13px/1.45 "Segoe UI",Inter,sans-serif;display:grid;grid-template:"m m" auto "t t" auto "e s" minmax(210px,auto) "l l" auto/minmax(0,1fr) minmax(150px,230px);gap:5px;padding:5px;box-shadow:0 10px 30px #06222e2e}
+.vs button{all:unset;box-sizing:border-box;background:#2b2b31;border:2px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer;overflow:hidden}
+.vs button:hover{border-color:#7a7ae0}
+.vs button:focus-visible{border-color:#fff}
+.vs button[aria-pressed=true]{border-color:#ffd28a;box-shadow:0 0 0 2px #ffd28a55}
+.vs .m{grid-area:m;white-space:nowrap}
+.vs .t{grid-area:t;display:flex;flex-wrap:wrap;gap:5px;padding:0}
+.vs .t button{background:#2b2b31}
+.vs .e{grid-area:e;display:flex;flex-direction:column;gap:5px}
+.vs .e .tab{padding:3px 12px;align-self:flex-start;border-radius:6px 6px 0 0}
+.vs .e .ed{flex:1;font:12.5px/1.6 "JetBrains Mono",monospace;white-space:pre;overflow:auto;background:#1a1a1e}
+.vs .s{grid-area:s;font-size:12.5px;white-space:pre;display:flex;flex-direction:column;justify-content:flex-start;padding-top:8px}
+.vs .s .fa{display:block;margin-top:6px}
+.vs .l{grid-area:l;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vs .k{color:#569cd6}.vs .tp{color:#4ec9b0}.vs .st{color:#d69d85}.vs .fz{color:#dcdcaa}.vs .zo{color:#7bd88f}
+.vs .hd{color:#9d9dab;display:block;font:600 11.5px "Segoe UI",Inter,sans-serif}
+.vsay{min-height:5.2em;margin:12px 0 0}
+@media(max-width:640px){.vs{grid-template:"m" auto "t" auto "e" auto "s" auto "l" auto/minmax(0,1fr)}.vs .l{grid-template-columns:1fr}.vs .m{white-space:normal}}
+.sx{border:1px solid var(--line);border-radius:8px;padding:8px;font:14px "Segoe UI",Inter,sans-serif}
+.sx button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:6px 10px 6px 22px;border-radius:5px;cursor:pointer;min-height:34px}
+.sx button[aria-pressed=true]{background:var(--ice);outline:1px solid var(--teal)}
+.sx button.fo{font-weight:700}
+.dlg{background:#f7f7f7;color:#111;border:1px solid #888;border-radius:8px;padding:14px 16px;font:14px "Segoe UI",Inter,sans-serif;max-width:430px;box-shadow:0 8px 24px #0004}
+.dlg p{margin:0 0 12px}
+.dlg button{font:inherit;border:1px solid #888;background:#e6e6e6;color:#111;border-radius:4px;padding:5px 22px;min-height:32px;margin-right:8px;cursor:pointer}
+.dlg button:hover{border-color:#0067c0;background:#e0eef9}
+.lc .kj{background:#2f5f86;border-radius:2px}
+.oszto{height:26px;border-radius:13px;background:linear-gradient(90deg,var(--teal) var(--p),var(--ice) var(--p));margin:6px 0 10px}
+.nevki{font:15px/1.5 Inter,sans-serif;margin:0}
+.nevki li{margin:3px 0;list-style:none}
+.nevki .y{color:var(--green)}.nevki .n{color:light-dark(#b3264f,#ff8fa3)}.nevki .w{color:light-dark(#9a5b00,#ffd28a)}
+/* melyik ág fut le? */
+.agak{display:grid;gap:6px;margin:10px 0}
+.agak div{display:grid;grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:7px 12px;font:14px "JetBrains Mono",monospace;transition:all .15s}
+.agak div span:nth-child(2){font:600 13px Inter,sans-serif;color:var(--mute)}
+.agak div.ig{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33;background:light-dark(#f6fbec,#0d2f2a)}
+.agak div.ki{opacity:.45}
+@media(max-width:600px){.agak div{grid-template-columns:1fr}}
+.igt td:not(:first-child),.igt th:not(:first-child){text-align:center}
+.igt .on td{background:var(--ice)}
+.szal{display:grid;gap:3px;justify-content:start}
+.szal div{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 13px "JetBrains Mono",monospace;background:var(--bg);color:transparent}
+.szal div.k{background:var(--ice);color:var(--ink)}
+.szal div.a{background:#ffd28a;color:#06222e;border-color:#c98a1d}
+.hiszt{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1.5px solid var(--line);margin:10px 0 0}
+.hiszt div{flex:1;background:var(--teal);border-radius:5px 5px 0 0;min-height:1px;position:relative;transition:height .2s}
+.hiszt div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+.hcim{display:flex;gap:8px;font:13px "JetBrains Mono",monospace;color:var(--mute);margin:4px 0 0}
+.hcim span{flex:1;text-align:center}
+/* hibakereső-makett */
+.dbtn small{font-weight:400;opacity:.85}
+.dgr2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.dgr2{grid-template-columns:minmax(0,1fr)}}
+.dcode{background:#1a1a1e;color:#e6eef2;border-radius:8px;padding:8px 0;font:13px/1.6 "JetBrains Mono",monospace;overflow-x:auto}
+.dcode div{display:flex;align-items:center;white-space:pre;padding-right:14px;width:max-content;min-width:100%}
+.dcode div button{all:unset;flex:none;width:26px;height:21px;cursor:pointer;background:#2b2b31;display:grid;place-items:center}
+.dcode div button:disabled{cursor:default}
+.dcode div button::before{content:"";width:12px;height:12px;border-radius:50%;background:transparent}
+.dcode div button:not(:disabled):hover::before,.dcode div button:focus-visible::before{background:#7a3b46}
+.dcode div button.bp::before{background:#e5334b!important}
+.dcode i{font-style:normal;color:#6f7f88;width:30px;text-align:right;margin-right:12px;flex:none;user-select:none}
+.dcode .most span{background:#ffe08a;color:#111;border-radius:2px}.dcode .most span *{color:#111!important}
+.dcode .most button{position:relative}.dcode .most button::after{content:"➜";position:absolute;left:8px;top:0;color:#ffd84d;font-size:15px;line-height:21px}
+.dpan{display:flex;flex-direction:column;gap:8px}
+.dpan .con{margin:0;min-height:80px}
+.dt{font:600 12px Inter,sans-serif;background:var(--ice);padding:4px 10px;border-radius:6px 6px 0 0;margin-top:2px}
+.dlist table{font:13px "JetBrains Mono",monospace;margin:0 0 6px;border:1px solid var(--line)}
+.dlist td{padding:4px 10px}.dlist td:first-child{width:48%;border-right:1px solid var(--line)}
+.dlist .valt td:last-child{color:light-dark(#c8102e,#ff8fa3);font-weight:600}
+.ures{color:var(--mute)}
+.dstack{font:13px/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px}.dstack:empty{display:none}.dstack>div:not(.dt){padding:0 10px}
+.dcode .most.kiv span{background:#ffb3bd}
+.exc{margin-top:8px;border:1px solid #e5334b;border-left-width:5px;border-radius:6px;padding:8px 12px;font-size:14px}.exc:empty{display:none}
+.dcode u{text-decoration:none}.dbg .con pre{white-space:pre-wrap;overflow-wrap:anywhere}
+/* osztálydiagram */
+.umlk{margin:16px 0 20px;overflow-x:auto;padding:4px 2px}
+.umlk svg{display:block;font-family:"JetBrains Mono",Consolas,monospace}
+.umlk figcaption{font-size:14px;color:var(--mute);margin:8px 0 0}
+.ub{fill:var(--bg);stroke:var(--teal);stroke-width:1.8}.uj{fill:var(--ice)}
+.uv{fill:none;stroke:var(--teal);stroke-width:1.6}.usz{stroke-dasharray:6 5}
+.uh{fill:var(--bg);stroke:var(--teal);stroke-width:1.6}.ut{fill:var(--teal);stroke:var(--teal)}
+.umlk text{fill:var(--ink);font-size:13px}.un{font-weight:700;font-size:14px!important}.us{fill:var(--mute)!important;font-size:12px!important}
+.um{font-weight:700}.uf{font-family:Inter,sans-serif;fill:var(--mute)!important}.ud{font-style:italic}.ua{text-decoration:underline}
+.details .umlk{margin:8px 0}
+/* kódnagyító: gomb vagy diagramsor ↔ kódsorok */
+.ngy .lab-row>*:first-child{flex:1 1 250px;max-width:330px}@media(max-width:760px){.ngy .lab-row>*:first-child{max-width:100%}}.ngy .lab-row>*:last-child{flex:1 1 420px}
+.ngy .lc div{border-left:4px solid transparent;padding-left:10px}.ngy .lc .on{border-left-color:#ffd28a}
+.ngy .lc.van div:not(.on){opacity:.5}
+.ngb{display:flex;flex-direction:column;gap:6px;min-width:190px}
+.ngb button{font:600 14px Inter,sans-serif;text-align:left;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:38px;cursor:pointer}
+.ngb button:hover{border-color:var(--teal)}.ngb button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:light-dark(#fff,#06222e)}
+.ngu{border:2px solid var(--teal);border-radius:6px;overflow:hidden;width:max-content;max-width:100%}
+.ngu>b{display:block;text-align:center;background:var(--ice);padding:6px 14px;font:700 14px "JetBrains Mono",monospace}
+.ngu hr{border:0;border-top:1.5px solid var(--teal);margin:0}
+.ngu button{display:block;width:100%;text-align:left;border:0;background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:6px 12px;min-height:30px;cursor:pointer}
+.ngu button:hover{background:var(--ice)}.ngu button[aria-pressed=true]{background:var(--teal);color:light-dark(#fff,#06222e)}
+.ngu u{text-underline-offset:3px}
+.ngy .say{min-height:6.4em;margin:12px 0 0}
+.ngb button:focus-visible,.ngu button:focus-visible{outline:3px solid var(--pink);outline-offset:-2px}
+.lab select{font:15px Inter,sans-serif;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Polimorfizmus</h1>
+    <p class="lead">Ugyanaz a kérés, többféle válasz. A naplód végigmegy az edzéseken, mindegyiktől megkérdezi, mennyi kalóriát égettél, és mindegyik a saját módján számol. A naplónak nem is kell tudnia, melyik miféle.</p>
+    <p class="meta">C# OOP · 4. rész · .NET 10 · Visual Studio 2026 · példa: EdzesNaplo</p>
+<div class="lab" id="heL"><h4>Próbáld ki: melyik Kaloria() fut le?</h4>
+<div class="ctl"><span class="seg" id="heS"><button type="button">virtual + override</button><button type="button">egyik sem</button></span><label>a listában <select id="heO"><option>Futas</option><option>Uszas</option><option>Joga</option></select></label></div>
+<div class="lc" id="heC"></div><div class="hivas" id="heH"></div><p id="heM" aria-live="polite" style="min-height:4.8em;margin:12px 0 0"></p></div>
+<style>
+.hivas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 0}@media(max-width:600px){.hivas{grid-template-columns:minmax(0,1fr)}}
+.hivas>div{border:2px solid var(--line);border-radius:8px;padding:10px 14px;font:13.5px/1.6 "JetBrains Mono",monospace;position:relative}
+.hivas b{color:var(--teal);font-size:14.5px}.hivas .fut{border-color:#65a30d;background:light-dark(#f6fbec,#0d2f2a)}.hivas .fut::after{content:"ez fut le";position:absolute;right:10px;top:10px;font:700 12px Inter,sans-serif;background:#65a30d;color:#fff;border-radius:20px;padding:2px 9px}
+.hivas .nincs{color:var(--mute)}
+</style>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. virtual, is, Equals)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#virtual">1. virtual és override</a><a href="#base">2. base.Metodus()</a><a href="#csapda">3. Az override csapdája</a><a href="#is">4. is és típusminta</a><a href="#lanc">5. Ne kérdezd, kérd!</a><a href="#equals">6. Equals</a><a href="#pelda">7. Teljes példa</a><a href="#hibak">8. Gyakori hibák</a><a href="#kerdesek">9. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+</div></section>
+
+<section class="sec" id="virtual" data-toc="1. virtual és override"><div class="wrap">
+<h2>1. virtual és override</h2>
+<p class="point">Az ős megengedi, hogy egy metódusát felülírják. A leszármazott él vele, vagy nem.</p>
+<div><div class="cb"><div class="fn">Edzes.cs</div><pre><code class="language-csharp">class Edzes
+{
+    public string Nev { get; }
+    public int Perc { get; }
+
+    public Edzes(string nev, int perc)
+    {
+        Nev = nev;
+        Perc = perc;
+    }
+
+    public virtual int Kaloria()                 // virtual: felülírható
+    {
+        return Perc * 4;                         // általános becslés
+    }
+}</code></pre></div><div class="cb"><div class="fn">Futas.cs</div><pre><code class="language-csharp">class Futas : Edzes
+{
+    public double Km { get; }
+
+    public Futas(int perc, double km) : base("futás", perc)
+    {
+        Km = km;
+    }
+
+    public override int Kaloria()                // override: felülírom
+    {
+        return (int)Math.Round(Km * 70);
+    }
+}</code></pre></div><div class="cb"><div class="fn">Uszas.cs</div><pre><code class="language-csharp">class Uszas : Edzes
+{
+    public int Hossz { get; }
+
+    public Uszas(int perc, int hossz) : base("úszás", perc)
+    {
+        Hossz = hossz;
+    }
+
+    public override int Kaloria()
+    {
+        return Hossz * 12;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">List&lt;Edzes&gt; het = new List&lt;Edzes&gt; { new Futas(30, 6), new Edzes("jóga", 45), new Uszas(40, 30) };
+int osszes = 0;
+foreach (Edzes e in het)
+{
+    Console.WriteLine($"{e.Nev}: {e.Kaloria()} kcal");     // egyetlen sor, háromféle számítás
+    osszes += e.Kaloria();
+}
+Console.WriteLine($"Összesen: {osszes} kcal");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>futás: 420 kcal
+jóga: 180 kcal
+úszás: 360 kcal
+Összesen: 960 kcal</pre></div></div>
+<p>Ez a <b>polimorfizmus</b> (többalakúság): ugyanaz a hívás attól függően mást csinál, hogy milyen objektum áll mögötte. A ciklusban nincs <code>if</code>, és új sportág felvételekor sem kell hozzányúlni.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Az ősben</th><th>A leszármazottban</th><th>Mi fut le az ős típusú változón?</th></tr></thead><tbody>
+<tr><td><code>public virtual int Kaloria()</code></td><td><code>public override int Kaloria()</code></td><td>a leszármazotté</td></tr>
+<tr><td><code>public virtual int Kaloria()</code></td><td>nincs</td><td>az ősé</td></tr>
+<tr><td><code>public int Kaloria()</code></td><td>nem írható felül</td><td>az ősé</td></tr>
+</tbody></table></div>
+<ul>
+<li>A felülírt metódus neve, paraméterei, visszatérési típusa és láthatósága <b>pontosan</b> egyezzen az ősével.</li>
+<li>Tulajdonság is lehet virtuális: <code>public virtual string Jel =&gt; "?";</code></li>
+<li>A Visual Studióban írd be: <code>override</code>, majd szóköz. Felsorolja, mit írhatsz felül, és a vázat is elkészíti.</li>
+<li>Már régóta használod: a <code>ToString</code> az <code>object</code> osztály <code>virtual</code> metódusa. Ezért tudja a <code>Console.WriteLine</code> bármelyik objektumodat kiírni.</li>
+</ul>
+<div class="gy"><h4><span>Gyakorlat 4.1</span>Köszöntők</h4>
+<p>Készíts <code>Koszonto</code> osztályt virtuális <code>Koszon(string nev)</code> metódussal, amely „Szia, Nóra!” alakú szöveget ad vissza. A <code>Hivatalos</code> és a <code>Kaloz</code> leszármazott írja felül. A <code>Nemasag</code> leszármazottban ne legyen semmi. Tedd mind a négyet egy listába, és köszöntsd velük ugyanazt az embert.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Szia, Nóra!
+Jó napot kívánok, tisztelt Nóra!
+Ahoj, Nóra! Hol a kincs?
+Szia, Nóra!</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Koszonto.cs</div><pre><code class="language-csharp">class Koszonto
+{
+    public virtual string Koszon(string nev)
+    {
+        return $"Szia, {nev}!";
+    }
+}</code></pre></div><div class="cb"><div class="fn">Hivatalos.cs</div><pre><code class="language-csharp">class Hivatalos : Koszonto
+{
+    public override string Koszon(string nev)
+    {
+        return $"Jó napot kívánok, tisztelt {nev}!";
+    }
+}</code></pre></div><div class="cb"><div class="fn">Kaloz.cs</div><pre><code class="language-csharp">class Kaloz : Koszonto
+{
+    public override string Koszon(string nev)
+    {
+        return $"Ahoj, {nev}! Hol a kincs?";
+    }
+}</code></pre></div><div class="cb"><div class="fn">Nemasag.cs</div><pre><code class="language-csharp">class Nemasag : Koszonto                     // nem ír felül semmit: az ős köszönését örökli
+{
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">List&lt;Koszonto&gt; koszontok = new List&lt;Koszonto&gt; { new Koszonto(), new Hivatalos(), new Kaloz(), new Nemasag() };
+foreach (Koszonto k in koszontok)
+{
+    Console.WriteLine(k.Koszon("Nóra"));
+}</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="base" data-toc="2. base.Metodus()"><div class="wrap">
+<h2>2. Kiegészíteni, nem lecserélni</h2>
+<p class="point">A leszármazottnak sokszor az ős eredménye is kell. A base szóval meghívhatod az eredeti változatot.</p>
+<div id="lpKal"><h4>Lépésről lépésre: a hívás útja</h4></div>
+<p>Az ős és a leszármazott szabálya így összeadódik. Ha a <code>Futas</code> képlete változik, a hegyi futásé is követi.</p>
+<div class="gy"><h4><span>Gyakorlat 4.2</span>Diákszámla, megkerülhetetlenül</h4>
+<p>A 3. rész gyakorlójában maradt egy kiskapu: a diákszámlán volt egy szigorúbb <code>DiakKivesz</code>, de az örökölt <code>Kivesz</code> továbbra is hívható volt. Oldd meg <code>virtual</code> és <code>override</code> segítségével! A <code>DiakSzamla</code> egyszerre legfeljebb 20 000 Ft-ot ad ki, minden mást az ősre bíz. Az <code>AjandekSzamla</code> minden befizetéshez hozzátesz 10%-ot.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Olga: nincs ennyi pénz a számlán.
+Olga: 50000 Ft
+Mici: egyszerre legfeljebb 20000 Ft.
+Mici: 50000 Ft
+Tomi: 3000 Ft</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Szamla.cs</div><pre><code class="language-csharp">class Szamla
+{
+    public string Tulajdonos { get; }
+    public int Egyenleg { get; private set; }
+
+    public Szamla(string tulajdonos)
+    {
+        Tulajdonos = tulajdonos;
+    }
+
+    public virtual void Betesz(int ft)
+    {
+        Egyenleg += ft;
+    }
+
+    public virtual void Kivesz(int ft)
+    {
+        if (ft &gt; Egyenleg)
+        {
+            throw new InvalidOperationException($"{Tulajdonos}: nincs ennyi pénz a számlán.");
+        }
+        Egyenleg -= ft;
+    }
+}</code></pre></div><div class="cb"><div class="fn">DiakSzamla.cs</div><pre><code class="language-csharp">class DiakSzamla : Szamla
+{
+    private const int EgyszerreLegfeljebb = 20000;
+
+    public DiakSzamla(string tulajdonos) : base(tulajdonos)
+    {
+    }
+
+    public override void Kivesz(int ft)
+    {
+        if (ft &gt; EgyszerreLegfeljebb)
+        {
+            throw new InvalidOperationException($"{Tulajdonos}: egyszerre legfeljebb {EgyszerreLegfeljebb} Ft.");
+        }
+        base.Kivesz(ft);                     // a fedezetet az ős ellenőrzi
+    }
+}</code></pre></div><div class="cb"><div class="fn">AjandekSzamla.cs</div><pre><code class="language-csharp">class AjandekSzamla : Szamla
+{
+    public AjandekSzamla(string tulajdonos) : base(tulajdonos)
+    {
+    }
+
+    public override void Betesz(int ft)
+    {
+        base.Betesz(ft + ft / 10);
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">static void Main(string[] args)
+{
+    Szamla[] szamlak = { new Szamla("Olga"), new DiakSzamla("Mici"), new AjandekSzamla("Tomi") };
+    foreach (Szamla sz in szamlak)           // az ős típusán keresztül sem kerülhető meg
+    {
+        sz.Betesz(50000);
+        try
+        {
+            sz.Kivesz(52000);
+        }
+        catch (InvalidOperationException e)
+        {
+            Console.WriteLine(e.Message);
+        }
+        Console.WriteLine($"{sz.Tulajdonos}: {sz.Egyenleg} Ft");
+    }
+}</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="csapda" data-toc="3. Az override csapdája"><div class="wrap">
+<h2>3. Ha kimarad az override</h2>
+<p class="point">A program lefordul, elindul, és rossz eredményt ad. Csak egy zöld aláhúzás figyelmeztet.</p>
+<div><div class="cb"><div class="fn"><span class="tag bad">rossz eredmény</span>Edzes.cs</div><pre><code class="language-csharp">class Edzes
+{
+    public int Perc { get; }
+
+    public Edzes(int perc)
+    {
+        Perc = perc;
+    }
+
+    public virtual int Kaloria()
+    {
+        return Perc * 4;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Evezes.cs</div><pre><code class="language-csharp">class Evezes : Edzes
+{
+    public Evezes(int perc) : base(perc)
+    {
+    }
+
+    public int Kaloria()                     // warning CS0114: hiányzik az override
+    {
+        return Perc * 11;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Evezes evezes = new Evezes(60);
+Edzes edzes = evezes;                        // ugyanaz az objektum, ős típusú változóban
+Console.WriteLine(evezes.Kaloria());
+Console.WriteLine(edzes.Kaloria());          // ugyanaz az objektum, mégis más eredmény!</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>660
+240</pre></div></div>
+<p>Az <code>Evezes</code> nem felülírta a metódust, hanem készített egy <b>másikat</b>, azonos néven. Ilyenkor a változó típusa dönti el, melyik fut. A listádban <code>Edzes</code> típusú elemek vannak, ezért mindig a rossz hívódna meg.</p>
+<div class="note warn"><p><b>A <code>CS0114</code> figyelmeztetés szinte mindig hiba.</b> A szövege két megoldást kínál: az <code>override</code> és a <code>new</code> szót. Neked az <code>override</code> kell. A <code>new</code> csak elhallgattatja a figyelmeztetést, a rossz működés megmarad.</p></div>
+<div id="kvMe"><h4>Próbáld ki: mit ír ki?</h4></div>
+<div class="gy"><h4><span>Gyakorlat 4.3</span>Miért ugyanannyi?</h4>
+<p>A program lefordul, de mindenkinek 2500 Ft-ot számol. Két hely hibás. Keresd meg, és javítsd ki!</p>
+<div><div class="cb"><div class="fn"><span class="tag bad">2 hiba</span>Jegy.cs</div><pre><code class="language-csharp">class Jegy
+{
+    public int Ar()
+    {
+        return 2500;
+    }
+}</code></pre></div><div class="cb"><div class="fn">DiakJegy.cs</div><pre><code class="language-csharp">class DiakJegy : Jegy
+{
+    public int Ar()
+    {
+        return base.Ar() * 60 / 100;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Jegy[] jegyek = { new Jegy(), new DiakJegy(), new DiakJegy() };
+int osszeg = 0;
+foreach (Jegy j in jegyek)
+{
+    osszeg += j.Ar();
+}
+Console.WriteLine($"Fizetendő: {osszeg} Ft");</code></pre></div><div class="con"><div class="ct">Ezt írja ki</div><pre>Fizetendő: 7500 Ft</pre></div></div>
+<div class="con"><div class="ct">Így fusson</div><pre>Fizetendő: 5500 Ft</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Jegy.cs</div><pre><code class="language-csharp">class Jegy
+{
+    public virtual int Ar()                  // 1. engedély a felülírásra
+    {
+        return 2500;
+    }
+}</code></pre></div><div class="cb"><div class="fn">DiakJegy.cs</div><pre><code class="language-csharp">class DiakJegy : Jegy
+{
+    public override int Ar()                 // 2. tényleges felülírás
+    {
+        return base.Ar() * 60 / 100;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Jegy[] jegyek = { new Jegy(), new DiakJegy(), new DiakJegy() };
+int osszeg = 0;
+foreach (Jegy j in jegyek)
+{
+    osszeg += j.Ar();
+}
+Console.WriteLine($"Fizetendő: {osszeg} Ft");</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="is" data-toc="4. is és típusminta"><div class="wrap">
+<h2>4. Mi van valójában a változóban?</h2>
+<p class="point">A 3. rész végén elakadtunk: a kereső Eszkoz típust ad vissza, pedig lámpáról van szó, és a fényerejét állítanánk. Az is szóval megkérdezhetjük.</p>
+<div><div class="cb"><div class="fn">Eszkoz.cs</div><pre><code class="language-csharp">class Eszkoz
+{
+    public string Nev { get; }
+
+    public Eszkoz(string nev)
+    {
+        Nev = nev;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Lampa.cs</div><pre><code class="language-csharp">class Lampa : Eszkoz
+{
+    public int Fenyero { get; set; } = 100;
+
+    public Lampa(string nev) : base(nev)
+    {
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Eszkoz[] otthon = { new Lampa("Csillár"), new Eszkoz("Router") };
+foreach (Eszkoz e in otthon)
+{
+    if (e is Lampa lampa)                    // ha lámpa, legyen a neve: lampa
+    {
+        lampa.Fenyero = 30;                  // itt már Lampa típusú, elérhető a Fenyero
+        Console.WriteLine($"{lampa.Nev}: {lampa.Fenyero}%");
+    }
+    else
+    {
+        Console.WriteLine($"{e.Nev}: nincs fényereje");
+    }
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Csillár: 30%
+Router: nincs fényereje</pre></div></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Alak</th><th>Jelentése</th><th>Ha nem olyan típusú</th></tr></thead><tbody>
+<tr><td><code>e is Lampa</code></td><td>lámpa-e? (igaz vagy hamis)</td><td>hamis</td></tr>
+<tr><td><code>e is Lampa lampa</code></td><td>lámpa-e, és ha igen, kérem <code>lampa</code> néven</td><td>hamis, a változó nem használható</td></tr>
+<tr><td><code>e is not Lampa</code></td><td>nem lámpa</td><td>igaz</td></tr>
+<tr><td><code>(Lampa)e</code></td><td>biztos vagyok benne, hogy lámpa</td><td><code>InvalidCastException</code></td></tr>
+<tr><td><code>e as Lampa</code></td><td>lámpaként, vagy null</td><td><code>null</code></td></tr>
+</tbody></table></div>
+<p>Az átalakítás <b>nem változtatja meg az objektumot</b>. Ugyanarra a lámpára mutat egy másik típusú változó, amelyen keresztül többet látsz belőle. Null értékre az <code>is</code> mindig hamis, ezért az ellenőrzést is megspórolja.</p>
+<div class="lab"><h4>Próbáld ki: is, cast, as</h4>
+<div class="ctl"><label>az objektum <select id="isO"><option value="L">new Lampa("Csillár")</option><option value="S">new SzinesLampa("Ledcsík")</option><option value="E">new Eszkoz("Router")</option><option value="N">null</option></select></label><span class="seg" id="isS"><button type="button">is</button><button type="button">cast</button><button type="button">as</button></span></div>
+<div class="lc" id="isC"></div><p id="isM" aria-live="polite" style="min-height:4.8em;margin:12px 0 0"></p></div>
+<div class="gy"><h4><span>Gyakorlat 4.4</span>Hangulatvilágítás</h4>
+<p>Adott az <code>Eszkoz</code>, a <code>Lampa</code> és egy <code>Redony</code> (<code>Allas</code>: 0–100) osztály, valamint egy vegyes lista. Írj <code>Filmezes(List&lt;Eszkoz&gt; otthon)</code> metódust: minden lámpa 20%-ra, minden redőny 0-ra áll, a többi eszközhöz nem nyúl. Adja vissza, hány eszközt állított át.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>3 eszköz átállítva: Csillár 20%, Tévé, Nagy ablak lehúzva, Ledcsík 20%</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Eszkoz.cs</div><pre><code class="language-csharp">class Eszkoz
+{
+    public string Nev { get; }
+
+    public Eszkoz(string nev)
+    {
+        Nev = nev;
+    }
+
+    public override string ToString()
+    {
+        return Nev;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Lampa.cs</div><pre><code class="language-csharp">class Lampa : Eszkoz
+{
+    public int Fenyero { get; set; } = 100;
+
+    public Lampa(string nev) : base(nev)
+    {
+    }
+
+    public override string ToString()
+    {
+        return $"{base.ToString()} {Fenyero}%";
+    }
+}</code></pre></div><div class="cb"><div class="fn">Redony.cs</div><pre><code class="language-csharp">class Redony : Eszkoz
+{
+    public int Allas { get; set; } = 100;
+
+    public Redony(string nev) : base(nev)
+    {
+    }
+
+    public override string ToString()
+    {
+        return $"{base.ToString()} {(Allas == 0 ? "lehúzva" : $"{Allas}%-ig nyitva")}";
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">static void Main(string[] args)
+{
+    List&lt;Eszkoz&gt; otthon = new List&lt;Eszkoz&gt; { new Lampa("Csillár"), new Eszkoz("Tévé"), new Redony("Nagy ablak"), new Lampa("Ledcsík") };
+    int db = Filmezes(otthon);
+    Console.WriteLine($"{db} eszköz átállítva: {string.Join(", ", otthon)}");
+}
+
+static int Filmezes(List&lt;Eszkoz&gt; otthon)
+{
+    int db = 0;
+    foreach (Eszkoz e in otthon)
+    {
+        if (e is Lampa l)
+        {
+            l.Fenyero = 20;
+            db++;
+        }
+        else if (e is Redony r)
+        {
+            r.Allas = 0;
+            db++;
+        }
+    }
+    return db;
+}</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="lanc" data-toc="5. Ne kérdezd, kérd!"><div class="wrap">
+<h2>5. Ne kérdezd, kérd!</h2>
+<p class="point">Ha egymás alatt sorakoznak az is vizsgálatok, a munka valószínűleg rossz helyen van.</p>
+<div class="pair">
+<div class="cb"><div class="fn"><span class="tag bad">új típusnál ide is nyúlni kell</span>kérdez: milyen típusú vagy?</div><pre><code class="language-csharp">static int Kaloria(Edzes e)
+{
+    if (e is Futas f)
+    {
+        return (int)Math.Round(f.Km * 70);
+    }
+    if (e is Uszas u)
+    {
+        return u.Hossz * 12;
+    }
+    return e.Perc * 4;
+}</code></pre></div>
+<div class="cb"><div class="fn"><span class="tag ok">mindenki tudja a sajátját</span>kér: számold ki!</div><pre><code class="language-csharp">// Edzes:   public virtual int Kaloria()
+// Futas:   public override int Kaloria()
+// Uszas:   public override int Kaloria()
+
+foreach (Edzes e in het)
+{
+    osszes += e.Kaloria();
+}</code></pre></div>
+</div>
+<p>A bal oldali változatban egy új sportágnál meg kell keresni az összes ilyen elágazást, és ha egy kimarad, a program csendben rosszul számol. A jobb oldaliban elég az új osztályt megírni.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Mikor <code>virtual</code>?</th><th>Mikor <code>is</code>?</th></tr></thead><tbody>
+<tr><td>minden leszármazott <b>tudja</b>, csak másképp: kalória, ár, leírás</td><td>csak az egyiknek <b>van</b> ilyenje: fényerő, akku</td></tr>
+<tr><td>a művelet az objektum saját dolga</td><td>válogatás, kimutatás: „hány kilométert futottam?”</td></tr>
+</tbody></table></div>
+<div class="gy"><h4><span>Gyakorlat 4.5</span>Elágazás helyett</h4>
+<p>Alakítsd át! Tűnjön el a <code>Szallitas</code> metódus minden <code>is</code> vizsgálata: a díjat minden küldemény maga számolja. Ezután vegyél fel egy új típust: <code>Hutott</code>, amely az alapdíjon felül kilónként 300 Ft.</p>
+<div class="cb"><div class="fn"><span class="tag bad">is-lánc</span>Kuldemeny.cs</div><pre><code class="language-csharp">class Kuldemeny
+{
+    public double Suly { get; }
+    public Kuldemeny(double suly) { Suly = suly; }
+}</code></pre></div><div class="cb"><div class="fn">Torekeny.cs</div><pre><code class="language-csharp">class Torekeny : Kuldemeny
+{
+    public Torekeny(double suly) : base(suly) { }
+}</code></pre></div><div class="cb"><div class="fn">Nagymeretu.cs</div><pre><code class="language-csharp">class Nagymeretu : Kuldemeny
+{
+    public int Emelet { get; }
+    public Nagymeretu(double suly, int emelet) : base(suly) { Emelet = emelet; }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">static int Szallitas(Kuldemeny k)
+{
+    int dij = 1200;
+    if (k is Torekeny)
+    {
+        dij = dij + 800;
+    }
+    else if (k is Nagymeretu n)
+    {
+        dij = dij * 2 + n.Emelet * 500;
+    }
+    return dij;
+}</code></pre></div>
+<div class="con"><div class="ct">Így fusson</div><pre>1200 Ft  2000 Ft  3900 Ft  1950 Ft  
+Összesen: 9050 Ft</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Kuldemeny.cs</div><pre><code class="language-csharp">class Kuldemeny
+{
+    public double Suly { get; }
+
+    public Kuldemeny(double suly)
+    {
+        Suly = suly;
+    }
+
+    public virtual int Dij()
+    {
+        return 1200;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Torekeny.cs</div><pre><code class="language-csharp">class Torekeny : Kuldemeny
+{
+    public Torekeny(double suly) : base(suly)
+    {
+    }
+
+    public override int Dij()
+    {
+        return base.Dij() + 800;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Nagymeretu.cs</div><pre><code class="language-csharp">class Nagymeretu : Kuldemeny
+{
+    public int Emelet { get; }
+
+    public Nagymeretu(double suly, int emelet) : base(suly)
+    {
+        Emelet = emelet;
+    }
+
+    public override int Dij()
+    {
+        return base.Dij() * 2 + Emelet * 500;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Hutott.cs</div><pre><code class="language-csharp">class Hutott : Kuldemeny                     // új típus: egyetlen meglévő fájl sem változott
+{
+    public Hutott(double suly) : base(suly)
+    {
+    }
+
+    public override int Dij()
+    {
+        return base.Dij() + (int)Math.Round(Suly * 300);
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Kuldemeny[] kocsi = { new Kuldemeny(2), new Torekeny(1), new Nagymeretu(38, 3), new Hutott(2.5) };
+int osszes = 0;
+foreach (Kuldemeny k in kocsi)
+{
+    Console.Write($"{k.Dij()} Ft  ");
+    osszes += k.Dij();
+}
+Console.WriteLine($"\nÖsszesen: {osszes} Ft");</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="equals" data-toc="6. Equals"><div class="wrap">
+<h2>6. Equals: mikor egyforma két objektum?</h2>
+<p class="point">Az 1. részben saját Egyforma metódust írtunk a dominónak. Az object erre is kínál virtuális metódust, és a lista is azt használja.</p>
+<div><div class="cb"><div class="fn">Domino.cs</div><pre><code class="language-csharp">class Domino
+{
+    public int Bal { get; }
+    public int Jobb { get; }
+
+    public Domino(int bal, int jobb)
+    {
+        Bal = bal;
+        Jobb = jobb;
+    }
+
+    public override bool Equals(object? obj)           // bármit kaphat, ezért object? a típusa
+    {
+        return obj is Domino d                         // dominó egyáltalán?
+            &amp;&amp; (Bal == d.Bal &amp;&amp; Jobb == d.Jobb
+             || Bal == d.Jobb &amp;&amp; Jobb == d.Bal);
+    }
+
+    public override int GetHashCode()                  // az Equals párja, mindig együtt írd felül
+    {
+        return Bal + Jobb;                             // egyforma dominókra azonos szám
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Domino a = new Domino(3, 5);
+Domino b = new Domino(5, 3);
+List&lt;Domino&gt; kezben = new List&lt;Domino&gt; { new Domino(1, 1), a };
+
+Console.WriteLine(a.Equals(b));
+Console.WriteLine(kezben.Contains(b));                 // a Contains az Equals metódust kérdezi
+Console.WriteLine(kezben.IndexOf(b));
+Console.WriteLine(a == b);                             // az == továbbra is a nyilakat hasonlítja</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>True
+True
+1
+False</pre></div></div>
+<ul>
+<li>A lista <code>Contains</code>, <code>IndexOf</code> és <code>Remove</code> metódusa az <code>Equals</code> segítségével keres. Felülírás nélkül csak <b>ugyanazt</b> az objektumot találják meg.</li>
+<li>A <code>GetHashCode</code> egy gyors előszűrő szám, a <code>Dictionary</code> és a <code>HashSet</code> használja. Egyetlen szabálya van: egyforma objektumokra azonos legyen. Ha kihagyod, <code>CS0659</code> figyelmeztet.</li>
+<li>Több adatból így a legegyszerűbb: <code>return HashCode.Combine(Nev, Ev);</code></li>
+</ul>
+<div class="gy"><h4><span>Gyakorlat 4.6</span>Könyvek ISBN-nel</h4>
+<p>Két <code>Konyv</code> akkor egyforma, ha az ISBN-számuk azonos, akármilyen kötőjelezéssel írták (<code>963-07-1234-5</code> és <code>9630712345</code>). Írd felül az <code>Equals</code> és a <code>GetHashCode</code> metódust. A <code>Polc.Felvesz</code> a lista <code>Contains</code> metódusával szűrje ki az ismétlődést.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Vuk: felvéve
+Vuk (új borító): már megvan
+Tüskevár: felvéve
+2 könyv van a polcon.</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Konyv.cs</div><pre><code class="language-csharp">class Konyv
+{
+    public string Cim { get; }
+    public string Isbn { get; }
+
+    public Konyv(string cim, string isbn)
+    {
+        Cim = cim;
+        Isbn = isbn.Replace("-", "");              // egységes alakban tároljuk
+    }
+
+    public override bool Equals(object? obj)
+    {
+        return obj is Konyv k &amp;&amp; Isbn == k.Isbn;
+    }
+
+    public override int GetHashCode()
+    {
+        return Isbn.GetHashCode();                 // ami az Equalsben számít, abból készüljön
+    }
+}</code></pre></div><div class="cb"><div class="fn">Polc.cs</div><pre><code class="language-csharp">class Polc
+{
+    private readonly List&lt;Konyv&gt; _konyvek = new List&lt;Konyv&gt;();
+
+    public int Db =&gt; _konyvek.Count;
+
+    public bool Felvesz(Konyv k)
+    {
+        if (_konyvek.Contains(k))
+        {
+            return false;
+        }
+        _konyvek.Add(k);
+        return true;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Polc p = new Polc();
+Konyv[] szallitmany = { new Konyv("Vuk", "963-07-1234-5"), new Konyv("Vuk (új borító)", "9630712345"), new Konyv("Tüskevár", "963-11-5555-0") };
+foreach (Konyv k in szallitmany)
+{
+    Console.WriteLine($"{k.Cim}: {(p.Felvesz(k) ? "felvéve" : "már megvan")}");
+}
+Console.WriteLine($"{p.Db} könyv van a polcon.");</code></pre></div>
+</details>
+</div>
+<div class="gy"><h4><span>Gyakorlat 4.7</span>Ellenfelek</h4>
+<p>Készíts <code>Ellenfel</code> osztályt: név, életerő (<code>protected set</code>), erő, és virtuális <code>Tamad(int kor)</code> metódus, amely a sebzést adja vissza (alapból az erejét). <code>Vampir</code>: ugyanennyit sebez, de közben 2 életerőt gyógyul. <code>Sarkany</code>: minden harmadik körben tüzet okád, háromszoros sebzéssel. Játssz le négy kört mindhárom ellen!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Goblin     3   3   3   3   összesen 12, életerő 10
+Vámpír     4   4   4   4   összesen 16, életerő 28
+Sárkány    7   7  21   7   összesen 42, életerő 60</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Ellenfel.cs</div><pre><code class="language-csharp">class Ellenfel
+{
+    public string Nev { get; }
+    public int Eletero { get; protected set; }
+    public int Ero { get; }
+
+    public Ellenfel(string nev, int eletero, int ero)
+    {
+        Nev = nev;
+        Eletero = eletero;
+        Ero = ero;
+    }
+
+    public virtual int Tamad(int kor)
+    {
+        return Ero;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Vampir.cs</div><pre><code class="language-csharp">class Vampir : Ellenfel
+{
+    public Vampir(int eletero, int ero) : base("Vámpír", eletero, ero)
+    {
+    }
+
+    public override int Tamad(int kor)
+    {
+        Eletero += 2;
+        return base.Tamad(kor);
+    }
+}</code></pre></div><div class="cb"><div class="fn">Sarkany.cs</div><pre><code class="language-csharp">class Sarkany : Ellenfel
+{
+    public Sarkany(int eletero, int ero) : base("Sárkány", eletero, ero)
+    {
+    }
+
+    public override int Tamad(int kor)
+    {
+        return kor % 3 == 0 ? base.Tamad(kor) * 3 : base.Tamad(kor);
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Ellenfel[] ellenfelek = { new Ellenfel("Goblin", 10, 3), new Vampir(20, 4), new Sarkany(60, 7) };
+foreach (Ellenfel e in ellenfelek)
+{
+    Console.Write($"{e.Nev,-8}");
+    int osszes = 0;
+    for (int kor = 1; kor &lt;= 4; kor++)
+    {
+        int sebzes = e.Tamad(kor);
+        osszes += sebzes;
+        Console.Write($"{sebzes,4}");
+    }
+    Console.WriteLine($"   összesen {osszes}, életerő {e.Eletero}");
+}</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="7. Teljes példa"><div class="wrap">
+<h2>7. Teljes példa: edzésnapló</h2>
+<p class="point">A Naplo csak az Edzes osztályt ismeri, mégis minden sportágat helyesen számol. Egyetlen helyen kérdez rá a típusra, mert kilométere csak a futásnak van.</p>
+<figure class="umlk"><svg viewBox="0 0 809 583" width="809" height="583" role="img" aria-label="Osztálydiagram: Naplo, Edzes, Futas, HegyiFutas, Uszas, Erosites"><polyline class="uv" points="228,84.5 400,84.5"/><polyline class="uv" points="389,78.5 400,84.5 389,90.5"/><text class="um" x="376" y="77.5" text-anchor="end">*</text><polyline class="uv" points="257.5,250 257.5,199.5 497.5,199.5 497.5,163"/><polygon class="uh" points="497.5,149 489.5,163 505.5,163"/><polyline class="uv" points="499.5,250 499.5,199.5 497.5,199.5 497.5,163"/><polygon class="uh" points="497.5,149 489.5,163 505.5,163"/><polyline class="uv" points="717.5,250 717.5,199.5 497.5,199.5 497.5,163"/><polygon class="uh" points="497.5,149 489.5,163 505.5,163"/><polyline class="uv" points="257.5,460 257.5,393"/><polygon class="uh" points="257.5,379 249.5,393 265.5,393"/><g transform="translate(10,20)"><rect class="ub" width="218" height="169" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H213a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="109" y="19" text-anchor="middle">Naplo</text><line class="uv" x1="0" x2="218" y1="28" y2="28"/><line class="uv" x1="0" x2="218" y1="98" y2="98"/><text class="ul" x="10" y="47">+ OsszKaloria : int</text><text class="ul" x="10" y="67">+ OsszPerc : int</text><text class="ul" x="10" y="87">+ FutottKm : double</text><text class="ul" x="10" y="117">+ Felvesz(e : Edzes)</text><text class="ul" x="10" y="137">+ Legtobb() : Edzes</text><text class="ul" x="10" y="157">+ Edzesek() : List&lt;Edzes&gt;</text></g><g transform="translate(400,20)"><rect class="ub" width="195" height="129" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H190a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="97.5" y="19" text-anchor="middle">Edzes</text><line class="uv" x1="0" x2="195" y1="28" y2="28"/><line class="uv" x1="0" x2="195" y1="78" y2="78"/><text class="ul" x="10" y="47">+ Nev : string</text><text class="ul" x="10" y="67">+ Perc : int</text><text class="ul" x="10" y="97">+ Kaloria() : int</text><text class="ul" x="10" y="117">+ Reszletek() : string</text></g><g transform="translate(160,250)"><rect class="ub" width="195" height="129" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H190a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="97.5" y="19" text-anchor="middle">Futas</text><line class="uv" x1="0" x2="195" y1="28" y2="28"/><line class="uv" x1="0" x2="195" y1="78" y2="78"/><text class="ul" x="10" y="47">+ Km : double</text><text class="ul" x="10" y="67">+ Tempo : double</text><text class="ul" x="10" y="97">+ Kaloria() : int</text><text class="ul" x="10" y="117">+ Reszletek() : string</text></g><g transform="translate(160,460)"><rect class="ub" width="195" height="109" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H190a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="97.5" y="19" text-anchor="middle">HegyiFutas</text><line class="uv" x1="0" x2="195" y1="28" y2="28"/><line class="uv" x1="0" x2="195" y1="58" y2="58"/><text class="ul" x="10" y="47">+ Szint : int</text><text class="ul" x="10" y="77">+ Kaloria() : int</text><text class="ul" x="10" y="97">+ Reszletek() : string</text></g><g transform="translate(402,250)"><rect class="ub" width="195" height="109" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H190a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="97.5" y="19" text-anchor="middle">Uszas</text><line class="uv" x1="0" x2="195" y1="28" y2="28"/><line class="uv" x1="0" x2="195" y1="58" y2="58"/><text class="ul" x="10" y="47">+ Hossz : int</text><text class="ul" x="10" y="77">+ Kaloria() : int</text><text class="ul" x="10" y="97">+ Reszletek() : string</text></g><g transform="translate(640,250)"><rect class="ub" width="155" height="89" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H150a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="77.5" y="19" text-anchor="middle">Erosites</text><line class="uv" x1="0" x2="155" y1="28" y2="28"/><line class="uv" x1="0" x2="155" y1="58" y2="58"/><text class="ul" x="10" y="47">+ Sorozat : int</text><text class="ul" x="10" y="77">+ Kaloria() : int</text></g></svg></figure>
+<div><div class="cb"><div class="fn">Edzes.cs</div><pre><code class="language-csharp">namespace EdzesNaplo
+{
+    internal class Edzes
+    {
+        public string Nev { get; }
+        public int Perc { get; }
+
+        public Edzes(string nev, int perc)
+        {
+            if (perc &lt;= 0)
+            {
+                throw new ArgumentException("Az edzés hossza pozitív szám.");
+            }
+            Nev = nev;
+            Perc = perc;
+        }
+
+        public virtual int Kaloria()
+        {
+            return Perc * 4;
+        }
+
+        public virtual string Reszletek()
+        {
+            return $"{Perc} perc";
+        }
+
+        public override string ToString()            // ezt senkinek nem kell felülírnia
+        {
+            return $"{Nev,-12}{Kaloria(),5} kcal  {Reszletek()}";
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">Futas.cs</div><pre><code class="language-csharp">namespace EdzesNaplo
+{
+    internal class Futas : Edzes
+    {
+        public double Km { get; }
+        public double Tempo =&gt; Perc / Km;            // perc/km
+
+        public Futas(int perc, double km) : this("futás", perc, km)
+        {
+        }
+
+        protected Futas(string nev, int perc, double km) : base(nev, perc)
+        {
+            if (km &lt;= 0)
+            {
+                throw new ArgumentException("A táv pozitív szám.");
+            }
+            Km = km;
+        }
+
+        public override int Kaloria()
+        {
+            return (int)Math.Round(Km * 70);
+        }
+
+        public override string Reszletek()
+        {
+            return $"{base.Reszletek()}, {Km:F1} km, {Tempo:F1} perc/km";
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">HegyiFutas.cs</div><pre><code class="language-csharp">namespace EdzesNaplo
+{
+    internal class HegyiFutas : Futas
+    {
+        public int Szint { get; }
+
+        public HegyiFutas(int perc, double km, int szint) : base("hegyi futás", perc, km)
+        {
+            Szint = szint;
+        }
+
+        public override int Kaloria()
+        {
+            return base.Kaloria() + Szint / 2;
+        }
+
+        public override string Reszletek()
+        {
+            return $"{base.Reszletek()}, {Szint} m emelkedő";
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">Uszas.cs</div><pre><code class="language-csharp">namespace EdzesNaplo
+{
+    internal class Uszas : Edzes
+    {
+        private const int MedenceMeter = 25;
+
+        public int Hossz { get; }
+
+        public Uszas(int perc, int hossz) : base("úszás", perc)
+        {
+            Hossz = hossz;
+        }
+
+        public override int Kaloria()
+        {
+            return Hossz * 12;
+        }
+
+        public override string Reszletek()
+        {
+            return $"{base.Reszletek()}, {Hossz * MedenceMeter} m";
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">Erosites.cs</div><pre><code class="language-csharp">namespace EdzesNaplo
+{
+    internal class Erosites : Edzes
+    {
+        public int Sorozat { get; }
+
+        public Erosites(int perc, int sorozat) : base("erősítés", perc)
+        {
+            Sorozat = sorozat;
+        }
+
+        public override int Kaloria()
+        {
+            return base.Kaloria() + Sorozat * 5;     // a részletek maradnak az ősé
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">Naplo.cs</div><pre><code class="language-csharp">namespace EdzesNaplo
+{
+    internal class Naplo
+    {
+        private readonly List&lt;Edzes&gt; _edzesek = new List&lt;Edzes&gt;();
+
+        public int OsszKaloria
+        {
+            get
+            {
+                int osszeg = 0;
+                foreach (Edzes e in _edzesek)
+                {
+                    osszeg += e.Kaloria();           // mindenki a saját képletével
+                }
+                return osszeg;
+            }
+        }
+
+        public int OsszPerc
+        {
+            get
+            {
+                int osszeg = 0;
+                foreach (Edzes e in _edzesek)
+                {
+                    osszeg += e.Perc;
+                }
+                return osszeg;
+            }
+        }
+
+        public double FutottKm
+        {
+            get
+            {
+                double osszeg = 0;
+                foreach (Edzes e in _edzesek)
+                {
+                    if (e is Futas f)                // a hegyi futás is futás
+                    {
+                        osszeg += f.Km;
+                    }
+                }
+                return osszeg;
+            }
+        }
+
+        public void Felvesz(Edzes e)
+        {
+            _edzesek.Add(e);
+        }
+
+        public Edzes? Legtobb()
+        {
+            Edzes? max = null;
+            foreach (Edzes e in _edzesek)
+            {
+                if (max == null || e.Kaloria() &gt; max.Kaloria()) { max = e; }
+            }
+            return max;
+        }
+
+        public List&lt;Edzes&gt; Edzesek()
+        {
+            return new List&lt;Edzes&gt;(_edzesek);
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">namespace EdzesNaplo
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Naplo naplo = new Naplo();
+            char valasz;
+            do
+            {
+                Console.Clear();
+                Console.WriteLine("1 – új edzés   2 – napló   3 – összesítés   0 – kilépés");
+                valasz = Console.ReadKey(true).KeyChar;
+                try
+                {
+                    switch (valasz)
+                    {
+                        case '1':
+                            Edzes uj = Beker();
+                            naplo.Felvesz(uj);
+                            Console.WriteLine($"Felvéve: {uj}");
+                            break;
+                        case '2':
+                            foreach (Edzes e in naplo.Edzesek())
+                            {
+                                Console.WriteLine(e);
+                            }
+                            break;
+                        case '3':
+                            Console.WriteLine($"{naplo.OsszPerc} perc, {naplo.OsszKaloria} kcal, futva {naplo.FutottKm:F1} km");
+                            Console.WriteLine($"A legkeményebb: {naplo.Legtobb()?.Nev ?? "még nincs edzés"}");
+                            break;
+                    }
+                }
+                catch (FormatException)
+                {
+                    Console.WriteLine("Számot kérek.");
+                }
+                catch (ArgumentException e)
+                {
+                    Console.WriteLine(e.Message);
+                }
+                if (valasz != '0')
+                {
+                    Console.ReadKey(true);
+                }
+            } while (valasz != '0');
+        }
+
+        static Edzes Beker()                         // a visszatérési típus az ős: bármelyik leszármazott lehet
+        {
+            string fajta = Szoveg("Fajta (f – futás, h – hegyi futás, u – úszás, e – erősítés, más: egyéb): ");
+            int perc = int.Parse(Szoveg("Hány perc? "));
+            switch (fajta)
+            {
+                case "f": return new Futas(perc, double.Parse(Szoveg("Hány km? ")));
+                case "h": return new HegyiFutas(perc, double.Parse(Szoveg("Hány km? ")), int.Parse(Szoveg("Emelkedő (m): ")));
+                case "u": return new Uszas(perc, int.Parse(Szoveg("Hány hossz? ")));
+                case "e": return new Erosites(perc, int.Parse(Szoveg("Hány sorozat? ")));
+                default: return new Edzes(fajta, perc);
+            }
+        }
+
+        static string Szoveg(string kerdes)
+        {
+            Console.Write(kerdes);
+            return Console.ReadLine() ?? "";
+        }
+    }
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>~~~~~ képernyőtörlés ~~~~~
+1 – új edzés   2 – napló   3 – összesítés   0 – kilépés
+<b class="ti">[1]</b>
+Fajta (f – futás, h – hegyi futás, u – úszás, e – erősítés, más: egyéb): <b class="ti">f</b>
+Hány perc? <b class="ti">32</b>
+Hány km? <b class="ti">6,2</b>
+Felvéve: futás         434 kcal  32 perc, 6,2 km, 5,2 perc/km
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+1 – új edzés   2 – napló   3 – összesítés   0 – kilépés
+<b class="ti">[1]</b>
+Fajta (f – futás, h – hegyi futás, u – úszás, e – erősítés, más: egyéb): <b class="ti">h</b>
+Hány perc? <b class="ti">70</b>
+Hány km? <b class="ti">9</b>
+Emelkedő (m): <b class="ti">420</b>
+Felvéve: hegyi futás   840 kcal  70 perc, 9,0 km, 7,8 perc/km, 420 m emelkedő
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+1 – új edzés   2 – napló   3 – összesítés   0 – kilépés
+<b class="ti">[1]</b>
+Fajta (f – futás, h – hegyi futás, u – úszás, e – erősítés, más: egyéb): <b class="ti">u</b>
+Hány perc? <b class="ti">45</b>
+Hány hossz? <b class="ti">40</b>
+Felvéve: úszás         480 kcal  45 perc, 1000 m
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+1 – új edzés   2 – napló   3 – összesítés   0 – kilépés
+<b class="ti">[1]</b>
+Fajta (f – futás, h – hegyi futás, u – úszás, e – erősítés, más: egyéb): <b class="ti">e</b>
+Hány perc? <b class="ti">30</b>
+Hány sorozat? <b class="ti">12</b>
+Felvéve: erősítés      180 kcal  30 perc
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+1 – új edzés   2 – napló   3 – összesítés   0 – kilépés
+<b class="ti">[2]</b>
+futás         434 kcal  32 perc, 6,2 km, 5,2 perc/km
+hegyi futás   840 kcal  70 perc, 9,0 km, 7,8 perc/km, 420 m emelkedő
+úszás         480 kcal  45 perc, 1000 m
+erősítés      180 kcal  30 perc
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+1 – új edzés   2 – napló   3 – összesítés   0 – kilépés
+<b class="ti">[3]</b>
+177 perc, 1934 kcal, futva 15,2 km
+A legkeményebb: hegyi futás
+<b class="ti">[Enter]</b>
+~~~~~ képernyőtörlés ~~~~~
+1 – új edzés   2 – napló   3 – összesítés   0 – kilépés
+<b class="ti">[0]</b></pre></div></div>
+<p>Nézd meg az <code>Edzes.ToString</code> metódust: egyszer írtuk meg, mégis minden sportágnál más, mert közben a felülírt <code>Kaloria</code> és <code>Reszletek</code> hívódik meg. Az ős tehát olyan metódust is hívhat, amelynek a végleges változatát még nem ismeri. Erre építünk az 5. részben.</p>
+<h3>Fejleszd tovább</h3>
+<ul>
+<li>Új sportág: <code>Kerekparozas</code> (km és átlagsebesség). Hány meglévő osztályt kellett módosítanod?</li>
+<li>Napi cél: <code>Naplo.Hianyzik(int cel)</code> hány kcal kell még.</li>
+<li>Két edzés legyen egyforma, ha a nevük, a percük és a kalóriájuk azonos. A napló ne vegye fel kétszer ugyanazt.</li>
+<li>Írd ki sportáganként, hány edzés volt. Itt <code>is</code> vagy virtuális metódus kell?</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="8. Gyakori hibák"><div class="wrap">
+<h2>8. Gyakori hibák</h2>
+<p class="point">A legtöbb hibát a fordító megfogja. A legveszélyesebb az, amelyiknél csak figyelmeztet.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td><code>CS0506: … cannot override inherited member because it is not marked virtual…</code></td><td>az ősben nincs <code>virtual</code></td><td>tedd ki az ősben</td></tr>
+<tr><td><code>CS0115: … no suitable method found to override</code></td><td>eltér a név vagy a paraméterek</td><td>másold át pontosan az ős fejlécét</td></tr>
+<tr><td><code>CS0621: … virtual or abstract members cannot be private</code></td><td>az <code>override</code> elől kimaradt a <code>public</code></td><td><code>public override …</code></td></tr>
+<tr><td><code>CS0507: … cannot change access modifiers</code></td><td>az ősben <code>public</code>, a leszármazottban <code>protected</code></td><td>legyen azonos</td></tr>
+<tr><td><code>CS0114: … hides inherited member</code> (figyelmeztetés)</td><td>kimaradt az <code>override</code></td><td>írd ki, ne a <code>new</code> szót</td></tr>
+<tr><td><code>CS0659: … overrides Object.Equals(object o) but does not override Object.GetHashCode()</code></td><td>az <code>Equals</code> párja hiányzik</td><td>írd felül mindkettőt</td></tr>
+<tr><td><code>InvalidCastException</code></td><td>a cast téves feltételezésre épült</td><td><code>if (e is Lampa l)</code></td></tr>
+<tr><td><code>StackOverflowException</code></td><td>az <code>override</code> metódus önmagát hívja a <code>base.</code> helyett</td><td><code>base.Kaloria()</code></td></tr>
+</tbody></table></div>
+<div id="hkPo"><h4>Hibavadászat: melyik sor hibás?</h4></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="9. Kérdések"><div class="wrap">
+<h2>9. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mit jelent a polimorfizmus?</summary><p>Ugyanaz a metódushívás az objektum valódi típusától függően mást csinál.</p></details>
+<details><summary>Mit jelent a virtual?</summary><p>Az ős megengedi, hogy a leszármazottak felülírják a metódust. Nem kötelező élni vele.</p></details>
+<details><summary>Mi dönti el egy felülírt metódusnál, melyik változat fut le?</summary><p>Az objektum valódi típusa, futás közben. A változó típusa csak azt dönti el, mit írhatsz a pont után.</p></details>
+<details><summary>Mi történik, ha kimarad az override?</summary><p>Egy új, azonos nevű metódus készül. Ős típusú változón keresztül az ős változata fut le, a fordító csak figyelmeztet (CS0114).</p></details>
+<details><summary>Mire jó a base.Kaloria()?</summary><p>A felülírt metódusból meghívja az ős eredeti változatát, így azt ki lehet egészíteni.</p></details>
+<details><summary>Mit csinál az if (e is Lampa l)?</summary><p>Megvizsgálja, hogy az objektum lámpa-e, és ha igen, az <code>l</code> változóban már lámpaként adja oda.</p></details>
+<details><summary>Mi a különbség az is és a (Lampa)e között?</summary><p>Az is nemleges válasznál hamisat ad, a cast viszont InvalidCastException kivétellel leáll.</p></details>
+<details><summary>Mikor jobb a virtuális metódus az is vizsgálatnál?</summary><p>Ha minden leszármazott tudja a dolgot, csak másképp. Így új típusnál nem kell a meglévő kódot módosítani.</p></details>
+<details><summary>Mit használ a lista Contains metódusa az összehasonlításhoz?</summary><p>Az Equals metódust. Felülírás nélkül ez csak ugyanarra az objektumra igaz.</p></details>
+<details><summary>Miért kell a GetHashCode az Equals mellé?</summary><p>Mert a Dictionary és a HashSet előbb ezt a számot hasonlítja össze. Egyforma objektumokra azonosnak kell lennie.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Előző rész: <a href="../03-oroklodes/jegyzet.html" style="color:var(--teal)">3. Öröklődés</a>. Következő rész: <a href="../05-absztrakt-osztaly/jegyzet.html" style="color:var(--teal)">5. Absztrakt osztály</a>.</p><p>A sorozat eddig elkészült részei: <a href="../01-osztalyok-ismetles/jegyzet.html" style="color:var(--teal)">1. Osztályok ismétlése</a> · <a href="../02-osztalydiagram/jegyzet.html" style="color:var(--teal)">2. Osztálydiagram és kapcsolatok</a> · <a href="../03-oroklodes/jegyzet.html" style="color:var(--teal)">3. Öröklődés</a> · <b>4. Polimorfizmus</b> · <a href="../05-absztrakt-osztaly/jegyzet.html" style="color:var(--teal)">5. Absztrakt osztály</a> · <a href="../06-interfesz/jegyzet.html" style="color:var(--teal)">6. Interfész</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+/* ---- A kurzus közös szemléltetői ---- */
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const conH = s => escH(s).replace(/«([^»]*)»/g, '<b class="ti">$1</b>');
+const szinez = l => (window.Prism && Prism.languages.csharp) ? Prism.highlight(l, Prism.languages.csharp, 'csharp') : escH(l);
+
+/* Lépésenként futó kód. steps: [sor, konzolra kerülő szöveg, {változó: [típus, érték]} vagy null = törlés, magyarázat] */
+function lepteto(id, code, steps) {
+  const el = document.getElementById(id), lines = code.split('\n');
+  el.classList.add('lab', 'stp');
+  el.insertAdjacentHTML('beforeend', `<div class="lab-row"><div class="lc"></div><div><div class="mem"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>
+<p class="say" aria-live="polite"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Következő sor ▶</button><button class="bt g" type="button">Elölről</button></div>`);
+  const [bp, bn, br] = el.querySelectorAll('.btnrow button');
+  let i = 0;
+  const upd = () => {
+    const on = i ? steps[i - 1][0] : 0;
+    el.querySelector('.lc').innerHTML = lines.map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i>${k + 1}</i>${szinez(l) || ' '}</div>`).join('');
+    let out = '', vars = {}, last = {};
+    steps.slice(0, i).forEach((s, k) => { out += s[1]; last = s[2] || {}; for (const v in last) { if (last[v]) vars[v] = last[v]; else delete vars[v]; } });
+    el.querySelector('.con pre').innerHTML = conH(out) + '<span class="cur"></span>';
+    const n = Object.keys(vars);
+    el.querySelector('.mem').innerHTML = n.length ? n.map(v => `<div class="${last[v] ? 'new' : ''}"><b>${escH(v)} <small>${escH(vars[v][0])}</small></b><span>${escH(vars[v][1])}</span></div>`).join('') : '<p>Még nincs változó a memóriában.</p>';
+    el.querySelector('.mem').style.display = steps.some(s => s[2]) ? '' : 'none';
+    el.querySelector('.say').innerHTML = i ? steps[i - 1][3] : 'Kattints a „Következő sor” gombra, és figyeld, melyik sor mit csinál.';
+    bp.disabled = br.disabled = i === 0; bn.disabled = i === steps.length;
+  };
+  bn.addEventListener('click', () => { i++; upd(); });
+  bp.addEventListener('click', () => { i--; upd(); });
+  br.addEventListener('click', () => { i = 0; upd(); });
+  upd(); window.addEventListener('load', upd);
+}
+
+/* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, sor2 (a fordító által jelzett sor), uzenet, magy}] */
+function hibakereso(id, esetek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'hk');
+  el.insertAdjacentHTML('beforeend', `<div class="presets">${esetek.map((e, k) => `<button type="button">${k + 1}. program</button>`).join('')}</div><div class="lc"></div><div class="say" aria-live="polite"></div>`);
+  const bt = el.querySelectorAll('.presets button'), lc = el.querySelector('.lc'), say = el.querySelector('.say');
+  const load = k => {
+    const e = esetek[k];
+    bt.forEach((b, j) => b.setAttribute('aria-pressed', j === k));
+    lc.innerHTML = e.code.split('\n').map((l, j) => `<div data-s="${j + 1}" role="button" tabindex="0">${escH(l) || ' '}</div>`).join('');
+    say.innerHTML = '<p>Melyik sorban van a hiba? Kattints rá!</p>';
+    lc.querySelectorAll('div').forEach(d => {
+      const f = () => {
+        if (+d.dataset.s === e.sor || +d.dataset.s === e.sor2) {
+          d.className = 'jo';
+          say.innerHTML = `<p><b>Megvan!</b> ${e.magy}</p><p>A fordító üzenete: <code>${escH(e.uzenet)}</code></p>`;
+        } else if (!lc.querySelector('.jo')) { d.className = 'rossz'; say.innerHTML = '<p>Ez a sor rendben van, keresd tovább.</p>'; }
+      };
+      d.addEventListener('click', f);
+      d.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } });
+    });
+  };
+  bt.forEach((b, k) => b.addEventListener('click', () => load(k)));
+  load(0);
+}
+
+/* Gyors kérdések: [{k: kérdés (HTML), o: [lehetőségek], j: jó sorszáma, m: magyarázat}] */
+function kviz(id, kerdesek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  const ul = document.createElement('ul'); ul.className = 'kv'; el.appendChild(ul);
+  kerdesek.forEach(q => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div>${q.k}</div><div class="o">${q.o.map(o => `<button type="button">${escH(o)}</button>`).join('')}</div><p class="m" aria-live="polite"></p>`;
+    const b = li.querySelectorAll('button');
+    b.forEach((x, k) => x.addEventListener('click', () => {
+      b.forEach(y => y.classList.remove('rossz'));
+      if (k === q.j) { x.className = 'jo'; li.querySelector('.m').innerHTML = q.m; }
+      else if (!li.querySelector('.jo')) { x.className = 'rossz'; li.querySelector('.m').textContent = 'Nem ez az, próbáld újra.'; }
+    }));
+    ul.appendChild(li);
+  });
+}
+
+/* Error List-makett: állomásonként a valódi fordítói hibák. allomasok: [{sz, code, h: [[sor, kód, üzenet]]}] */
+function hibalista(id, allomasok) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  el.insertAdjacentHTML('beforeend', `<div class="lc"></div><div class="elist"></div><p class="say" aria-live="polite" style="min-height:3.2em"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Javítom ▶</button></div>`);
+  const [bp, bn] = el.querySelectorAll('.btnrow button');
+  let i = 0, on = 0;
+  const upd = () => {
+    const a = allomasok[i], sorok = a.h.map(h => h[0]);
+    el.querySelector('.lc').innerHTML = a.code.split('\n').map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i style="display:inline-block;width:26px;color:#5f8593;font-style:normal">${k + 1}</i><span style="${sorok.includes(k + 1) ? 'text-decoration:underline wavy #ff5c7a 1px;text-underline-offset:4px' : ''}">${escH(l) || ' '}</span></div>`).join('');
+    el.querySelector('.elist').innerHTML = `<div class="eh">Error List <b>⊗ ${a.h.length} Errors</b></div>` + (a.h.length ? a.h.map(h => `<button type="button" data-s="${h[0]}"><span>⊗ ${h[1]}</span><span>${escH(h[2])}</span><span>${h[0]}</span></button>`).join('') : '<p>Nincs hiba, a program elindítható.</p>');
+    el.querySelectorAll('.elist button').forEach(b => b.addEventListener('click', () => { on = +b.dataset.s; upd(); }));
+    el.querySelector('.say').innerHTML = a.sz;
+    bp.disabled = i === 0; bn.disabled = i === allomasok.length - 1;
+  };
+  bn.addEventListener('click', () => { i++; on = 0; upd(); });
+  bp.addEventListener('click', () => { i--; on = 0; upd(); });
+  upd();
+}
+
+/* Hibakereső-makett. nyom: [[sor, mélység, "belső|külső" hívási lista, {változó: érték}, kimenet hossza]], ki: a teljes kimenet */
+function hibakereso_ablak(id, code, nyom, ki, bp0, felt0) {
+  const el = document.getElementById(id), lines = code.split('\n'), futhato = new Set(nyom.map(n => n[0]));
+  el.classList.add('lab', 'dbg');
+  el.insertAdjacentHTML('beforeend', `<div class="btnrow dbtn"><button class="bt" type="button" data-p="f5"></button><button class="bt g" type="button" data-p="f10">F10 <small>átlépés</small></button><button class="bt g" type="button" data-p="f11">F11 <small>belépés</small></button><button class="bt g" type="button" data-p="ki">Shift+F11 <small>kilépés</small></button><button class="bt g" type="button" data-p="stop">Shift+F5 <small>leállítás</small></button></div>
+<div class="dgr2"><div><div class="dcode"></div><div class="exc"></div></div><div class="dpan"><div class="dlist"></div><div class="dstack"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>${felt0 ? `<div class="ctl" style="margin:10px 0 0"><label>A töréspont feltétele: <input type="text" value="${felt0}" spellcheck="false"></label><span class="err"></span></div>` : ''}<p class="say" aria-live="polite" style="min-height:3.2em;margin:10px 0 0"></p>`);
+  const q = s => el.querySelector(s), bp = new Set(bp0); let i = -1, vege = false, kiv = false, uz = '', regi = null, at = false; const [kiSz, hiba] = ki.split('!!');
+  const az = n => /^(1$|5|[aáeéiíoóöőuúüű])/i.test(n) ? 'az ' : 'a ';
+  const felt = v => {                                   /* egyszerű feltétel: valtozo op szám vagy "szöveg" */
+    if (!felt0) return true;
+    const t = q('input').value.trim(), m = t.match(/^(\w+)\s*(==|!=|<=|>=|<|>)\s*(-?[\d.]+|"[^"]*"|true|false)$/), e = q('.err');
+    if (!t) { e.textContent = ''; return true; }
+    if (!m) { e.textContent = 'Ezt a makett nem érti. Forma: i == 7'; return true; }
+    e.textContent = '';
+    if (!(m[1] in v)) return false;
+    const sz = x => isNaN(parseFloat(x)) ? x : parseFloat(String(x).replace(',', '.')), a = sz(v[m[1]]), b = sz(m[3]);
+    return { '==': a === b, '!=': a !== b, '<=': a <= b, '>=': a >= b, '<': a < b, '>': a > b }[m[2]];
+  };
+  const ugrik = (f, sz) => {
+    const mely = i >= 0 ? nyom[i][1] : 0; let j = i + 1; regi = i >= 0 ? nyom[i] : null;
+    while (j < nyom.length && !(f(nyom[j], mely) || (bp.has(nyom[j][0]) && felt(nyom[j][3])))) j++;
+    if (j >= nyom.length && hiba && !kiv) { i = nyom.length - 1; kiv = true; uz = `Kivétel ${az(nyom[i][0])}${nyom[i][0]}. sorban! A program itt áll, megnézheted a változókat. F5-re leáll.`; }
+    else if (j >= nyom.length) { i = nyom.length; vege = true; kiv = false; uz = hiba ? 'A program a kivétel miatt leállt.' : 'A program lefutott, a végéig nem volt több megállás.'; } else { at = nyom.slice(i + 1, j).some(n => n[1] > mely); i = j; uz = sz(nyom[j]); }
+    upd();
+  };
+  const all = n => bp.has(n[0]) ? `A program megállt ${az(n[0])}${n[0]}. sor töréspontjánál.` : `Most ${az(n[0])}${n[0]}. sor következik.`;
+  const P = {
+    f5: () => { if (vege) { i = -1; vege = false; } ugrik(() => false, all); },
+    f10: () => ugrik((n, m) => n[1] <= m, n => all(n) + (at ? ' Az előző sor teljesen lefutott, a benne hívott metódussal együtt.' : '')),
+    f11: () => { const m0 = nyom[i][1]; ugrik(() => true, n => n[1] > m0 ? `Beléptél ${az(n[2])}${n[2].split('|')[0]} metódusba.` : all(n)); },
+    ki: () => ugrik((n, m) => n[1] < m, n => `A metódus végigfutott, visszaértél ide: ${n[2].split('|')[0]}, ${n[0]}. sor.`),
+    stop: () => { i = -1; vege = kiv = false; uz = 'Leállítottad a programot.'; upd(); }
+  };
+  const upd = () => {
+    const fut = i >= 0 && !vege, a = fut ? nyom[i] : null, e = fut && regi && regi[2] === a[2] ? regi[3] : {};
+    q('.dcode').innerHTML = lines.map((l, k) => { const s = k + 1; return `<div class="${a && a[0] === s ? (kiv ? 'most kiv' : 'most') : ''}"><button type="button" ${futhato.has(s) ? '' : 'disabled'} class="${bp.has(s) ? 'bp' : ''}" data-s="${s}" aria-label="Töréspont ${s}. sor"></button><i>${s}</i><u>${l.match(/^ */)[0]}</u><span>${szinez(l.trimStart()) || ' '}</span></div>`; }).join('');
+    el.querySelectorAll('.dcode button').forEach(b => b.addEventListener('click', () => { const s = +b.dataset.s; bp.has(s) ? bp.delete(s) : bp.add(s); upd(); q(`.dcode button[data-s="${s}"]`).focus(); }));
+    const v = a ? Object.entries(a[3]) : [], loc = v.filter(x => x[0][0] !== '~'), w = v.filter(x => x[0][0] === '~');
+    const tab = (c, l) => `<div class="dt">${c}</div><table>${l.map(([n, x]) => `<tr class="${n in e && e[n] !== x ? 'valt' : ''}"><td>${escH(n.replace('~', ''))}</td><td>${escH(x)}</td></tr>`).join('') || '<tr><td colspan="2" class="ures">' + (fut ? 'még nincs változó' : 'csak megállított programnál látszik') + '</td></tr>'}</table>`;
+    q('.dlist').innerHTML = tab('Locals', loc) + (nyom.some(n => Object.keys(n[3]).some(x => x[0] === '~')) ? tab('Watch 1', w) : '');
+    q('.dstack').innerHTML = nyom.some(n => n[1] > 1) ? '<div class="dt">Call Stack</div>' + (a ? a[2].split('|').map((f, k) => `<div>${k ? '&nbsp;&nbsp;' : '➜ '}${escH(f)}</div>`).join('') : '<div class="ures">–</div>') : '';
+    q('.con pre').innerHTML = conH(vege ? kiSz : a ? (kiv ? kiSz : kiSz.slice(0, a[4])) : '') + (vege && hiba ? `<span style="color:#ff8fa3">Unhandled exception. ${escH(hiba)}</span>` : '') + (fut ? '<span class="cur"></span>' : '');
+    q('[data-p=f5]').innerHTML = `F5 <small>${fut ? 'folytatás' : 'indítás'}</small>`;
+    ['f10', 'f11', 'ki', 'stop'].forEach(p => { q(`[data-p=${p}]`).disabled = !fut || kiv && p !== 'stop'; }); if (fut && a[1] < 2) q('[data-p=ki]').disabled = true;
+    q('.exc').innerHTML = kiv ? `<b>Exception Unhandled</b><br>${escH(hiba)}` : '';
+    q('.say').textContent = uz || 'Kattints a sorszám elé: megjelenik a piros pont, a töréspont. Aztán indítsd el a programot (F5).';
+  };
+  el.querySelectorAll('.dbtn button').forEach(b => b.addEventListener('click', () => P[b.dataset.p]()));
+  upd(); window.addEventListener('load', upd);
+}
+
+/* Kódnagyító. tetelek: [felirat, [sorok], magyarázat] vagy null = elválasztó; uml: ha van, a tételek egy osztálydoboz sorai ($ = static) */
+function nagyito(id, code, tetelek, uml) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'ngy');
+  const fel = t => t[0] === '$' ? `<u>${escH(t.slice(1))}</u>` : uml ? escH(t) : t;
+  el.insertAdjacentHTML('beforeend', `<div class="lab-row"><div><div class="${uml ? 'ngu' : 'ngb'}">${uml ? `<b>${escH(uml)}</b><hr>` : ''}${tetelek.map((t, k) => t ? `<button type="button" data-k="${k}" aria-pressed="false">${fel(t[0])}</button>` : '<hr>').join('')}</div><p class="say" aria-live="polite">Kattints ${uml ? 'a diagram egyik sorára' : 'az egyik elemre'}, és a kódban kiemelődik a megfelelő rész.</p></div><div class="lc"></div></div>`);
+  const lc = el.querySelector('.lc'), bt = el.querySelectorAll('button'); let on = -1;
+  const upd = () => {
+    const S = on < 0 ? [] : tetelek[on][1];
+    lc.classList.toggle('van', on >= 0);
+    lc.innerHTML = code.split('\n').map((l, k) => `<div class="${S.includes(k + 1) ? 'on' : ''}">${szinez(l) || ' '}</div>`).join('');
+    bt.forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === on));
+    if (on >= 0) el.querySelector('.say').innerHTML = tetelek[on][2];
+  };
+  bt.forEach(b => b.addEventListener('click', () => { on = +b.dataset.k; upd(); }));
+  upd(); window.addEventListener('load', upd);
+}
+
+lepteto("lpKal", "class Futas\n{\n    public int Km { get; }\n    public Futas(int km) { Km = km; }\n    public virtual int Kaloria()\n    {\n        return Km * 70;\n    }\n}\nclass HegyiFutas : Futas\n{\n    public int Szint { get; }\n    public HegyiFutas(int km, int szint) : base(km) { Szint = szint; }\n    public override int Kaloria()\n    {\n        int sik = base.Kaloria();\n        return sik + Szint / 2;\n    }\n}\nstatic void Main(string[] args)\n{\n    Futas f = new HegyiFutas(10, 300);\n    Console.WriteLine(f.Kaloria());\n}", [[22, "", {"f": ["Futas", "{ Km: 10, Szint: 300 }"]}, "A változó típusa <code>Futas</code>, az objektum viszont <code>HegyiFutas</code>."], [23, "", null, "A <code>Kaloria</code> virtuális, ezért az objektum valódi típusa dönt: a <code>HegyiFutas</code> változata indul."], [14, "", null, "Itt vagyunk a felülírt metódusban."], [16, "", null, "A <code>base.Kaloria()</code> kimondottan az ős változatát kéri."], [7, "", null, "Az ős kiszámolja: 10 · 70 = 700."], [16, "", {"sik": ["int", "700"]}, "Visszatértünk, az eredmény a <code>sik</code> változóba kerül."], [17, "", {"sik": null}, "700 + 300 / 2 = 850. Ezt kapja vissza a <code>Main</code>."], [23, "850\n", null, "A hívó csak az eredményt látja, az utat nem."]]);
+hibakereso("hkPo", [{"code": "class Allat\n{\n    public string Hang() { return \"...\"; }\n}\nclass Kacsa : Allat\n{\n    public override string Hang() { return \"háp\"; }\n}", "sor": 7, "sor2": 7, "uzenet": "CS0506: 'Program.Kacsa.Hang()': cannot override inherited member 'Program.Allat.Hang()' because it is not marked virtual, abstract, or override", "magy": "Felülírni csak azt lehet, amire az ős engedélyt ad: <code>public virtual string Hang()</code>"}, {"code": "class Arucikk\n{\n    public virtual int Ar(int db) { return 100 * db; }\n}\nclass Akcios : Arucikk\n{\n    public override int Ar() { return 80; }\n}", "sor": 7, "sor2": 7, "uzenet": "CS0115: 'Program.Akcios.Ar()': no suitable method found to override", "magy": "A paraméterek eltérnek: az ősben <code>int db</code> is van. Pontosan ugyanaz a fejléc kell."}, {"code": "class Jarmu\n{\n    public virtual int Kerekek() { return 4; }\n}\nclass Motor : Jarmu\n{\n    override int Kerekek() { return 2; }\n}", "sor": 7, "sor2": 7, "uzenet": "CS0621: 'Program.Motor.Kerekek()': virtual or abstract members cannot be private", "magy": "Hiányzik a <code>public</code>. Ami az ősben nyilvános, az a leszármazottban is az legyen."}, {"code": "class Allat { }\nclass Papagaj : Allat { public void Beszel() { Console.WriteLine(\"Jó napot!\"); } }\nstatic void Main(string[] args)\n{\n    Allat a = new Papagaj();\n    if (a is Papagaj p)\n        Console.WriteLine(\"Ez egy papagáj.\");\n\n    p.Beszel();\n}", "sor": 9, "sor2": 9, "uzenet": "CS0165: Use of unassigned local variable 'p'", "magy": "Az <code>is</code> után kapott változó csak ott használható, ahol a vizsgálat biztosan igaz volt. A <code>Beszel</code> hívása kerüljön az <code>if</code> törzsébe."}]);
+kviz("kvMe", [{"k": "Az ősben <code>virtual</code>, a leszármazottban <code>override</code>. <code>Edzes e = new Futas(30, 6);</code>, majd <code>e.Kaloria()</code>", "o": ["az Edzes változata", "a Futas változata"], "j": 1, "m": "Felülírt metódusnál az objektum valódi típusa számít, nem a változóé."}, {"k": "Az ősben <code>virtual</code>, a leszármazottban nincs ilyen metódus.", "o": ["az ős változata", "nem fordul le", "semmi"], "j": 0, "m": "A felülírás nem kötelező. Ha kötelezővé akarod tenni, az 5. rész <code>abstract</code> szava segít."}, {"k": "Az ősben nincs <code>virtual</code>, a leszármazottban <code>override</code> áll.", "o": ["az ős változata", "a leszármazott változata", "nem fordul le"], "j": 2, "m": "Ez <code>CS0506</code>: csak azt lehet felülírni, amire az ős engedélyt adott."}, {"k": "Az ős és a leszármazott is <code>public int Pont()</code>, módosító szó nélkül. <code>Os x = new Leszarmazott();</code>, majd <code>x.Pont()</code>", "o": ["az ős változata", "a leszármazott változata"], "j": 0, "m": "Két különböző metódus azonos néven. A változó típusa <code>Os</code>, tehát az ősé fut."}]);
+{
+  const $ = i => document.getElementById(i), b = $('heS').querySelectorAll('button'), D = { Futas: ['new Futas(30, 6)', 'return Km * 70;', 420, 'Futas'], Uszas: ['new Uszas(30, 20)', 'return Hossz * 12;', 240, 'Uszas'], Joga: ['new Joga(30)', null, 120, 'Joga'] }; let v = true;
+  const f = () => {
+    const o = $('heO').value, d = D[o], sajat = v && d[1]; b[0].setAttribute('aria-pressed', v); b[1].setAttribute('aria-pressed', !v);
+    $('heC').innerHTML = [`Edzes e = ${d[0]};`, 'Console.WriteLine(e.Kaloria());'].map((l, k) => `<div class="${k ? 'on' : ''}">${szinez(l)}</div>`).join('');
+    $('heH').innerHTML = `<div class="${sajat ? 'fut' : ''}"><b>${o} : Edzes</b><br>${d[1] ? `public ${v ? 'override ' : ''}int Kaloria()<br>&nbsp;&nbsp;{ ${d[1]} }` : '<span class="nincs">nincs saját Kaloria()</span>'}</div><div class="${sajat ? '' : 'fut'}"><b>Edzes</b><br>public ${v ? 'virtual ' : ''}int Kaloria()<br>&nbsp;&nbsp;{ return Perc * 4; }</div>`;
+    $('heM').innerHTML = `Eredmény: <b>${sajat ? d[2] : 120}</b>. ` + (v ? (d[1] ? `A változó típusa <code>Edzes</code>, de az objektum ${o === 'Uszas' ? 'úszás' : 'futás'}. A <code>virtual</code> miatt a program <b>futás közben</b> megnézi, mi van valójában a változóban, és annak a metódusát hívja.` : 'A jóga nem írta felül a metódust, ezért az ősé fut le. Ez nem hiba: a <code>virtual</code> csak <b>lehetőség</b> a felülírásra.') : (d[1] ? `<b>Baj van!</b> A ${o === 'Uszas' ? 'úszás' : 'futás'} saját számítása meg sem hívódott. <code>virtual</code> nélkül a <b>változó</b> típusa dönt, az pedig <code>Edzes</code>.`.replace('A úszás', 'Az úszás') : 'Itt nincs különbség, hiszen csak az ősnek van ilyen metódusa.'));
+  };
+  b[0].addEventListener('click', () => { v = true; f(); }); b[1].addEventListener('click', () => { v = false; f(); }); $('heO').addEventListener('change', f); f(); window.addEventListener('load', f);
+}
+
+{
+  const $ = i => document.getElementById(i), b = $('isS').querySelectorAll('button'), O = { L: 'new Lampa("Csillár")', S: 'new SzinesLampa("Ledcsík")', E: 'new Eszkoz("Router")', N: 'null' }; let m = 0;
+  const K = [['if (e is Lampa l)', '{', '    l.Fenyero = 30;', '}'], ['Lampa l = (Lampa)e;', 'l.Fenyero = 30;'], ['Lampa? l = e as Lampa;', 'if (l != null) { l.Fenyero = 30; }']];
+  const f = () => {
+    const o = $('isO').value, jo = 'LS'.includes(o); b.forEach((x, k) => x.setAttribute('aria-pressed', k === m));
+    $('isC').innerHTML = [`Eszkoz? e = ${O[o]};`, ...K[m]].map(l => `<div>${szinez(l)}</div>`).join('');
+    const sz = o === 'S' ? ' A színes lámpa is lámpa: a leszármazottakra is igaz.' : '';
+    $('isM').innerHTML = m === 0 ? (jo ? `Igaz, a fényerő 30 lett.${sz}` : o === 'N' ? 'Hamis. Null értékre az <code>is</code> mindig hamis, kivétel sem keletkezik.' : 'Hamis, a törzs kimarad. A program gond nélkül megy tovább.')
+      : m === 1 ? (jo ? `Sikerült, a fényerő 30.${sz}` : o === 'N' ? 'Az átalakítás még sikerül (null marad), de a következő sor <code>NullReferenceException</code> kivétellel leáll.' : '<b>InvalidCastException</b>: <i>Unable to cast object of type \'Eszkoz\' to type \'Lampa\'.</i> A cast csak akkor való ide, ha biztosan tudod a típust.')
+      : (jo ? `Az <code>l</code> a lámpára mutat, a fényerő 30.${sz}` : 'Az <code>l</code> értéke null, az <code>if</code> törzse kimarad. Az <code>is</code> ugyanezt rövidebben tudja.');
+  };
+  b.forEach((x, k) => x.addEventListener('click', () => { m = k; f(); })); $('isO').addEventListener('change', f); f(); window.addEventListener('load', f);
+}
+</script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>

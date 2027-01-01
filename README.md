@@ -157,6 +157,9 @@ Objektumorientált programozás C# nyelven: az osztályok ismétlésétől az os
 | 1 | [Osztályok ismétlése](anyagok/csharp-oop/01-osztalyok-ismetles/jegyzet.html) | [kartyabolt](anyagok/csharp-oop/mintaprojektek/kartyabolt/) |
 | 2 | [Osztálydiagram és kapcsolatok](anyagok/csharp-oop/02-osztalydiagram/jegyzet.html) | [kempingfoglalas](anyagok/csharp-oop/mintaprojektek/kempingfoglalas/) |
 | 3 | [Öröklődés](anyagok/csharp-oop/03-oroklodes/jegyzet.html) | [okosotthon](anyagok/csharp-oop/mintaprojektek/okosotthon/) |
+| 4 | [Polimorfizmus](anyagok/csharp-oop/04-polimorfizmus/jegyzet.html) | [edzesnaplo](anyagok/csharp-oop/mintaprojektek/edzesnaplo/) |
+| 5 | [Absztrakt osztály](anyagok/csharp-oop/05-absztrakt-osztaly/jegyzet.html) | [vetelkedo](anyagok/csharp-oop/mintaprojektek/vetelkedo/) |
+| 6 | [Interfész](anyagok/csharp-oop/06-interfesz/jegyzet.html) | [penztargep](anyagok/csharp-oop/mintaprojektek/penztargep/) |
 
 ### C# WPF
 
