@@ -129,6 +129,9 @@ Programozás C# nyelven a nulláról, konzolos programokkal: sok rövid gyakorla
 | 16 | [Kivételkezelés](anyagok/csharp-alapok/16-kivetelkezeles/jegyzet.html) | [csomagautomata](anyagok/csharp-alapok/mintaprojektek/csomagautomata/) |
 | 17 | [Tulajdonságok](anyagok/csharp-alapok/17-tulajdonsagok/jegyzet.html) | [rollerflotta](anyagok/csharp-alapok/mintaprojektek/rollerflotta/) |
 | 18 | [Több osztály együtt](anyagok/csharp-alapok/18-tobb-osztaly/jegyzet.html) | [iskolakonyvtar](anyagok/csharp-alapok/mintaprojektek/iskolakonyvtar/) |
+| 19 | [Szövegfájlok](anyagok/csharp-alapok/19-szovegfajlok/jegyzet.html) | [turanaplo](anyagok/csharp-alapok/mintaprojektek/turanaplo/) |
+| 20 | [Dictionary és statisztika](anyagok/csharp-alapok/20-dictionary/jegyzet.html) | [bufeforgalom](anyagok/csharp-alapok/mintaprojektek/bufeforgalom/) |
+| 21 | [Vizsgafeladat lépésről lépésre](anyagok/csharp-alapok/21-vizsgafeladat/jegyzet.html) | [madargyuruzes](anyagok/csharp-alapok/mintaprojektek/madargyuruzes/) |
 
 ### C# WPF
 

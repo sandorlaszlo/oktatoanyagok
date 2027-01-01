@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# alapok 19. rész: Szövegfájlok – jegyzet</title>
+<meta name="claude:search" content="C# alapok 19. rész: fájl beolvasása, File.ReadAllLines, StreamReader, EndOfStream, ReadLine, using, StreamWriter, hozzáfűzés, CSV feldolgozása, fejléc, hibás sorok, FileNotFoundException, Copy to Output Directory, DateTime. Kipróbálható szemléltetővel és gyakorlatokkal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* konzol-kimenet a kód alatt */
+.con{background:#0c0c0c;color:#d6d6d6;border-radius:8px;margin:-6px 0 18px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;overflow-x:auto}
+.con .ct{font:600 12px Inter,sans-serif;color:#9a9a9a;padding:7px 14px 0}
+.con pre{margin:0;padding:6px 14px 12px;white-space:pre;font:inherit;min-height:1.55em}
+.ti{color:#ffd28a;font-weight:600}
+.cur{display:inline-block;width:.55em;height:1.05em;background:#d6d6d6;vertical-align:-.18em;animation:blk 1s steps(1) infinite}
+@keyframes blk{50%{opacity:0}}
+/* gyakorlat a jegyzetben */
+.gy{border:2px solid #65a30d;border-radius:12px;padding:14px 18px 10px;margin:22px 0;max-width:none;background:light-dark(#f6fbec,#0d2f2a)}
+.gy>h4{font:700 18px "Space Grotesk",sans-serif;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.gy>h4 span{font:700 12px Inter,sans-serif;background:#65a30d;color:#fff;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.gy .con{margin:10px 0 12px}
+.gy details{background:var(--bg);max-width:none}
+.gy details .cb{margin-bottom:8px}
+/* lépésenként futó kód */
+.stp .lab-row{align-items:stretch}
+.stp .lc{min-height:100%}
+.stp .lc div{border-left:4px solid transparent;padding-left:6px}
+.stp .lc .on{border-left-color:#ffd28a}
+.stp .lc i{display:inline-block;width:24px;color:#5f8593;font-style:normal;user-select:none}
+.mem{display:flex;flex-wrap:wrap;gap:8px;min-height:62px;margin:0 0 10px}
+.mem div{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;font:13px "JetBrains Mono",monospace;min-width:84px;background:var(--bg)}
+.mem div b{display:block;background:var(--ice);padding:3px 9px;font-weight:600}
+.mem div b small{color:var(--mute);font-weight:400}
+.mem div span{display:block;padding:5px 9px;white-space:pre}
+.mem div.new{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33}
+.mem p{margin:0;color:var(--mute);font-size:14px;align-self:center}
+.stp .con{margin:0;min-height:92px}
+.stp .say{min-height:3.2em;margin:12px 0 0}
+.bt{font:600 14px Inter,sans-serif;background:var(--teal);color:light-dark(#fff,#06222e);border:0;border-radius:8px;padding:9px 16px;min-height:40px;cursor:pointer}
+.bt.g{background:var(--ice);color:var(--ink)}
+.bt:disabled{opacity:.4;cursor:default}
+.bt:focus-visible,.seg button:focus-visible,.presets button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+/* hibakereső: kattints a hibás sorra */
+.hk .lc div{cursor:pointer}
+.hk .lc div:hover{background:#17404d}
+.hk .lc .jo{background:#1f6a3f}.hk .lc .rossz{background:#7a2a45}
+.hk .say{min-height:4.8em;margin:12px 0 0}
+.kv{list-style:none;padding:0;margin:0}
+.kv>li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;max-width:none}
+.kv .o{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.kv .o button{font:14px "JetBrains Mono",monospace;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+.kv .o .jo{background:#1f7a45;border-color:#1f7a45;color:#fff}.kv .o .rossz{background:#b3264f;border-color:#b3264f;color:#fff}
+.kv .m{margin:8px 0 0;font-size:15px}
+kbd{font:600 12.5px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.lab input[type=text]:focus-visible{outline:2px solid var(--teal)}
+.elist{border:1px solid var(--line);border-radius:8px;margin:10px 0 0;overflow:hidden;font-size:14px}
+.elist .eh{background:var(--ice);padding:6px 12px;font-weight:600}
+.elist .eh b{color:light-dark(#b3264f,#ff8fa3);margin-left:10px;font-weight:600}
+.elist button{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:7px 12px;min-height:34px;cursor:pointer}
+.elist button:hover,.elist button:focus-visible{background:var(--ice);outline:none}
+.elist button span:first-child{color:light-dark(#b3264f,#ff8fa3)}
+.elist p{margin:0;padding:8px 12px;color:var(--green)}
+/* Visual Studio-makett */
+.vs{border:1px solid #3b3b44;border-radius:10px;overflow:hidden;background:#1f1f24;color:#d6d6dc;font:13px/1.45 "Segoe UI",Inter,sans-serif;display:grid;grid-template:"m m" auto "t t" auto "e s" minmax(210px,auto) "l l" auto/minmax(0,1fr) minmax(150px,230px);gap:5px;padding:5px;box-shadow:0 10px 30px #06222e2e}
+.vs button{all:unset;box-sizing:border-box;background:#2b2b31;border:2px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer;overflow:hidden}
+.vs button:hover{border-color:#7a7ae0}
+.vs button:focus-visible{border-color:#fff}
+.vs button[aria-pressed=true]{border-color:#ffd28a;box-shadow:0 0 0 2px #ffd28a55}
+.vs .m{grid-area:m;white-space:nowrap}
+.vs .t{grid-area:t;display:flex;flex-wrap:wrap;gap:5px;padding:0}
+.vs .t button{background:#2b2b31}
+.vs .e{grid-area:e;display:flex;flex-direction:column;gap:5px}
+.vs .e .tab{padding:3px 12px;align-self:flex-start;border-radius:6px 6px 0 0}
+.vs .e .ed{flex:1;font:12.5px/1.6 "JetBrains Mono",monospace;white-space:pre;overflow:auto;background:#1a1a1e}
+.vs .s{grid-area:s;font-size:12.5px;white-space:pre;display:flex;flex-direction:column;justify-content:flex-start;padding-top:8px}
+.vs .s .fa{display:block;margin-top:6px}
+.vs .l{grid-area:l;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vs .k{color:#569cd6}.vs .tp{color:#4ec9b0}.vs .st{color:#d69d85}.vs .fz{color:#dcdcaa}.vs .zo{color:#7bd88f}
+.vs .hd{color:#9d9dab;display:block;font:600 11.5px "Segoe UI",Inter,sans-serif}
+.vsay{min-height:5.2em;margin:12px 0 0}
+@media(max-width:640px){.vs{grid-template:"m" auto "t" auto "e" auto "s" auto "l" auto/minmax(0,1fr)}.vs .l{grid-template-columns:1fr}.vs .m{white-space:normal}}
+.sx{border:1px solid var(--line);border-radius:8px;padding:8px;font:14px "Segoe UI",Inter,sans-serif}
+.sx button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:6px 10px 6px 22px;border-radius:5px;cursor:pointer;min-height:34px}
+.sx button[aria-pressed=true]{background:var(--ice);outline:1px solid var(--teal)}
+.sx button.fo{font-weight:700}
+.dlg{background:#f7f7f7;color:#111;border:1px solid #888;border-radius:8px;padding:14px 16px;font:14px "Segoe UI",Inter,sans-serif;max-width:430px;box-shadow:0 8px 24px #0004}
+.dlg p{margin:0 0 12px}
+.dlg button{font:inherit;border:1px solid #888;background:#e6e6e6;color:#111;border-radius:4px;padding:5px 22px;min-height:32px;margin-right:8px;cursor:pointer}
+.dlg button:hover{border-color:#0067c0;background:#e0eef9}
+.lc .kj{background:#2f5f86;border-radius:2px}
+.oszto{height:26px;border-radius:13px;background:linear-gradient(90deg,var(--teal) var(--p),var(--ice) var(--p));margin:6px 0 10px}
+.nevki{font:15px/1.5 Inter,sans-serif;margin:0}
+.nevki li{margin:3px 0;list-style:none}
+.nevki .y{color:var(--green)}.nevki .n{color:light-dark(#b3264f,#ff8fa3)}.nevki .w{color:light-dark(#9a5b00,#ffd28a)}
+/* melyik ág fut le? */
+.agak{display:grid;gap:6px;margin:10px 0}
+.agak div{display:grid;grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:7px 12px;font:14px "JetBrains Mono",monospace;transition:all .15s}
+.agak div span:nth-child(2){font:600 13px Inter,sans-serif;color:var(--mute)}
+.agak div.ig{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33;background:light-dark(#f6fbec,#0d2f2a)}
+.agak div.ki{opacity:.45}
+@media(max-width:600px){.agak div{grid-template-columns:1fr}}
+.igt td:not(:first-child),.igt th:not(:first-child){text-align:center}
+.igt .on td{background:var(--ice)}
+.szal{display:grid;gap:3px;justify-content:start}
+.szal div{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 13px "JetBrains Mono",monospace;background:var(--bg);color:transparent}
+.szal div.k{background:var(--ice);color:var(--ink)}
+.szal div.a{background:#ffd28a;color:#06222e;border-color:#c98a1d}
+.hiszt{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1.5px solid var(--line);margin:10px 0 0}
+.hiszt div{flex:1;background:var(--teal);border-radius:5px 5px 0 0;min-height:1px;position:relative;transition:height .2s}
+.hiszt div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+.hcim{display:flex;gap:8px;font:13px "JetBrains Mono",monospace;color:var(--mute);margin:4px 0 0}
+.hcim span{flex:1;text-align:center}
+/* hibakereső-makett */
+.dbtn small{font-weight:400;opacity:.85}
+.dgr2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.dgr2{grid-template-columns:minmax(0,1fr)}}
+.dcode{background:#1a1a1e;color:#e6eef2;border-radius:8px;padding:8px 0;font:13px/1.6 "JetBrains Mono",monospace;overflow-x:auto}
+.dcode div{display:flex;align-items:center;white-space:pre;padding-right:14px;width:max-content;min-width:100%}
+.dcode div button{all:unset;flex:none;width:26px;height:21px;cursor:pointer;background:#2b2b31;display:grid;place-items:center}
+.dcode div button:disabled{cursor:default}
+.dcode div button::before{content:"";width:12px;height:12px;border-radius:50%;background:transparent}
+.dcode div button:not(:disabled):hover::before,.dcode div button:focus-visible::before{background:#7a3b46}
+.dcode div button.bp::before{background:#e5334b!important}
+.dcode i{font-style:normal;color:#6f7f88;width:30px;text-align:right;margin-right:12px;flex:none;user-select:none}
+.dcode .most span{background:#ffe08a;color:#111;border-radius:2px}.dcode .most span *{color:#111!important}
+.dcode .most button{position:relative}.dcode .most button::after{content:"➜";position:absolute;left:8px;top:0;color:#ffd84d;font-size:15px;line-height:21px}
+.dpan{display:flex;flex-direction:column;gap:8px}
+.dpan .con{margin:0;min-height:80px}
+.dt{font:600 12px Inter,sans-serif;background:var(--ice);padding:4px 10px;border-radius:6px 6px 0 0;margin-top:2px}
+.dlist table{font:13px "JetBrains Mono",monospace;margin:0 0 6px;border:1px solid var(--line)}
+.dlist td{padding:4px 10px}.dlist td:first-child{width:48%;border-right:1px solid var(--line)}
+.dlist .valt td:last-child{color:light-dark(#c8102e,#ff8fa3);font-weight:600}
+.ures{color:var(--mute)}
+.dstack{font:13px/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px}.dstack:empty{display:none}.dstack>div:not(.dt){padding:0 10px}
+.dcode .most.kiv span{background:#ffb3bd}
+.exc{margin-top:8px;border:1px solid #e5334b;border-left-width:5px;border-radius:6px;padding:8px 12px;font-size:14px}.exc:empty{display:none}
+.dcode u{text-decoration:none}.dbg .con pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.fajl{border:1.5px solid var(--line);border-radius:8px;margin:-8px 0 18px;background:var(--ice);overflow-x:auto}
+.fajl .ct{font:600 12.5px "JetBrains Mono",monospace;color:var(--teal);padding:7px 14px 0}.fajl .ct span{font:400 12px Inter,sans-serif;color:var(--mute);margin-left:8px}
+.fajl pre{margin:0;padding:5px 14px 11px;font:13.5px/1.5 "JetBrains Mono",monospace;color:var(--ink);white-space:pre}
+.cb.adat pre{background:var(--ice)!important;color:var(--ink);border:1.5px solid var(--line)}.cb.adat pre code{color:var(--ink)}
+.gy .fajl{margin:-4px 0 12px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Szövegfájlok</h1>
+    <p class="lead">Eddig minden adat elveszett, amikor a program véget ért. Mostantól fájlból olvasunk és fájlba írunk. Így a program emlékezni tud, és nem nekünk kell begépelni ötszáz sort.</p>
+    <p class="meta">C# alapok · 19. rész · .NET 10 · Visual Studio 2026 · példa: Turanaplo</p>
+<div class="lab"><h4>Próbáld ki: hol tart az olvasó?</h4>
+<div class="lab-row"><div><label for="olT" style="display:block;font-size:14px;margin-bottom:4px">allatok.txt (átírhatod)</label><textarea id="olT" rows="5" spellcheck="false">Bodza;kutya;7,5
+Cirmos;macska;4,2
+Pille;papagáj;0,1</textarea></div>
+<div><div class="olv" id="olL"></div></div></div>
+<div class="btnrow" style="margin:12px 0"><button class="bt" type="button" id="olR">sr.ReadLine()</button><button class="bt g" type="button" id="olM">mind, while ciklussal</button><button class="bt g" type="button" id="olU">new StreamReader(…)</button></div>
+<div class="con" style="margin:0"><div class="ct">Mit kaptunk?</div><pre id="olO" style="white-space:pre-wrap;min-height:5.5em"></pre></div><p id="olI" aria-live="polite" style="min-height:3.2em;margin:10px 0 0"></p></div>
+<style>
+#olT{width:100%;box-sizing:border-box;font:14px/1.6 "JetBrains Mono",monospace;padding:9px 11px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
+.olv{font:14px/1.6 "JetBrains Mono",monospace;border:1.5px solid var(--line);border-radius:8px;padding:8px 0;margin-top:25px;background:var(--ice);overflow-x:auto}
+.olv div{padding:0 12px 0 34px;position:relative;white-space:pre;min-height:1.6em}.olv .kesz{opacity:.45}.olv .itt:before{content:"▶";position:absolute;left:11px;color:var(--teal)}
+</style>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. StreamReader, using, CSV)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#beolvas">1. Beolvasás</a><a href="#reader">2. StreamReader</a><a href="#csv">3. CSV-ből objektum</a><a href="#ir">4. Írás fájlba</a><a href="#datum">5. Dátumok</a><a href="#pelda">6. Teljes példa</a><a href="#hibak">7. Gyakori hibák</a><a href="#kerdesek">8. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+</div></section>
+
+<section class="sec" id="beolvas" data-toc="1. Beolvasás"><div class="wrap">
+<h2>1. Az első beolvasás</h2>
+<p class="point">A legrövidebb út: egyetlen hívás, és a fájl minden sora egy tömbben van.</p>
+<div><div class="cb adat"><div class="fn">kamra.txt</div><pre><code>liszt
+cukor
+rizs
+lencse
+olaj</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">string[] sorok = File.ReadAllLines("kamra.txt");
+
+Console.WriteLine($"{sorok.Length} féle van a kamrában.");
+foreach (string s in sorok)
+{
+    Console.WriteLine($"- {s}");
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>5 féle van a kamrában.
+- liszt
+- cukor
+- rizs
+- lencse
+- olaj</pre></div></div>
+<h3>Hová kell tenni a fájlt?</h3>
+<p>A program ott keresi, ahol ő maga fut: a <code>bin\Debug\net10.0</code> mappában. Nem a <code>Program.cs</code> mellett. Kézzel másolgatni nem kell, a Visual Studio megteszi:</p>
+<ol>
+<li>Solution Explorer, jobb gomb a <b>projekten</b> → <b>Add → New Item…</b>, a név <code>kamra.txt</code>. Kapott fájlnál: <b>Add → Existing Item…</b>, a szűrőt állítsd <i>All Files</i> értékre.</li>
+<li>Kattints a fájlra, és a <b>Properties</b> ablakban (<kbd>F4</kbd>) a <b>Copy to Output Directory</b> legyen <b>Copy if newer</b>.</li>
+<li>Futtasd a programot.</li>
+</ol>
+<div class="flow"><div><b>Turanaplo\kamra.txt</b>ezt szerkeszted</div><i>→</i><div><b>Copy if newer</b>fordításkor másolódik</div><i>→</i><div><b>bin\Debug\net10.0\kamra.txt</b>ezt olvassa a program</div></div>
+<div class="note"><p><b>Nem találja?</b> <code>FileNotFoundException</code> esetén írasd ki, hol keresi: <code>Console.WriteLine(Path.GetFullPath("kamra.txt"));</code>. Ott van? Nem <code>kamra.txt.txt</code> a neve? (A Windows elrejtheti a kiterjesztést.)</p></div>
+<p>Ha nem biztos, hogy a fájl létezik, két lehetőséged van: <code>File.Exists("kamra.txt")</code> egy <code>if</code>-ben, vagy <code>try</code>-<code>catch</code>:</p>
+<div><div class="cb"><pre><code class="language-csharp">try
+{
+    string[] sorok = File.ReadAllLines("nincs.txt");
+    Console.WriteLine($"{sorok.Length} sor");
+}
+catch (FileNotFoundException)
+{
+    Console.WriteLine("A fájl nem található.");
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>A fájl nem található.</pre></div></div>
+<div class="gy"><h4><span>Gyakorlat 19.1</span>Hírek</h4>
+<p>Hozz létre <code>hirek.txt</code> fájlt az alábbi tartalommal. Írd ki a híreket sorszámozva, majd a leghosszabb hír sorszámát és hosszát.</p>
+<div class="cb adat"><div class="fn">hirek.txt</div><pre><code>Ma reggel köd volt a folyónál.
+A piacon megjelent az első eper.
+Este koncert lesz.
+A könyvtár szombaton is nyitva tart, belépés ingyenes.</code></pre></div>
+<div class="con"><div class="ct">Így fusson</div><pre>1. Ma reggel köd volt a folyónál.
+2. A piacon megjelent az első eper.
+3. Este koncert lesz.
+4. A könyvtár szombaton is nyitva tart, belépés ingyenes.
+Leghosszabb: 4. hír, 54 karakter</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">string[] hirek = File.ReadAllLines("hirek.txt");
+int max = 0;
+for (int i = 0; i &lt; hirek.Length; i++)
+{
+    Console.WriteLine($"{i + 1}. {hirek[i]}");
+    if (hirek[i].Length &gt; hirek[max].Length)
+    {
+        max = i;
+    }
+}
+Console.WriteLine($"Leghosszabb: {max + 1}. hír, {hirek[max].Length} karakter");</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="reader" data-toc="2. StreamReader"><div class="wrap">
+<h2>2. StreamReader: soronként</h2>
+<p class="point">Az olvasó megnyitja a fájlt, és egyszerre egy sort ad. Vizsgafeladatokban és régebbi kódokban ezzel fogsz a legtöbbet találkozni.</p>
+<div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">List&lt;string&gt; kamra = new List&lt;string&gt;();
+
+using StreamReader sr = new StreamReader("kamra.txt");       // megnyitás
+while (!sr.EndOfStream)                                      // amíg nincs vége
+{
+    string sor = sr.ReadLine() ?? "";                        // a következő sor
+    kamra.Add(sor);
+}
+Console.WriteLine(string.Join(", ", kamra));</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>liszt, cukor, rizs, lencse, olaj</pre></div></div>
+<div id="srl"><h4>Lépésről lépésre: a városok beolvasása</h4></div>
+<p>A <code>using</code> gondoskodik arról, hogy a fájl a végén bezáródjon, akkor is, ha közben kivétel keletkezik. Nyitva felejtett fájlt más program (vagy a saját programod egy másik része) nem tud használni. Három alakja van:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Alak</th><th>Mikor záródik be?</th></tr></thead><tbody>
+<tr><td><code>using StreamReader sr = new StreamReader("a.txt");</code></td><td>a metódus (vagy blokk) végén. Ezt használjuk</td></tr>
+<tr><td><code>using (StreamReader sr = …) { … }</code></td><td>a saját kapcsos zárójele végén</td></tr>
+<tr><td><code>sr.Close();</code></td><td>ott, ahová írod. Ha kivétel miatt nem jut el odáig, nyitva marad</td></tr>
+</tbody></table></div>
+<div class="note"><p><b>Melyiket használd?</b> Néhány ezer sorig a <code>ReadAllLines</code> a legegyszerűbb. A <code>StreamReader</code> akkor jobb, ha óriási a fájl, vagy ha elég az eleje: egyszerre csak egy sor van a memóriában.</p></div>
+<div class="gy"><h4><span>Gyakorlat 19.2</span>Keresés a fájlban</h4>
+<p>A 19.1 gyakorlat <code>hirek.txt</code> fájljában keress egy bekért szót (kis- és nagybetű mindegy). Írd ki, hányadik sorban fordul elő <b>először</b>, vagy hogy nincs benne. <code>StreamReader</code>-t használj, és a találat után ne olvass tovább!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Keresett szó: <b class="ti">KONCERT</b>
+Első előfordulás: 3. sor</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Console.Write("Keresett szó: ");
+string szo = (Console.ReadLine() ?? "").ToLower();
+
+using StreamReader sr = new StreamReader("hirek.txt");
+int sorszam = 0;
+bool talalt = false;
+while (!sr.EndOfStream &amp;&amp; !talalt)                 // eldöntés: megáll az első találatnál
+{
+    string sor = sr.ReadLine() ?? "";
+    sorszam++;
+    talalt = sor.ToLower().Contains(szo);
+}
+Console.WriteLine(talalt ? $"Első előfordulás: {sorszam}. sor" : "Nincs benne.");</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="csv" data-toc="3. CSV-ből objektum"><div class="wrap">
+<h2>3. Adatsorból objektum</h2>
+<p class="point">A legtöbb adatfájl sora egy-egy dolgot ír le, pontosvesszővel tagolva. A 13. részben szétvágtuk, a 15. részben konstruktort kapott. Most összeáll.</p>
+<div><div class="cb adat"><div class="fn">allatok.csv</div><pre><code>nev;faj;suly
+Bodza;kutya;7,5
+Cirmos;macska;4,2
+Fickó;kutya;28,4
+Pille;papagáj;0,1</code></pre></div><div class="cb"><div class="fn">Allat.cs</div><pre><code class="language-csharp">class Allat
+{
+    public string Nev { get; }
+    public string Faj { get; }
+    public double Suly { get; }
+
+    public Allat(string sor)                            // egy sor → egy objektum
+    {
+        string[] adat = sor.Split(';');
+        Nev = adat[0];
+        Faj = adat[1];
+        Suly = double.Parse(adat[2]);
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">static void Main(string[] args)
+{
+    List&lt;Allat&gt; allatok = Beolvas("allatok.csv");
+
+    Console.WriteLine($"{allatok.Count} állat");
+    double ossz = 0;
+    foreach (Allat a in allatok)
+    {
+        ossz += a.Suly;
+    }
+    Console.WriteLine($"Összsúly: {ossz:F1} kg");
+}
+
+static List&lt;Allat&gt; Beolvas(string fajlnev)
+{
+    List&lt;Allat&gt; lista = new List&lt;Allat&gt;();
+    using StreamReader sr = new StreamReader(fajlnev);
+    sr.ReadLine();                                      // fejléc: beolvassuk, de nem tesszük el
+    while (!sr.EndOfStream)
+    {
+        lista.Add(new Allat(sr.ReadLine() ?? ""));
+    }
+    return lista;
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>4 állat
+Összsúly: 40,2 kg</pre></div></div>
+<ul>
+<li><b>Van fejléc?</b> Nézd meg a fájlt, mielőtt kódolsz! Ha az első sor oszlopneveket tartalmaz, egy magányos <code>sr.ReadLine();</code> átugorja.</li>
+<li><b>Pont vagy vessző?</b> Magyar gépen a <code>7,5</code> jó, a <code>7.5</code> kivételt dob. Ilyenkor <code>.Replace('.', ',')</code> (13. rész).</li>
+<li><b>Ellenőrizd azonnal!</b> Beolvasás után írd ki a darabszámot, vagy nézd meg töréspontnál a listát. Hibás adatokkal minden további munka kárba vész.</li>
+</ul>
+<div class="gy"><h4><span>Gyakorlat 19.3</span>Madárles</h4>
+<p>A <code>madarak.csv</code> egy délelőtt megfigyeléseit tartalmazza: faj, darabszám, távolság méterben. Készíts <code>Megfigyeles</code> osztályt, olvasd be a fájlt, és írd ki: hány madarat láttak összesen, mi volt a legtávolabbi, és melyik fajból láttak tíznél többet.</p>
+<div class="cb adat"><div class="fn">madarak.csv</div><pre><code>faj;db;tavolsag
+seregély;140;60
+szürke gém;2;85,5
+rétisas;1;240
+széncinege;11;12,5</code></pre></div>
+<div class="con"><div class="ct">Így fusson</div><pre>Összesen 154 madár
+Legtávolabb: rétisas, 240 m
+Tíznél több: seregély, széncinege</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Megfigyeles.cs</div><pre><code class="language-csharp">class Megfigyeles
+{
+    public string Faj { get; }
+    public int Db { get; }
+    public double Tavolsag { get; }
+
+    public Megfigyeles(string sor)
+    {
+        string[] adat = sor.Split(';');
+        Faj = adat[0];
+        Db = int.Parse(adat[1]);
+        Tavolsag = double.Parse(adat[2]);
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">static void Main(string[] args)
+{
+    List&lt;Megfigyeles&gt; lista = new List&lt;Megfigyeles&gt;();
+    using StreamReader sr = new StreamReader("madarak.csv");
+    sr.ReadLine();
+    while (!sr.EndOfStream)
+    {
+        lista.Add(new Megfigyeles(sr.ReadLine() ?? ""));
+    }
+
+    int ossz = 0;
+    Megfigyeles max = lista[0];
+    List&lt;string&gt; sok = new List&lt;string&gt;();
+    foreach (Megfigyeles m in lista)
+    {
+        ossz += m.Db;
+        if (m.Tavolsag &gt; max.Tavolsag)
+        {
+            max = m;
+        }
+        if (m.Db &gt; 10)
+        {
+            sok.Add(m.Faj);
+        }
+    }
+    Console.WriteLine($"Összesen {ossz} madár");
+    Console.WriteLine($"Legtávolabb: {max.Faj}, {max.Tavolsag} m");
+    Console.WriteLine($"Tíznél több: {string.Join(", ", sok)}");
+}</code></pre></div>
+</details>
+</div>
+<div class="gy"><h4><span>Gyakorlat 19.4</span>Hibás sorok kihagyása</h4>
+<p>A 16. részben egy tömbből dolgoztuk fel a versenyzőket, most fájlból jönnek, hibákkal együtt. Olvasd be az <code>eredmenyek.csv</code> fájlt (fejléc nincs). A hibás sorokat hagyd ki, és a végén írd ki a sorszámukat. A pont 0 és 100 közötti lehet.</p>
+<div class="cb adat"><div class="fn">eredmenyek.csv</div><pre><code>Panna;88
+Olivér
+Zita;sok
+Bence;140
+Tamara;93</code></pre></div>
+<div class="con"><div class="ct">Így fusson</div><pre>Panna: 88
+Tamara: 93
+Kihagyott sorok: 2, 3, 4</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Versenyzo.cs</div><pre><code class="language-csharp">class Versenyzo
+{
+    public string Nev { get; }
+    public int Pont { get; }
+
+    public Versenyzo(string sor)
+    {
+        string[] adat = sor.Split(';');
+        Nev = adat[0];
+        Pont = int.Parse(adat[1]);                 // kevés adat: IndexOutOfRange, nem szám: Format
+        if (Pont &lt; 0 || Pont &gt; 100)
+        {
+            throw new ArgumentException("Lehetetlen pontszám.");
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">static void Main(string[] args)
+{
+    List&lt;Versenyzo&gt; lista = new List&lt;Versenyzo&gt;();
+    List&lt;int&gt; hibasak = new List&lt;int&gt;();
+    string[] sorok = File.ReadAllLines("eredmenyek.csv");
+    for (int i = 0; i &lt; sorok.Length; i++)
+    {
+        try
+        {
+            lista.Add(new Versenyzo(sorok[i]));
+        }
+        catch (Exception)
+        {
+            hibasak.Add(i + 1);
+        }
+    }
+
+    foreach (Versenyzo v in lista)
+    {
+        Console.WriteLine($"{v.Nev}: {v.Pont}");
+    }
+    Console.WriteLine($"Kihagyott sorok: {string.Join(", ", hibasak)}");
+}</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="ir" data-toc="4. Írás fájlba"><div class="wrap">
+<h2>4. Írás fájlba: StreamWriter</h2>
+<p class="point">Ugyanúgy írunk bele, mint a konzolra: Write és WriteLine. Csak a cél más.</p>
+<div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">static void Main(string[] args)
+{
+    string[] sorok = File.ReadAllLines("allatok.csv");
+    using StreamWriter sw = new StreamWriter("kutyak.txt");     // létrehozza, vagy felülírja!
+    int db = 0;
+    for (int i = 1; i &lt; sorok.Length; i++)                      // 1-től: a fejléc kimarad
+    {
+        string[] adat = sorok[i].Split(';');
+        if (adat[1] == "kutya")
+        {
+            sw.WriteLine($"{adat[0]} ({adat[2]} kg)");
+            db++;
+        }
+    }
+    Console.WriteLine($"{db} kutya a fájlban.");
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>2 kutya a fájlban.</pre></div><div class="fajl"><div class="ct">kutyak.txt <span>a program írta</span></div><pre>Bodza (7,5 kg)
+Fickó (28,4 kg)</pre></div></div>
+<p>Az elkészült fájl is a <code>bin\Debug\net10.0</code> mappába kerül. Gyorsan odajutsz: jobb gomb a projekten → <b>Open Folder in File Explorer</b>, majd <code>bin</code> → <code>Debug</code> → <code>net10.0</code>.</p>
+<div class="lab"><h4>Próbáld ki: mi lesz a fájlban, ha többször futtatod?</h4>
+<div class="ctl"><div class="seg" id="irS"></div></div>
+<div class="lc" id="irK" style="margin-bottom:12px"></div>
+<div class="btnrow"><button class="bt" type="button" id="irF">Futtatás</button><button class="bt g" type="button" id="irT">Fájl törlése</button></div>
+<div class="fajl" style="margin:12px 0 0"><div class="ct">naplo.txt</div><pre id="irO" style="min-height:6em"></pre></div><p id="irM" aria-live="polite" style="min-height:3.2em;margin:10px 0 0"></p></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Egy lépésben</th><th>Mit csinál?</th></tr></thead><tbody>
+<tr><td><code>File.WriteAllLines("a.txt", lista)</code></td><td>lista vagy tömb minden eleme egy sor, felülír</td></tr>
+<tr><td><code>File.AppendAllText("a.txt", "szöveg\n")</code></td><td>hozzáfűz a végéhez, a <code>\n</code> a te dolgod</td></tr>
+<tr><td><code>File.ReadAllText("a.txt")</code></td><td>az egész fájl egyetlen szövegben</td></tr>
+</tbody></table></div>
+<div class="gy"><h4><span>Gyakorlat 19.5</span>Két fájlba</h4>
+<p>Olvasd be az <code>allatok.csv</code> fájlt. Az 5 kg alattiak kerüljenek a <code>kicsik.csv</code>, a többiek a <code>nagyok.csv</code> fájlba, az eredeti formában, mindkettőben legyen fejléc.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Kész.</pre></div><div class="fajl"><div class="ct">kicsik.csv <span>a program írta</span></div><pre>nev;faj;suly
+Cirmos;macska;4,2
+Pille;papagáj;0,1</pre></div><div class="fajl"><div class="ct">nagyok.csv <span>a program írta</span></div><pre>nev;faj;suly
+Bodza;kutya;7,5
+Fickó;kutya;28,4</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">static void Main(string[] args)
+{
+    string[] sorok = File.ReadAllLines("allatok.csv");
+    using StreamWriter kicsik = new StreamWriter("kicsik.csv");
+    using StreamWriter nagyok = new StreamWriter("nagyok.csv");       // egyszerre kettő is nyitva lehet
+    kicsik.WriteLine(sorok[0]);
+    nagyok.WriteLine(sorok[0]);
+
+    for (int i = 1; i &lt; sorok.Length; i++)
+    {
+        double suly = double.Parse(sorok[i].Split(';')[2]);
+        if (suly &lt; 5)
+        {
+            kicsik.WriteLine(sorok[i]);
+        }
+        else
+        {
+            nagyok.WriteLine(sorok[i]);
+        }
+    }
+    Console.WriteLine("Kész.");
+}</code></pre></div>
+</details>
+</div>
+<div class="gy"><h4><span>Gyakorlat 19.6</span>Indításszámláló</h4>
+<p>Írj programot, amely megjegyzi, hányszor indították el. A számot a <code>szamlalo.txt</code> tárolja; ha még nincs ilyen fájl, ez az első indítás. Futtasd egymás után többször!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Indítások száma: 1</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">int db = 0;
+if (File.Exists("szamlalo.txt"))
+{
+    int.TryParse(File.ReadAllText("szamlalo.txt"), out db);      // ha valaki elrontotta a fájlt: 0
+}
+db++;
+File.WriteAllText("szamlalo.txt", db.ToString());
+Console.WriteLine($"Indítások száma: {db}");</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="datum" data-toc="5. Dátumok"><div class="wrap">
+<h2>5. Dátumok: DateTime</h2>
+<p class="point">Az adatfájlokban sok a dátum. Szövegként csak kiírni lehet, DateTime típusként számolni is.</p>
+<div><div class="cb"><pre><code class="language-csharp">DateTime kezdet = DateTime.Parse("2026-09-01");
+DateTime ma = new DateTime(2026, 11, 20);                 // év, hónap, nap
+
+Console.WriteLine(kezdet.Month);                          // rész: Year, Month, Day, Hour…
+Console.WriteLine($"{kezdet:yyyy-MM-dd} és {kezdet:yyyy. MMMM d., dddd}");
+
+TimeSpan eltelt = ma - kezdet;                            // két dátum különbsége
+Console.WriteLine($"{eltelt.Days} nap telt el");
+DateTime hatarido = ma.AddDays(21);
+Console.WriteLine($"Határidő: {hatarido:yyyy.MM.dd}, {(hatarido &gt; ma ? "még nem járt le" : "lejárt")}");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>9
+2026-09-01 és 2026. szeptember 1., kedd
+80 nap telt el
+Határidő: 2026.12.11, még nem járt le</pre></div></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Kód</th><th>Jelentése</th></tr></thead><tbody>
+<tr><td><code>DateTime.Now</code>, <code>DateTime.Today</code></td><td>most; a mai nap, éjfél</td></tr>
+<tr><td><code>DateTime.TryParse(s, out DateTime d)</code></td><td>bekéréshez, kivétel nélkül</td></tr>
+<tr><td><code>yyyy MM dd HH mm</code></td><td>formázás: a nagy <code>MM</code> a hónap, a kis <code>mm</code> a perc!</td></tr>
+<tr><td><code>d1 &lt; d2</code></td><td>összehasonlítás: a korábbi a kisebb</td></tr>
+<tr><td><code>AddDays</code>, <code>AddMonths</code></td><td><b>új</b> dátumot ad vissza, az eredeti nem változik</td></tr>
+</tbody></table></div>
+<p>Fájlba mindig <code>yyyy-MM-dd</code> alakban írj dátumot. Ezt minden gép egyformán érti, és szövegként is jó sorrendbe rendeződik.</p>
+<div class="gy"><h4><span>Gyakorlat 19.7</span>Lejárt könyvek</h4>
+<p>A <code>konyvek.csv</code> a kikölcsönzött könyveket és a határidejüket tartalmazza. A mai nap legyen 2027. január 1. (később cseréld <code>DateTime.Today</code>-re). Írd ki minden könyvnél, hány nap van hátra, vagy mennyit késik, és mekkora a díj: naponta 30 Ft.</p>
+<div class="cb adat"><div class="fn">konyvek.csv</div><pre><code>Vuk;2026-11-20
+Toldi;2026-12-28
+Egri csillagok;2027-01-09</code></pre></div>
+<div class="con"><div class="ct">Így fusson</div><pre>Vuk: 42 nap késés, 1260 Ft
+Toldi: 4 nap késés, 120 Ft
+Egri csillagok: még 8 nap
+Összes díj: 1380 Ft</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">DateTime ma = new DateTime(2027, 1, 1);
+int dij = 0;
+foreach (string sor in File.ReadAllLines("konyvek.csv"))
+{
+    string[] adat = sor.Split(';');
+    DateTime hatarido = DateTime.Parse(adat[1]);
+    int nap = (ma - hatarido).Days;                // pozitív: ennyi napja lejárt
+    if (nap &gt; 0)
+    {
+        Console.WriteLine($"{adat[0]}: {nap} nap késés, {nap * 30} Ft");
+        dij += nap * 30;
+    }
+    else
+    {
+        Console.WriteLine($"{adat[0]}: még {-nap} nap");
+    }
+}
+Console.WriteLine($"Összes díj: {dij} Ft");</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="6. Teljes példa"><div class="wrap">
+<h2>6. Teljes példa: Túranapló</h2>
+<p class="point">Induláskor betölti a fájlt, kilépéskor visszaírja. A kezelőosztály feladata a fájl is, a Program semmit nem tud róla.</p>
+<div><div class="cb adat"><div class="fn">turak.csv</div><pre><code>datum;hely;km;szint
+2026-04-12;Pilis;14,5;620
+2026-05-02;Bakony;21,0;480
+2026-05-30;Bükk;rövid;700
+2026-06-21;Mátra;17,2;910
+2026-09-13;Zemplén;24,8;1040</code></pre></div><div class="cb"><div class="fn">Tura.cs</div><pre><code class="language-csharp">namespace Turanaplo
+{
+    internal class Tura
+    {
+        public DateTime Datum { get; }
+        public string Hely { get; }
+        public double Km { get; }
+        public int Szint { get; }
+
+        public Tura(DateTime datum, string hely, double km, int szint)
+        {
+            if (hely.Trim() == "" || km &lt;= 0 || szint &lt; 0)
+            {
+                throw new ArgumentException("Hiányos vagy lehetetlen adat.");
+            }
+            Datum = datum;
+            Hely = hely.Trim();
+            Km = km;
+            Szint = szint;
+        }
+
+        public static Tura Sorbol(string sor)              // szövegből objektum
+        {
+            string[] adat = sor.Split(';');
+            return new Tura(DateTime.Parse(adat[0]), adat[1], double.Parse(adat[2]), int.Parse(adat[3]));
+        }
+
+        public string Sorba()                              // objektumból szöveg: ugyanaz a forma
+        {
+            return $"{Datum:yyyy-MM-dd};{Hely};{Km:F1};{Szint}";
+        }
+
+        public override string ToString()
+        {
+            return $"{Datum:yyyy.MM.dd}  {Hely,-9}{Km,5:F1} km {Szint,5} m";
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">Naplo.cs</div><pre><code class="language-csharp">namespace Turanaplo
+{
+    internal class Naplo
+    {
+        private const string Fejlec = "datum;hely;km;szint";
+        private string _fajlnev;
+        private List&lt;Tura&gt; _turak = new List&lt;Tura&gt;();
+
+        public int HibasSorok { get; private set; }
+
+        public double OsszKm
+        {
+            get
+            {
+                double osszeg = 0;
+                foreach (Tura t in _turak)
+                {
+                    osszeg += t.Km;
+                }
+                return osszeg;
+            }
+        }
+
+        public Naplo(string fajlnev)
+        {
+            _fajlnev = fajlnev;
+            if (!File.Exists(_fajlnev))                    // első indítás: üres napló
+            {
+                return;
+            }
+            using StreamReader sr = new StreamReader(_fajlnev);
+            sr.ReadLine();
+            while (!sr.EndOfStream)
+            {
+                try
+                {
+                    _turak.Add(Tura.Sorbol(sr.ReadLine() ?? ""));
+                }
+                catch (Exception)
+                {
+                    HibasSorok++;
+                }
+            }
+        }
+
+        public void Uj(Tura t)
+        {
+            _turak.Add(t);
+        }
+
+        public void Ment()
+        {
+            using StreamWriter sw = new StreamWriter(_fajlnev);
+            sw.WriteLine(Fejlec);
+            foreach (Tura t in _turak)
+            {
+                sw.WriteLine(t.Sorba());
+            }
+        }
+
+        public List&lt;Tura&gt; Listaz()
+        {
+            return new List&lt;Tura&gt;(_turak);
+        }
+
+        public Tura? Legnehezebb()                         // a legtöbb szintemelkedés
+        {
+            Tura? max = null;
+            foreach (Tura t in _turak)
+            {
+                if (max == null || t.Szint &gt; max.Szint)
+                {
+                    max = t;
+                }
+            }
+            return max;
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">namespace Turanaplo
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Naplo naplo = new Naplo("turak.csv");
+            if (naplo.HibasSorok &gt; 0)
+            {
+                Console.WriteLine($"Figyelem: {naplo.HibasSorok} hibás sor kimaradt.");
+            }
+
+            char valasz;
+            do
+            {
+                Console.WriteLine("1 – lista   2 – új túra   3 – összesítés   0 – mentés és kilépés");
+                valasz = Console.ReadKey(true).KeyChar;
+                try
+                {
+                    switch (valasz)
+                    {
+                        case '1':
+                            foreach (Tura t in naplo.Listaz())
+                            {
+                                Console.WriteLine(t);
+                            }
+                            break;
+                        case '2':
+                            naplo.Uj(Beker());
+                            Console.WriteLine("Rögzítve.");
+                            break;
+                        case '3':
+                            Console.WriteLine($"Összesen {naplo.OsszKm:F1} km, a legnehezebb: {naplo.Legnehezebb()?.Hely ?? "nincs adat"}");
+                            break;
+                    }
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine($"Nem sikerült: {(e is FormatException ? "hibás dátum vagy szám" : e.Message)}");
+                }
+                if (valasz != '0')
+                {
+                    Console.ReadKey(true);
+                }
+            } while (valasz != '0');
+
+            naplo.Ment();
+            Console.WriteLine("Mentve.");
+        }
+
+        static Tura Beker()
+        {
+            DateTime datum = DateTime.Parse(Kerdez("Dátum (éééé-hh-nn): "));
+            string hely = Kerdez("Hely: ");
+            double km = double.Parse(Kerdez("Távolság (km): "));
+            int szint = int.Parse(Kerdez("Szintemelkedés (m): "));
+            return new Tura(datum, hely, km, szint);
+        }
+
+        static string Kerdez(string kerdes)
+        {
+            Console.Write(kerdes);
+            return Console.ReadLine() ?? "";
+        }
+    }
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Figyelem: 1 hibás sor kimaradt.
+1 – lista   2 – új túra   3 – összesítés   0 – mentés és kilépés
+<b class="ti">[1]</b>
+2026.04.12  Pilis     14,5 km   620 m
+2026.05.02  Bakony    21,0 km   480 m
+2026.06.21  Mátra     17,2 km   910 m
+2026.09.13  Zemplén   24,8 km  1040 m
+<b class="ti">[Enter]</b>
+1 – lista   2 – új túra   3 – összesítés   0 – mentés és kilépés
+<b class="ti">[2]</b>
+Dátum (éééé-hh-nn): <b class="ti">2026-10-04</b>
+Hely: <b class="ti">Mecsek</b>
+Távolság (km): <b class="ti">19,5</b>
+Szintemelkedés (m): <b class="ti">740</b>
+Rögzítve.
+<b class="ti">[Enter]</b>
+1 – lista   2 – új túra   3 – összesítés   0 – mentés és kilépés
+<b class="ti">[2]</b>
+Dátum (éééé-hh-nn): <b class="ti">tegnap</b>
+Nem sikerült: hibás dátum vagy szám
+<b class="ti">[Enter]</b>
+1 – lista   2 – új túra   3 – összesítés   0 – mentés és kilépés
+<b class="ti">[3]</b>
+Összesen 97,0 km, a legnehezebb: Zemplén
+<b class="ti">[Enter]</b>
+1 – lista   2 – új túra   3 – összesítés   0 – mentés és kilépés
+<b class="ti">[0]</b>
+Mentve.</pre></div><div class="fajl"><div class="ct">turak.csv <span>a program írta</span></div><pre>datum;hely;km;szint
+2026-04-12;Pilis;14,5;620
+2026-05-02;Bakony;21,0;480
+2026-06-21;Mátra;17,2;910
+2026-09-13;Zemplén;24,8;1040
+2026-10-04;Mecsek;19,5;740</pre></div></div>
+<p>Figyeld meg a <code>Sorbol</code> és a <code>Sorba</code> párost: amit az egyik kiír, azt a másiknak vissza kell tudnia olvasni. A hibás bükki sor a mentés után eltűnt a fájlból. Egy éles programban előbb készíts másolatot: <code>File.Copy("turak.csv", "turak.bak", true);</code></p>
+<h3>Fejleszd tovább</h3>
+<ul>
+<li>Mentés előtt rendezd a túrákat dátum szerint.</li>
+<li>Menüpont: egy év túrái és összes kilométere (<code>t.Datum.Year</code>).</li>
+<li>A hibás sorokat írd egy <code>hibas.txt</code> fájlba, hogy ne vesszenek el.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="7. Gyakori hibák"><div class="wrap">
+<h2>7. Gyakori hibák</h2>
+<p class="point">Fájloknál a legtöbb hiba futás közben derül ki, és gyakran nem is a kódban van.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td><code>FileNotFoundException</code></td><td>a fájl nincs a <code>bin\Debug\net10.0</code> mappában</td><td>Properties → <b>Copy if newer</b></td></tr>
+<tr><td><code>FormatException</code> rögtön az első sornál</td><td>a fejlécet is feldolgozod</td><td>egy <code>sr.ReadLine();</code> a ciklus elé</td></tr>
+<tr><td><code>FormatException</code> a <code>double.Parse</code> sorában</td><td>tizedespont magyar gépen</td><td><code>.Replace('.', ',')</code></td></tr>
+<tr><td><code>IndexOutOfRangeException</code> az utolsó sornál</td><td>üres sor van a fájl végén</td><td><code>if (sor != "")</code></td></tr>
+<tr><td><code>IOException: The process cannot access the file…</code></td><td>nyitva maradt, vagy Excelben van megnyitva</td><td><code>using</code>, illetve zárd be a másik programot</td></tr>
+<tr><td>az elkészült fájl üres vagy csonka</td><td>elmaradt a <code>using</code></td><td><code>using StreamWriter sw = …</code></td></tr>
+<tr><td>minden második sor hiányzik</td><td>két <code>ReadLine</code> van egy körben</td><td>egyszer olvasd be, változóba</td></tr>
+<tr><td>az ékezetek helyén <code>�</code> jelenik meg</td><td>régi kódolású fájl</td><td>mentsd el UTF-8 kódolással (Jegyzettömb → Mentés másként)</td></tr>
+<tr><td>a program módosításai eltűnnek újraindításkor</td><td><b>Copy always</b> van beállítva, minden fordítás felülírja</td><td><b>Copy if newer</b></td></tr>
+</tbody></table></div>
+<div id="hkFa"><h4>Hibavadászat: melyik sor hibás?</h4></div>
+<div id="kvFa"><h4>Próbáld ki: mennyire ismered a fájlokat?</h4></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="8. Kérdések"><div class="wrap">
+<h2>8. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Mi a különbség a ReadAllLines és a StreamReader között?</summary><p>A <code>ReadAllLines</code> az egész fájlt egyszerre, tömbbe olvassa. A <code>StreamReader</code> soronként halad, így nagy fájlnál is kevés memória kell.</p></details>
+<details><summary>Mit állíts be a Visual Studióban egy adatfájlnál?</summary><p>A Properties ablakban: Copy to Output Directory → Copy if newer.</p></details>
+<details><summary>Mit jelent az EndOfStream?</summary><p>Igaz, ha az olvasó a fájl végére ért, nincs több sor.</p></details>
+<details><summary>Miért kell a using?</summary><p>Hogy a fájl biztosan bezáródjon. Íráskor enélkül adat is elveszhet.</p></details>
+<details><summary>Hogyan ugrod át a fejlécet?</summary><p>Egy <code>sr.ReadLine();</code> a ciklus előtt, <code>ReadAllLines</code> esetén pedig 1-es indextől indul a ciklus.</p></details>
+<details><summary>Hogyan fűzöl új sort egy meglévő fájl végére?</summary><p><code>new StreamWriter("naplo.txt", true)</code>, vagy <code>File.AppendAllText</code>.</p></details>
+<details><summary>Milyen kivételekre számíts egy adatsor feldolgozásánál?</summary><p><code>FormatException</code> (nem szám vagy nem dátum) és <code>IndexOutOfRangeException</code> (kevés adat a sorban).</p></details>
+<details><summary>Hogyan számolod ki, hány nap van két dátum között?</summary><p><code>(d2 - d1).Days</code>.</p></details>
+<details><summary>Megváltozik a d a d.AddDays(7); sortól?</summary><p>Nem, új dátumot ad vissza. El kell tenni: <code>d = d.AddDays(7);</code></p></details>
+<details><summary>Miért jó, ha ugyanaz az osztály ismeri a beolvasott és a kiírt sor formáját?</summary><p>Mert a kettőnek egyeznie kell, és ha változik a formátum, egyetlen helyen kell javítani.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Előző rész: <a href="../18-tobb-osztaly/jegyzet.html" style="color:var(--teal)">18. Több osztály együtt</a>. Következő rész: <a href="../20-dictionary/jegyzet.html" style="color:var(--teal)">20. Dictionary és statisztika</a>.</p><p>A sorozat eddig elkészült részei: <a href="../01-az-elso-program/jegyzet.html" style="color:var(--teal)">1. Az első program</a> · <a href="../02-visual-studio/jegyzet.html" style="color:var(--teal)">2. Ismerkedés a Visual Studióval</a> · <a href="../03-valtozok-es-tipusok/jegyzet.html" style="color:var(--teal)">3. Változók és típusok</a> · <a href="../04-szamolas-es-atalakitas/jegyzet.html" style="color:var(--teal)">4. Számolás és típusátalakítás</a> · <a href="../05-elagazasok/jegyzet.html" style="color:var(--teal)">5. Elágazások</a> · <a href="../06-for-ciklus-es-veletlenszamok/jegyzet.html" style="color:var(--teal)">6. A for ciklus és a véletlenszámok</a> · <a href="../07-while-ciklus/jegyzet.html" style="color:var(--teal)">7. A while ciklus és az ellenőrzött bekérés</a> · <a href="../08-metodusok/jegyzet.html" style="color:var(--teal)">8. Metódusok</a> · <a href="../09-hibakereses/jegyzet.html" style="color:var(--teal)">9. Hibakeresés a Visual Studióban</a> · <a href="../10-tombok/jegyzet.html" style="color:var(--teal)">10. Tömbök</a> · <a href="../11-programozasi-tetelek-1/jegyzet.html" style="color:var(--teal)">11. Programozási tételek I.</a> · <a href="../12-programozasi-tetelek-2/jegyzet.html" style="color:var(--teal)">12. Programozási tételek II.: kiválogatás és rendezés</a> · <a href="../13-szovegek/jegyzet.html" style="color:var(--teal)">13. Szövegek feldolgozása</a> · <a href="../14-list/jegyzet.html" style="color:var(--teal)">14. A List: a rugalmas tömb</a> · <a href="../15-az-elso-osztaly/jegyzet.html" style="color:var(--teal)">15. Az első osztály</a> · <a href="../16-kivetelkezeles/jegyzet.html" style="color:var(--teal)">16. Kivételkezelés</a> · <a href="../17-tulajdonsagok/jegyzet.html" style="color:var(--teal)">17. Tulajdonságok</a> · <a href="../18-tobb-osztaly/jegyzet.html" style="color:var(--teal)">18. Több osztály együtt</a> · <b>19. Szövegfájlok</b> · <a href="../20-dictionary/jegyzet.html" style="color:var(--teal)">20. Dictionary és statisztika</a> · <a href="../21-vizsgafeladat/jegyzet.html" style="color:var(--teal)">21. Vizsgafeladat lépésről lépésre</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+/* ---- A kurzus közös szemléltetői ---- */
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const conH = s => escH(s).replace(/«([^»]*)»/g, '<b class="ti">$1</b>');
+const szinez = l => (window.Prism && Prism.languages.csharp) ? Prism.highlight(l, Prism.languages.csharp, 'csharp') : escH(l);
+
+/* Lépésenként futó kód. steps: [sor, konzolra kerülő szöveg, {változó: [típus, érték]} vagy null = törlés, magyarázat] */
+function lepteto(id, code, steps) {
+  const el = document.getElementById(id), lines = code.split('\n');
+  el.classList.add('lab', 'stp');
+  el.insertAdjacentHTML('beforeend', `<div class="lab-row"><div class="lc"></div><div><div class="mem"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>
+<p class="say" aria-live="polite"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Következő sor ▶</button><button class="bt g" type="button">Elölről</button></div>`);
+  const [bp, bn, br] = el.querySelectorAll('.btnrow button');
+  let i = 0;
+  const upd = () => {
+    const on = i ? steps[i - 1][0] : 0;
+    el.querySelector('.lc').innerHTML = lines.map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i>${k + 1}</i>${szinez(l) || ' '}</div>`).join('');
+    let out = '', vars = {}, last = {};
+    steps.slice(0, i).forEach((s, k) => { out += s[1]; last = s[2] || {}; for (const v in last) { if (last[v]) vars[v] = last[v]; else delete vars[v]; } });
+    el.querySelector('.con pre').innerHTML = conH(out) + '<span class="cur"></span>';
+    const n = Object.keys(vars);
+    el.querySelector('.mem').innerHTML = n.length ? n.map(v => `<div class="${last[v] ? 'new' : ''}"><b>${escH(v)} <small>${escH(vars[v][0])}</small></b><span>${escH(vars[v][1])}</span></div>`).join('') : '<p>Még nincs változó a memóriában.</p>';
+    el.querySelector('.mem').style.display = steps.some(s => s[2]) ? '' : 'none';
+    el.querySelector('.say').innerHTML = i ? steps[i - 1][3] : 'Kattints a „Következő sor” gombra, és figyeld, melyik sor mit csinál.';
+    bp.disabled = br.disabled = i === 0; bn.disabled = i === steps.length;
+  };
+  bn.addEventListener('click', () => { i++; upd(); });
+  bp.addEventListener('click', () => { i--; upd(); });
+  br.addEventListener('click', () => { i = 0; upd(); });
+  upd(); window.addEventListener('load', upd);
+}
+
+/* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, sor2 (a fordító által jelzett sor), uzenet, magy}] */
+function hibakereso(id, esetek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'hk');
+  el.insertAdjacentHTML('beforeend', `<div class="presets">${esetek.map((e, k) => `<button type="button">${k + 1}. program</button>`).join('')}</div><div class="lc"></div><div class="say" aria-live="polite"></div>`);
+  const bt = el.querySelectorAll('.presets button'), lc = el.querySelector('.lc'), say = el.querySelector('.say');
+  const load = k => {
+    const e = esetek[k];
+    bt.forEach((b, j) => b.setAttribute('aria-pressed', j === k));
+    lc.innerHTML = e.code.split('\n').map((l, j) => `<div data-s="${j + 1}" role="button" tabindex="0">${escH(l) || ' '}</div>`).join('');
+    say.innerHTML = '<p>Melyik sorban van a hiba? Kattints rá!</p>';
+    lc.querySelectorAll('div').forEach(d => {
+      const f = () => {
+        if (+d.dataset.s === e.sor || +d.dataset.s === e.sor2) {
+          d.className = 'jo';
+          say.innerHTML = `<p><b>Megvan!</b> ${e.magy}</p><p>A fordító üzenete: <code>${escH(e.uzenet)}</code></p>`;
+        } else if (!lc.querySelector('.jo')) { d.className = 'rossz'; say.innerHTML = '<p>Ez a sor rendben van, keresd tovább.</p>'; }
+      };
+      d.addEventListener('click', f);
+      d.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } });
+    });
+  };
+  bt.forEach((b, k) => b.addEventListener('click', () => load(k)));
+  load(0);
+}
+
+/* Gyors kérdések: [{k: kérdés (HTML), o: [lehetőségek], j: jó sorszáma, m: magyarázat}] */
+function kviz(id, kerdesek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  const ul = document.createElement('ul'); ul.className = 'kv'; el.appendChild(ul);
+  kerdesek.forEach(q => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div>${q.k}</div><div class="o">${q.o.map(o => `<button type="button">${escH(o)}</button>`).join('')}</div><p class="m" aria-live="polite"></p>`;
+    const b = li.querySelectorAll('button');
+    b.forEach((x, k) => x.addEventListener('click', () => {
+      b.forEach(y => y.classList.remove('rossz'));
+      if (k === q.j) { x.className = 'jo'; li.querySelector('.m').innerHTML = q.m; }
+      else if (!li.querySelector('.jo')) { x.className = 'rossz'; li.querySelector('.m').textContent = 'Nem ez az, próbáld újra.'; }
+    }));
+    ul.appendChild(li);
+  });
+}
+
+/* Error List-makett: állomásonként a valódi fordítói hibák. allomasok: [{sz, code, h: [[sor, kód, üzenet]]}] */
+function hibalista(id, allomasok) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  el.insertAdjacentHTML('beforeend', `<div class="lc"></div><div class="elist"></div><p class="say" aria-live="polite" style="min-height:3.2em"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Javítom ▶</button></div>`);
+  const [bp, bn] = el.querySelectorAll('.btnrow button');
+  let i = 0, on = 0;
+  const upd = () => {
+    const a = allomasok[i], sorok = a.h.map(h => h[0]);
+    el.querySelector('.lc').innerHTML = a.code.split('\n').map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i style="display:inline-block;width:26px;color:#5f8593;font-style:normal">${k + 1}</i><span style="${sorok.includes(k + 1) ? 'text-decoration:underline wavy #ff5c7a 1px;text-underline-offset:4px' : ''}">${escH(l) || ' '}</span></div>`).join('');
+    el.querySelector('.elist').innerHTML = `<div class="eh">Error List <b>⊗ ${a.h.length} Errors</b></div>` + (a.h.length ? a.h.map(h => `<button type="button" data-s="${h[0]}"><span>⊗ ${h[1]}</span><span>${escH(h[2])}</span><span>${h[0]}</span></button>`).join('') : '<p>Nincs hiba, a program elindítható.</p>');
+    el.querySelectorAll('.elist button').forEach(b => b.addEventListener('click', () => { on = +b.dataset.s; upd(); }));
+    el.querySelector('.say').innerHTML = a.sz;
+    bp.disabled = i === 0; bn.disabled = i === allomasok.length - 1;
+  };
+  bn.addEventListener('click', () => { i++; on = 0; upd(); });
+  bp.addEventListener('click', () => { i--; on = 0; upd(); });
+  upd();
+}
+
+/* Hibakereső-makett. nyom: [[sor, mélység, "belső|külső" hívási lista, {változó: érték}, kimenet hossza]], ki: a teljes kimenet */
+function hibakereso_ablak(id, code, nyom, ki, bp0, felt0) {
+  const el = document.getElementById(id), lines = code.split('\n'), futhato = new Set(nyom.map(n => n[0]));
+  el.classList.add('lab', 'dbg');
+  el.insertAdjacentHTML('beforeend', `<div class="btnrow dbtn"><button class="bt" type="button" data-p="f5"></button><button class="bt g" type="button" data-p="f10">F10 <small>átlépés</small></button><button class="bt g" type="button" data-p="f11">F11 <small>belépés</small></button><button class="bt g" type="button" data-p="ki">Shift+F11 <small>kilépés</small></button><button class="bt g" type="button" data-p="stop">Shift+F5 <small>leállítás</small></button></div>
+<div class="dgr2"><div><div class="dcode"></div><div class="exc"></div></div><div class="dpan"><div class="dlist"></div><div class="dstack"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>${felt0 ? `<div class="ctl" style="margin:10px 0 0"><label>A töréspont feltétele: <input type="text" value="${felt0}" spellcheck="false"></label><span class="err"></span></div>` : ''}<p class="say" aria-live="polite" style="min-height:3.2em;margin:10px 0 0"></p>`);
+  const q = s => el.querySelector(s), bp = new Set(bp0); let i = -1, vege = false, kiv = false, uz = '', regi = null, at = false; const [kiSz, hiba] = ki.split('!!');
+  const az = n => /^(1$|5|[aáeéiíoóöőuúüű])/i.test(n) ? 'az ' : 'a ';
+  const felt = v => {                                   /* egyszerű feltétel: valtozo op szám vagy "szöveg" */
+    if (!felt0) return true;
+    const t = q('input').value.trim(), m = t.match(/^(\w+)\s*(==|!=|<=|>=|<|>)\s*(-?[\d.]+|"[^"]*"|true|false)$/), e = q('.err');
+    if (!t) { e.textContent = ''; return true; }
+    if (!m) { e.textContent = 'Ezt a makett nem érti. Forma: i == 7'; return true; }
+    e.textContent = '';
+    if (!(m[1] in v)) return false;
+    const sz = x => isNaN(parseFloat(x)) ? x : parseFloat(String(x).replace(',', '.')), a = sz(v[m[1]]), b = sz(m[3]);
+    return { '==': a === b, '!=': a !== b, '<=': a <= b, '>=': a >= b, '<': a < b, '>': a > b }[m[2]];
+  };
+  const ugrik = (f, sz) => {
+    const mely = i >= 0 ? nyom[i][1] : 0; let j = i + 1; regi = i >= 0 ? nyom[i] : null;
+    while (j < nyom.length && !(f(nyom[j], mely) || (bp.has(nyom[j][0]) && felt(nyom[j][3])))) j++;
+    if (j >= nyom.length && hiba && !kiv) { i = nyom.length - 1; kiv = true; uz = `Kivétel ${az(nyom[i][0])}${nyom[i][0]}. sorban! A program itt áll, megnézheted a változókat. F5-re leáll.`; }
+    else if (j >= nyom.length) { i = nyom.length; vege = true; kiv = false; uz = hiba ? 'A program a kivétel miatt leállt.' : 'A program lefutott, a végéig nem volt több megállás.'; } else { at = nyom.slice(i + 1, j).some(n => n[1] > mely); i = j; uz = sz(nyom[j]); }
+    upd();
+  };
+  const all = n => bp.has(n[0]) ? `A program megállt ${az(n[0])}${n[0]}. sor töréspontjánál.` : `Most ${az(n[0])}${n[0]}. sor következik.`;
+  const P = {
+    f5: () => { if (vege) { i = -1; vege = false; } ugrik(() => false, all); },
+    f10: () => ugrik((n, m) => n[1] <= m, n => all(n) + (at ? ' Az előző sor teljesen lefutott, a benne hívott metódussal együtt.' : '')),
+    f11: () => { const m0 = nyom[i][1]; ugrik(() => true, n => n[1] > m0 ? `Beléptél ${az(n[2])}${n[2].split('|')[0]} metódusba.` : all(n)); },
+    ki: () => ugrik((n, m) => n[1] < m, n => `A metódus végigfutott, visszaértél ide: ${n[2].split('|')[0]}, ${n[0]}. sor.`),
+    stop: () => { i = -1; vege = kiv = false; uz = 'Leállítottad a programot.'; upd(); }
+  };
+  const upd = () => {
+    const fut = i >= 0 && !vege, a = fut ? nyom[i] : null, e = fut && regi && regi[2] === a[2] ? regi[3] : {};
+    q('.dcode').innerHTML = lines.map((l, k) => { const s = k + 1; return `<div class="${a && a[0] === s ? (kiv ? 'most kiv' : 'most') : ''}"><button type="button" ${futhato.has(s) ? '' : 'disabled'} class="${bp.has(s) ? 'bp' : ''}" data-s="${s}" aria-label="Töréspont ${s}. sor"></button><i>${s}</i><u>${l.match(/^ */)[0]}</u><span>${szinez(l.trimStart()) || ' '}</span></div>`; }).join('');
+    el.querySelectorAll('.dcode button').forEach(b => b.addEventListener('click', () => { const s = +b.dataset.s; bp.has(s) ? bp.delete(s) : bp.add(s); upd(); q(`.dcode button[data-s="${s}"]`).focus(); }));
+    const v = a ? Object.entries(a[3]) : [], loc = v.filter(x => x[0][0] !== '~'), w = v.filter(x => x[0][0] === '~');
+    const tab = (c, l) => `<div class="dt">${c}</div><table>${l.map(([n, x]) => `<tr class="${n in e && e[n] !== x ? 'valt' : ''}"><td>${escH(n.replace('~', ''))}</td><td>${escH(x)}</td></tr>`).join('') || '<tr><td colspan="2" class="ures">' + (fut ? 'még nincs változó' : 'csak megállított programnál látszik') + '</td></tr>'}</table>`;
+    q('.dlist').innerHTML = tab('Locals', loc) + (nyom.some(n => Object.keys(n[3]).some(x => x[0] === '~')) ? tab('Watch 1', w) : '');
+    q('.dstack').innerHTML = nyom.some(n => n[1] > 1) ? '<div class="dt">Call Stack</div>' + (a ? a[2].split('|').map((f, k) => `<div>${k ? '&nbsp;&nbsp;' : '➜ '}${escH(f)}</div>`).join('') : '<div class="ures">–</div>') : '';
+    q('.con pre').innerHTML = conH(vege ? kiSz : a ? (kiv ? kiSz : kiSz.slice(0, a[4])) : '') + (vege && hiba ? `<span style="color:#ff8fa3">Unhandled exception. ${escH(hiba)}</span>` : '') + (fut ? '<span class="cur"></span>' : '');
+    q('[data-p=f5]').innerHTML = `F5 <small>${fut ? 'folytatás' : 'indítás'}</small>`;
+    ['f10', 'f11', 'ki', 'stop'].forEach(p => { q(`[data-p=${p}]`).disabled = !fut || kiv && p !== 'stop'; }); if (fut && a[1] < 2) q('[data-p=ki]').disabled = true;
+    q('.exc').innerHTML = kiv ? `<b>Exception Unhandled</b><br>${escH(hiba)}` : '';
+    q('.say').textContent = uz || 'Kattints a sorszám elé: megjelenik a piros pont, a töréspont. Aztán indítsd el a programot (F5).';
+  };
+  el.querySelectorAll('.dbtn button').forEach(b => b.addEventListener('click', () => P[b.dataset.p]()));
+  upd(); window.addEventListener('load', upd);
+}
+
+lepteto("srl", "using StreamReader sr = new StreamReader(\"varosok.txt\");\nint db = 0;\nwhile (!sr.EndOfStream)\n{\n    string sor = sr.ReadLine() ?? \"\";\n    db++;\n    Console.WriteLine($\"{db}. {sor}\");\n}\nConsole.WriteLine($\"{db} város\");", [[1, "", {"sr": ["StreamReader", "→ 1. sor: Pápa"]}, "A fájl megnyílt, az olvasó az elején áll."], [2, "", {"db": ["int", "0"]}, "Számláló."], [3, "", null, "Nem vagyunk a végén, jöhet a ciklus."], [5, "", {"sor": ["string", "\"Pápa\""], "sr": ["StreamReader", "→ 2. sor: Tata"]}, "Megvan az első sor, az olvasó továbblépett."], [6, "", {"db": ["int", "1"]}, "Egy sorral több."], [7, "1. Pápa\n", null, "Kiírjuk sorszámozva."], [3, "", null, "Még mindig van sor."], [5, "", {"sor": ["string", "\"Tata\""], "sr": ["StreamReader", "→ a fájl vége"]}, "A második sor."], [6, "", {"db": ["int", "2"]}, "Már kettő."], [7, "2. Tata\n", null, "Ez volt az utolsó sor."], [3, "", {"sor": null}, "Az <code>EndOfStream</code> igaz lett, a ciklus véget ér."], [9, "2 város\n", null, "A <code>using</code> miatt a fájl itt, a végén bezárul."]]);
+hibakereso("hkFa", [{"code": "using StreamReader sr = new StreamReader(\"szamok.txt\");\nint osszeg = 0;\nwhile (!sr.EndOfStream)\n    osszeg += sr.ReadLine() * 1;\nConsole.WriteLine(osszeg);", "sor": 4, "sor2": 4, "uzenet": "CS0019: Operator '*' cannot be applied to operands of type 'string' and 'int'", "magy": "A <code>ReadLine</code> szöveget ad. Előbb szét kell vágni és átalakítani: <code>int.Parse(sr.ReadLine() ?? \"0\")</code>"}, {"code": "string szoveg = File.ReadAllLines(\"kamra.txt\");\nConsole.WriteLine(szoveg);", "sor": 1, "sor2": 1, "uzenet": "CS0029: Cannot implicitly convert type 'string[]' to 'string'", "magy": "A <code>ReadAllLines</code> tömböt ad vissza: <code>string[] sorok</code>. (Egyetlen szöveghez <code>ReadAllText</code> kell.)"}, {"code": "using StreamReader f = new StreamReader(\"naplo.txt\");\nf.WriteLine(\"indítás\");", "sor": 2, "sor2": 2, "uzenet": "CS1061: 'StreamReader' does not contain a definition for 'WriteLine' and no accessible extension method 'WriteLine' accepting a first argument of type 'StreamReader' could be found (are you missing a using directive or an assembly reference?)", "magy": "Az olvasóval nem lehet írni. Íráshoz <code>StreamWriter</code> kell."}, {"code": "using StreamReader sr = new StreamReader(\"kamra.txt\");\nint db = 0;\nwhile (!sr.EndOfStream())\n{\n    sr.ReadLine();\n    db++;\n}", "sor": 3, "sor2": 3, "uzenet": "CS1955: Non-invocable member 'StreamReader.EndOfStream' cannot be used like a method.", "magy": "Az <code>EndOfStream</code> tulajdonság, nincs utána zárójel."}]);
+kviz("kvFa", [{"k": "Hol keresi a program a <code>\"kamra.txt\"</code> fájlt?", "o": ["a Program.cs mellett", "a bin\\Debug\\net10.0 mappában", "a Dokumentumok mappában"], "j": 1, "m": "Ott, ahol az elkészült program fut."}, {"k": "<code>new StreamWriter(\"naplo.txt\")</code>, és a fájl már létezik. Mi történik?", "o": ["kivétel keletkezik", "a végére ír", "a régi tartalom elvész"], "j": 2, "m": "Hozzáfűzéshez második paraméter kell: <code>true</code>."}, {"k": "Mit ad az <code>sr.ReadLine()</code> a fájl vége után?", "o": ["üres szöveget", "null értéket", "kivételt"], "j": 1, "m": "Ezért van a kérdőjel a visszatérési típusában, és ezért írunk mögé <code>?? \"\"</code>-t."}, {"k": "Mire jó a <code>using</code>?", "o": ["bezárja a fájlt, kivétel esetén is", "gyorsabb lesz az olvasás", "létrehozza a fájlt, ha nincs"], "j": 0, "m": "Íráskor ez menti ki biztosan az utolsó sorokat is."}, {"k": "Melyik formátum jelenti a percet?", "o": ["MM", "mm", "pp"], "j": 1, "m": "A nagy <code>MM</code> a hónap. Gyakori hiba, hogy 12 helyett a perc jelenik meg."}]);
+{
+  const $ = i => document.getElementById(i); let L, p, out;
+  const rajz = m => { $('olL').innerHTML = L.map((l, i) => `<div class="${i < p ? 'kesz' : i === p ? 'itt' : ''}">${escH(l) || ' '}</div>`).join('') + `<div class="${p >= L.length ? 'itt' : ''}" style="color:var(--mute)">(a fájl vége)</div>`; $('olO').textContent = out.join('\n'); $('olO').scrollTop = 9999; $('olI').innerHTML = m + ` <code>sr.EndOfStream</code> = <b>${p >= L.length}</b>`; };
+  const uj = () => { L = $('olT').value.replace(/\n$/, '').split('\n'); if (L.length === 1 && !L[0]) L = []; p = 0; out = []; rajz('Az olvasó a fájl elején áll.'); };
+  const olvas = () => { if (p >= L.length) { out.push('null'); return 'Nincs több sor, a <code>ReadLine</code> értéke <code>null</code>.'; } out.push(`"${L[p]}"`); p++; return `Megkaptad a(z) ${p}. sort szövegként, és az olvasó továbblépett. <b>Visszafelé nem tud menni.</b>`.replace(/a\(z\) (1|5)\./, 'az $1.').replace('a(z)', 'a'); };
+  $('olR').addEventListener('click', () => rajz(olvas())); $('olM').addEventListener('click', () => { if (p >= L.length) { rajz('A <code>while (!sr.EndOfStream)</code> egyszer sem fut le, mert már a végén állunk.'); return; } while (p < L.length) olvas(); rajz('A ciklus a fájl végéig olvasott.'); });
+  $('olU').addEventListener('click', uj); $('olT').addEventListener('input', uj); uj();
+}
+
+{
+  const $ = i => document.getElementById(i), M = [['felülírás', 'using StreamWriter sw = new StreamWriter("naplo.txt");'], ['hozzáfűzés', 'using StreamWriter sw = new StreamWriter("naplo.txt", true);'], ['using nélkül', 'StreamWriter sw = new StreamWriter("naplo.txt");']]; let m = 0, f = null, n = 0;
+  const rajz = t => { $('irS').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === m)); $('irK').innerHTML = [M[m][1], 'sw.WriteLine("indítás");', 'sw.WriteLine("leállítás");'].map(l => `<div>${szinez(l)}</div>`).join(''); $('irO').textContent = f === null ? '(még nincs ilyen fájl)' : f.join('\n') || '(üres, 0 bájt)'; $('irM').innerHTML = t; };
+  M.forEach((x, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x[0]; b.addEventListener('click', () => { m = i; rajz('Futtasd többször egymás után!'); }); $('irS').append(b); });
+  $('irF').addEventListener('click', () => { n++; if (m === 2) f = []; else if (m === 1) f = (f || []).concat(['indítás', 'leállítás']).slice(-8); else f = ['indítás', 'leállítás'];
+    rajz(`${n}. futtatás. ` + ['A megnyitás <b>törölte a régi tartalmat</b>. Hányszor is futott a program? Nem tudni.', 'Az új sorok a régiek <b>után</b> kerültek. Ez kell naplóhoz.', 'A fájl elkészült, de <b>üres</b>. Az író gyűjti a szöveget, és csak bezáráskor menti biztosan. A <code>using</code> (vagy a <code>Close</code>) elmaradt.'][m]); });
+  $('irT').addEventListener('click', () => { f = null; n = 0; rajz('Tiszta lap.'); }); rajz('Futtasd többször egymás után!'); window.addEventListener('load', () => rajz($('irM').innerHTML));
+}
+</script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>
