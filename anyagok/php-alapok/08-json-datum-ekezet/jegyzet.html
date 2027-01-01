@@ -969,7 +969,7 @@ function datum(string $nap): string {
 <details><summary>Miért kerül az Éva a Zoé után egy sima <code>sort</code> hívásnál?</summary><p>Mert a betűk kódját hasonlítja össze, és az É kódja nagyobb a Z-nél.</p></details>
 </div></section>
 </main>
-<footer><div class="wrap"><p>Előző rész: <a href="../07-szures-rendezes-osszesites/jegyzet.html" style="color:var(--teal)">7. Szűrés, rendezés, összesítés</a>. Következő rész: 9. Hibakeresés (készül).</p><p>A sorozat eddig elkészült részei: <a href="../01-hogyan-keszul-egy-php-oldal/jegyzet.html" style="color:var(--teal)">1. Hogyan készül egy PHP-oldal?</a> · <a href="../02-valtozok-tipusok-szovegek/jegyzet.html" style="color:var(--teal)">2. Változók, típusok, szövegek</a> · <a href="../03-elagazas-es-ciklus-html-ben/jegyzet.html" style="color:var(--teal)">3. Elágazás és ciklus HTML-ben</a> · <a href="../04-tombok/jegyzet.html" style="color:var(--teal)">4. Tömbök</a> · <a href="../05-fuggvenyek-es-tobb-fajl/jegyzet.html" style="color:var(--teal)">5. Függvények és több fájl</a> · <a href="../06-adatlista/jegyzet.html" style="color:var(--teal)">6. Adatlista táblázatban és kártyákon</a> · <a href="../07-szures-rendezes-osszesites/jegyzet.html" style="color:var(--teal)">7. Szűrés, rendezés, összesítés</a> · <b>8. JSON-fájlok, dátumok, ékezetes szövegek</b></p></div></footer>
+<footer><div class="wrap"><p>Előző rész: <a href="../07-szures-rendezes-osszesites/jegyzet.html" style="color:var(--teal)">7. Szűrés, rendezés, összesítés</a>. Következő rész: <a href="../09-hibakereses/jegyzet.html" style="color:var(--teal)">9. Hibakeresés</a>.</p><p>A sorozat eddig elkészült részei: <a href="../01-hogyan-keszul-egy-php-oldal/jegyzet.html" style="color:var(--teal)">1. Hogyan készül egy PHP-oldal?</a> · <a href="../02-valtozok-tipusok-szovegek/jegyzet.html" style="color:var(--teal)">2. Változók, típusok, szövegek</a> · <a href="../03-elagazas-es-ciklus-html-ben/jegyzet.html" style="color:var(--teal)">3. Elágazás és ciklus HTML-ben</a> · <a href="../04-tombok/jegyzet.html" style="color:var(--teal)">4. Tömbök</a> · <a href="../05-fuggvenyek-es-tobb-fajl/jegyzet.html" style="color:var(--teal)">5. Függvények és több fájl</a> · <a href="../06-adatlista/jegyzet.html" style="color:var(--teal)">6. Adatlista táblázatban és kártyákon</a> · <a href="../07-szures-rendezes-osszesites/jegyzet.html" style="color:var(--teal)">7. Szűrés, rendezés, összesítés</a> · <b>8. JSON-fájlok, dátumok, ékezetes szövegek</b> · <a href="../09-hibakereses/jegyzet.html" style="color:var(--teal)">9. Hibakeresés</a></p></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
@@ -1041,6 +1041,35 @@ function sorba(id, sorok, kezd, kod, jo) {
   rajz(); window.addEventListener('load', () => rajz());
 }
 
+
+/* Nyomkövető: a VS Code hibakeresőjének mása. ny: [sor, kimenet, változások, mélység, visszatérés-e] */
+function nyomkoveto(id, code, ny) {
+  const el = document.getElementById(id), L = code.split('\n'), BP = new Set(), jo = new Set(ny.map(s => s[0]));
+  el.classList.add('lab', 'dbg');
+  const G = [['▶', 'Indítás / Folytatás', 'F5'], ['↷', 'Átlépés', 'F10'], ['↓', 'Belépés', 'F11'], ['↑', 'Kilépés', 'Shift+F11'], ['■', 'Leállítás', 'Shift+F5']];
+  el.insertAdjacentHTML('beforeend', `<div class="dbt" role="toolbar" aria-label="Hibakereső eszköztár">${G.map(g => `<button type="button"><b aria-hidden="true">${g[0]}</b> ${g[1]}<small>${g[2]}</small></button>`).join('')}</div>
+<div class="lab-row"><div class="lc"></div><div><p class="dbf">VÁLTOZÓK</p><div class="mem"></div><div class="con"><div class="ct">Kimenet</div><pre></pre></div></div></div><p class="say" aria-live="polite"></p>`);
+  const b = [...el.querySelectorAll('.dbt button')]; let p = -1, uz = '';
+  const upd = () => {
+    const fut = p >= 0, on = fut ? ny[p][0] : 0; let out = '', v = {}, u = {};
+    if (fut) ny.slice(0, p).forEach(s => { out += s[1]; u = s[2] || {}; for (const n in u) { if (u[n]) v[n] = u[n]; else delete v[n]; } });
+    if (fut && ny[p][4]) for (const n in ny[p][2] || {}) if (!ny[p][2][n]) delete v[n];
+    el.querySelector('.lc').innerHTML = L.map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><button type="button" class="bp${BP.has(k + 1) ? ' be' : ''}" data-n="${k + 1}" ${jo.has(k + 1) ? '' : 'disabled'} aria-pressed="${BP.has(k + 1)}" aria-label="Töréspont: ${k + 1}. sor"></button><i>${k + 1}</i>${szinez(l) || ' '}</div>`).join('');
+    el.querySelector('.con pre').innerHTML = conH(fut ? out : el.vegKi || '');
+    const n = Object.keys(v); el.querySelector('.mem').innerHTML = n.length ? n.map(x => `<div class="${u[x] ? 'new' : ''}"><b>${escH(x)} <small>${escH(v[x][0])}</small></b><span>${escH(v[x][1])}</span></div>`).join('') : `<p>${fut ? 'Még nincs változó.' : 'Nem fut.'}</p>`;
+    b[1].disabled = b[2].disabled = b[4].disabled = !fut; b[3].disabled = !fut || !ny[p][3];
+    el.querySelector('.say').textContent = uz || (fut && ny[p][4] ? `Visszatértél a hívás helyére: ${on}. sor. A kapott érték eltárolása még hátravan.` : fut ? `Megállt itt: ${on}. sor. Ez még nem futott le, ez lesz a következő.` : 'Kattints egy sorszám elé, hogy töréspontot tegyél, aztán indítsd el!');
+  };
+  const vege = t => { el.vegKi = ny.map(s => s[1]).join(''); p = -1; uz = t; upd(); };
+  const ugr = f => { let q = p + 1; while (q < ny.length && !f(ny[q], q)) q++; uz = ''; if (q >= ny.length) return vege('A program véget ért.'); p = q; upd(); };
+  b[0].onclick = () => { if (p < 0) { el.vegKi = ''; if (!BP.size) return vege('Nem volt töréspont, ezért a program megállás nélkül végigfutott.'); } ugr(s => BP.has(s[0]) && !s[4]); };
+  b[1].onclick = () => { const d = ny[p][3]; ugr(s => s[3] < d || (s[3] === d && !s[4])); };
+  b[2].onclick = () => { const d = ny[p][3]; ugr(s => !s[4] || s[3] < d); };
+  b[3].onclick = () => { const d = ny[p][3]; ugr(s => s[3] < d); };
+  b[4].onclick = () => { p = -1; el.vegKi = ''; uz = 'Leállítva.'; upd(); };
+  el.querySelector('.lc').addEventListener('click', e => { const x = e.target.closest('.bp'); if (!x || x.disabled) return; const n = +x.dataset.n; BP.has(n) ? BP.delete(n) : BP.add(n); uz = ''; upd(); el.querySelector(`.bp[data-n="${n}"]`).focus(); });
+  upd(); window.addEventListener('load', upd);
+}
 
 /* Több nyelv egymás mellett: [[nyelv, prism-név, kód]] – keskeny kijelzőn egymás alá kerül */
 document.querySelectorAll('.nyelvek pre code').forEach(c => { const f = () => { c.innerHTML = szinez(c.dataset.k ??= c.textContent, c.dataset.ny); }; f(); window.addEventListener('load', f); });
