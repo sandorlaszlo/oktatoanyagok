@@ -155,7 +155,7 @@ Programozás C# nyelven a nulláról, konzolos programokkal: sok rövid gyakorla
 
 ### C# OOP
 
-Objektumorientált programozás C# nyelven: az osztályok ismétlésétől az osztálydiagramon és az öröklődésen át az interfészekig és a tervezési elvekig. Kiegészítő sorozat, a C# alapok 1–18. részére épül. Kilenc részesre tervezett, folyamatosan bővül.
+Objektumorientált programozás C# nyelven: az osztályok ismétlésétől az osztálydiagramon és az öröklődésen át az interfészekig és a tervezési elvekig. Kiegészítő sorozat, a C# alapok 1–18. részére épül. Kilenc rész, a végén konzolos kalandjátékkal.
 
 | # | Rész | Mintaprojekt |
 |---|---|---|
@@ -165,6 +165,9 @@ Objektumorientált programozás C# nyelven: az osztályok ismétlésétől az os
 | 4 | [Polimorfizmus](anyagok/csharp-oop/04-polimorfizmus/jegyzet.html) | [edzesnaplo](anyagok/csharp-oop/mintaprojektek/edzesnaplo/) |
 | 5 | [Absztrakt osztály](anyagok/csharp-oop/05-absztrakt-osztaly/jegyzet.html) | [vetelkedo](anyagok/csharp-oop/mintaprojektek/vetelkedo/) |
 | 6 | [Interfész](anyagok/csharp-oop/06-interfesz/jegyzet.html) | [penztargep](anyagok/csharp-oop/mintaprojektek/penztargep/) |
+| 7 | [Generikus osztály és IComparable](anyagok/csharp-oop/07-generikus-osztaly/jegyzet.html) | [jatekterem](anyagok/csharp-oop/mintaprojektek/jatekterem/) |
+| 8 | [Tervezési elvek](anyagok/csharp-oop/08-tervezesi-elvek/jegyzet.html) | [pizzarendeles](anyagok/csharp-oop/mintaprojektek/pizzarendeles/) |
+| 9 | [Záró projekt: kalandjáték](anyagok/csharp-oop/09-zaro-projekt/jegyzet.html) | [kalandjatek](anyagok/csharp-oop/mintaprojektek/kalandjatek/) |
 
 ### C# WPF
 

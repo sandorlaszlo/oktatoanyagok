@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# OOP 7. rész: Generikus osztály és IComparable – jegyzet</title>
+<meta name="claude:search" content="C# OOP 7. rész: generikus osztály, generikus metódus, típusparaméter, T, where megszorítás, IComparable, CompareTo, IComparer, Compare, rendezés több szempont szerint, Sort saját osztállyal, InvalidOperationException, CS8767, CS0314. Kipróbálható szemléltetőkkel és gyakorlatokkal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.tag.ok{background:#9fe0bb}.tag.bad{background:#ffb3cf}.tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* konzol-kimenet a kód alatt */
+.con{background:#0c0c0c;color:#d6d6d6;border-radius:8px;margin:-6px 0 18px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;overflow-x:auto}
+.con .ct{font:600 12px Inter,sans-serif;color:#9a9a9a;padding:7px 14px 0}
+.con pre{margin:0;padding:6px 14px 12px;white-space:pre;font:inherit;min-height:1.55em}
+.ti{color:#ffd28a;font-weight:600}
+.cur{display:inline-block;width:.55em;height:1.05em;background:#d6d6d6;vertical-align:-.18em;animation:blk 1s steps(1) infinite}
+@keyframes blk{50%{opacity:0}}
+/* gyakorlat a jegyzetben */
+.gy{border:2px solid #65a30d;border-radius:12px;padding:14px 18px 10px;margin:22px 0;max-width:none;background:light-dark(#f6fbec,#0d2f2a)}
+.gy>h4{font:700 18px "Space Grotesk",sans-serif;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.gy>h4 span{font:700 12px Inter,sans-serif;background:#65a30d;color:#fff;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.gy .con{margin:10px 0 12px}
+.gy details{background:var(--bg);max-width:none}
+.gy details .cb{margin-bottom:8px}
+/* lépésenként futó kód */
+.stp .lab-row{align-items:stretch}
+.stp .lc{min-height:100%}
+.stp .lc div{border-left:4px solid transparent;padding-left:6px}
+.stp .lc .on{border-left-color:#ffd28a}
+.stp .lc i{display:inline-block;width:24px;color:#5f8593;font-style:normal;user-select:none}
+.mem{display:flex;flex-wrap:wrap;gap:8px;min-height:62px;margin:0 0 10px}
+.mem div{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;font:13px "JetBrains Mono",monospace;min-width:84px;background:var(--bg)}
+.mem div b{display:block;background:var(--ice);padding:3px 9px;font-weight:600}
+.mem div b small{color:var(--mute);font-weight:400}
+.mem div span{display:block;padding:5px 9px;white-space:pre}
+.mem div.new{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33}
+.mem p{margin:0;color:var(--mute);font-size:14px;align-self:center}
+.stp .con{margin:0;min-height:92px}
+.stp .say{min-height:3.2em;margin:12px 0 0}
+.bt{font:600 14px Inter,sans-serif;background:var(--teal);color:light-dark(#fff,#06222e);border:0;border-radius:8px;padding:9px 16px;min-height:40px;cursor:pointer}
+.bt.g{background:var(--ice);color:var(--ink)}
+.bt:disabled{opacity:.4;cursor:default}
+.bt:focus-visible,.seg button:focus-visible,.presets button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+/* hibakereső: kattints a hibás sorra */
+.hk .lc div{cursor:pointer}
+.hk .lc div:hover{background:#17404d}
+.hk .lc .jo{background:#1f6a3f}.hk .lc .rossz{background:#7a2a45}
+.hk .say{min-height:4.8em;margin:12px 0 0}
+.kv{list-style:none;padding:0;margin:0}
+.kv>li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;max-width:none}
+.kv .o{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.kv .o button{font:14px "JetBrains Mono",monospace;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+.kv .o .jo{background:#1f7a45;border-color:#1f7a45;color:#fff}.kv .o .rossz{background:#b3264f;border-color:#b3264f;color:#fff}
+.kv .m{margin:8px 0 0;font-size:15px}
+kbd{font:600 12.5px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.lab input[type=text]:focus-visible{outline:2px solid var(--teal)}
+.elist{border:1px solid var(--line);border-radius:8px;margin:10px 0 0;overflow:hidden;font-size:14px}
+.elist .eh{background:var(--ice);padding:6px 12px;font-weight:600}
+.elist .eh b{color:light-dark(#b3264f,#ff8fa3);margin-left:10px;font-weight:600}
+.elist button{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:7px 12px;min-height:34px;cursor:pointer}
+.elist button:hover,.elist button:focus-visible{background:var(--ice);outline:none}
+.elist button span:first-child{color:light-dark(#b3264f,#ff8fa3)}
+.elist p{margin:0;padding:8px 12px;color:var(--green)}
+/* Visual Studio-makett */
+.vs{border:1px solid #3b3b44;border-radius:10px;overflow:hidden;background:#1f1f24;color:#d6d6dc;font:13px/1.45 "Segoe UI",Inter,sans-serif;display:grid;grid-template:"m m" auto "t t" auto "e s" minmax(210px,auto) "l l" auto/minmax(0,1fr) minmax(150px,230px);gap:5px;padding:5px;box-shadow:0 10px 30px #06222e2e}
+.vs button{all:unset;box-sizing:border-box;background:#2b2b31;border:2px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer;overflow:hidden}
+.vs button:hover{border-color:#7a7ae0}
+.vs button:focus-visible{border-color:#fff}
+.vs button[aria-pressed=true]{border-color:#ffd28a;box-shadow:0 0 0 2px #ffd28a55}
+.vs .m{grid-area:m;white-space:nowrap}
+.vs .t{grid-area:t;display:flex;flex-wrap:wrap;gap:5px;padding:0}
+.vs .t button{background:#2b2b31}
+.vs .e{grid-area:e;display:flex;flex-direction:column;gap:5px}
+.vs .e .tab{padding:3px 12px;align-self:flex-start;border-radius:6px 6px 0 0}
+.vs .e .ed{flex:1;font:12.5px/1.6 "JetBrains Mono",monospace;white-space:pre;overflow:auto;background:#1a1a1e}
+.vs .s{grid-area:s;font-size:12.5px;white-space:pre;display:flex;flex-direction:column;justify-content:flex-start;padding-top:8px}
+.vs .s .fa{display:block;margin-top:6px}
+.vs .l{grid-area:l;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vs .k{color:#569cd6}.vs .tp{color:#4ec9b0}.vs .st{color:#d69d85}.vs .fz{color:#dcdcaa}.vs .zo{color:#7bd88f}
+.vs .hd{color:#9d9dab;display:block;font:600 11.5px "Segoe UI",Inter,sans-serif}
+.vsay{min-height:5.2em;margin:12px 0 0}
+@media(max-width:640px){.vs{grid-template:"m" auto "t" auto "e" auto "s" auto "l" auto/minmax(0,1fr)}.vs .l{grid-template-columns:1fr}.vs .m{white-space:normal}}
+.sx{border:1px solid var(--line);border-radius:8px;padding:8px;font:14px "Segoe UI",Inter,sans-serif}
+.sx button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:6px 10px 6px 22px;border-radius:5px;cursor:pointer;min-height:34px}
+.sx button[aria-pressed=true]{background:var(--ice);outline:1px solid var(--teal)}
+.sx button.fo{font-weight:700}
+.dlg{background:#f7f7f7;color:#111;border:1px solid #888;border-radius:8px;padding:14px 16px;font:14px "Segoe UI",Inter,sans-serif;max-width:430px;box-shadow:0 8px 24px #0004}
+.dlg p{margin:0 0 12px}
+.dlg button{font:inherit;border:1px solid #888;background:#e6e6e6;color:#111;border-radius:4px;padding:5px 22px;min-height:32px;margin-right:8px;cursor:pointer}
+.dlg button:hover{border-color:#0067c0;background:#e0eef9}
+.lc .kj{background:#2f5f86;border-radius:2px}
+.oszto{height:26px;border-radius:13px;background:linear-gradient(90deg,var(--teal) var(--p),var(--ice) var(--p));margin:6px 0 10px}
+.nevki{font:15px/1.5 Inter,sans-serif;margin:0}
+.nevki li{margin:3px 0;list-style:none}
+.nevki .y{color:var(--green)}.nevki .n{color:light-dark(#b3264f,#ff8fa3)}.nevki .w{color:light-dark(#9a5b00,#ffd28a)}
+/* melyik ág fut le? */
+.agak{display:grid;gap:6px;margin:10px 0}
+.agak div{display:grid;grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:7px 12px;font:14px "JetBrains Mono",monospace;transition:all .15s}
+.agak div span:nth-child(2){font:600 13px Inter,sans-serif;color:var(--mute)}
+.agak div.ig{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33;background:light-dark(#f6fbec,#0d2f2a)}
+.agak div.ki{opacity:.45}
+@media(max-width:600px){.agak div{grid-template-columns:1fr}}
+.igt td:not(:first-child),.igt th:not(:first-child){text-align:center}
+.igt .on td{background:var(--ice)}
+.szal{display:grid;gap:3px;justify-content:start}
+.szal div{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 13px "JetBrains Mono",monospace;background:var(--bg);color:transparent}
+.szal div.k{background:var(--ice);color:var(--ink)}
+.szal div.a{background:#ffd28a;color:#06222e;border-color:#c98a1d}
+.hiszt{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1.5px solid var(--line);margin:10px 0 0}
+.hiszt div{flex:1;background:var(--teal);border-radius:5px 5px 0 0;min-height:1px;position:relative;transition:height .2s}
+.hiszt div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+.hcim{display:flex;gap:8px;font:13px "JetBrains Mono",monospace;color:var(--mute);margin:4px 0 0}
+.hcim span{flex:1;text-align:center}
+/* hibakereső-makett */
+.dbtn small{font-weight:400;opacity:.85}
+.dgr2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.dgr2{grid-template-columns:minmax(0,1fr)}}
+.dcode{background:#1a1a1e;color:#e6eef2;border-radius:8px;padding:8px 0;font:13px/1.6 "JetBrains Mono",monospace;overflow-x:auto}
+.dcode div{display:flex;align-items:center;white-space:pre;padding-right:14px;width:max-content;min-width:100%}
+.dcode div button{all:unset;flex:none;width:26px;height:21px;cursor:pointer;background:#2b2b31;display:grid;place-items:center}
+.dcode div button:disabled{cursor:default}
+.dcode div button::before{content:"";width:12px;height:12px;border-radius:50%;background:transparent}
+.dcode div button:not(:disabled):hover::before,.dcode div button:focus-visible::before{background:#7a3b46}
+.dcode div button.bp::before{background:#e5334b!important}
+.dcode i{font-style:normal;color:#6f7f88;width:30px;text-align:right;margin-right:12px;flex:none;user-select:none}
+.dcode .most span{background:#ffe08a;color:#111;border-radius:2px}.dcode .most span *{color:#111!important}
+.dcode .most button{position:relative}.dcode .most button::after{content:"➜";position:absolute;left:8px;top:0;color:#ffd84d;font-size:15px;line-height:21px}
+.dpan{display:flex;flex-direction:column;gap:8px}
+.dpan .con{margin:0;min-height:80px}
+.dt{font:600 12px Inter,sans-serif;background:var(--ice);padding:4px 10px;border-radius:6px 6px 0 0;margin-top:2px}
+.dlist table{font:13px "JetBrains Mono",monospace;margin:0 0 6px;border:1px solid var(--line)}
+.dlist td{padding:4px 10px}.dlist td:first-child{width:48%;border-right:1px solid var(--line)}
+.dlist .valt td:last-child{color:light-dark(#c8102e,#ff8fa3);font-weight:600}
+.ures{color:var(--mute)}
+.dstack{font:13px/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px}.dstack:empty{display:none}.dstack>div:not(.dt){padding:0 10px}
+.dcode .most.kiv span{background:#ffb3bd}
+.exc{margin-top:8px;border:1px solid #e5334b;border-left-width:5px;border-radius:6px;padding:8px 12px;font-size:14px}.exc:empty{display:none}
+.dcode u{text-decoration:none}.dbg .con pre{white-space:pre-wrap;overflow-wrap:anywhere}
+/* osztálydiagram */
+.umlk{margin:16px 0 20px;overflow-x:auto;padding:4px 2px}
+.umlk svg{display:block;font-family:"JetBrains Mono",Consolas,monospace}
+.umlk figcaption{font-size:14px;color:var(--mute);margin:8px 0 0}
+.ub{fill:var(--bg);stroke:var(--teal);stroke-width:1.8}.uj{fill:var(--ice)}
+.uv{fill:none;stroke:var(--teal);stroke-width:1.6}.usz{stroke-dasharray:6 5}
+.uh{fill:var(--bg);stroke:var(--teal);stroke-width:1.6}.ut{fill:var(--teal);stroke:var(--teal)}
+.umlk text{fill:var(--ink);font-size:13px}.un{font-weight:700;font-size:14px!important}.us{fill:var(--mute)!important;font-size:12px!important}
+.um{font-weight:700}.uf{font-family:Inter,sans-serif;fill:var(--mute)!important}.ud{font-style:italic}.ua{text-decoration:underline}
+.details .umlk{margin:8px 0}
+/* kódnagyító: gomb vagy diagramsor ↔ kódsorok */
+.ngy .lab-row>*:first-child{flex:1 1 250px;max-width:330px}@media(max-width:760px){.ngy .lab-row>*:first-child{max-width:100%}}.ngy .lab-row>*:last-child{flex:1 1 420px}
+.ngy .lc div{border-left:4px solid transparent;padding-left:10px}.ngy .lc .on{border-left-color:#ffd28a}
+.ngy .lc.van div:not(.on){opacity:.5}
+.ngb{display:flex;flex-direction:column;gap:6px;min-width:190px}
+.ngb button{font:600 14px Inter,sans-serif;text-align:left;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:38px;cursor:pointer}
+.ngb button:hover{border-color:var(--teal)}.ngb button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:light-dark(#fff,#06222e)}
+.ngu{border:2px solid var(--teal);border-radius:6px;overflow:hidden;width:max-content;max-width:100%}
+.ngu>b{display:block;text-align:center;background:var(--ice);padding:6px 14px;font:700 14px "JetBrains Mono",monospace}
+.ngu hr{border:0;border-top:1.5px solid var(--teal);margin:0}
+.ngu button{display:block;width:100%;text-align:left;border:0;background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:6px 12px;min-height:30px;cursor:pointer}
+.ngu button:hover{background:var(--ice)}.ngu button[aria-pressed=true]{background:var(--teal);color:light-dark(#fff,#06222e)}
+.ngu u{text-underline-offset:3px}
+.ngy .say{min-height:6.4em;margin:12px 0 0}
+.ngb button:focus-visible,.ngu button:focus-visible{outline:3px solid var(--pink);outline-offset:-2px}
+.lab select{font:15px Inter,sans-serif;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Generikus osztály és IComparable</h1>
+    <p class="lead">A Sort bármilyen számsort rendbe rak, a saját osztályaid listáján viszont kivételt dob. Nem hibás: egyszerűen nem tudja, két játékos közül melyik való előrébb. Ebben a részben megtanítod neki, aztán olyan osztályt írsz, amely a List-hez hasonlóan bármilyen típussal működik.</p>
+    <p class="meta">C# OOP · 7. rész · .NET 10 · Visual Studio 2026 · példa: JatekTerem</p>
+<div class="lab"><h4>Próbáld ki: a rendezés csak az előjelet nézi</h4>
+<div class="ctl"><label>sorrend <select id="reS"><option value="0">pont, növekvő</option><option value="1">pont, csökkenő</option><option value="2">pont csökkenő, azonosnál név</option><option value="3">név</option></select></label></div>
+<div class="lc" id="reC"></div>
+<div class="rek" id="reK"></div>
+<p id="reM" aria-live="polite" style="min-height:3.4em;margin:12px 0 0"></p>
+<div class="btnrow"><button class="bt" type="button" id="reN">Következő összehasonlítás ▶</button><button class="bt g" type="button" id="reE">Elölről</button></div></div>
+<style>
+.rek{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.rek div{flex:1 1 90px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 10px;text-align:center;font:600 15px "JetBrains Mono",monospace}.rek div span{display:block;font:14px Inter,sans-serif;color:var(--mute)}.rek .par{border-color:var(--teal);background:var(--ice)}.rek .kesz{border-color:#65a30d}
+</style>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. CompareTo, where, IComparer)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#sort">1. IComparable</a><a href="#elojel">2. Az előjel</a><a href="#comparer">3. IComparer</a><a href="#generikus">4. Saját generikus osztály</a><a href="#where">5. Megszorítás: where</a><a href="#pelda">6. Teljes példa</a><a href="#hibak">7. Gyakori hibák</a><a href="#kerdesek">8. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+</div></section>
+
+<section class="sec" id="sort" data-toc="1. IComparable"><div class="wrap">
+<h2>1. Miért dob kivételt a Sort?</h2>
+<p class="point">Az int tudja magáról, hogy a 3 kisebb a 7-nél. A Jatekos osztályod nem tud ilyet, amíg meg nem írod.</p>
+<div><div class="cb"><div class="fn">Jatekos.cs</div><pre><code class="language-csharp">class Jatekos
+{
+    public string Nev { get; }
+    public int Pont { get; }
+
+    public Jatekos(string nev, int pont)
+    {
+        Nev = nev;
+        Pont = pont;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">List&lt;Jatekos&gt; lista = new List&lt;Jatekos&gt; { new Jatekos("Dóra", 320), new Jatekos("Zita", 450), new Jatekos("Bence", 180) };
+try
+{
+    lista.Sort();
+}
+catch (InvalidOperationException e)
+{
+    Console.WriteLine(e.Message);
+    Console.WriteLine(e.InnerException?.Message);        // a kivételt kiváltó másik kivétel
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Failed to compare two elements in the array.
+At least one object must implement IComparable.</pre></div></div>
+<p>A második sor megmondja, mi hiányzik: legalább az egyik objektumnak meg kell valósítania az <code>IComparable</code> interfészt. Ez is szerződés, mint a 6. rész interfészei, és egyetlen metódus van benne.</p>
+<div><div class="cb"><div class="fn">Jatekos.cs</div><pre><code class="language-csharp">class Jatekos : IComparable&lt;Jatekos&gt;                 // össze tudom hasonlítani magam egy másik játékossal
+{
+    public string Nev { get; }
+    public int Pont { get; }
+
+    public Jatekos(string nev, int pont)
+    {
+        Nev = nev;
+        Pont = pont;
+    }
+
+    public int CompareTo(Jatekos? masik)             // kérdőjel: elvileg null is érkezhet
+    {
+        if (masik == null)
+        {
+            return 1;                                // megegyezés szerint a null van legelöl
+        }
+        return Pont.CompareTo(masik.Pont);           // az int már tudja, kérjük meg őt
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">List&lt;Jatekos&gt; lista = new List&lt;Jatekos&gt; { new Jatekos("Dóra", 320), new Jatekos("Zita", 450), new Jatekos("Bence", 180) };
+lista.Sort();
+foreach (Jatekos j in lista)
+{
+    Console.WriteLine($"{j.Nev}: {j.Pont}");
+}
+Console.WriteLine($"Legtöbb: {lista.Max()?.Nev}, legkevesebb: {lista.Min()?.Nev}");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>Bence: 180
+Dóra: 320
+Zita: 450
+Legtöbb: Zita, legkevesebb: Bence</pre></div></div>
+<ul>
+<li>Az <code>IComparable&lt;Jatekos&gt;</code> jelentése: „össze tudom hasonlítani magam egy <code>Jatekos</code> objektummal”.</li>
+<li>Nemcsak a <code>Sort</code> használja, hanem a <code>Max()</code>, a <code>Min()</code>, a <code>BinarySearch</code> és az <code>Array.Sort</code> is. Egyszer írod meg, mindenhol működik.</li>
+<li>Az <code>int</code>, a <code>double</code>, a <code>string</code> és a <code>DateTime</code> eleve megvalósítja, ezért hívhatsz rajtuk <code>CompareTo</code> metódust.</li>
+</ul>
+<div class="note"><p><b>A Visual Studióban:</b> írd a fejléc végére, hogy <code>: IComparable&lt;Jatekos&gt;</code>, majd <kbd>Ctrl</kbd>+<kbd>.</kbd> → <b>Implement interface</b>. A metódus váza a kérdőjellel együtt elkészül.</p></div>
+<div class="gy"><h4><span>Gyakorlat 7.1</span>Filmek hossz szerint</h4>
+<p>Készíts <code>Film</code> osztályt: cím és perc. A rendezés alapja a hossz legyen, a legrövidebb elöl. Három film listáján próbáld ki a <code>Sort</code> metódust, majd írd ki, melyik a leghosszabb, és belefér-e egy este (240 perc) a két legrövidebb.</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Kakaó (94 perc)
+Jégmezők lovagjai (127 perc)
+A hosszú tél (168 perc)
+Leghosszabb: A hosszú tél
+A két legrövidebb 221 perc, belefér az estébe.</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Film.cs</div><pre><code class="language-csharp">class Film : IComparable&lt;Film&gt;
+{
+    public string Cim { get; }
+    public int Perc { get; }
+
+    public Film(string cim, int perc)
+    {
+        Cim = cim;
+        Perc = perc;
+    }
+
+    public int CompareTo(Film? masik)
+    {
+        if (masik == null)
+        {
+            return 1;
+        }
+        return Perc.CompareTo(masik.Perc);
+    }
+
+    public override string ToString()
+    {
+        return $"{Cim} ({Perc} perc)";
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">List&lt;Film&gt; filmek = new List&lt;Film&gt; { new Film("A hosszú tél", 168), new Film("Kakaó", 94), new Film("Jégmezők lovagjai", 127) };
+filmek.Sort();
+foreach (Film f in filmek)
+{
+    Console.WriteLine(f);
+}
+Console.WriteLine($"Leghosszabb: {filmek[filmek.Count - 1].Cim}");       // rendezés után az utolsó
+int ketto = filmek[0].Perc + filmek[1].Perc;
+Console.WriteLine($"A két legrövidebb {ketto} perc, {(ketto &lt;= 240 ? "belefér" : "nem fér bele")} az estébe.");</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="elojel" data-toc="2. Az előjel"><div class="wrap">
+<h2>2. Negatív, nulla, pozitív</h2>
+<p class="point">A CompareTo nem azt mondja meg, mennyivel nagyobb valami. Csak az előjel számít.</p>
+<div class="tbl"><table class="stack"><thead><tr><th><code>a.CompareTo(b)</code></th><th>Jelentése</th><th>Példa</th></tr></thead><tbody>
+<tr><td>negatív</td><td><code>a</code> előrébb való</td><td><code>3.CompareTo(7)</code></td></tr>
+<tr><td>0</td><td>a sorrend szempontjából egyenrangúak</td><td><code>5.CompareTo(5)</code></td></tr>
+<tr><td>pozitív</td><td><code>a</code> hátrébb való</td><td><code>"körte".CompareTo("alma")</code></td></tr>
+</tbody></table></div>
+<p><b>Csökkenő sorrendhez</b> cseréld meg a két oldalt: <code>masik.Pont.CompareTo(Pont)</code>. <b>Több szempontnál</b> sorban haladunk: ha az első dönt, kész. Ha egyenlő, jöhet a következő. Érdemes végigmenni rajtuk: a <code>Sort</code> nem garantálja, hogy az egyenrangú elemek az eredeti sorrendjükben maradnak.</p>
+<div><div class="cb"><div class="fn">Jatekos.cs</div><pre><code class="language-csharp">class Jatekos : IComparable&lt;Jatekos&gt;
+{
+    public string Nev { get; }
+    public int Pont { get; }
+
+    public Jatekos(string nev, int pont)
+    {
+        Nev = nev;
+        Pont = pont;
+    }
+
+    public int CompareTo(Jatekos? masik)
+    {
+        if (masik == null)
+        {
+            return 1;
+        }
+        if (Pont != masik.Pont)
+        {
+            return masik.Pont.CompareTo(Pont);       // 1. szempont: több pont előrébb
+        }
+        return Nev.CompareTo(masik.Nev);             // 2. szempont: holtversenynél név szerint
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Jatekos[] tomb = { new Jatekos("Zita", 450), new Jatekos("Bence", 180), new Jatekos("Ákos", 450), new Jatekos("Dóra", 320) };
+Array.Sort(tomb);
+for (int i = 0; i &lt; tomb.Length; i++)
+{
+    Console.WriteLine($"{i + 1}. {tomb[i].Nev,-6} {tomb[i].Pont,4}");
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>1. Ákos    450
+2. Zita    450
+3. Dóra    320
+4. Bence   180</pre></div></div>
+<div class="note"><p><b>Miért nem elég a kivonás?</b> Sok helyen látni ilyet: <code>return Pont - masik.Pont;</code>. Kis számoknál működik, de a <code>2 000 000 000 - (-2 000 000 000)</code> nem fér el egy <code>int</code>-ben, és az előjele megfordul. Törteknél pedig az egészre vágás ront el mindent: a 0,4 különbségből 0 lesz. A <code>CompareTo</code> mindkettőt jól kezeli.</p></div>
+<div class="note"><p><b>Az egyenlőség nem ugyanaz:</b> ha a <code>CompareTo</code> 0-t ad, az csak annyit jelent, hogy a sorrendben egyenrangúak. Az, hogy két objektum <b>egyforma-e</b>, továbbra is az <code>Equals</code> dolga (4. rész).</p></div>
+<div class="gy"><h4><span>Gyakorlat 7.2</span>Akadályverseny</h4>
+<p>A <code>Versenyzo</code> adatai: név, hibapont, idő másodpercben (<code>double</code>). Az nyer, akinek kevesebb a hibapontja. Azonos hibapontnál a gyorsabb, azonos időnél a névsor dönt. Írd ki a végeredményt helyezéssel!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>1. Bátor    0 hibapont  64,5 mp
+2. Szellő   0 hibapont  64,9 mp
+3. Ábránd   4 hibapont  58,2 mp
+4. Villám   4 hibapont  58,2 mp
+5. Csillag  8 hibapont  51,3 mp</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Versenyzo.cs</div><pre><code class="language-csharp">class Versenyzo : IComparable&lt;Versenyzo&gt;
+{
+    public string Nev { get; }
+    public int Hiba { get; }
+    public double Ido { get; }
+
+    public Versenyzo(string nev, int hiba, double ido)
+    {
+        Nev = nev;
+        Hiba = hiba;
+        Ido = ido;
+    }
+
+    public int CompareTo(Versenyzo? masik)
+    {
+        if (masik == null)
+        {
+            return 1;
+        }
+        int eredmeny = Hiba.CompareTo(masik.Hiba);
+        if (eredmeny == 0)                           // eddig döntetlen
+        {
+            eredmeny = Ido.CompareTo(masik.Ido);
+        }
+        if (eredmeny == 0)                           // még mindig
+        {
+            eredmeny = Nev.CompareTo(masik.Nev);
+        }
+        return eredmeny;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">List&lt;Versenyzo&gt; mezony = new List&lt;Versenyzo&gt;
+{
+    new Versenyzo("Villám", 4, 58.2), new Versenyzo("Szellő", 0, 64.9), new Versenyzo("Bátor", 0, 64.5),
+    new Versenyzo("Csillag", 8, 51.3), new Versenyzo("Ábránd", 4, 58.2)
+};
+mezony.Sort();
+int hely = 1;
+foreach (Versenyzo v in mezony)
+{
+    Console.WriteLine($"{hely}. {v.Nev,-8} {v.Hiba} hibapont  {v.Ido:F1} mp");
+    hely++;
+}</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="comparer" data-toc="3. IComparer"><div class="wrap">
+<h2>3. Ha többféle sorrend kell: IComparer</h2>
+<p class="point">Egy osztálynak egyetlen természetes sorrendje lehet. A többit külön, cserélhető rendező osztályok adják.</p>
+<p>A <code>CompareTo</code> az objektum <b>saját</b> véleménye. Az <code>IComparer&lt;T&gt;</code> viszont egy <b>külső bíró</b>: két objektumot kap, és dönt róluk. Ugyanaz az ötlet, mint a 6. rész cserélhető alkatrészei: a <code>Sort</code> paraméterben kapja meg, milyen szabály szerint dolgozzon.</p>
+<div><div class="cb"><div class="fn">Jatekos.cs</div><pre><code class="language-csharp">class Jatekos : IComparable&lt;Jatekos&gt;
+{
+    public string Nev { get; }
+    public int Pont { get; }
+    public int Kor { get; }
+
+    public Jatekos(string nev, int pont, int kor)
+    {
+        Nev = nev;
+        Pont = pont;
+        Kor = kor;
+    }
+
+    public int CompareTo(Jatekos? masik)             // az alapértelmezett sorrend
+    {
+        return masik == null ? 1 : masik.Pont.CompareTo(Pont);
+    }
+
+    public override string ToString()
+    {
+        return $"{Nev} ({Pont} pont, {Kor} éves)";
+    }
+}</code></pre></div><div class="cb"><div class="fn">NevSzerint.cs</div><pre><code class="language-csharp">class NevSzerint : IComparer&lt;Jatekos&gt;                // IComparer: r-rel a végén, „összehasonlító”
+{
+    public int Compare(Jatekos? a, Jatekos? b)
+    {
+        return string.Compare(a?.Nev, b?.Nev);       // ez null értékkel is elboldogul
+    }
+}</code></pre></div><div class="cb"><div class="fn">KorSzerint.cs</div><pre><code class="language-csharp">class KorSzerint : IComparer&lt;Jatekos&gt;
+{
+    public int Compare(Jatekos? a, Jatekos? b)
+    {
+        if (a == null || b == null)
+        {
+            return 0;                                // a mi listáinkban nem fordul elő
+        }
+        return a.Kor.CompareTo(b.Kor);
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">List&lt;Jatekos&gt; lista = new List&lt;Jatekos&gt; { new Jatekos("Dóra", 320, 17), new Jatekos("Zita", 450, 15), new Jatekos("Bence", 180, 16) };
+lista.Sort();
+Console.WriteLine($"pont: {string.Join(", ", lista)}");
+lista.Sort(new NevSzerint());
+Console.WriteLine($"név:  {string.Join(", ", lista)}");
+lista.Sort(new KorSzerint());
+Console.WriteLine($"kor:  {string.Join(", ", lista)}");</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>pont: Zita (450 pont, 15 éves), Dóra (320 pont, 17 éves), Bence (180 pont, 16 éves)
+név:  Bence (180 pont, 16 éves), Dóra (320 pont, 17 éves), Zita (450 pont, 15 éves)
+kor:  Zita (450 pont, 15 éves), Bence (180 pont, 16 éves), Dóra (320 pont, 17 éves)</pre></div></div>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th><code>IComparable&lt;T&gt;</code></th><th><code>IComparer&lt;T&gt;</code></th></tr></thead><tbody>
+<tr><td>ki valósítja meg?</td><td>maga az osztály</td><td>egy külön, kicsi osztály</td></tr>
+<tr><td>metódusa</td><td><code>CompareTo(masik)</code></td><td><code>Compare(a, b)</code></td></tr>
+<tr><td>hány lehet?</td><td>egy, a természetes sorrend</td><td>akárhány</td></tr>
+<tr><td>használata</td><td><code>lista.Sort()</code></td><td><code>lista.Sort(new NevSzerint())</code></td></tr>
+<tr><td>mikor?</td><td>ha van egyértelmű sorrend</td><td>ha több kell, vagy az osztályt nem módosíthatod</td></tr>
+</tbody></table></div>
+<div class="note"><p><b>Később találkozol majd vele:</b> a lambda kifejezéssel és a LINQ-val (<code>OrderBy</code>) ugyanez egyetlen sorban is leírható. A háttérben azok is ugyanezt a három előjelet használják.</p></div>
+<div class="gy"><h4><span>Gyakorlat 7.3</span>Használtautók</h4>
+<p>Az <code>Auto</code> adatai: típus, évjárat, ár, futott km. Természetes sorrend: ár, a legolcsóbb elöl. Készíts <code>EvSzerint</code> (legújabb elöl, azonos évnél a kevesebbet futott) és <code>KmSzerint</code> (kevesebb elöl) rendezőt. Írj <code>Mutat(string cim, List&lt;Auto&gt; autok, IComparer&lt;Auto&gt;? rendezo)</code> metódust, amely <code>null</code> esetén a természetes sorrendet használja!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>--- Ár ---
+Mókus      2015  1 750 000 Ft  142 000 km
+Sirály     2019  3 890 000 Ft   88 000 km
+Borz       2019  4 100 000 Ft   52 000 km
+Sirály X   2021  6 200 000 Ft   61 000 km
+--- Évjárat ---
+Sirály X   2021  6 200 000 Ft   61 000 km
+Borz       2019  4 100 000 Ft   52 000 km
+Sirály     2019  3 890 000 Ft   88 000 km
+Mókus      2015  1 750 000 Ft  142 000 km
+--- Futott km ---
+Borz       2019  4 100 000 Ft   52 000 km
+Sirály X   2021  6 200 000 Ft   61 000 km
+Sirály     2019  3 890 000 Ft   88 000 km
+Mókus      2015  1 750 000 Ft  142 000 km</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Auto.cs</div><pre><code class="language-csharp">class Auto : IComparable&lt;Auto&gt;
+{
+    public string Tipus { get; }
+    public int Ev { get; }
+    public int Ar { get; }
+    public int Km { get; }
+
+    public Auto(string tipus, int ev, int ar, int km)
+    {
+        Tipus = tipus;
+        Ev = ev;
+        Ar = ar;
+        Km = km;
+    }
+
+    public int CompareTo(Auto? masik)
+    {
+        return masik == null ? 1 : Ar.CompareTo(masik.Ar);
+    }
+
+    public override string ToString()
+    {
+        return $"{Tipus,-10} {Ev}  {Ar,9:N0} Ft  {Km,7:N0} km";
+    }
+}</code></pre></div><div class="cb"><div class="fn">EvSzerint.cs</div><pre><code class="language-csharp">class EvSzerint : IComparer&lt;Auto&gt;
+{
+    public int Compare(Auto? a, Auto? b)
+    {
+        if (a == null || b == null)
+        {
+            return 0;
+        }
+        return a.Ev != b.Ev ? b.Ev.CompareTo(a.Ev) : a.Km.CompareTo(b.Km);
+    }
+}</code></pre></div><div class="cb"><div class="fn">KmSzerint.cs</div><pre><code class="language-csharp">class KmSzerint : IComparer&lt;Auto&gt;
+{
+    public int Compare(Auto? a, Auto? b)
+    {
+        if (a == null || b == null)
+        {
+            return 0;
+        }
+        return a.Km.CompareTo(b.Km);
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">static void Main(string[] args)
+{
+    List&lt;Auto&gt; autok = new List&lt;Auto&gt;
+    {
+        new Auto("Sirály", 2019, 3890000, 88000), new Auto("Mókus", 2015, 1750000, 142000),
+        new Auto("Sirály X", 2021, 6200000, 61000), new Auto("Borz", 2019, 4100000, 52000)
+    };
+    Mutat("Ár", autok, null);
+    Mutat("Évjárat", autok, new EvSzerint());
+    Mutat("Futott km", autok, new KmSzerint());
+}
+
+static void Mutat(string cim, List&lt;Auto&gt; autok, IComparer&lt;Auto&gt;? rendezo)
+{
+    autok.Sort(rendezo);                             // null esetén magától a CompareTo-t használja
+    Console.WriteLine($"--- {cim} ---");
+    foreach (Auto a in autok)
+    {
+        Console.WriteLine(a);
+    }
+}</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="generikus" data-toc="4. Saját generikus osztály"><div class="wrap">
+<h2>4. Egy osztály, bármilyen típushoz</h2>
+<p class="point">A List&lt;int&gt;, a List&lt;string&gt; és a List&lt;Jatekos&gt; ugyanaz az egyetlen osztály. Ilyet te is írhatsz.</p>
+<p>Kell egy tároló, amely csak az utolsó néhány elemet jegyzi meg: az utolsó keresett szavakat, az utolsó méréseket, az utolsó ellenfeleket. A három osztály szóról szóra egyforma lenne, csak a típus más bennük. Írjunk a típus helyére egy <b>típusparamétert</b>, hagyományosan <code>T</code> néven!</p>
+<div><div class="cb"><div class="fn">Elozmeny.cs</div><pre><code class="language-csharp">class Elozmeny&lt;T&gt;                                    // T: majd a használója dönti el, mi legyen
+{
+    private readonly int _meret;
+    private readonly List&lt;T&gt; _elemek = new List&lt;T&gt;();
+
+    public int Darab =&gt; _elemek.Count;
+    public IReadOnlyList&lt;T&gt; Elemek =&gt; _elemek;
+
+    public Elozmeny(int meret)                       // a konstruktor nevében nincs &lt;T&gt;
+    {
+        _meret = meret;
+    }
+
+    public void Hozzaad(T elem)
+    {
+        _elemek.Add(elem);
+        if (_elemek.Count &gt; _meret)
+        {
+            _elemek.RemoveAt(0);                     // a legrégebbi kiesik
+        }
+    }
+
+    public T Utolso()
+    {
+        if (_elemek.Count == 0)
+        {
+            throw new InvalidOperationException("Még üres.");
+        }
+        return _elemek[_elemek.Count - 1];
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Elozmeny&lt;string&gt; keresesek = new Elozmeny&lt;string&gt;(3);
+foreach (string szo in new string[] { "pizza", "gitár", "időjárás", "busz" })
+{
+    keresesek.Hozzaad(szo);
+}
+Console.WriteLine($"{string.Join(", ", keresesek.Elemek)} | utolsó: {keresesek.Utolso().ToUpper()}");
+
+Elozmeny&lt;double&gt; meresek = new Elozmeny&lt;double&gt;(2);
+meresek.Hozzaad(21.5);
+meresek.Hozzaad(22);
+meresek.Hozzaad(23.5);
+Console.WriteLine($"{string.Join("; ", meresek.Elemek)} | az utolsó duplája: {meresek.Utolso() * 2}");
+// meresek.Hozzaad("meleg");                         // CS1503: ide csak double kerülhet</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>gitár, időjárás, busz | utolsó: BUSZ
+22; 23,5 | az utolsó duplája: 47</pre></div></div>
+<div class="lab"><h4>Próbáld ki: mi lesz a T helyén?</h4>
+<div class="ctl"><span class="seg" id="tpS"><button type="button">string</button><button type="button">int</button><button type="button">Jatekos</button></span></div>
+<div class="lc" id="tpC"></div><p style="margin:12px 0 6px">Beteszem az <code>e.Hozzaad(…)</code> hívással:</p>
+<div class="presets" id="tpB"><button type="button">"gitár"</button><button type="button">42</button><button type="button">new Jatekos("Dóra", 320)</button></div><p id="tpM" aria-live="polite" style="min-height:3.2em;margin:12px 0 0"></p></div>
+<p><b>Miért nem jó helyette a <code>List&lt;object&gt;</code>?</b> Abba is bármi belefér, de éppen ez a baj: véletlenül vegyesen is, és amikor kiveszel valamit, mindig vissza kell alakítanod (4. rész, cast). A generikus osztálynál a fordító végig tudja a valódi típust, és azonnal szól.</p>
+<div class="gy"><h4><span>Gyakorlat 7.4</span>Visszavonás</h4>
+<p>Készíts <code>Tortenet&lt;T&gt;</code> osztályt, amely bármilyen érték változásait megjegyzi. A konstruktor a kezdőértéket kapja. <code>Aktualis</code>, <code>Modosit(T uj)</code>, <code>Vissza()</code> és <code>Elore()</code>: az utóbbi kettő igaz-hamis értékkel jelzi, sikerült-e. Ha visszalépés után módosítasz, az „előre” ág eltűnik, mint a szövegszerkesztőkben. Próbáld ki szöveggel és egész számmal is!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Visszalépés után: Szia
+Előre: Szia Panni
+Új ág: Szia Gergő, van előre? False
+True False 50</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Tortenet.cs</div><pre><code class="language-csharp">class Tortenet&lt;T&gt;
+{
+    private readonly List&lt;T&gt; _allapotok = new List&lt;T&gt;();
+    private int _hely;
+
+    public T Aktualis =&gt; _allapotok[_hely];
+
+    public Tortenet(T kezdo)
+    {
+        _allapotok.Add(kezdo);
+    }
+
+    public void Modosit(T uj)
+    {
+        while (_allapotok.Count &gt; _hely + 1)         // ami „előre” volt, az elvész
+        {
+            _allapotok.RemoveAt(_allapotok.Count - 1);
+        }
+        _allapotok.Add(uj);
+        _hely++;
+    }
+
+    public bool Vissza()
+    {
+        if (_hely == 0)
+        {
+            return false;
+        }
+        _hely--;
+        return true;
+    }
+
+    public bool Elore()
+    {
+        if (_hely == _allapotok.Count - 1)
+        {
+            return false;
+        }
+        _hely++;
+        return true;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Tortenet&lt;string&gt; szoveg = new Tortenet&lt;string&gt;("");
+szoveg.Modosit("Szia");
+szoveg.Modosit("Szia Panni");
+szoveg.Vissza();
+Console.WriteLine($"Visszalépés után: {szoveg.Aktualis}");
+szoveg.Elore();
+Console.WriteLine($"Előre: {szoveg.Aktualis}");
+szoveg.Vissza();
+szoveg.Modosit("Szia Gergő");
+Console.WriteLine($"Új ág: {szoveg.Aktualis}, van előre? {szoveg.Elore()}");
+
+Tortenet&lt;int&gt; hangero = new Tortenet&lt;int&gt;(50);
+hangero.Modosit(80);
+Console.WriteLine($"{hangero.Vissza()} {hangero.Vissza()} {hangero.Aktualis}");</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="where" data-toc="5. Megszorítás: where"><div class="wrap">
+<h2>5. Generikus metódus és a where</h2>
+<p class="point">A T bármi lehet, ezért alig tudunk vele valamit kezdeni. A where szóval kikötjük, mit várunk el tőle, és cserébe használhatjuk is.</p>
+<p>Keressük meg egy lista legnagyobb elemét! Ehhez össze kell hasonlítani két <code>T</code>-t, csakhogy nem minden típusnak van <code>CompareTo</code> metódusa. Ki kell kötnünk, hogy legyen.</p>
+<div><div class="cb"><div class="fn">Jatekos.cs</div><pre><code class="language-csharp">class Jatekos : IComparable&lt;Jatekos&gt;
+{
+    public string Nev { get; }
+    public int Pont { get; }
+
+    public Jatekos(string nev, int pont)
+    {
+        Nev = nev;
+        Pont = pont;
+    }
+
+    public int CompareTo(Jatekos? masik)
+    {
+        return masik == null ? 1 : Pont.CompareTo(masik.Pont);
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">static T Legnagyobb&lt;T&gt;(List&lt;T&gt; elemek) where T : IComparable&lt;T&gt;      // csak összehasonlítható típus jöhet
+{
+    T max = elemek[0];
+    foreach (T e in elemek)
+    {
+        if (e.CompareTo(max) &gt; 0)                    // a where nélkül ez a sor nem fordulna le
+        {
+            max = e;
+        }
+    }
+    return max;
+}
+
+static void Main(string[] args)
+{
+    Console.WriteLine(Legnagyobb(new List&lt;int&gt; { 3, 11, 7 }));       // a T-t a fordító kitalálja
+    Console.WriteLine(Legnagyobb(new List&lt;string&gt; { "körte", "szilva", "alma" }));
+    Console.WriteLine(Legnagyobb(new List&lt;Jatekos&gt; { new Jatekos("Dóra", 320), new Jatekos("Zita", 450) }).Nev);
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>11
+szilva
+Zita</pre></div></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Megszorítás</th><th>Mi lehet a T?</th><th>Mit nyersz vele?</th></tr></thead><tbody>
+<tr><td><code>where T : IComparable&lt;T&gt;</code></td><td>összehasonlítható típus</td><td>hívhatod: <code>a.CompareTo(b)</code></td></tr>
+<tr><td><code>where T : Targy</code></td><td>a <code>Targy</code> vagy leszármazottja</td><td>az ős minden nyilvános tagja elérhető</td></tr>
+<tr><td><code>where T : class</code></td><td>osztály (nem <code>int</code>, <code>double</code>…)</td><td>lehet <code>T?</code>, vagyis <code>null</code> is</td></tr>
+<tr><td><code>where T : new()</code></td><td>van paraméter nélküli konstruktora</td><td>írhatod: <code>new T()</code></td></tr>
+</tbody></table></div>
+<p>Több is állhat egymás után, vesszővel: <code>where T : Targy, IComparable&lt;T&gt;</code>. Az osztály fejlécénél ugyanígy működik: <code>class Ranglista&lt;T&gt; where T : IComparable&lt;T&gt;</code>.</p>
+<div id="kvWh"><h4>Próbáld ki: melyik megszorítás kell?</h4></div>
+<div class="gy"><h4><span>Gyakorlat 7.5</span>Három generikus metódus</h4>
+<p>Írd meg: <code>Csere&lt;T&gt;(List&lt;T&gt; l, int i, int j)</code>; <code>Rendezett&lt;T&gt;(List&lt;T&gt; l)</code>, amely megmondja, növekvő sorrendben vannak-e az elemek; <code>HanyKisebb&lt;T&gt;(List&lt;T&gt; l, T hatar)</code>, amely megszámolja a határnál kisebbeket. Melyikhez kell megszorítás? Próbáld ki számokkal és szavakkal!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>2 9 5 12: nem rendezett, 6-nál kisebb: 2
+2 5 9 12: rendezett
+alma citrom dinnye: rendezett, a d előtt: 2</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><pre><code class="language-csharp">static void Main(string[] args)
+{
+    List&lt;int&gt; szamok = new List&lt;int&gt; { 2, 9, 5, 12 };
+    Console.WriteLine($"{string.Join(" ", szamok)}: {(Rendezett(szamok) ? "rendezett" : "nem rendezett")}, 6-nál kisebb: {HanyKisebb(szamok, 6)}");
+    Csere(szamok, 1, 2);
+    Console.WriteLine($"{string.Join(" ", szamok)}: {(Rendezett(szamok) ? "rendezett" : "nem rendezett")}");
+
+    List&lt;string&gt; szavak = new List&lt;string&gt; { "alma", "citrom", "dinnye" };
+    Console.WriteLine($"{string.Join(" ", szavak)}: {(Rendezett(szavak) ? "rendezett" : "nem rendezett")}, a d előtt: {HanyKisebb(szavak, "d")}");
+}
+
+static void Csere&lt;T&gt;(List&lt;T&gt; l, int i, int j)        // semmit nem hívunk rajtuk, nem kell megszorítás
+{
+    T seged = l[i];
+    l[i] = l[j];
+    l[j] = seged;
+}
+
+static bool Rendezett&lt;T&gt;(List&lt;T&gt; l) where T : IComparable&lt;T&gt;
+{
+    for (int i = 0; i &lt; l.Count - 1; i++)
+    {
+        if (l[i].CompareTo(l[i + 1]) &gt; 0)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+static int HanyKisebb&lt;T&gt;(List&lt;T&gt; l, T hatar) where T : IComparable&lt;T&gt;
+{
+    int db = 0;
+    foreach (T e in l)
+    {
+        if (e.CompareTo(hatar) &lt; 0)
+        {
+            db++;
+        }
+    }
+    return db;
+}</code></pre></div>
+</details>
+</div>
+<div class="gy"><h4><span>Gyakorlat 7.6</span>Mindig rendezett lista</h4>
+<p>Készíts <code>RendezettLista&lt;T&gt;</code> osztályt, amely sosem rendez, mégis mindig sorban vannak az elemei: a <code>Hozzaad(T elem)</code> rögtön a helyére szúrja be az újat. Legyen <code>Elemek</code>, <code>Legkisebb</code> és <code>Legnagyobb</code> tulajdonsága. Próbáld ki számokkal és a saját <code>Hatarido</code> osztályoddal (szöveg, hátralévő napok)!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>8
+3 8
+3 5 8
+3 5 8 8
+1 3 5 8 8
+Legsürgősebb: Szülinapi ajándék (2 nap), ráér: Töri beadandó (9 nap)</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">RendezettLista.cs</div><pre><code class="language-csharp">class RendezettLista&lt;T&gt; where T : IComparable&lt;T&gt;
+{
+    private readonly List&lt;T&gt; _elemek = new List&lt;T&gt;();
+
+    public IReadOnlyList&lt;T&gt; Elemek =&gt; _elemek;
+    public T Legkisebb =&gt; _elemek[0];
+    public T Legnagyobb =&gt; _elemek[_elemek.Count - 1];
+
+    public void Hozzaad(T elem)
+    {
+        int i = 0;
+        while (i &lt; _elemek.Count &amp;&amp; _elemek[i].CompareTo(elem) &lt;= 0)
+        {
+            i++;
+        }
+        _elemek.Insert(i, elem);                     // a végén ugyanaz, mint az Add
+    }
+}</code></pre></div><div class="cb"><div class="fn">Hatarido.cs</div><pre><code class="language-csharp">class Hatarido : IComparable&lt;Hatarido&gt;
+{
+    public string Mi { get; }
+    public int Nap { get; }
+
+    public Hatarido(string mi, int nap)
+    {
+        Mi = mi;
+        Nap = nap;
+    }
+
+    public int CompareTo(Hatarido? masik)
+    {
+        return masik == null ? 1 : Nap.CompareTo(masik.Nap);
+    }
+
+    public override string ToString()
+    {
+        return $"{Mi} ({Nap} nap)";
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">RendezettLista&lt;int&gt; szamok = new RendezettLista&lt;int&gt;();
+foreach (int sz in new int[] { 8, 3, 5, 8, 1 })
+{
+    szamok.Hozzaad(sz);
+    Console.WriteLine(string.Join(" ", szamok.Elemek));
+}
+RendezettLista&lt;Hatarido&gt; teendok = new RendezettLista&lt;Hatarido&gt;();
+teendok.Hozzaad(new Hatarido("Töri beadandó", 9));
+teendok.Hozzaad(new Hatarido("Szülinapi ajándék", 2));
+teendok.Hozzaad(new Hatarido("Vetélkedő", 5));
+Console.WriteLine($"Legsürgősebb: {teendok.Legkisebb}, ráér: {teendok.Legnagyobb}");</code></pre></div>
+</details>
+</div>
+<div class="gy"><h4><span>Gyakorlat 7.7</span>Hátizsák</h4>
+<p>A <code>Targy</code> absztrakt osztály: név, súly, absztrakt <code>Ertek</code> tulajdonság. Leszármazottai: <code>Ekszer</code> (értéke a súlya ezerszerese) és <code>Fegyver</code> (értéke a sebzés ötvenszerese). Készíts <code>Hatizsak&lt;T&gt;</code> osztályt, amelybe csak tárgyak kerülhetnek: a konstruktor a teherbírást kapja, a <code>Betesz</code> hamisat ad, ha már nem fér bele, és van <code>OsszErtek</code>. Próbálj ki egy vegyes hátizsákot és egy csak ékszereknek való dobozt!</p>
+<div class="con"><div class="ct">Így fusson</div><pre>Kard: bent van
+Korona: bent van
+Buzogány: nem fér be
+Súly: 9, érték: 3 600
+Ékszerdoboz: 1 000</pre></div>
+<details><summary>Megoldás</summary>
+<div class="cb"><div class="fn">Targy.cs</div><pre><code class="language-csharp">abstract class Targy
+{
+    public string Nev { get; }
+    public int Suly { get; }
+    public abstract int Ertek { get; }
+
+    public Targy(string nev, int suly)
+    {
+        Nev = nev;
+        Suly = suly;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Ekszer.cs</div><pre><code class="language-csharp">class Ekszer : Targy
+{
+    public override int Ertek =&gt; Suly * 1000;
+
+    public Ekszer(string nev, int suly) : base(nev, suly)
+    {
+    }
+}</code></pre></div><div class="cb"><div class="fn">Fegyver.cs</div><pre><code class="language-csharp">class Fegyver : Targy
+{
+    private readonly int _sebzes;
+
+    public override int Ertek =&gt; _sebzes * 50;
+
+    public Fegyver(string nev, int suly, int sebzes) : base(nev, suly)
+    {
+        _sebzes = sebzes;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Hatizsak.cs</div><pre><code class="language-csharp">class Hatizsak&lt;T&gt; where T : Targy                    // ezért van az elemeknek Suly és Ertek
+{
+    private readonly int _teherbiras;
+    private readonly List&lt;T&gt; _tartalom = new List&lt;T&gt;();
+
+    public int Suly
+    {
+        get
+        {
+            int osszeg = 0;
+            foreach (T t in _tartalom)
+            {
+                osszeg += t.Suly;
+            }
+            return osszeg;
+        }
+    }
+
+    public int OsszErtek
+    {
+        get
+        {
+            int osszeg = 0;
+            foreach (T t in _tartalom)
+            {
+                osszeg += t.Ertek;
+            }
+            return osszeg;
+        }
+    }
+
+    public Hatizsak(int teherbiras)
+    {
+        _teherbiras = teherbiras;
+    }
+
+    public bool Betesz(T targy)
+    {
+        if (Suly + targy.Suly &gt; _teherbiras)
+        {
+            return false;
+        }
+        _tartalom.Add(targy);
+        return true;
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">Hatizsak&lt;Targy&gt; zsak = new Hatizsak&lt;Targy&gt;(10);      // bármilyen tárgy
+foreach (Targy t in new Targy[] { new Fegyver("Kard", 6, 12), new Ekszer("Korona", 3), new Fegyver("Buzogány", 8, 15) })
+{
+    Console.WriteLine($"{t.Nev}: {(zsak.Betesz(t) ? "bent van" : "nem fér be")}");
+}
+Console.WriteLine($"Súly: {zsak.Suly}, érték: {zsak.OsszErtek:N0}");
+
+Hatizsak&lt;Ekszer&gt; doboz = new Hatizsak&lt;Ekszer&gt;(5);    // csak ékszer
+doboz.Betesz(new Ekszer("Gyűrű", 1));
+// doboz.Betesz(new Fegyver("Tőr", 2, 4));           // CS1503: ide csak Ekszer kerülhet
+Console.WriteLine($"Ékszerdoboz: {doboz.OsszErtek:N0}");</code></pre></div>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="6. Teljes példa"><div class="wrap">
+<h2>6. Teljes példa: játékterem</h2>
+<p class="point">Flippernél a több pont a jobb, az ügyességi pályán a kevesebb idő. A ranglista egyiket sem ismeri, mégis mindkettőt jól vezeti.</p>
+<figure class="umlk"><svg viewBox="0 0 884 343" width="884" height="343" role="img" aria-label="Osztálydiagram: Ranglista&lt;T&gt;, IComparable&lt;T&gt;, FlipperEredmeny, PalyaEredmeny"><polyline class="uv usz" points="256,55.5 480,55.5"/><polyline class="uv" points="469,49.5 480,55.5 469,61.5"/><polyline class="uv usz" points="445,220 445,155.5 601,155.5 601,105"/><polygon class="uh" points="601,91 593,105 609,105"/><polyline class="uv usz" points="765,220 765,155.5 601,155.5 601,105"/><polygon class="uh" points="601,91 593,105 609,105"/><g transform="translate(30,20)"><rect class="ub" width="226" height="129" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H221a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="113" y="19" text-anchor="middle">Ranglista&lt;T&gt;</text><line class="uv" x1="0" x2="226" y1="28" y2="28"/><line class="uv" x1="0" x2="226" y1="98" y2="98"/><text class="ul" x="10" y="47">- _hely : int</text><text class="ul" x="10" y="67">+ Cim : string</text><text class="ul" x="10" y="87">+ Sorok : IReadOnlyList&lt;T&gt;</text><text class="ul" x="10" y="117">+ Felvesz(uj : T) : int</text></g><g transform="translate(480,20)"><rect class="ub" width="242" height="71" rx="4"/><path class="uj" d="M1.5 40V5a3.5 3.5 0 0 1 3.5-3.5H237a3.5 3.5 0 0 1 3.5 3.5V40z"/><text class="us" x="121" y="15" text-anchor="middle">«interface»</text><text class="un" x="121" y="31" text-anchor="middle">IComparable&lt;T&gt;</text><line class="uv" x1="0" x2="242" y1="40" y2="40"/><text class="ul" x="10" y="59">+ CompareTo(masik : T) : int</text></g><g transform="translate(340,220)"><rect class="ub" width="210" height="109" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H205a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="105" y="19" text-anchor="middle">FlipperEredmeny</text><line class="uv" x1="0" x2="210" y1="28" y2="28"/><line class="uv" x1="0" x2="210" y1="78" y2="78"/><text class="ul" x="10" y="47">+ Nev : string</text><text class="ul" x="10" y="67">+ Pont : int</text><text class="ul" x="10" y="97">+ CompareTo(masik) : int</text></g><g transform="translate(660,220)"><rect class="ub" width="210" height="109" rx="4"/><path class="uj" d="M1.5 28V5a3.5 3.5 0 0 1 3.5-3.5H205a3.5 3.5 0 0 1 3.5 3.5V28z"/><text class="un" x="105" y="19" text-anchor="middle">PalyaEredmeny</text><line class="uv" x1="0" x2="210" y1="28" y2="28"/><line class="uv" x1="0" x2="210" y1="78" y2="78"/><text class="ul" x="10" y="47">+ Nev : string</text><text class="ul" x="10" y="67">+ Ido : double</text><text class="ul" x="10" y="97">+ CompareTo(masik) : int</text></g></svg></figure>
+<div><div class="cb"><div class="fn">Ranglista.cs</div><pre><code class="language-csharp">namespace JatekTerem
+{
+    internal class Ranglista&lt;T&gt; where T : IComparable&lt;T&gt;
+    {
+        private readonly int _hely;
+        private readonly List&lt;T&gt; _sorok = new List&lt;T&gt;();
+
+        public string Cim { get; }
+        public IReadOnlyList&lt;T&gt; Sorok =&gt; _sorok;
+
+        public Ranglista(string cim, int hely)
+        {
+            Cim = cim;
+            _hely = hely;
+        }
+
+        public int Felvesz(T uj)                         // a helyezést adja vissza, 0: nem fért fel
+        {
+            int i = 0;
+            while (i &lt; _sorok.Count &amp;&amp; _sorok[i].CompareTo(uj) &lt;= 0)
+            {
+                i++;                                     // egyenlőnél a korábbi marad előrébb
+            }
+            if (i == _hely)
+            {
+                return 0;
+            }
+            _sorok.Insert(i, uj);
+            if (_sorok.Count &gt; _hely)
+            {
+                _sorok.RemoveAt(_hely);
+            }
+            return i + 1;
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">FlipperEredmeny.cs</div><pre><code class="language-csharp">namespace JatekTerem
+{
+    internal class FlipperEredmeny : IComparable&lt;FlipperEredmeny&gt;
+    {
+        public string Nev { get; }
+        public int Pont { get; }
+
+        public FlipperEredmeny(string nev, int pont)
+        {
+            Nev = nev;
+            Pont = pont;
+        }
+
+        public int CompareTo(FlipperEredmeny? masik)     // a több pont a jobb
+        {
+            return masik == null ? 1 : masik.Pont.CompareTo(Pont);
+        }
+
+        public override string ToString()
+        {
+            return $"{Nev,-10}{Pont,7:N0} pont";
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">PalyaEredmeny.cs</div><pre><code class="language-csharp">namespace JatekTerem
+{
+    internal class PalyaEredmeny : IComparable&lt;PalyaEredmeny&gt;
+    {
+        public string Nev { get; }
+        public double Ido { get; }
+
+        public PalyaEredmeny(string nev, double ido)
+        {
+            Nev = nev;
+            Ido = ido;
+        }
+
+        public int CompareTo(PalyaEredmeny? masik)       // a kevesebb idő a jobb
+        {
+            return masik == null ? 1 : Ido.CompareTo(masik.Ido);
+        }
+
+        public override string ToString()
+        {
+            return $"{Nev,-10}{Ido,7:F1} mp";
+        }
+    }
+}</code></pre></div><div class="cb"><div class="fn">Program.cs</div><pre><code class="language-csharp">namespace JatekTerem
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Ranglista&lt;FlipperEredmeny&gt; flipper = new Ranglista&lt;FlipperEredmeny&gt;("Flipper", 3);
+            Ranglista&lt;PalyaEredmeny&gt; palya = new Ranglista&lt;PalyaEredmeny&gt;("Ügyességi pálya", 3);
+
+            Console.WriteLine("1 – flipper, 2 – pálya, 3 – ranglisták, 0 – kilépés");
+            string valasz = Beker("&gt; ");
+            while (valasz != "0")
+            {
+                if (valasz == "1")
+                {
+                    string nev = Beker("Név: ");
+                    if (int.TryParse(Beker("Pont: "), out int pont))
+                    {
+                        Hirdet(flipper.Felvesz(new FlipperEredmeny(nev, pont)));
+                    }
+                    else { Console.WriteLine("Ez nem egész szám."); }
+                }
+                else if (valasz == "2")
+                {
+                    string nev = Beker("Név: ");
+                    if (double.TryParse(Beker("Idő (mp): "), out double ido))
+                    {
+                        Hirdet(palya.Felvesz(new PalyaEredmeny(nev, ido)));
+                    }
+                    else { Console.WriteLine("Ez nem szám."); }
+                }
+                else if (valasz == "3")
+                {
+                    Kiir(flipper);
+                    Kiir(palya);
+                }
+                valasz = Beker("&gt; ");
+            }
+        }
+
+        static void Kiir&lt;T&gt;(Ranglista&lt;T&gt; lista) where T : IComparable&lt;T&gt;      // egy metódus, mindkét listához
+        {
+            Console.WriteLine($"=== {lista.Cim} ===");
+            for (int i = 0; i &lt; lista.Sorok.Count; i++)
+            {
+                Console.WriteLine($"{i + 1}. {lista.Sorok[i]}");
+            }
+        }
+
+        static void Hirdet(int helyezes)
+        {
+            Console.WriteLine(helyezes == 0 ? "Ez most nem fért fel a listára." : $"Gratulálunk, {helyezes}. hely!");
+        }
+
+        static string Beker(string szoveg)
+        {
+            Console.Write(szoveg);
+            return (Console.ReadLine() ?? "").Trim();
+        }
+    }
+}</code></pre></div><div class="con"><div class="ct">A kimenet</div><pre>1 – flipper, 2 – pálya, 3 – ranglisták, 0 – kilépés
+&gt; <b class="ti">1</b>
+Név: <b class="ti">Dóra</b>
+Pont: <b class="ti">4200</b>
+Gratulálunk, 1. hely!
+&gt; <b class="ti">1</b>
+Név: <b class="ti">Zita</b>
+Pont: <b class="ti">9100</b>
+Gratulálunk, 1. hely!
+&gt; <b class="ti">2</b>
+Név: <b class="ti">Bence</b>
+Idő (mp): <b class="ti">48,3</b>
+Gratulálunk, 1. hely!
+&gt; <b class="ti">1</b>
+Név: <b class="ti">Ákos</b>
+Pont: <b class="ti">4200</b>
+Gratulálunk, 3. hely!
+&gt; <b class="ti">1</b>
+Név: <b class="ti">Nóra</b>
+Pont: <b class="ti">300</b>
+Ez most nem fért fel a listára.
+&gt; <b class="ti">2</b>
+Név: <b class="ti">Zita</b>
+Idő (mp): <b class="ti">45,9</b>
+Gratulálunk, 1. hely!
+&gt; <b class="ti">2</b>
+Név: <b class="ti">Dóra</b>
+Idő (mp): <b class="ti">gyors</b>
+Ez nem szám.
+&gt; <b class="ti">3</b>
+=== Flipper ===
+1. Zita        9 100 pont
+2. Dóra        4 200 pont
+3. Ákos        4 200 pont
+=== Ügyességi pálya ===
+1. Zita         45,9 mp
+2. Bence        48,3 mp
+&gt; <b class="ti">0</b></pre></div></div>
+<h3>Fejleszd tovább</h3>
+<ul>
+<li>Új gép: <code>DartsEredmeny</code>, ahol a 0-hoz legközelebb kell lenni, és azonos maradéknál a kevesebb dobás nyer. Hány meglévő fájlhoz kell hozzányúlni?</li>
+<li>Írj <code>Torol(string nev)</code> metódust a <code>Ranglista</code> osztályba. Honnan tudja a <code>T</code> nevét? Készíts <code>INeves</code> interfészt, és bővítsd a megszorítást!</li>
+<li>A ranglista tudjon másik sorrendben is kiírni: a <code>Kiir</code> kapjon <code>IComparer&lt;T&gt;</code> paramétert, de az eredeti lista ne keveredjen össze!</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="7. Gyakori hibák"><div class="wrap">
+<h2>7. Gyakori hibák</h2>
+<p class="point">A rendezésnél a legalattomosabb hiba az, amelyik lefordul, csak éppen rossz sorrendet ad.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td><code>InvalidOperationException: Failed to compare two elements in the array</code></td><td>az osztály nem valósítja meg az <code>IComparable</code> interfészt</td><td>valósítsd meg, vagy adj a <code>Sort</code>-nak rendezőt</td></tr>
+<tr><td>fordítva áll a lista</td><td>felcserélt oldalak</td><td><code>masik.Pont.CompareTo(Pont)</code> a csökkenő</td></tr>
+<tr><td>tört értékeknél összevissza a sorrend</td><td><code>(int)(Ido - masik.Ido)</code></td><td><code>Ido.CompareTo(masik.Ido)</code></td></tr>
+<tr><td><code>CS8767</code> figyelmeztetés a <code>CompareTo</code> alatt</td><td>hiányzik a kérdőjel a paraméterről</td><td><code>CompareTo(Jatekos? masik)</code></td></tr>
+<tr><td><code>CS0535</code> vagy <code>CS0738</code>: … does not implement … <code>CompareTo</code></td><td>hiányzik a metódus, más a paramétere, vagy nem <code>int</code> értéket ad vissza</td><td><kbd>Ctrl</kbd>+<kbd>.</kbd> → <b>Implement interface</b></td></tr>
+<tr><td><code>CS1061: 'T' does not contain a definition for…</code>, a <code>CompareTo</code> hívásánál pedig <code>CS7036: … MemoryExtensions.CompareTo…</code></td><td>nincs kikötve, mit tud a <code>T</code></td><td><code>where T : …</code>; a második üzenet félrevezető, ott is ez a megoldás</td></tr>
+<tr><td><code>CS0311: The type … cannot be used as type parameter 'T'…</code></td><td>a megadott típus nem teljesíti a megszorítást</td><td>az osztálynak kell megvalósítania az interfészt</td></tr>
+<tr><td><code>CS0305: Using the generic type … requires 1 type arguments</code></td><td><code>Elozmeny e = …</code></td><td><code>Elozmeny&lt;string&gt; e = …</code></td></tr>
+</tbody></table></div>
+<div id="hkGe"><h4>Hibavadászat: melyik sor hibás?</h4></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="8. Kérdések"><div class="wrap">
+<h2>8. Ellenőrző kérdések</h2>
+<p class="point">A válasz a kérdésre kattintva jelenik meg.</p>
+<details><summary>Miért dob kivételt a Sort a saját osztályaid listáján?</summary><p>Mert nem tudja, melyik objektum való előrébb. Ehhez az osztálynak meg kell valósítania az <code>IComparable&lt;T&gt;</code> interfészt, vagy rendezőt kell adni a Sort-nak.</p></details>
+<details><summary>Mit jelent, ha a.CompareTo(b) negatív?</summary><p>Az a előrébb való, mint a b. A szám nagysága nem számít, csak az előjele.</p></details>
+<details><summary>Hogyan lesz csökkenő a sorrend?</summary><p>A két oldal felcserélésével: <code>masik.Pont.CompareTo(Pont)</code>.</p></details>
+<details><summary>Hogyan rendezel két szempont szerint?</summary><p>Először az elsőt hasonlítom össze. Ha az eredmény nem 0, az dönt. Ha 0, a második szempont eredményét adom vissza.</p></details>
+<details><summary>Miért nem jó a kivonás a CompareTo helyett?</summary><p>Nagy számoknál túlcsordulhat, törteknél az egészre vágás elrontja. Mindkettő rossz előjelet ad.</p></details>
+<details><summary>Mi a különbség az IComparable és az IComparer között?</summary><p>Az <code>IComparable</code> az osztály saját, egyetlen természetes sorrendje. Az <code>IComparer</code> külön osztály, amely két objektumot hasonlít össze, és akárhány lehet belőle.</p></details>
+<details><summary>Mit jelent a T az Elozmeny&lt;T&gt; névben?</summary><p>Típusparaméter: a használatkor megadott típus kerül mindenhol a helyére.</p></details>
+<details><summary>Miért jobb a generikus osztály, mint az object típusú elemek tárolása?</summary><p>A fordító tudja a valódi típust: rossz elemet nem enged be, és amit kiveszel, azt nem kell átalakítani.</p></details>
+<details><summary>Mire való a where?</summary><p>Kiköti, mit kell tudnia a T típusnak. Cserébe ezeket a tagokat a kódban használhatjuk.</p></details>
+<details><summary>Mikor ne írj megszorítást?</summary><p>Ha a kód nem használja ki. A fölösleges kikötés csak azt korlátozza, hol lehet felhasználni az osztályt.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Előző rész: <a href="../06-interfesz/jegyzet.html" style="color:var(--teal)">6. Interfész</a>. Következő rész: <a href="../08-tervezesi-elvek/jegyzet.html" style="color:var(--teal)">8. Tervezési elvek</a>.</p><p>A sorozat eddig elkészült részei: <a href="../01-osztalyok-ismetles/jegyzet.html" style="color:var(--teal)">1. Osztályok ismétlése</a> · <a href="../02-osztalydiagram/jegyzet.html" style="color:var(--teal)">2. Osztálydiagram és kapcsolatok</a> · <a href="../03-oroklodes/jegyzet.html" style="color:var(--teal)">3. Öröklődés</a> · <a href="../04-polimorfizmus/jegyzet.html" style="color:var(--teal)">4. Polimorfizmus</a> · <a href="../05-absztrakt-osztaly/jegyzet.html" style="color:var(--teal)">5. Absztrakt osztály</a> · <a href="../06-interfesz/jegyzet.html" style="color:var(--teal)">6. Interfész</a> · <b>7. Generikus osztály és IComparable</b> · <a href="../08-tervezesi-elvek/jegyzet.html" style="color:var(--teal)">8. Tervezési elvek</a> · <a href="../09-zaro-projekt/jegyzet.html" style="color:var(--teal)">9. Záró projekt: kalandjáték</a></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+/* ---- A kurzus közös szemléltetői ---- */
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const conH = s => escH(s).replace(/«([^»]*)»/g, '<b class="ti">$1</b>');
+const szinez = l => (window.Prism && Prism.languages.csharp) ? Prism.highlight(l, Prism.languages.csharp, 'csharp') : escH(l);
+
+/* Lépésenként futó kód. steps: [sor, konzolra kerülő szöveg, {változó: [típus, érték]} vagy null = törlés, magyarázat] */
+function lepteto(id, code, steps) {
+  const el = document.getElementById(id), lines = code.split('\n');
+  el.classList.add('lab', 'stp');
+  el.insertAdjacentHTML('beforeend', `<div class="lab-row"><div class="lc"></div><div><div class="mem"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>
+<p class="say" aria-live="polite"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Következő sor ▶</button><button class="bt g" type="button">Elölről</button></div>`);
+  const [bp, bn, br] = el.querySelectorAll('.btnrow button');
+  let i = 0;
+  const upd = () => {
+    const on = i ? steps[i - 1][0] : 0;
+    el.querySelector('.lc').innerHTML = lines.map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i>${k + 1}</i>${szinez(l) || ' '}</div>`).join('');
+    let out = '', vars = {}, last = {};
+    steps.slice(0, i).forEach((s, k) => { out += s[1]; last = s[2] || {}; for (const v in last) { if (last[v]) vars[v] = last[v]; else delete vars[v]; } });
+    el.querySelector('.con pre').innerHTML = conH(out) + '<span class="cur"></span>';
+    const n = Object.keys(vars);
+    el.querySelector('.mem').innerHTML = n.length ? n.map(v => `<div class="${last[v] ? 'new' : ''}"><b>${escH(v)} <small>${escH(vars[v][0])}</small></b><span>${escH(vars[v][1])}</span></div>`).join('') : '<p>Még nincs változó a memóriában.</p>';
+    el.querySelector('.mem').style.display = steps.some(s => s[2]) ? '' : 'none';
+    el.querySelector('.say').innerHTML = i ? steps[i - 1][3] : 'Kattints a „Következő sor” gombra, és figyeld, melyik sor mit csinál.';
+    bp.disabled = br.disabled = i === 0; bn.disabled = i === steps.length;
+  };
+  bn.addEventListener('click', () => { i++; upd(); });
+  bp.addEventListener('click', () => { i--; upd(); });
+  br.addEventListener('click', () => { i = 0; upd(); });
+  upd(); window.addEventListener('load', upd);
+}
+
+/* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, sor2 (a fordító által jelzett sor), uzenet, magy}] */
+function hibakereso(id, esetek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'hk');
+  el.insertAdjacentHTML('beforeend', `<div class="presets">${esetek.map((e, k) => `<button type="button">${k + 1}. program</button>`).join('')}</div><div class="lc"></div><div class="say" aria-live="polite"></div>`);
+  const bt = el.querySelectorAll('.presets button'), lc = el.querySelector('.lc'), say = el.querySelector('.say');
+  const load = k => {
+    const e = esetek[k];
+    bt.forEach((b, j) => b.setAttribute('aria-pressed', j === k));
+    lc.innerHTML = e.code.split('\n').map((l, j) => `<div data-s="${j + 1}" role="button" tabindex="0">${escH(l) || ' '}</div>`).join('');
+    say.innerHTML = '<p>Melyik sorban van a hiba? Kattints rá!</p>';
+    lc.querySelectorAll('div').forEach(d => {
+      const f = () => {
+        if (+d.dataset.s === e.sor || +d.dataset.s === e.sor2) {
+          d.className = 'jo';
+          say.innerHTML = `<p><b>Megvan!</b> ${e.magy}</p><p>A fordító üzenete: <code>${escH(e.uzenet)}</code></p>`;
+        } else if (!lc.querySelector('.jo')) { d.className = 'rossz'; say.innerHTML = '<p>Ez a sor rendben van, keresd tovább.</p>'; }
+      };
+      d.addEventListener('click', f);
+      d.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } });
+    });
+  };
+  bt.forEach((b, k) => b.addEventListener('click', () => load(k)));
+  load(0);
+}
+
+/* Gyors kérdések: [{k: kérdés (HTML), o: [lehetőségek], j: jó sorszáma, m: magyarázat}] */
+function kviz(id, kerdesek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  const ul = document.createElement('ul'); ul.className = 'kv'; el.appendChild(ul);
+  kerdesek.forEach(q => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div>${q.k}</div><div class="o">${q.o.map(o => `<button type="button">${escH(o)}</button>`).join('')}</div><p class="m" aria-live="polite"></p>`;
+    const b = li.querySelectorAll('button');
+    b.forEach((x, k) => x.addEventListener('click', () => {
+      b.forEach(y => y.classList.remove('rossz'));
+      if (k === q.j) { x.className = 'jo'; li.querySelector('.m').innerHTML = q.m; }
+      else if (!li.querySelector('.jo')) { x.className = 'rossz'; li.querySelector('.m').textContent = 'Nem ez az, próbáld újra.'; }
+    }));
+    ul.appendChild(li);
+  });
+}
+
+/* Error List-makett: állomásonként a valódi fordítói hibák. allomasok: [{sz, code, h: [[sor, kód, üzenet]]}] */
+function hibalista(id, allomasok) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  el.insertAdjacentHTML('beforeend', `<div class="lc"></div><div class="elist"></div><p class="say" aria-live="polite" style="min-height:3.2em"></p><div class="btnrow"><button class="bt g" type="button">◀ Vissza</button><button class="bt" type="button">Javítom ▶</button></div>`);
+  const [bp, bn] = el.querySelectorAll('.btnrow button');
+  let i = 0, on = 0;
+  const upd = () => {
+    const a = allomasok[i], sorok = a.h.map(h => h[0]);
+    el.querySelector('.lc').innerHTML = a.code.split('\n').map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><i style="display:inline-block;width:26px;color:#5f8593;font-style:normal">${k + 1}</i><span style="${sorok.includes(k + 1) ? 'text-decoration:underline wavy #ff5c7a 1px;text-underline-offset:4px' : ''}">${escH(l) || ' '}</span></div>`).join('');
+    el.querySelector('.elist').innerHTML = `<div class="eh">Error List <b>⊗ ${a.h.length} Errors</b></div>` + (a.h.length ? a.h.map(h => `<button type="button" data-s="${h[0]}"><span>⊗ ${h[1]}</span><span>${escH(h[2])}</span><span>${h[0]}</span></button>`).join('') : '<p>Nincs hiba, a program elindítható.</p>');
+    el.querySelectorAll('.elist button').forEach(b => b.addEventListener('click', () => { on = +b.dataset.s; upd(); }));
+    el.querySelector('.say').innerHTML = a.sz;
+    bp.disabled = i === 0; bn.disabled = i === allomasok.length - 1;
+  };
+  bn.addEventListener('click', () => { i++; on = 0; upd(); });
+  bp.addEventListener('click', () => { i--; on = 0; upd(); });
+  upd();
+}
+
+/* Hibakereső-makett. nyom: [[sor, mélység, "belső|külső" hívási lista, {változó: érték}, kimenet hossza]], ki: a teljes kimenet */
+function hibakereso_ablak(id, code, nyom, ki, bp0, felt0) {
+  const el = document.getElementById(id), lines = code.split('\n'), futhato = new Set(nyom.map(n => n[0]));
+  el.classList.add('lab', 'dbg');
+  el.insertAdjacentHTML('beforeend', `<div class="btnrow dbtn"><button class="bt" type="button" data-p="f5"></button><button class="bt g" type="button" data-p="f10">F10 <small>átlépés</small></button><button class="bt g" type="button" data-p="f11">F11 <small>belépés</small></button><button class="bt g" type="button" data-p="ki">Shift+F11 <small>kilépés</small></button><button class="bt g" type="button" data-p="stop">Shift+F5 <small>leállítás</small></button></div>
+<div class="dgr2"><div><div class="dcode"></div><div class="exc"></div></div><div class="dpan"><div class="dlist"></div><div class="dstack"></div><div class="con"><div class="ct">Konzol</div><pre></pre></div></div></div>${felt0 ? `<div class="ctl" style="margin:10px 0 0"><label>A töréspont feltétele: <input type="text" value="${felt0}" spellcheck="false"></label><span class="err"></span></div>` : ''}<p class="say" aria-live="polite" style="min-height:3.2em;margin:10px 0 0"></p>`);
+  const q = s => el.querySelector(s), bp = new Set(bp0); let i = -1, vege = false, kiv = false, uz = '', regi = null, at = false; const [kiSz, hiba] = ki.split('!!');
+  const az = n => /^(1$|5|[aáeéiíoóöőuúüű])/i.test(n) ? 'az ' : 'a ';
+  const felt = v => {                                   /* egyszerű feltétel: valtozo op szám vagy "szöveg" */
+    if (!felt0) return true;
+    const t = q('input').value.trim(), m = t.match(/^(\w+)\s*(==|!=|<=|>=|<|>)\s*(-?[\d.]+|"[^"]*"|true|false)$/), e = q('.err');
+    if (!t) { e.textContent = ''; return true; }
+    if (!m) { e.textContent = 'Ezt a makett nem érti. Forma: i == 7'; return true; }
+    e.textContent = '';
+    if (!(m[1] in v)) return false;
+    const sz = x => isNaN(parseFloat(x)) ? x : parseFloat(String(x).replace(',', '.')), a = sz(v[m[1]]), b = sz(m[3]);
+    return { '==': a === b, '!=': a !== b, '<=': a <= b, '>=': a >= b, '<': a < b, '>': a > b }[m[2]];
+  };
+  const ugrik = (f, sz) => {
+    const mely = i >= 0 ? nyom[i][1] : 0; let j = i + 1; regi = i >= 0 ? nyom[i] : null;
+    while (j < nyom.length && !(f(nyom[j], mely) || (bp.has(nyom[j][0]) && felt(nyom[j][3])))) j++;
+    if (j >= nyom.length && hiba && !kiv) { i = nyom.length - 1; kiv = true; uz = `Kivétel ${az(nyom[i][0])}${nyom[i][0]}. sorban! A program itt áll, megnézheted a változókat. F5-re leáll.`; }
+    else if (j >= nyom.length) { i = nyom.length; vege = true; kiv = false; uz = hiba ? 'A program a kivétel miatt leállt.' : 'A program lefutott, a végéig nem volt több megállás.'; } else { at = nyom.slice(i + 1, j).some(n => n[1] > mely); i = j; uz = sz(nyom[j]); }
+    upd();
+  };
+  const all = n => bp.has(n[0]) ? `A program megállt ${az(n[0])}${n[0]}. sor töréspontjánál.` : `Most ${az(n[0])}${n[0]}. sor következik.`;
+  const P = {
+    f5: () => { if (vege) { i = -1; vege = false; } ugrik(() => false, all); },
+    f10: () => ugrik((n, m) => n[1] <= m, n => all(n) + (at ? ' Az előző sor teljesen lefutott, a benne hívott metódussal együtt.' : '')),
+    f11: () => { const m0 = nyom[i][1]; ugrik(() => true, n => n[1] > m0 ? `Beléptél ${az(n[2])}${n[2].split('|')[0]} metódusba.` : all(n)); },
+    ki: () => ugrik((n, m) => n[1] < m, n => `A metódus végigfutott, visszaértél ide: ${n[2].split('|')[0]}, ${n[0]}. sor.`),
+    stop: () => { i = -1; vege = kiv = false; uz = 'Leállítottad a programot.'; upd(); }
+  };
+  const upd = () => {
+    const fut = i >= 0 && !vege, a = fut ? nyom[i] : null, e = fut && regi && regi[2] === a[2] ? regi[3] : {};
+    q('.dcode').innerHTML = lines.map((l, k) => { const s = k + 1; return `<div class="${a && a[0] === s ? (kiv ? 'most kiv' : 'most') : ''}"><button type="button" ${futhato.has(s) ? '' : 'disabled'} class="${bp.has(s) ? 'bp' : ''}" data-s="${s}" aria-label="Töréspont ${s}. sor"></button><i>${s}</i><u>${l.match(/^ */)[0]}</u><span>${szinez(l.trimStart()) || ' '}</span></div>`; }).join('');
+    el.querySelectorAll('.dcode button').forEach(b => b.addEventListener('click', () => { const s = +b.dataset.s; bp.has(s) ? bp.delete(s) : bp.add(s); upd(); q(`.dcode button[data-s="${s}"]`).focus(); }));
+    const v = a ? Object.entries(a[3]) : [], loc = v.filter(x => x[0][0] !== '~'), w = v.filter(x => x[0][0] === '~');
+    const tab = (c, l) => `<div class="dt">${c}</div><table>${l.map(([n, x]) => `<tr class="${n in e && e[n] !== x ? 'valt' : ''}"><td>${escH(n.replace('~', ''))}</td><td>${escH(x)}</td></tr>`).join('') || '<tr><td colspan="2" class="ures">' + (fut ? 'még nincs változó' : 'csak megállított programnál látszik') + '</td></tr>'}</table>`;
+    q('.dlist').innerHTML = tab('Locals', loc) + (nyom.some(n => Object.keys(n[3]).some(x => x[0] === '~')) ? tab('Watch 1', w) : '');
+    q('.dstack').innerHTML = nyom.some(n => n[1] > 1) ? '<div class="dt">Call Stack</div>' + (a ? a[2].split('|').map((f, k) => `<div>${k ? '&nbsp;&nbsp;' : '➜ '}${escH(f)}</div>`).join('') : '<div class="ures">–</div>') : '';
+    q('.con pre').innerHTML = conH(vege ? kiSz : a ? (kiv ? kiSz : kiSz.slice(0, a[4])) : '') + (vege && hiba ? `<span style="color:#ff8fa3">Unhandled exception. ${escH(hiba)}</span>` : '') + (fut ? '<span class="cur"></span>' : '');
+    q('[data-p=f5]').innerHTML = `F5 <small>${fut ? 'folytatás' : 'indítás'}</small>`;
+    ['f10', 'f11', 'ki', 'stop'].forEach(p => { q(`[data-p=${p}]`).disabled = !fut || kiv && p !== 'stop'; }); if (fut && a[1] < 2) q('[data-p=ki]').disabled = true;
+    q('.exc').innerHTML = kiv ? `<b>Exception Unhandled</b><br>${escH(hiba)}` : '';
+    q('.say').textContent = uz || 'Kattints a sorszám elé: megjelenik a piros pont, a töréspont. Aztán indítsd el a programot (F5).';
+  };
+  el.querySelectorAll('.dbtn button').forEach(b => b.addEventListener('click', () => P[b.dataset.p]()));
+  upd(); window.addEventListener('load', upd);
+}
+
+/* Kódnagyító. tetelek: [felirat, [sorok], magyarázat] vagy null = elválasztó; uml: ha van, a tételek egy osztálydoboz sorai ($ = static) */
+function nagyito(id, code, tetelek, uml) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'ngy');
+  const fel = t => t[0] === '$' ? `<u>${escH(t.slice(1))}</u>` : uml ? escH(t) : t;
+  el.insertAdjacentHTML('beforeend', `<div class="lab-row"><div><div class="${uml ? 'ngu' : 'ngb'}">${uml ? `<b>${escH(uml)}</b><hr>` : ''}${tetelek.map((t, k) => t ? `<button type="button" data-k="${k}" aria-pressed="false">${fel(t[0])}</button>` : '<hr>').join('')}</div><p class="say" aria-live="polite">Kattints ${uml ? 'a diagram egyik sorára' : 'az egyik elemre'}, és a kódban kiemelődik a megfelelő rész.</p></div><div class="lc"></div></div>`);
+  const lc = el.querySelector('.lc'), bt = el.querySelectorAll('button'); let on = -1;
+  const upd = () => {
+    const S = on < 0 ? [] : tetelek[on][1];
+    lc.classList.toggle('van', on >= 0);
+    lc.innerHTML = code.split('\n').map((l, k) => `<div class="${S.includes(k + 1) ? 'on' : ''}">${szinez(l) || ' '}</div>`).join('');
+    bt.forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === on));
+    if (on >= 0) el.querySelector('.say').innerHTML = tetelek[on][2];
+  };
+  bt.forEach(b => b.addEventListener('click', () => { on = +b.dataset.k; upd(); }));
+  upd(); window.addEventListener('load', upd);
+}
+
+hibakereso("hkGe", [{"code": "class Aru { public int Ar { get; set; } }\nclass Kosar<T>\n{\n    public int Osszeg { get; private set; }\n    public void Betesz(T aru)\n    {\n        Osszeg += aru.Ar;\n    }\n}", "sor": 7, "sor2": 7, "uzenet": "CS1061: 'T' does not contain a definition for 'Ar' and no accessible extension method 'Ar' accepting a first argument of type 'T' could be found (are you missing a using directive or an assembly reference?)", "magy": "A <code>T</code> bármi lehet, ezért nincs biztosan <code>Ar</code> tulajdonsága. Az osztály fejlécéből hiányzik: <code>where T : Aru</code>"}, {"code": "class Doboz<T> { public T? Tartalom { get; set; } }\nstatic void Main(string[] args)\n{\n    Doboz d = new Doboz<string>();\n    Console.WriteLine(d);\n}", "sor": 4, "sor2": 4, "uzenet": "CS0305: Using the generic type 'Program.Doboz<T>' requires 1 type arguments", "magy": "A típusparamétert használatkor meg kell adni: <code>Doboz&lt;string&gt; d = new Doboz&lt;string&gt;();</code>"}, {"code": "class Sor : IComparable<Sor>\n{\n    public int Hossz { get; set; }\n    public bool CompareTo(Sor? masik) { return masik == null || Hossz > masik.Hossz; }\n}", "sor": 1, "sor2": 1, "uzenet": "CS0738: 'Program.Sor' does not implement interface member 'IComparable<Program.Sor>.CompareTo(Program.Sor?)'. 'Program.Sor.CompareTo(Program.Sor?)' cannot implement 'IComparable<Program.Sor>.CompareTo(Program.Sor?)' because it does not have the matching return type of 'int'.", "magy": "A <code>CompareTo</code> int értéket ad vissza, nem igaz-hamisat. Ezért a <code>Sor</code> nem teljesíti az interfészt."}, {"code": "class Ko { public int Suly { get; set; } }\nstatic T Nagyobb<T>(T a, T b) where T : IComparable<T> { return a.CompareTo(b) > 0 ? a : b; }\nstatic void Main(string[] args)\n{\n    Ko nagy = Nagyobb(new Ko { Suly = 3 }, new Ko { Suly = 9 });\n    Console.WriteLine(nagy.Suly);\n}", "sor": 5, "sor2": 5, "uzenet": "CS0311: The type 'Program.Ko' cannot be used as type parameter 'T' in the generic type or method 'Program.Nagyobb<T>(T, T)'. There is no implicit reference conversion from 'Program.Ko' to 'System.IComparable<Program.Ko>'.", "magy": "A <code>Ko</code> osztály nem valósítja meg az <code>IComparable&lt;Ko&gt;</code> interfészt, ezért nem lehet <code>T</code>."}]);
+kviz("kvWh", [{"k": "A metódusban ezt írnád: <code>if (a.CompareTo(b) &gt; 0)</code>", "o": ["where T : IComparable<T>", "where T : class", "egyik sem"], "j": 0, "m": "A <code>CompareTo</code> metódust ez az interfész ígéri."}, {"k": "Az osztály csak tárolja az elemeket, és visszaadja az utolsót.", "o": ["where T : class", "where T : new()", "egyik sem"], "j": 2, "m": "Ha nem hívsz rajta semmit, ne köss ki semmit. Így marad a legtöbb helyen használható."}, {"k": "A metódusban ezt írnád: <code>osszeg += elem.Ar;</code>, és az <code>Ar</code> a <code>Termek</code> osztályban van.", "o": ["where T : Termek", "where T : IComparable<T>", "where T : new()"], "j": 0, "m": "A <code>Termek</code> és a leszármazottai biztosan rendelkeznek <code>Ar</code> tulajdonsággal."}, {"k": "A keresés <code>null</code> értékkel jelezné, ha nincs találat: <code>T? Keres(string nev)</code>", "o": ["where T : new()", "where T : class", "egyik sem"], "j": 1, "m": "Az <code>int</code> nem lehet <code>null</code>, ezért kikötjük, hogy csak osztály jöhet."}]);
+{
+  const $ = i => document.getElementById(i), J = [['Dóra', 320], ['Zita', 450], ['Ákos', 450], ['Bence', 180], ['Nóra', 320]], elo = x => Math.sign(x);
+  const S = [[['return Pont.CompareTo(masik.Pont);'], (a, b) => elo(a[1] - b[1])], [['return masik.Pont.CompareTo(Pont);'], (a, b) => elo(b[1] - a[1])],
+    [['if (Pont != masik.Pont) { return masik.Pont.CompareTo(Pont); }', 'return Nev.CompareTo(masik.Nev);'], (a, b) => elo(b[1] - a[1]) || elo(a[0].localeCompare(b[0], 'hu'))], [['return Nev.CompareTo(masik.Nev);'], (a, b) => elo(a[0].localeCompare(b[0], 'hu'))]];
+  let t, veg, j, db;
+  const rajz = (p, sz) => { $('reK').innerHTML = t.map((x, k) => `<div class="${p != null && (k === p || k === p + 1) ? 'par' : k > veg ? 'kesz' : ''}">${x[0]}<span>${x[1]} pont</span></div>`).join(''); $('reM').innerHTML = sz; $('reN').disabled = veg < 1; };
+  const kezd = () => { t = J.map(x => x); veg = t.length - 1; j = 0; db = 0; const c = S[+$('reS').value][0]; $('reC').innerHTML = ['public int CompareTo(Jatekos? masik)', '{', ...c.map(x => '    ' + x), '}'].map(l => `<div class="${/return/.test(l) ? 'on' : ''}">${szinez(l)}</div>`).join(''); rajz(null, 'A rendezés két szomszédot hasonlít össze. Ha az eredmény pozitív, cserélnek.'); };
+  const lep = () => {
+    const a = t[j], b = t[j + 1], r = S[+$('reS').value][1](a, b), p = j; db++;
+    if (r > 0) { t[j] = b; t[j + 1] = a; }
+    j++; if (j >= veg) { veg--; j = 0; }
+    rajz(p, `<code>${a[0]}.CompareTo(${b[0]})</code> → <b>${r > 0 ? 'pozitív' : r < 0 ? 'negatív' : '0'}</b>: ${r > 0 ? `${a[0]} hátrébb való, cseréltek.` : r < 0 ? `${a[0]} van előrébb, maradnak.` : 'egyenrangúak, maradnak.'}${veg < 1 ? ` <b>Kész, ${db} összehasonlítás kellett.</b>` : ''}`);
+  };
+  $('reN').addEventListener('click', lep); $('reE').addEventListener('click', kezd); $('reS').addEventListener('change', kezd); kezd(); window.addEventListener('load', kezd);
+}
+
+{
+  const $ = i => document.getElementById(i), T = ['string', 'int', 'Jatekos'], K = ['class Elozmeny<T>', '{', '    private readonly List<T> _elemek = new List<T>();', '', '    public void Hozzaad(T elem) { … }', '    public T Utolso() { … }', '}', '', 'Elozmeny<T> e = new Elozmeny<T>(3);'], U = ['.ToUpper()', ' + 1', '.Pont'], b = $('tpS').querySelectorAll('button'), v = $('tpB').querySelectorAll('button'); let i = 0;
+  const f = k => {
+    b.forEach((x, n) => x.setAttribute('aria-pressed', n === i));
+    $('tpC').innerHTML = K.map(l => `<div class="${/\bT\b/.test(l) ? 'on' : ''}">${szinez(l.replace(/\bT\b/g, T[i])) || ' '}</div>`).join('');
+    $('tpM').innerHTML = k == null ? `A fordító mindenhol <code>${T[i]}</code> típussal helyettesíti a <code>T</code>-t. Ezért ez is rendben van: <code>e.Utolso()${U[i]}</code>` : k === i ? `Rendben: <code>${T[i]}</code> kell, és az is érkezett.` : `<code>CS1503</code>: <code>${T[k]}</code> érkezett, de ide csak <code>${T[i]}</code> kerülhet. Már fordításkor kiderül.`;
+  };
+  b.forEach((x, n) => x.addEventListener('click', () => { i = n; f(); })); v.forEach((x, n) => x.addEventListener('click', () => f(n))); f(); window.addEventListener('load', () => f());
+}
+</script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(cb.querySelector('code').innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+</body>
+</html>
