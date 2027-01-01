@@ -25,6 +25,9 @@ Programozás a nulláról, semmilyen előismeret nem kell hozzá. A példák a b
 | 9 | [Gyűjtés és véletlen](anyagok/python-alapok/09-gyujtes-es-veletlen/jegyzet.html) | [kockaparbaj](anyagok/python-alapok/mintaprojektek/kockaparbaj/) |
 | 10 | [A while ciklus](anyagok/python-alapok/10-while-ciklus/jegyzet.html) | [sarkanyvadaszat](anyagok/python-alapok/mintaprojektek/sarkanyvadaszat/) |
 | 11 | [Algoritmusok számokkal](anyagok/python-alapok/11-algoritmusok/jegyzet.html) | [szamnyomozo](anyagok/python-alapok/mintaprojektek/szamnyomozo/) |
+| 12 | [Listák](anyagok/python-alapok/12-listak/jegyzet.html) | [rajtlista](anyagok/python-alapok/mintaprojektek/rajtlista/) |
+| 13 | [Függvények](anyagok/python-alapok/13-fuggvenyek/jegyzet.html) | [kincsesbolt](anyagok/python-alapok/mintaprojektek/kincsesbolt/) |
+| 14 | [Hibakeresés VS Code-ban](anyagok/python-alapok/14-hibakereses/jegyzet.html) | [hibas_kassza](anyagok/python-alapok/mintaprojektek/hibas_kassza/) |
 
 ### Adatbázis I.
 
