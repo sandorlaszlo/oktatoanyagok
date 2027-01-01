@@ -17,6 +17,9 @@ Programozás a nulláról, semmilyen előismeret nem kell hozzá. A példák a b
 | 1 | [Mi az a program?](anyagok/python-alapok/01-mi-az-a-program/jegyzet.html) | [mozijegy](anyagok/python-alapok/mintaprojektek/mozijegy/) |
 | 2 | [A munkakörnyezet: VS Code](anyagok/python-alapok/02-munkakornyezet/jegyzet.html) | [hibavadaszat](anyagok/python-alapok/mintaprojektek/hibavadaszat/) |
 | 3 | [Változók és típusok](anyagok/python-alapok/03-valtozok-es-tipusok/jegyzet.html) | [videocsatorna](anyagok/python-alapok/mintaprojektek/videocsatorna/) |
+| 4 | [Bekérés és átalakítás](anyagok/python-alapok/04-bekeres-es-atalakitas/jegyzet.html) | [pizzarendeles](anyagok/python-alapok/mintaprojektek/pizzarendeles/) |
+| 5 | [Számolás](anyagok/python-alapok/05-szamolas/jegyzet.html) | [filmmaraton](anyagok/python-alapok/mintaprojektek/filmmaraton/) |
+| 6 | [Elágazás I.: if és else](anyagok/python-alapok/06-elagazas-1/jegyzet.html) | [hullamvasut](anyagok/python-alapok/mintaprojektek/hullamvasut/) |
 
 ### Adatbázis I.
 
