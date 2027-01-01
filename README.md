@@ -32,6 +32,10 @@ Programozás a nulláról, semmilyen előismeret nem kell hozzá. A példák a b
 | 16 | [Programozási tételek II.](anyagok/python-alapok/16-tetelek-2/jegyzet.html) | [osztalykirandulas](anyagok/python-alapok/mintaprojektek/osztalykirandulas/) |
 | 17 | [Szövegek](anyagok/python-alapok/17-szovegek/jegyzet.html) | [koridok](anyagok/python-alapok/mintaprojektek/koridok/) |
 | 18 | [Menüs program több fájlból](anyagok/python-alapok/18-tobb-fajl/jegyzet.html) | [teendolista](anyagok/python-alapok/mintaprojektek/teendolista/) |
+| 19 | [Az első osztály](anyagok/python-alapok/19-elso-osztaly/jegyzet.html) | [virtualis_kisallat](anyagok/python-alapok/mintaprojektek/virtualis_kisallat/) |
+| 20 | [Objektumok listája](anyagok/python-alapok/20-objektumok-listaja/jegyzet.html) | [autokolcsonzo](anyagok/python-alapok/mintaprojektek/autokolcsonzo/) |
+| 21 | [Szövegfájlok](anyagok/python-alapok/21-szovegfajlok/jegyzet.html) | [teendolista_mentessel](anyagok/python-alapok/mintaprojektek/teendolista_mentessel/) |
+| 22 | [CSV-ből objektumok](anyagok/python-alapok/22-csv-objektumok/jegyzet.html) | [turanaplo](anyagok/python-alapok/mintaprojektek/turanaplo/) |
 
 ### Adatbázis I.
 
