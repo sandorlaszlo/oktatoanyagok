@@ -1199,7 +1199,7 @@ const { cserel, fajlokra, egyben, ujAl, lepes, lanc: kerSor, sessMost, veletlen,
 const PROBA = {}, telik = k => ({ ...k, ...(k.fel && { fel: k.fel.map(x => ({ meret: 0, ...x, ...PROBA[x.nev] })) }), ...(k.elo && { elo: k.elo.map(telik) }) });
 const tobb = kod => Object.keys(fajlokra(kod)).length > 1;
 const PhpGep = {
-  w: null, kesz: null, feladat: null, nem: null,
+  w: null, kesz: null, feladat: null, nem: null, db: 0,
   indit() {
     if (this.kesz) return this.kesz;
     const src = `(async () => {
@@ -1227,10 +1227,17 @@ postMessage({ t: 'kesz' });
     });
     return this.kesz;
   },
-  stop(all = 'stop') { if (this.w) this.w.terminate(); this.w = this.kesz = null; if (this.nem) this.nem(new Error('leállítva')); this.nem = null; const f = this.feladat; this.feladat = null; if (f) f({ all, ki: '' }); },
+  stop(all = 'stop') { if (this.w) this.w.terminate(); this.w = this.kesz = null; this.db = 0; if (this.nem) this.nem(new Error('leállítva')); this.nem = null; const f = this.feladat; this.feladat = null; if (f) f({ all, ki: '' }); },
+  /* Minden futás új PHP-példány, és a böngésző lassan takarítja el a régieket: 40 futásonként új háttérszál indul. Ha mégis elfogy a memória, egyszer újrapróbálja */
   async fut(k) {
+    if (this.db >= 40 && !this.feladat) this.stop();
+    const r = await this.egyszer(k); if (r.all !== 'baj') return r;
+    this.stop(); return this.egyszer(k);
+  },
+  async egyszer(k) {
     await this.indit();
     if (this.feladat) this.stop(), await this.indit();
+    this.db++;
     return new Promise(ok => { const ora = setTimeout(() => this.stop('ido'), 10000); this.feladat = d => { clearTimeout(ora); ok(d); }; this.w.postMessage(k); });
   }
 };
