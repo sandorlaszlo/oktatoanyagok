@@ -115,6 +115,8 @@ Dinamikus weboldalak PHP-val, egy Lemezbolt példáján. C#- és JavaScript-isme
 | 16 | [Képfeltöltés](anyagok/php-alapok/16-kepfeltoltes/jegyzet.html) | [lemezbolt-borito](anyagok/php-alapok/mintaprojektek/lemezbolt-borito/) |
 | 17 | [Osztályok PHP-ban](anyagok/php-alapok/17-osztalyok/jegyzet.html) | [lemezbolt-osztalyokkal](anyagok/php-alapok/mintaprojektek/lemezbolt-osztalyokkal/) |
 | 18 | [MySQL: kapcsolat és lekérdezés](anyagok/php-alapok/18-mysql-kapcsolat-lekerdezes/jegyzet.html) | [lemezbolt-adatbazisbol](anyagok/php-alapok/mintaprojektek/lemezbolt-adatbazisbol/) |
+| 19 | [CRUD adatbázissal](anyagok/php-alapok/19-crud-adatbazissal/jegyzet.html) | [lemezbolt-crud](anyagok/php-alapok/mintaprojektek/lemezbolt-crud/) |
+| 20 | [Több tábla, belépés adatbázisból](anyagok/php-alapok/20-tobb-tabla-belepes/jegyzet.html) | [lemezbolt-tobb-tabla](anyagok/php-alapok/mintaprojektek/lemezbolt-tobb-tabla/) |
 
 ### Laravel REST API
 
