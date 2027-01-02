@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHP alapok 13. rész: Mentés, szerkesztés, törlés JSON-ban – jegyzet</title>
+<meta name="claude:search" content="PHP alapok 13. rész: file_put_contents, json_encode, JSON_PRETTY_PRINT, JSON_UNESCAPED_UNICODE, LOCK_EX, mentés fájlba, következő azonosító, max, array_column, törlés POST-tal, megerősítő oldal, array_values, szerkesztő űrlap, közös urlap.php, array_map, CRUD, egyidejű módosítás, elveszett módosítás. Böngészőben futtatható, a fájlok változása is látszik.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3343);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#3e5a66,#9cc0cc);--line:light-dark(#b9dbe6,#1d4b5c);--pink:#ff2e7e;--green:light-dark(#137a43,#4fd18b);--teal:light-dark(#0b6e8a,#5cc8e6);--code:#0d2530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--ice);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:0 0 12px}
+.hero .lead{font-size:18px;max-width:66ch;margin:0 0 6px}
+.hero .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.term{background:#06222e;color:#d7e9ef;border-radius:12px;padding:0 0 14px;font:14px/1.7 "JetBrains Mono",Consolas,monospace;overflow-x:auto;box-shadow:0 1px 0 #ffffff22 inset}
+.term .bar{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #1d4b5c;margin-bottom:10px}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#1d4b5c}
+.term .bar span{margin-left:10px;color:#7fa6b3;font-size:13px}
+.term pre{margin:0;padding:0 18px;white-space:pre;font:inherit}
+.t-ok{color:#4fd18b}.t-x{color:#ff6a9d}.t-dim{color:#7fa6b3}.t-key{color:#9fd3e6}.t-str{color:#ffd28a}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.toolbar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+@media(min-width:900px){.toolbar{position:sticky;top:0}}
+.tb{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{display:flex;gap:8px;align-items:center;flex:1 1 240px}
+.search input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+#hits{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 14px;overflow-x:auto;font-size:14px;flex:2 1 460px;padding-bottom:2px}
+.toc a{flex:none;color:var(--teal);text-decoration:none;padding:6px 0}
+.toc a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+section.sec{padding:clamp(28px,4vw,48px) max(5vw,16px) 8px;border-bottom:1px solid var(--line)}
+section.sec h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+section.sec .point{font-size:18px;color:var(--mute);margin:0 0 20px;max-width:66ch}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:5px 0}
+.tbl{overflow-x:auto;margin:14px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--ink);color:var(--bg);text-align:left;font-weight:600;padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td code,li code,p code,summary code,h3 code{background:var(--ice);padding:1px 5px;border-radius:4px}
+.note{background:var(--ice);border-left:4px solid var(--teal);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:78ch}
+.warn{border-left-color:var(--pink)}
+.note p{margin:4px 0}
+.cb{position:relative;margin:14px 0 18px}
+.cb .fn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.fn .tag{font:700 12px Inter,sans-serif;padding:2px 8px;border-radius:20px;color:#06222e}
+.fn .tag.ok{background:#9fe0bb}.fn .tag.bad{background:#ffb3cf}.fn .tag.new{background:#9fd3e6}
+.cb pre{margin:0;border-radius:8px;padding:16px 84px 16px 16px;background:var(--code)!important;color:#e6f1f4;font-size:14px;line-height:1.55;overflow-x:auto}
+.cb pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:28px;right:8px;font:600 13px Inter,sans-serif;background:#14404f;color:#e3f2f7;border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cb>pre:first-child~.copy{top:8px}
+.copy:hover,.copy:focus-visible{background:var(--pink);outline:none}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 18px;align-items:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 6px}
+.card p{margin:4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:44px;margin:14px 0;max-width:78ch}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+.tree{font:14px/1.6 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:14px 18px;overflow-x:auto;white-space:pre;margin:14px 0}
+.hero .tree{background:var(--bg);border:1px solid var(--line);margin:0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+footer{padding:20px max(5vw,16px) 36px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:4px 0;max-width:none}
+.lab{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.lab h4{font:700 17px "Space Grotesk",sans-serif;margin:0 0 10px}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:15px}
+.lab input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.lab input[type=range]{width:200px;accent-color:var(--teal)}
+.lab output{font:600 14px "JetBrains Mono",monospace;color:var(--teal)}
+.lab .err{color:var(--pink);font-size:14px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:8px 13px;cursor:pointer;min-height:40px;font:14px Inter,system-ui,sans-serif}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.seg.sm button{padding:5px 10px;min-height:34px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.presets button{font:13px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.presets button:hover{border-color:var(--teal)}
+.lab .ctl .lbl{min-width:86px;font-weight:600;font-size:14px}
+.lc{background:#0b1f27;color:#e6eef2;border-radius:8px;padding:10px 0;font:13px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.lc div{padding:0 14px;white-space:pre;transition:background .15s}
+.lc .on{background:#1f6375}
+.lc .cm{color:#8fb3c0}
+.lab-row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.lab-row>*{flex:1 1 280px;min-width:0}
+.lab .out{font:13.5px "JetBrains Mono",monospace;background:var(--ice);border-radius:6px;padding:8px 10px;margin:10px 0 0;white-space:pre;overflow-x:auto}
+.steps-run{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.steps-run div{flex:1 1 130px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;background:var(--bg);transition:all .2s}
+.steps-run div b{display:block;font:600 13px "JetBrains Mono",monospace}
+.steps-run div.on{border-color:var(--teal);background:#e3f4f6;box-shadow:0 0 0 3px #13798a22}
+.steps-run div.done{opacity:.6}
+.lab input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px;cursor:pointer}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px;flex:1 1 150px}
+.flow div b{display:block;font:600 13px "JetBrains Mono",monospace;color:var(--teal)}
+.flow i{font-style:normal;color:var(--teal);font-size:20px}
+.tree{font:13px/1.7 "JetBrains Mono",monospace;background:var(--ice);border-radius:8px;padding:10px 14px;white-space:pre;overflow-x:auto;margin:0}
+.tree .hl{background:#fff3c4;border-radius:3px;padding:0 3px}
+.tree .miss{color:var(--pink);text-decoration:line-through}
+.presets [aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* konzol-kimenet a kód alatt */
+.con{background:#0c0c0c;color:#d6d6d6;border-radius:8px;margin:-6px 0 18px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;overflow-x:auto}
+.con .ct{font:600 12px Inter,sans-serif;color:#9a9a9a;padding:7px 14px 0}
+.con pre{margin:0;padding:6px 14px 12px;white-space:pre;font:inherit;min-height:1.55em}
+.ti{color:#ffd28a;font-weight:600}
+.cur{display:inline-block;width:.55em;height:1.05em;background:#d6d6d6;vertical-align:-.18em;animation:blk 1s steps(1) infinite}
+@keyframes blk{50%{opacity:0}}
+/* gyakorlat a jegyzetben */
+.gy{border:2px solid #65a30d;border-radius:12px;padding:14px 18px 10px;margin:22px 0;max-width:none;background:light-dark(#f6fbec,#0d2f2a)}
+.gy>h4{font:700 18px "Space Grotesk",sans-serif;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.gy>h4 span{font:700 12px Inter,sans-serif;background:#65a30d;color:#fff;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.gy .con{margin:10px 0 12px}
+.gy details{background:var(--bg);max-width:none}
+.gy details .cb{margin-bottom:8px}
+/* lépésenként futó kód */
+.stp .lab-row{align-items:stretch}
+.stp .lc{min-height:100%}
+.stp .lc div{border-left:4px solid transparent;padding-left:6px}
+.stp .lc .on{border-left-color:#ffd28a}
+.stp .lc i{display:inline-block;width:24px;color:#5f8593;font-style:normal;user-select:none}
+.mem{display:flex;flex-wrap:wrap;gap:8px;min-height:62px;margin:0 0 10px}
+.mem div{border:1.5px solid var(--line);border-radius:8px;overflow:hidden;font:13px "JetBrains Mono",monospace;min-width:84px;background:var(--bg)}
+.mem div b{display:block;background:var(--ice);padding:3px 9px;font-weight:600}
+.mem div b small{color:var(--mute);font-weight:400}
+.mem div span{display:block;padding:5px 9px;white-space:pre}
+.mem div.new{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33}
+.mem p{margin:0;color:var(--mute);font-size:14px;align-self:center}
+.stp .con{margin:0;min-height:92px}
+.stp .say{min-height:3.2em;margin:12px 0 0}
+.bt{font:600 14px Inter,sans-serif;background:var(--teal);color:light-dark(#fff,#06222e);border:0;border-radius:8px;padding:9px 16px;min-height:40px;cursor:pointer}
+.bt.g{background:var(--ice);color:var(--ink)}
+.bt:disabled{opacity:.4;cursor:default}
+.bt:focus-visible,.seg button:focus-visible,.presets button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+/* hibakereső: kattints a hibás sorra */
+.hk .lc div{cursor:pointer}
+.hk .lc div:hover{background:#17404d}
+.hk .lc .jo{background:#1f6a3f}.hk .lc .rossz{background:#7a2a45}
+.hk .say{min-height:4.8em;margin:12px 0 0}
+.kv{list-style:none;padding:0;margin:0}
+.kv>li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;max-width:none}
+.kv .o{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.kv .o button{font:14px "JetBrains Mono",monospace;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+.kv .o .jo{background:#1f7a45;border-color:#1f7a45;color:#fff}.kv .o .rossz{background:#b3264f;border-color:#b3264f;color:#fff}
+.kv .m{margin:8px 0 0;font-size:15px}
+kbd{font:600 12.5px "JetBrains Mono",monospace;background:var(--bg);border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.lab input[type=text]:focus-visible{outline:2px solid var(--teal)}
+.elist{border:1px solid var(--line);border-radius:8px;margin:10px 0 0;overflow:hidden;font-size:14px}
+.elist .eh{background:var(--ice);padding:6px 12px;font-weight:600}
+.elist .eh b{color:light-dark(#b3264f,#ff8fa3);margin-left:10px;font-weight:600}
+.elist button{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono",monospace;padding:7px 12px;min-height:34px;cursor:pointer}
+.elist button:hover,.elist button:focus-visible{background:var(--ice);outline:none}
+.elist button span:first-child{color:light-dark(#b3264f,#ff8fa3)}
+.elist p{margin:0;padding:8px 12px;color:var(--green)}
+/* Visual Studio-makett */
+.vs{border:1px solid #3b3b44;border-radius:10px;overflow:hidden;background:#1f1f24;color:#d6d6dc;font:13px/1.45 "Segoe UI",Inter,sans-serif;display:grid;grid-template:"m m" auto "t t" auto "e s" minmax(210px,auto) "l l" auto/minmax(0,1fr) minmax(150px,230px);gap:5px;padding:5px;box-shadow:0 10px 30px #06222e2e}
+.vs button{all:unset;box-sizing:border-box;background:#2b2b31;border:2px solid transparent;border-radius:6px;padding:6px 10px;cursor:pointer;overflow:hidden}
+.vs button:hover{border-color:#7a7ae0}
+.vs button:focus-visible{border-color:#fff}
+.vs button[aria-pressed=true]{border-color:#ffd28a;box-shadow:0 0 0 2px #ffd28a55}
+.vs .m{grid-area:m;white-space:nowrap}
+.vs .t{grid-area:t;display:flex;flex-wrap:wrap;gap:5px;padding:0}
+.vs .t button{background:#2b2b31}
+.vs .e{grid-area:e;display:flex;flex-direction:column;gap:5px}
+.vs .e .tab{padding:3px 12px;align-self:flex-start;border-radius:6px 6px 0 0}
+.vs .e .ed{flex:1;font:12.5px/1.6 "JetBrains Mono",monospace;white-space:pre;overflow:auto;background:#1a1a1e}
+.vs .s{grid-area:s;font-size:12.5px;white-space:pre;display:flex;flex-direction:column;justify-content:flex-start;padding-top:8px}
+.vs .s .fa{display:block;margin-top:6px}
+.vs .l{grid-area:l;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vs .k{color:#569cd6}.vs .tp{color:#4ec9b0}.vs .st{color:#d69d85}.vs .fz{color:#dcdcaa}.vs .zo{color:#7bd88f}
+.vs .hd{color:#9d9dab;display:block;font:600 11.5px "Segoe UI",Inter,sans-serif}
+.vsay{min-height:5.2em;margin:12px 0 0}
+@media(max-width:640px){.vs{grid-template:"m" auto "t" auto "e" auto "s" auto "l" auto/minmax(0,1fr)}.vs .l{grid-template-columns:1fr}.vs .m{white-space:normal}}
+.sx{border:1px solid var(--line);border-radius:8px;padding:8px;font:14px "Segoe UI",Inter,sans-serif}
+.sx button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:6px 10px 6px 22px;border-radius:5px;cursor:pointer;min-height:34px}
+.sx button[aria-pressed=true]{background:var(--ice);outline:1px solid var(--teal)}
+.sx button.fo{font-weight:700}
+.dlg{background:#f7f7f7;color:#111;border:1px solid #888;border-radius:8px;padding:14px 16px;font:14px "Segoe UI",Inter,sans-serif;max-width:430px;box-shadow:0 8px 24px #0004}
+.dlg p{margin:0 0 12px}
+.dlg button{font:inherit;border:1px solid #888;background:#e6e6e6;color:#111;border-radius:4px;padding:5px 22px;min-height:32px;margin-right:8px;cursor:pointer}
+.dlg button:hover{border-color:#0067c0;background:#e0eef9}
+.lc .kj{background:#2f5f86;border-radius:2px}
+.oszto{height:26px;border-radius:13px;background:linear-gradient(90deg,var(--teal) var(--p),var(--ice) var(--p));margin:6px 0 10px}
+.nevki{font:15px/1.5 Inter,sans-serif;margin:0}
+.nevki li{margin:3px 0;list-style:none}
+.nevki .y{color:var(--green)}.nevki .n{color:light-dark(#b3264f,#ff8fa3)}.nevki .w{color:light-dark(#9a5b00,#ffd28a)}
+/* melyik ág fut le? */
+.agak{display:grid;gap:6px;margin:10px 0}
+.agak div{display:grid;grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:7px 12px;font:14px "JetBrains Mono",monospace;transition:all .15s}
+.agak div span:nth-child(2){font:600 13px Inter,sans-serif;color:var(--mute)}
+.agak div.ig{border-color:#65a30d;box-shadow:0 0 0 3px #65a30d33;background:light-dark(#f6fbec,#0d2f2a)}
+.agak div.ki{opacity:.45}
+@media(max-width:600px){.agak div{grid-template-columns:1fr}}
+.igt td:not(:first-child),.igt th:not(:first-child){text-align:center}
+.igt .on td{background:var(--ice)}
+.szal{display:grid;gap:3px;justify-content:start}
+.szal div{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;font:600 13px "JetBrains Mono",monospace;background:var(--bg);color:transparent}
+.szal div.k{background:var(--ice);color:var(--ink)}
+.szal div.a{background:#ffd28a;color:#06222e;border-color:#c98a1d}
+.hiszt{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1.5px solid var(--line);margin:10px 0 0}
+.hiszt div{flex:1;background:var(--teal);border-radius:5px 5px 0 0;min-height:1px;position:relative;transition:height .2s}
+.hiszt div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+.hcim{display:flex;gap:8px;font:13px "JetBrains Mono",monospace;color:var(--mute);margin:4px 0 0}
+.hcim span{flex:1;text-align:center}
+/* hibakereső-makett */
+.dbtn small{font-weight:400;opacity:.85}
+.dgr2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.dgr2{grid-template-columns:minmax(0,1fr)}}
+.dcode{background:#1a1a1e;color:#e6eef2;border-radius:8px;padding:8px 0;font:13px/1.6 "JetBrains Mono",monospace;overflow-x:auto}
+.dcode div{display:flex;align-items:center;white-space:pre;padding-right:14px;width:max-content;min-width:100%}
+.dcode div button{all:unset;flex:none;width:26px;height:21px;cursor:pointer;background:#2b2b31;display:grid;place-items:center}
+.dcode div button:disabled{cursor:default}
+.dcode div button::before{content:"";width:12px;height:12px;border-radius:50%;background:transparent}
+.dcode div button:not(:disabled):hover::before,.dcode div button:focus-visible::before{background:#7a3b46}
+.dcode div button.bp::before{background:#e5334b!important}
+.dcode i{font-style:normal;color:#6f7f88;width:30px;text-align:right;margin-right:12px;flex:none;user-select:none}
+.dcode .most span{background:#ffe08a;color:#111;border-radius:2px}.dcode .most span *{color:#111!important}
+.dcode .most button{position:relative}.dcode .most button::after{content:"➜";position:absolute;left:8px;top:0;color:#ffd84d;font-size:15px;line-height:21px}
+.dpan{display:flex;flex-direction:column;gap:8px}
+.dpan .con{margin:0;min-height:80px}
+.dt{font:600 12px Inter,sans-serif;background:var(--ice);padding:4px 10px;border-radius:6px 6px 0 0;margin-top:2px}
+.dlist table{font:13px "JetBrains Mono",monospace;margin:0 0 6px;border:1px solid var(--line)}
+.dlist td{padding:4px 10px}.dlist td:first-child{width:48%;border-right:1px solid var(--line)}
+.dlist .valt td:last-child{color:light-dark(#c8102e,#ff8fa3);font-weight:600}
+.ures{color:var(--mute)}
+.dstack{font:13px/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px}.dstack:empty{display:none}.dstack>div:not(.dt){padding:0 10px}
+.dcode .most.kiv span{background:#ffb3bd}
+.exc{margin-top:8px;border:1px solid #e5334b;border-left-width:5px;border-radius:6px;padding:8px 12px;font-size:14px}.exc:empty{display:none}
+.dcode u{text-decoration:none}.dbg .con pre{white-space:pre-wrap;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+/* futtatható Python */
+.pygomb{display:flex;flex-wrap:wrap;gap:8px;margin:-10px 0 12px}
+.pyb{font:600 13.5px Inter,sans-serif;background:#4f5b93;color:#fff;border:0;border-radius:8px;padding:7px 13px;min-height:36px;cursor:pointer}
+.pyb.g{background:var(--ice);color:var(--ink);border:1px solid var(--line)}.pyb.z{background:#4d7c0f}
+.pyb:hover{filter:brightness(1.12)}.pyb:disabled{opacity:.5;cursor:default}
+.pyb:focus-visible,.sorba button:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+.pygomb+.con{margin-top:0}.con+.pymagy{margin:-8px 0 18px}
+.pymagy{background:light-dark(#fff4f7,#3a1a28);border-left:4px solid var(--pink);border-radius:0 8px 8px 0;padding:8px 14px;max-width:none;font-size:15px}
+.halv{color:#9a9a9a;font-weight:400}
+.pyhiba{color:#ff8fa3}
+.con pre:has(.pybe){overflow-x:auto}
+.pybe{font:600 14px/1.4 "JetBrains Mono",Consolas,monospace;background:#1d1d1d;color:#ffd28a;border:0;border-bottom:2px solid #ffd28a;padding:1px 6px;width:min(60%,320px);outline:none;border-radius:3px 3px 0 0}
+.pybe:focus{background:#2a2618}
+.pyed{position:relative;border-radius:8px;background:var(--code);overflow:hidden;box-shadow:inset 0 0 0 1.5px #4f5b93}
+.pyed pre,.pyed textarea{font:14px/1.55 "JetBrains Mono",Consolas,monospace!important;padding:14px 16px!important;margin:0!important;white-space:pre!important;tab-size:4;letter-spacing:0;border:0;width:100%}
+.pyed pre{background:none!important;color:#e6f1f4;overflow:hidden;border-radius:0!important}
+.pyed pre code{font:inherit!important;background:none;padding:0;overflow-wrap:normal;white-space:pre}
+.pyed textarea{display:block;position:absolute;inset:0;height:100%;background:transparent;color:transparent;caret-color:#ffd28a;resize:none;outline:none;overflow-x:auto;overflow-y:hidden}
+.pyed:focus-within{box-shadow:inset 0 0 0 2px #ffd28a}
+.pyed textarea::selection{background:#8f9bd666;color:transparent}
+.ird{margin:12px 0}
+.irdc{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 5px}
+.ird .pygomb{margin:10px 0}
+.ered{margin:6px 0;max-width:none;font-size:15px}.ered:empty{display:none}
+.ered.jo{color:var(--green);font-weight:600}.ered.rossz{color:light-dark(#a61e46,#ff9db1)}
+.ossz{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 0;color:var(--ink);align-items:baseline;font-size:14px}
+.sorv{white-space:pre;overflow-x:auto;display:block}
+.link{font:inherit;background:none;border:0;color:var(--teal);text-decoration:underline;cursor:pointer;padding:4px}
+.sorba ol{list-style:none;padding:0;margin:0}
+.sorba li{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:8px;padding:5px 6px 5px 12px;margin:6px 0;max-width:none;background:var(--bg)}
+.sorba li span{flex:1}.sorba li .k{font:14px/1.5 "JetBrains Mono",monospace;background:#0b1f27;color:#e6eef2;border-radius:5px;padding:4px 10px;white-space:pre;overflow-x:auto}
+.sorba li button{border:1px solid var(--line);background:var(--ice);color:var(--ink);border-radius:6px;width:36px;height:34px;cursor:pointer;flex:none}.sorba li button:disabled{opacity:.3;cursor:default}
+.sorba li.jo{border-color:#65a30d}.sorba li.rossz{border-color:#e0406b;box-shadow:0 0 0 3px #e0406b33}
+.gy details .cb.fut{margin-bottom:18px}.ird .pyed pre{min-height:72px}
+.dbt{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.dbt button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif}
+.dbt button small{display:block;font:400 11.5px "JetBrains Mono",monospace;opacity:.75}
+.dbt button:disabled{opacity:.4;cursor:default}
+.dbt button:focus-visible,.dbg .bp:focus-visible{outline:3px solid var(--pink);outline-offset:1px}
+.dbg .lc div{padding-left:4px}
+.dbg .lc .on{background:#5b5312}
+.dbg .lc i{display:inline-block;width:26px;color:#8fb3c0;font-style:normal;user-select:none}
+.dbg .bp{width:22px;height:18px;padding:0;margin-right:4px;border:0;background:none;cursor:pointer;vertical-align:middle;position:relative}
+.dbg .bp::after{content:"";position:absolute;left:5px;top:3px;width:12px;height:12px;border-radius:50%;background:#e5484d;opacity:0}
+.dbg .bp:hover:not(:disabled)::after{opacity:.45}.dbg .bp.be::after{opacity:1}
+.dbg .bp:disabled{cursor:default}
+.dbf{font:600 12px Inter,sans-serif;letter-spacing:.06em;margin:0 0 6px}
+.dbg .mem{min-height:64px}
+.pyfajl{display:block;margin:10px 0 4px;padding:8px 12px;border:1px dashed #6f8f9b;border-radius:8px;color:#f0e6c8}.pyfajl b{display:block;font:600 12px Inter,sans-serif;color:#9fd0e0;margin-bottom:3px}.pyfajl b::before{content:"Kiírt fájl: "}.token.adat{color:#f0e6c8}
+
+/* a futás eredménye: Böngésző / Forráskód */
+.eri{border:1.5px solid var(--line);border-radius:10px;overflow:hidden;margin:-4px 0 18px;background:var(--bg)}
+.pygomb+.eri{margin-top:0}.gy .eri{margin:10px 0 12px}
+.eri .et{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--ice);padding:6px 8px;font:13px Inter,sans-serif}
+.eri .et button{font:600 13px Inter,sans-serif;border:1px solid transparent;background:none;color:var(--ink);border-radius:7px;padding:5px 11px;min-height:32px;cursor:pointer}
+.eri .et button[aria-pressed=true]{background:var(--bg);border-color:var(--line)}
+.eri .et button:focus-visible{outline:3px solid var(--pink);outline-offset:-1px}
+.eri .cimsor{flex:1 1 150px;font:12.5px "JetBrains Mono",monospace;color:var(--mute);background:var(--bg);border-radius:20px;padding:4px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eri .all{color:var(--mute);margin-left:auto;font-weight:600;font-size:12.5px}
+.eri .cims{display:flex;flex:1 1 100%;order:2;align-items:center;gap:2px;min-width:0}.eri .cims:has(>span.cimsor:not([hidden])){flex:1 1 150px;order:0}.eri .all:has(+.cims>span.cimsor:not([hidden])){order:3}
+.eri .cims button{min-height:30px;padding:3px 9px;font-size:16px;line-height:1}.eri .cims button:disabled{opacity:.3;cursor:default}
+.eri label.cimsor{display:flex;align-items:center;border:1px solid var(--line);padding:0 12px;min-height:30px;cursor:text}.eri label.cimsor:focus-within{outline:3px solid var(--pink);outline-offset:-1px}
+.eri label.cimsor input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;outline:none;padding:5px 0}
+.eri .faj{background:#0c1a20;color:#dfeaee;padding:10px 14px;font-size:14px}.eri .faj p{margin:4px 0}.eri .faj pre{margin:0 0 8px;max-height:340px}.eri .faj mark{background:#1f5c3a;color:#eafff0;border-radius:3px}.eri .faj .link{color:#9fd0e0;background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer;min-height:0}
+.eri .ker b{color:#9fd0e0;font-weight:600}.eri .ker i{font-style:normal;color:#ffd28a}.eri .ker .st2{color:#a6d96a}.eri .ker .st3{color:#ffd28a}.eri .ker .st4,.eri .ker .st5{color:#ff8fa3}.eri pre.ker{white-space:pre-wrap;overflow-wrap:anywhere}
+.eri iframe{display:block;width:100%;height:60px;border:0;background:#fff}
+.eri pre{margin:0;background:#0c0c0c;color:#d6d6d6;padding:10px 14px 12px;font:14px/1.55 "JetBrains Mono",Consolas,monospace;white-space:pre;overflow-x:auto;min-height:2.6em;max-height:520px}
+.eri+.pymagy{margin:-8px 0 18px}
+/* nyelvek egymás mellett */
+.nyelvek{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;margin:14px 0 18px}
+.nyelvek>div{background:var(--code);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.nyelvek b{font:700 12px Inter,sans-serif;padding:6px 12px;background:#173a47;color:#d7e9ef}
+.nyelvek .php b{background:#4f5b93;color:#fff}
+.nyelvek pre{margin:0;padding:10px 12px 12px;font:13px/1.55 "JetBrains Mono",Consolas,monospace;color:#e6f1f4;overflow-x:auto}
+.nyelvek pre code{background:none;padding:0;font:inherit;overflow-wrap:normal}
+.mcim{margin:12px 0 6px;font-weight:600;font-size:15px}.mcim+.eri{margin-top:0!important}
+/* fájlfülek */
+.ft{display:flex;overflow-x:auto;scrollbar-width:thin;gap:4px;padding:0 6px}
+.ft button{font:600 13px "JetBrains Mono",monospace;border:0;border-radius:8px 8px 0 0;background:var(--ice);color:var(--mute);padding:7px 13px;min-height:34px;flex:none;cursor:pointer}
+.ft button[aria-pressed=true]{background:var(--code);color:#e6f1f4;box-shadow:inset 0 2px 0 #8f9bd6}
+.ft button:focus-visible{outline:3px solid var(--pink);outline-offset:-2px}
+.cb.mf .copy{top:44px}.cb.mf .fn~.copy{top:66px}.mfn{font:600 13px "JetBrains Mono",monospace;color:var(--mute);margin:8px 0 4px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Mentés, szerkesztés, törlés JSON-ban</h1>
+    <p class="lead">Az űrlap már ellenőriz, de a beírt adatok a kérés végén eltűnnek. Ebben a részben végre meg is maradnak: új elem, módosítás és törlés, mind egy JSON-fájlban.</p>
+    <p class="meta">PHP alapok · 13. rész · PHP 8.5 · példa: a Lemezbolt szerkeszthető készlete</p>
+<div class="lab" id="meLab"><h4>Próbáld ki: a tömb és a fájl két külön dolog</h4>
+<style>.meg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;margin:10px 0}.meg>div{border:1.5px solid var(--line);border-radius:10px;overflow:hidden}.meg h5{margin:0;padding:6px 12px;font:600 13px Inter,sans-serif;background:var(--ice)}.meg .lc{margin:0;border-radius:0;min-height:9.2em;white-space:pre;overflow-x:auto}.meg .elt{border-color:#e0406b}</style>
+<div class="presets" id="meG"></div><div class="meg"><div id="meA"><h5>A memóriában: $lemezek</h5><div class="lc" id="meT"></div></div><div id="meB"><h5>A lemezen: lemezek.json</h5><div class="lc" id="meF"></div></div></div><p class="say" id="meS" aria-live="polite" style="min-height:4.6em;margin:0"></p></div>
+  </div>
+</header>
+<nav class="toolbar" aria-label="Fejezetek és keresés">
+  <div class="tb">
+    <label class="search"><span class="sr">Keresés:</span><input id="q" type="search" placeholder="Keresés (pl. file_put_contents, id, törlés)" autocomplete="off"><span id="hits"></span></label>
+    <div class="toc"><a href="#mentes">1. Mentés fájlba</a><a href="#uj">2. Új elem</a><a href="#torles">3. Törlés</a><a href="#szerkesztes">4. Szerkesztés</a><a href="#egyszerre">5. Ketten egyszerre</a><a href="#pelda">6. Teljes példa</a><a href="#hibak">7. Hibák</a><a href="#kerdesek">8. Kérdések</a></div>
+  </div>
+</nav>
+<main>
+<section class="sec" id="mentes" data-toc="1. Mentés fájlba"><div class="wrap">
+<h2>1. Mentés fájlba</h2>
+<p class="point">A betöltés fordítottja: a tömbből szöveg, a szövegből fájl lesz. Mindig az egész, nem csak az új elem.</p>
+<div><div class="cb fut mf"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php
+$uzenetek = json_decode(file_get_contents("uzenetek.json"), true);
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $uzenet = trim($_POST["uzenet"] ?? "");
+
+    if ($uzenet !== "") {
+        $uzenetek[] = $uzenet;                                                          // 1. módosítás a tömbben
+        $json = json_encode($uzenetek, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);     // 2. szöveg belőle
+        file_put_contents("uzenetek.json", $json);                                      // 3. a teljes fájl felülírása
+    }
+    header("Location: index.php");
+    exit;
+}
+?&gt;
+&lt;h1&gt;Vendégkönyv&lt;/h1&gt;
+&lt;form method="post"&gt;
+    &lt;input name="uzenet" placeholder="üzeneted"&gt;
+    &lt;button&gt;Beírom&lt;/button&gt;
+&lt;/form&gt;
+&lt;ul&gt;
+    &lt;?php foreach ($uzenetek as $u): ?&gt;
+        &lt;li&gt;&lt;?= htmlspecialchars($u) ?&gt;&lt;/li&gt;
+    &lt;?php endforeach ?&gt;
+&lt;/ul&gt;</code></pre><div class="mfn">uzenetek.json</div><pre data-f="uzenetek.json"><code class="language-javascript">[
+    "Szép az új bolt!",
+    "Jó volt a koncert."
+]</code></pre></div><div class="eri" data-nez="b"><pre>&lt;h1&gt;Vendégkönyv&lt;/h1&gt;
+&lt;form method="post"&gt;
+    &lt;input name="uzenet" placeholder="üzeneted"&gt;
+    &lt;button&gt;Beírom&lt;/button&gt;
+&lt;/form&gt;
+&lt;ul&gt;
+            &lt;li&gt;Szép az új bolt!&lt;/li&gt;
+            &lt;li&gt;Jó volt a koncert.&lt;/li&gt;
+    &lt;/ul&gt;
+</pre></div></div>
+<p>Írj be valamit, és küldd el. Az eredmény fölött megjelenik egy új fül, a <b>Fájlok</b>: ott látszik, mi áll most az <code>uzenetek.json</code>-ban, az új sorok kiemelve. Frissíts is: az üzenet megmaradt, és nem is került be kétszer.</p>
+<p>A VS Code-ban ugyanez történik a saját gépeden. Nyisd meg a JSON-fájlt a szerkesztőben, és figyeld, ahogy az űrlap elküldése után megváltozik.</p>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>C#</th><th>JavaScript (böngésző)</th><th>PHP</th></tr></thead><tbody>
+<tr><td>Szöveggé alakítás</td><td><code>JsonSerializer.Serialize(lista)</code></td><td><code>JSON.stringify(lista)</code></td><td><code>json_encode($lista)</code></td></tr>
+<tr><td>Tárolás</td><td><code>File.WriteAllText(út, szöveg)</code></td><td><code>localStorage.setItem(…)</code></td><td><code>file_put_contents($fajl, $szoveg)</code></td></tr>
+<tr><td>Hol van?</td><td>a felhasználó gépén</td><td>egyetlen böngészőben</td><td>a szerveren, <b>mindenki ugyanazt látja</b></td></tr>
+</tbody></table></div>
+<h3>A ment függvény</h3>
+<p>A <code>betolt</code> párja a 8. részből. Innentől minden oldal ezt a kettőt használja:</p>
+<div><div class="cb fut"><pre><code class="language-php">&lt;?php
+function ment(string $fajl, array $adatok): void {
+    $json = json_encode($adatok, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    file_put_contents($fajl, $json, LOCK_EX);
+}
+
+ment("proba.json", [["cim" =&gt; "Kék óra", "ar" =&gt; 5490], ["cim" =&gt; "Forgószél", "ar" =&gt; 6990]]);
+echo file_get_contents("proba.json");</code></pre></div><div class="eri" data-nez="f"><pre>[
+    {
+        "cim": "Kék óra",
+        "ar": 5490
+    },
+    {
+        "cim": "Forgószél",
+        "ar": 6990
+    }
+]</pre></div></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Beállítás</th><th>Mire jó?</th></tr></thead><tbody>
+<tr><td><code>JSON_PRETTY_PRINT</code></td><td>tördelt, olvasható fájl; enélkül minden egy sorba kerül</td></tr>
+<tr><td><code>JSON_UNESCAPED_UNICODE</code></td><td><code>Kék</code> marad, nem <code>K\u00e9k</code> lesz belőle</td></tr>
+<tr><td><code>JSON_THROW_ON_ERROR</code></td><td>ha az átalakítás nem sikerül, kivételt dob</td></tr>
+<tr><td><code>LOCK_EX</code></td><td>írás közben más kérés nem írhat ugyanabba a fájlba (5. szakasz)</td></tr>
+</tbody></table></div>
+<div class="note warn"><p><b>A <code>JSON_THROW_ON_ERROR</code> az adataidat védi.</b> Nélküle a sikertelen <code>json_encode</code> csak <code>false</code> értéket ad, ezt a <code>file_put_contents</code> üres szövegként írja ki, és az egész fájl tartalma elvész. Kivételnél a program még az írás előtt megáll.</p></div>
+
+<div class="note"><p><b>Készíts másolatot!</b> Mostantól a program írja a fájlt, és egy hibás feltétel mindent kitörölhet. Mentsd el az eredetit <code>lemezek_eredeti.json</code> néven, hogy a próbálgatás után vissza tudd állítani.</p></div>
+<div class="gy"><h4><span>Gyakorlat 13.1</span>Kutya vagy macska?</h4>
+<p>A két gomb POST-tal küldi az <code>allat</code> mezőt. Növeld a megfelelő számot a <code>szavazatok.json</code> fájlban, aztán irányíts vissza az <code>index.php</code> oldalra. Ismeretlen állatnál ne módosíts semmit, csak irányíts vissza. Az űrlap alatt álljon az eredmény: <i>kutya: 4</i>, <i>macska: 7</i>, listában.</p>
+<p class="mcim">Így működjön. Próbáld ki, ez a minta él:</p><div class="eri" data-kod="{&quot;kod&quot;: &quot;// ===== index.php =====\n&lt;?php\n$szavazatok = json_decode(file_get_contents(\&quot;szavazatok.json\&quot;), true);\n\nif ($_SERVER[\&quot;REQUEST_METHOD\&quot;] === \&quot;POST\&quot;) {\n    $allat = $_POST[\&quot;allat\&quot;] ?? \&quot;\&quot;;\n    if (isset($szavazatok[$allat])) {\n        $szavazatok[$allat]++;\n        file_put_contents(\&quot;szavazatok.json\&quot;, json_encode($szavazatok, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);\n    }\n    header(\&quot;Location: index.php\&quot;);\n    exit;\n}\n?&gt;\n&lt;form method=\&quot;post\&quot;&gt;\n    &lt;button name=\&quot;allat\&quot; value=\&quot;kutya\&quot;&gt;Kutya&lt;/button&gt;\n    &lt;button name=\&quot;allat\&quot; value=\&quot;macska\&quot;&gt;Macska&lt;/button&gt;\n&lt;/form&gt;\n&lt;ul&gt;\n    &lt;?php foreach ($szavazatok as $nev =&gt; $db): ?&gt;\n        &lt;li&gt;&lt;?= htmlspecialchars($nev) ?&gt;: &lt;?= $db ?&gt;&lt;/li&gt;\n    &lt;?php endforeach ?&gt;\n&lt;/ul&gt;\n// ===== szavazatok.json =====\n{\n    \&quot;kutya\&quot;: 4,\n    \&quot;macska\&quot;: 7\n}&quot;, &quot;ker&quot;: {}}" data-nez="b"><pre>&lt;form method="post"&gt;
+    &lt;button name="allat" value="kutya"&gt;Kutya&lt;/button&gt;
+    &lt;button name="allat" value="macska"&gt;Macska&lt;/button&gt;
+&lt;/form&gt;
+&lt;ul&gt;
+            &lt;li&gt;kutya: 4&lt;/li&gt;
+            &lt;li&gt;macska: 7&lt;/li&gt;
+    &lt;/ul&gt;
+</pre></div>
+<div id="ird1"></div>
+<details><summary>Tipp</summary>
+<p>A fájlban most nem lista van, hanem kulcs–érték párok. Az <code>isset($szavazatok[$allat])</code> megmondja, létezik-e az állat, a <code>$szavazatok[$allat]++</code> pedig növeli a számát.</p>
+</details>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut mf"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php
+$szavazatok = json_decode(file_get_contents("szavazatok.json"), true);
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $allat = $_POST["allat"] ?? "";
+    if (isset($szavazatok[$allat])) {
+        $szavazatok[$allat]++;
+        file_put_contents("szavazatok.json", json_encode($szavazatok, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
+    }
+    header("Location: index.php");
+    exit;
+}
+?&gt;
+&lt;form method="post"&gt;
+    &lt;button name="allat" value="kutya"&gt;Kutya&lt;/button&gt;
+    &lt;button name="allat" value="macska"&gt;Macska&lt;/button&gt;
+&lt;/form&gt;
+&lt;ul&gt;
+    &lt;?php foreach ($szavazatok as $nev =&gt; $db): ?&gt;
+        &lt;li&gt;&lt;?= htmlspecialchars($nev) ?&gt;: &lt;?= $db ?&gt;&lt;/li&gt;
+    &lt;?php endforeach ?&gt;
+&lt;/ul&gt;</code></pre><div class="mfn">szavazatok.json</div><pre data-f="szavazatok.json"><code class="language-javascript">{
+    "kutya": 4,
+    "macska": 7
+}</code></pre></div></div>
+<p>A gomb is lehet adat: csak annak a gombnak a <code>name</code> és <code>value</code> párja érkezik meg, amelyikre kattintottak.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="uj" data-toc="2. Új elem"><div class="wrap">
+<h2>2. Új elem, új azonosítóval</h2>
+<p class="point">Az űrlap szövegeket ad, az azonosítót senki sem adja meg. Mentés előtt mindkettőt rendbe kell tenni.</p>
+<div><div class="cb fut mf"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php
+require_once "functions.php";
+$lemezek = betolt("lemezek.json");
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    // Az ellenőrzés most elmarad, a 12. részből tudod, hogyan kell
+    $lemezek[] = [
+        "id" =&gt; kovetkezoId($lemezek),                // a szerver adja
+        "cim" =&gt; trim($_POST["cim"] ?? ""),
+        "ar" =&gt; (int) ($_POST["ar"] ?? 0),            // szövegből szám
+    ];
+    ment("lemezek.json", $lemezek);
+
+    header("Location: index.php");
+    exit;
+}
+?&gt;
+&lt;form method="post"&gt;
+    &lt;input name="cim" placeholder="cím"&gt;
+    &lt;input name="ar" type="number" placeholder="ár"&gt;
+    &lt;button&gt;Felvétel&lt;/button&gt;
+&lt;/form&gt;
+&lt;ul&gt;
+    &lt;?php foreach ($lemezek as $l): ?&gt;
+        &lt;li&gt;#&lt;?= $l["id"] ?&gt; &lt;?= htmlspecialchars($l["cim"]) ?&gt;, &lt;?= $l["ar"] ?&gt; Ft&lt;/li&gt;
+    &lt;?php endforeach ?&gt;
+&lt;/ul&gt;</code></pre><div class="mfn">functions.php</div><pre data-f="functions.php"><code class="language-php">&lt;?php
+
+function betolt(string $fajl): array {
+    if (!file_exists($fajl)) return [];
+    return json_decode(file_get_contents($fajl), true, 512, JSON_THROW_ON_ERROR);
+}
+
+function ment(string $fajl, array $adatok): void {
+    $json = json_encode($adatok, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    file_put_contents($fajl, $json, LOCK_EX);
+}
+
+// A legnagyobb azonosító után következő. Üres listánál 1
+function kovetkezoId(array $lista): int {
+    return max([0, ...array_column($lista, "id")]) + 1;
+}</code></pre><div class="mfn">lemezek.json</div><pre data-f="lemezek.json"><code class="language-javascript">[
+    {"id": 3, "cim": "Éjjeli járat", "ar": 5990},
+    {"id": 9, "cim": "Kék óra", "ar": 5490}
+]</code></pre></div><div class="eri" data-nez="b"><pre>&lt;form method="post"&gt;
+    &lt;input name="cim" placeholder="cím"&gt;
+    &lt;input name="ar" type="number" placeholder="ár"&gt;
+    &lt;button&gt;Felvétel&lt;/button&gt;
+&lt;/form&gt;
+&lt;ul&gt;
+            &lt;li&gt;#3 Éjjeli járat, 5990 Ft&lt;/li&gt;
+            &lt;li&gt;#9 Kék óra, 5490 Ft&lt;/li&gt;
+    &lt;/ul&gt;
+</pre></div></div>
+<h3>Miért nem count + 1?</h3>
+<p>A fenti listában két lemez van, a <code>count($lemezek) + 1</code> tehát 3 lenne. Ilyen azonosító viszont már van. Két azonos azonosítónál a <code>reszletek.php?id=3</code> mindig csak az elsőt találja meg, a törlés pedig mindkettőt viszi. A legnagyobbnál eggyel több biztosan szabad.</p>
+<div class="note"><p>A <code>max([])</code> hibával leáll, ezért kerül a tömb elejére egy 0. Adatbázisban ezt az egészet az <code>AUTO_INCREMENT</code> végzi el helyetted (18. rész).</p></div>
+<h3>Számként mentsd, ami szám</h3>
+<p>Az űrlapból minden szövegként jön. Ha így is mentenéd, a fájlban kétféle ár keveredne:</p>
+<div><div class="cb" data-nemfut=1><div class="fn">lemezek.json</div><pre><code class="language-json">[
+    {"id": 9, "cim": "Kék óra", "ar": 5490},
+    {"id": "10", "cim": "Új lemez", "ar": "3990"}
+]</code></pre></div></div>
+<p>Az ár még csak furcsa lenne. Az azonosítónál viszont a <code>$elem["id"] === 10</code> sosem lesz igaz, az új lemez részletek oldala 404-et ad. Ezért előbb ellenőrzöd a szöveget, és mentés előtt alakítod számmá.</p>
+<div class="note"><p>A teljes <code>$_POST</code> tömböt ne mentsd el: <code>$lemezek[] = $_POST;</code> rövid, de a látogató bármilyen plusz mezőt hozzátehet. Mindig mezőnként írd le, mi kerüljön be.</p></div>
+<div class="gy"><h4><span>Gyakorlat 13.2</span>Új teendő</h4>
+<p>Írd meg a teendőlista felvételi részét! Az új elem: <code>id</code>, <code>szoveg</code>, <code>kesz</code> (ez <code>false</code>), ebben a sorrendben. Az üres szöveget ne vedd fel. A kérés végén mindenképpen irányíts vissza az <code>index.php</code> oldalra. A lista már kész.</p>
+<p class="mcim">Így működjön. Próbáld ki, ez a minta él:</p><div class="eri" data-kod="{&quot;kod&quot;: &quot;// ===== index.php =====\n&lt;?php\nrequire_once \&quot;functions.php\&quot;;\n$teendok = betolt(\&quot;teendok.json\&quot;);\n\nif ($_SERVER[\&quot;REQUEST_METHOD\&quot;] === \&quot;POST\&quot;) {\n    $szoveg = trim($_POST[\&quot;szoveg\&quot;] ?? \&quot;\&quot;);\n    if ($szoveg !== \&quot;\&quot;) {\n        $teendok[] = [\n            \&quot;id\&quot; =&gt; max([0, ...array_column($teendok, \&quot;id\&quot;)]) + 1,\n            \&quot;szoveg\&quot; =&gt; $szoveg,\n            \&quot;kesz\&quot; =&gt; false,\n        ];\n        ment(\&quot;teendok.json\&quot;, $teendok);\n    }\n    header(\&quot;Location: index.php\&quot;);\n    exit;\n}\n?&gt;\n&lt;form method=\&quot;post\&quot;&gt;\n    &lt;input name=\&quot;szoveg\&quot;&gt;\n    &lt;button&gt;Felveszem&lt;/button&gt;\n&lt;/form&gt;\n&lt;?php foreach ($teendok as $t): ?&gt;\n    &lt;p&gt;&lt;?= $t[\&quot;kesz\&quot;] ? \&quot;✓\&quot; : \&quot;○\&quot; ?&gt; &lt;?= htmlspecialchars($t[\&quot;szoveg\&quot;]) ?&gt;&lt;/p&gt;\n&lt;?php endforeach ?&gt;\n// ===== functions.php =====\n&lt;?php\n\nfunction betolt(string $fajl): array {\n    return json_decode(file_get_contents($fajl), true, 512, JSON_THROW_ON_ERROR);\n}\n\nfunction ment(string $fajl, array $adatok): void {\n    $json = json_encode($adatok, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);\n    file_put_contents($fajl, $json, LOCK_EX);\n}\n// ===== teendok.json =====\n[\n    {\&quot;id\&quot;: 2, \&quot;szoveg\&quot;: \&quot;Számtan házi\&quot;, \&quot;kesz\&quot;: true},\n    {\&quot;id\&quot;: 5, \&quot;szoveg\&quot;: \&quot;Kutyaséta\&quot;, \&quot;kesz\&quot;: false}\n]&quot;, &quot;ker&quot;: {}}" data-nez="b"><pre>&lt;form method="post"&gt;
+    &lt;input name="szoveg"&gt;
+    &lt;button&gt;Felveszem&lt;/button&gt;
+&lt;/form&gt;
+    &lt;p&gt;✓ Számtan házi&lt;/p&gt;
+    &lt;p&gt;○ Kutyaséta&lt;/p&gt;
+</pre></div>
+<div id="ird2"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut mf"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php
+require_once "functions.php";
+$teendok = betolt("teendok.json");
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $szoveg = trim($_POST["szoveg"] ?? "");
+    if ($szoveg !== "") {
+        $teendok[] = [
+            "id" =&gt; max([0, ...array_column($teendok, "id")]) + 1,
+            "szoveg" =&gt; $szoveg,
+            "kesz" =&gt; false,
+        ];
+        ment("teendok.json", $teendok);
+    }
+    header("Location: index.php");
+    exit;
+}
+?&gt;
+&lt;form method="post"&gt;
+    &lt;input name="szoveg"&gt;
+    &lt;button&gt;Felveszem&lt;/button&gt;
+&lt;/form&gt;
+&lt;?php foreach ($teendok as $t): ?&gt;
+    &lt;p&gt;&lt;?= $t["kesz"] ? "✓" : "○" ?&gt; &lt;?= htmlspecialchars($t["szoveg"]) ?&gt;&lt;/p&gt;
+&lt;?php endforeach ?&gt;</code></pre><div class="mfn">functions.php</div><pre data-f="functions.php"><code class="language-php">&lt;?php
+
+function betolt(string $fajl): array {
+    return json_decode(file_get_contents($fajl), true, 512, JSON_THROW_ON_ERROR);
+}
+
+function ment(string $fajl, array $adatok): void {
+    $json = json_encode($adatok, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    file_put_contents($fajl, $json, LOCK_EX);
+}</code></pre><div class="mfn">teendok.json</div><pre data-f="teendok.json"><code class="language-javascript">[
+    {"id": 2, "szoveg": "Számtan házi", "kesz": true},
+    {"id": 5, "szoveg": "Kutyaséta", "kesz": false}
+]</code></pre></div></div>
+<p>Az ellenőrzés olyan kérést is küldött, amelyben <code>id=99</code> és <code>kesz=1</code> is volt. Mivel a program csak a <code>szoveg</code> mezőt olvassa ki, ezek hatástalanok maradtak.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="torles" data-toc="3. Törlés"><div class="wrap">
+<h2>3. Törlés, két lépésben</h2>
+<p class="point">A link csak kérdez. Törölni egy űrlap gombja töröl.</p>
+<div><div class="cb fut mf"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php
+require_once "functions.php";
+?&gt;
+&lt;ul&gt;
+    &lt;?php foreach (betolt("lemezek.json") as $l): ?&gt;
+        &lt;li&gt;&lt;?= htmlspecialchars($l["cim"]) ?&gt; &lt;a href="torles.php?id=&lt;?= $l["id"] ?&gt;"&gt;törlés…&lt;/a&gt;&lt;/li&gt;
+    &lt;?php endforeach ?&gt;
+&lt;/ul&gt;</code></pre><div class="mfn">torles.php</div><pre data-f="torles.php"><code class="language-php">&lt;?php
+require_once "functions.php";
+$lemezek = betolt("lemezek.json");
+$lemez = keresId($lemezek, (int) ($_GET["id"] ?? 0));
+
+if ($lemez === null) {
+    http_response_code(404);
+    exit("Nincs ilyen lemez.");
+}
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    ment("lemezek.json", torolId($lemezek, $lemez["id"]));
+    header("Location: index.php");
+    exit;
+}
+?&gt;
+&lt;h1&gt;Biztosan törlöd?&lt;/h1&gt;
+&lt;p&gt;&lt;?= htmlspecialchars($lemez["cim"]) ?&gt;&lt;/p&gt;
+&lt;form method="post"&gt;
+    &lt;button&gt;Igen, törlöm&lt;/button&gt;
+    &lt;a href="index.php"&gt;Mégsem&lt;/a&gt;
+&lt;/form&gt;</code></pre><div class="mfn">functions.php</div><pre data-f="functions.php"><code class="language-php">&lt;?php
+
+// A lista az adott azonosítójú elem nélkül
+function torolId(array $lista, int $id): array {
+    return array_values(array_filter($lista, fn($elem) =&gt; $elem["id"] !== $id));
+}
+
+function keresId(array $lista, ?int $id): ?array {
+    foreach ($lista as $elem) {
+        if ($elem["id"] === $id) return $elem;
+    }
+    return null;
+}
+
+function betolt(string $fajl): array {
+    if (!file_exists($fajl)) return [];
+    return json_decode(file_get_contents($fajl), true, 512, JSON_THROW_ON_ERROR);
+}
+
+function ment(string $fajl, array $adatok): void {
+    $json = json_encode($adatok, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    file_put_contents($fajl, $json, LOCK_EX);
+}</code></pre><div class="mfn">lemezek.json</div><pre data-f="lemezek.json"><code class="language-javascript">[
+    {"id": 3, "cim": "Éjjeli járat"},
+    {"id": 7, "cim": "Forgószél"},
+    {"id": 9, "cim": "Kék óra"}
+]</code></pre></div><div class="eri" data-nez="b"><pre>&lt;ul&gt;
+            &lt;li&gt;Éjjeli járat &lt;a href="torles.php?id=3"&gt;törlés…&lt;/a&gt;&lt;/li&gt;
+            &lt;li&gt;Forgószél &lt;a href="torles.php?id=7"&gt;törlés…&lt;/a&gt;&lt;/li&gt;
+            &lt;li&gt;Kék óra &lt;a href="torles.php?id=9"&gt;törlés…&lt;/a&gt;&lt;/li&gt;
+    &lt;/ul&gt;
+</pre></div></div>
+<p>A <code>torles.php</code> ugyanarra a címre (<code>torles.php?id=7</code>) kétféleképpen válaszol. GET-re megkérdezi, POST-ra törli. Az űrlapnak nincs <code>action</code> attribútuma, ezért a mostani címre küld, és az <code>id</code> a <code>$_GET</code>-ben POST-nál is ott van.</p>
+<h3>Miért nem töröl a link?</h3>
+<p>A régi kódokban gyakori a <code>&lt;a href="torles.php?id=7"&gt;</code>, amely azonnal töröl. Kényelmes, de a linkeket nem csak emberek követik. A keresőrobotok végigjárják az oldal összes linkjét, egyes böngészőbővítmények előre betöltik őket, és egy idegen oldalon elhelyezett <code>&lt;img src="…/torles.php?id=7"&gt;</code> is elindítja a kérést. Ezért szabály: <b>a GET semmit sem változtathat meg.</b></p>
+<div class="note"><p>Külön oldal helyett a lista minden sorában állhat egy apró POST-os űrlap is, JavaScriptes kérdéssel: <code>&lt;form method="post" action="torles.php?id=7" onsubmit="return confirm('Biztosan törlöd?')"&gt;</code>. Kikapcsolt JavaScriptnél ez kérdés nélkül töröl, a megerősítő oldal mindig működik.</p></div>
+<h3>Az array_values nem dísz</h3>
+<div class="pair">
+<div><div class="cb fut"><div class="fn"><span class="tag bad">hézagos kulcsok</span></div><pre><code class="language-php">&lt;?php
+$cimek = ["Éjjeli járat", "Forgószél", "Kék óra"];
+$cimek = array_filter($cimek, fn($c) =&gt; $c !== "Forgószél");
+
+echo json_encode($cimek, JSON_UNESCAPED_UNICODE);</code></pre></div><div class="eri" data-nez="f"><pre>{"0":"Éjjeli járat","2":"Kék óra"}</pre></div></div>
+<div><div class="cb fut"><div class="fn"><span class="tag ok">újraszámozva</span></div><pre><code class="language-php">&lt;?php
+$cimek = ["Éjjeli járat", "Forgószél", "Kék óra"];
+$cimek = array_values(array_filter($cimek, fn($c) =&gt; $c !== "Forgószél"));
+
+echo json_encode($cimek, JSON_UNESCAPED_UNICODE);</code></pre></div><div class="eri" data-nez="f"><pre>["Éjjeli járat","Kék óra"]</pre></div></div>
+</div>
+<p>Ha a kulcsok nem 0, 1, 2… sorrendben jönnek, a <code>json_encode</code> objektumot készít lista helyett. A fájlt később olvasó JavaScript vagy C# program ettől hibát ad.</p>
+<div class="gy"><h4><span>Gyakorlat 13.3</span>Kijelentkezem a listáról</h4>
+<p>A <code>torles.php?id=…</code> oldal <b>GET-nél</b> ezt mutassa: <code>&lt;p&gt;Törlöd: Bence?&lt;/p&gt;</code> és alatta egy POST-os űrlapot, benne egyetlen gombbal: <i>Igen</i>. <b>POST-nál</b> töröljön, mentsen, és irányítson az <code>index.php</code> oldalra. Hiányzó azonosítónál 404 és <code>&lt;p&gt;Nincs ilyen jelentkező.&lt;/p&gt;</code> legyen a válasz.</p>
+<p class="mcim">Így működjön. Próbáld ki, ez a minta él:</p><div class="eri" data-kod="{&quot;kod&quot;: &quot;// ===== index.php =====\n&lt;?php foreach (json_decode(file_get_contents(\&quot;jelentkezok.json\&quot;), true) as $j): ?&gt;\n    &lt;p&gt;&lt;?= htmlspecialchars($j[\&quot;nev\&quot;]) ?&gt; &lt;a href=\&quot;torles.php?id=&lt;?= $j[\&quot;id\&quot;] ?&gt;\&quot;&gt;törlés&lt;/a&gt;&lt;/p&gt;\n&lt;?php endforeach ?&gt;\n// ===== torles.php =====\n&lt;?php\n$jelentkezok = json_decode(file_get_contents(\&quot;jelentkezok.json\&quot;), true);\n\n$id = (int) ($_GET[\&quot;id\&quot;] ?? 0);\n$jelentkezo = array_column($jelentkezok, null, \&quot;id\&quot;)[$id] ?? null;\nif ($jelentkezo === null) {\n    http_response_code(404);\n    exit(\&quot;&lt;p&gt;Nincs ilyen jelentkező.&lt;/p&gt;\&quot;);\n}\n\nif ($_SERVER[\&quot;REQUEST_METHOD\&quot;] === \&quot;POST\&quot;) {\n    $maradt = array_values(array_filter($jelentkezok, fn($j) =&gt; $j[\&quot;id\&quot;] !== $id));\n    file_put_contents(\&quot;jelentkezok.json\&quot;, json_encode($maradt, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);\n    header(\&quot;Location: index.php\&quot;);\n    exit;\n}\n?&gt;\n&lt;p&gt;Törlöd: &lt;?= htmlspecialchars($jelentkezo[\&quot;nev\&quot;]) ?&gt;?&lt;/p&gt;\n&lt;form method=\&quot;post\&quot;&gt;\n    &lt;button&gt;Igen&lt;/button&gt;\n&lt;/form&gt;\n// ===== jelentkezok.json =====\n[\n    {\&quot;id\&quot;: 1, \&quot;nev\&quot;: \&quot;Lilla\&quot;},\n    {\&quot;id\&quot;: 4, \&quot;nev\&quot;: \&quot;Bence\&quot;},\n    {\&quot;id\&quot;: 6, \&quot;nev\&quot;: \&quot;Zoé &amp; Áron\&quot;}\n]&quot;, &quot;ker&quot;: {}}" data-nez="b"><pre>    &lt;p&gt;Lilla &lt;a href="torles.php?id=1"&gt;törlés&lt;/a&gt;&lt;/p&gt;
+    &lt;p&gt;Bence &lt;a href="torles.php?id=4"&gt;törlés&lt;/a&gt;&lt;/p&gt;
+    &lt;p&gt;Zoé &amp;amp; Áron &lt;a href="torles.php?id=6"&gt;törlés&lt;/a&gt;&lt;/p&gt;
+</pre></div>
+<p class="mcim">Erre a kérésre: torles.php?id=4</p><div class="eri" data-kod="{&quot;kod&quot;: &quot;// ===== index.php =====\n&lt;?php foreach (json_decode(file_get_contents(\&quot;jelentkezok.json\&quot;), true) as $j): ?&gt;\n    &lt;p&gt;&lt;?= htmlspecialchars($j[\&quot;nev\&quot;]) ?&gt; &lt;a href=\&quot;torles.php?id=&lt;?= $j[\&quot;id\&quot;] ?&gt;\&quot;&gt;törlés&lt;/a&gt;&lt;/p&gt;\n&lt;?php endforeach ?&gt;\n// ===== torles.php =====\n&lt;?php\n$jelentkezok = json_decode(file_get_contents(\&quot;jelentkezok.json\&quot;), true);\n\n$id = (int) ($_GET[\&quot;id\&quot;] ?? 0);\n$jelentkezo = array_column($jelentkezok, null, \&quot;id\&quot;)[$id] ?? null;\nif ($jelentkezo === null) {\n    http_response_code(404);\n    exit(\&quot;&lt;p&gt;Nincs ilyen jelentkező.&lt;/p&gt;\&quot;);\n}\n\nif ($_SERVER[\&quot;REQUEST_METHOD\&quot;] === \&quot;POST\&quot;) {\n    $maradt = array_values(array_filter($jelentkezok, fn($j) =&gt; $j[\&quot;id\&quot;] !== $id));\n    file_put_contents(\&quot;jelentkezok.json\&quot;, json_encode($maradt, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);\n    header(\&quot;Location: index.php\&quot;);\n    exit;\n}\n?&gt;\n&lt;p&gt;Törlöd: &lt;?= htmlspecialchars($jelentkezo[\&quot;nev\&quot;]) ?&gt;?&lt;/p&gt;\n&lt;form method=\&quot;post\&quot;&gt;\n    &lt;button&gt;Igen&lt;/button&gt;\n&lt;/form&gt;\n// ===== jelentkezok.json =====\n[\n    {\&quot;id\&quot;: 1, \&quot;nev\&quot;: \&quot;Lilla\&quot;},\n    {\&quot;id\&quot;: 4, \&quot;nev\&quot;: \&quot;Bence\&quot;},\n    {\&quot;id\&quot;: 6, \&quot;nev\&quot;: \&quot;Zoé &amp; Áron\&quot;}\n]&quot;, &quot;ker&quot;: {&quot;uri&quot;: &quot;torles.php?id=4&quot;, &quot;metodus&quot;: &quot;GET&quot;, &quot;post&quot;: &quot;&quot;}}" data-nez="b"><pre>&lt;p&gt;Törlöd: Bence?&lt;/p&gt;
+&lt;form method="post"&gt;
+    &lt;button&gt;Igen&lt;/button&gt;
+&lt;/form&gt;
+</pre></div>
+<div id="ird3" data-ful="torles.php"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut mf" data-ful="torles.php"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php foreach (json_decode(file_get_contents("jelentkezok.json"), true) as $j): ?&gt;
+    &lt;p&gt;&lt;?= htmlspecialchars($j["nev"]) ?&gt; &lt;a href="torles.php?id=&lt;?= $j["id"] ?&gt;"&gt;törlés&lt;/a&gt;&lt;/p&gt;
+&lt;?php endforeach ?&gt;</code></pre><div class="mfn">torles.php</div><pre data-f="torles.php"><code class="language-php">&lt;?php
+$jelentkezok = json_decode(file_get_contents("jelentkezok.json"), true);
+
+$id = (int) ($_GET["id"] ?? 0);
+$jelentkezo = array_column($jelentkezok, null, "id")[$id] ?? null;
+if ($jelentkezo === null) {
+    http_response_code(404);
+    exit("&lt;p&gt;Nincs ilyen jelentkező.&lt;/p&gt;");
+}
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $maradt = array_values(array_filter($jelentkezok, fn($j) =&gt; $j["id"] !== $id));
+    file_put_contents("jelentkezok.json", json_encode($maradt, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
+    header("Location: index.php");
+    exit;
+}
+?&gt;
+&lt;p&gt;Törlöd: &lt;?= htmlspecialchars($jelentkezo["nev"]) ?&gt;?&lt;/p&gt;
+&lt;form method="post"&gt;
+    &lt;button&gt;Igen&lt;/button&gt;
+&lt;/form&gt;</code></pre><div class="mfn">jelentkezok.json</div><pre data-f="jelentkezok.json"><code class="language-javascript">[
+    {"id": 1, "nev": "Lilla"},
+    {"id": 4, "nev": "Bence"},
+    {"id": 6, "nev": "Zoé &amp; Áron"}
+]</code></pre></div></div>
+<p>A 404-es ág a törlés előtt van, így POST-nál is véd: kétszer egymás után nem lehet ugyanazt törölni.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="szerkesztes" data-toc="4. Szerkesztés"><div class="wrap">
+<h2>4. Szerkesztés: a két űrlap összeér</h2>
+<p class="point">Ugyanaz az űrlap, mint a felvételnél. Csak nem üresen nyílik meg, és a végén nem hozzáfűz, hanem cserél.</p>
+<p>Három helyről jöhet az <code>$adat</code> tömb tartalma, a sablonnak mindegy, melyikből:</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Mikor?</th><th>Honnan jön az <code>$adat</code>?</th></tr></thead><tbody>
+<tr><td>új elem, GET</td><td>üres értékek</td></tr>
+<tr><td>szerkesztés, GET</td><td><b>a fájlban tárolt elem</b></td></tr>
+<tr><td>bármelyik, POST</td><td>a beküldött értékek</td></tr>
+</tbody></table></div>
+<div><div class="cb fut mf" data-ker="{&quot;uri&quot;: &quot;szerkesztes.php?id=9&quot;, &quot;metodus&quot;: &quot;GET&quot;, &quot;post&quot;: &quot;&quot;}" data-ful="szerkesztes.php"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php require_once "functions.php" ?&gt;
+&lt;?php foreach (betolt("lemezek.json") as $l): ?&gt;
+    &lt;p&gt;&lt;?= htmlspecialchars($l["cim"]) ?&gt;, &lt;?= $l["ar"] ?&gt; Ft &lt;a href="szerkesztes.php?id=&lt;?= $l["id"] ?&gt;"&gt;szerkesztés&lt;/a&gt;&lt;/p&gt;
+&lt;?php endforeach ?&gt;</code></pre><div class="mfn">szerkesztes.php</div><pre data-f="szerkesztes.php"><code class="language-php">&lt;?php
+require_once "functions.php";
+$lemezek = betolt("lemezek.json");
+$lemez = keresId($lemezek, (int) ($_GET["id"] ?? 0));
+if ($lemez === null) { http_response_code(404); exit("Nincs ilyen lemez."); }
+
+$adat = $lemez;                                             // GET: a tárolt értékek
+$hibak = [];
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $adat = ["cim" =&gt; trim($_POST["cim"] ?? ""), "ar" =&gt; trim($_POST["ar"] ?? "")];      // POST: a beírtak
+    if ($adat["cim"] === "") $hibak["cim"] = "A cím kötelező.";
+    if (filter_var($adat["ar"], FILTER_VALIDATE_INT) === false) $hibak["ar"] = "Az ár egész szám legyen.";
+
+    if (!$hibak) {
+        ment("lemezek.json", cserelId($lemezek, $lemez["id"], ["cim" =&gt; $adat["cim"], "ar" =&gt; (int) $adat["ar"]]));
+        header("Location: index.php");
+        exit;
+    }
+}
+?&gt;
+&lt;h1&gt;Szerkesztés&lt;/h1&gt;
+&lt;form method="post"&gt;
+    &lt;p&gt;&lt;input name="cim" value="&lt;?= htmlspecialchars($adat["cim"]) ?&gt;"&gt; &lt;?= $hibak["cim"] ?? "" ?&gt;&lt;/p&gt;
+    &lt;p&gt;&lt;input name="ar" value="&lt;?= htmlspecialchars($adat["ar"]) ?&gt;"&gt; &lt;?= $hibak["ar"] ?? "" ?&gt;&lt;/p&gt;
+    &lt;button&gt;Mentés&lt;/button&gt; &lt;a href="index.php"&gt;Mégse&lt;/a&gt;
+&lt;/form&gt;</code></pre><div class="mfn">functions.php</div><pre data-f="functions.php"><code class="language-php">&lt;?php
+
+// Az adott azonosítójú elem megkapja az új értékeket, a többi mezője megmarad
+function cserelId(array $lista, int $id, array $uj): array {
+    return array_map(fn($elem) =&gt; $elem["id"] === $id ? [...$elem, ...$uj] : $elem, $lista);
+}
+
+function keresId(array $lista, ?int $id): ?array {
+    foreach ($lista as $elem) {
+        if ($elem["id"] === $id) return $elem;
+    }
+    return null;
+}
+
+function betolt(string $fajl): array {
+    if (!file_exists($fajl)) return [];
+    return json_decode(file_get_contents($fajl), true, 512, JSON_THROW_ON_ERROR);
+}
+
+function ment(string $fajl, array $adatok): void {
+    $json = json_encode($adatok, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    file_put_contents($fajl, $json, LOCK_EX);
+}</code></pre><div class="mfn">lemezek.json</div><pre data-f="lemezek.json"><code class="language-javascript">[
+    {"id": 7, "cim": "Forgószél", "ar": 6990, "dalok": ["Forgószél", "Csend"]},
+    {"id": 9, "cim": "Kék óra", "ar": 5490, "dalok": ["Kék óra", "Lámpák", "Hazafelé"]}
+]</code></pre></div><div class="eri" data-nez="b"><pre>&lt;h1&gt;Szerkesztés&lt;/h1&gt;
+&lt;form method="post"&gt;
+    &lt;p&gt;&lt;input name="cim" value="Kék óra"&gt; &lt;/p&gt;
+    &lt;p&gt;&lt;input name="ar" value="5490"&gt; &lt;/p&gt;
+    &lt;button&gt;Mentés&lt;/button&gt; &lt;a href="index.php"&gt;Mégse&lt;/a&gt;
+&lt;/form&gt;
+</pre></div></div>
+<p>Írd át a Kék óra árát, mentsd el, és nézd meg a <b>Fájlok</b> fület: a dalok megmaradtak, pedig az űrlapban nem is szerepeltek.</p>
+<h3>Három csapda</h3>
+<ol>
+<li><b>Felülírás helyett összeolvasztás.</b> Ha a cserénél egyszerűen az űrlap adatait tennéd a régi elem helyére, minden más mezője (azonosító, dalok, borító) elveszne. A <code>[...$elem, ...$uj]</code> csak a megadott kulcsokat cseréli.</li>
+<li><b>A <code>foreach</code> másolatot ad.</b> Az alábbi bal oldali program lefut, hibát sem ad, és nem változtat meg semmit.</li>
+<li><b>Az azonosító a címből jön, nem az űrlapból.</b> Egy <code>&lt;input type="hidden" name="id"&gt;</code> mezőt a látogató átírhat, és akkor más elem módosulna, mint amelyiket betöltöttél. Egyetlen forrás legyen.</li>
+</ol>
+<div class="pair">
+<div><div class="cb fut"><div class="fn"><span class="tag bad">a másolat változik</span></div><pre><code class="language-php">&lt;?php
+$lemezek = [["id" =&gt; 7, "ar" =&gt; 6990], ["id" =&gt; 9, "ar" =&gt; 5490]];
+
+foreach ($lemezek as $l) {
+    if ($l["id"] === 9) $l["ar"] = 4990;
+}
+echo json_encode($lemezek);</code></pre></div><div class="eri" data-nez="f"><pre>[{"id":7,"ar":6990},{"id":9,"ar":5490}]</pre></div></div>
+<div><div class="cb fut"><div class="fn"><span class="tag ok">a tömb változik</span></div><pre><code class="language-php">&lt;?php
+$lemezek = [["id" =&gt; 7, "ar" =&gt; 6990], ["id" =&gt; 9, "ar" =&gt; 5490]];
+
+foreach ($lemezek as $i =&gt; $l) {
+    if ($l["id"] === 9) $lemezek[$i]["ar"] = 4990;
+}
+echo json_encode($lemezek);</code></pre></div><div class="eri" data-nez="f"><pre>[{"id":7,"ar":6990},{"id":9,"ar":4990}]</pre></div></div>
+</div>
+<p>C#-ban az osztályok példányai hivatkozások, ott a bal oldali megoldás is működne. A PHP tömbje érték, ezért a kulcson át kell hozzányúlni (4. rész).</p>
+<div class="gy"><h4><span>Gyakorlat 13.4</span>Kész is, meg nem is</h4>
+<p>A lista minden sorában van egy gomb, amely POST-tal elküldi a teendő azonosítóját (<code>id</code>). A kérésre fordítsd meg a teendő <code>kesz</code> értékét, mentsd el, és irányíts vissza az <code>index.php</code> oldalra. Ismeretlen azonosítónál is irányíts vissza, mentés nélkül.</p>
+<p class="mcim">Így működjön. Próbáld ki, ez a minta él:</p><div class="eri" data-kod="{&quot;kod&quot;: &quot;// ===== index.php =====\n&lt;?php\n$teendok = json_decode(file_get_contents(\&quot;teendok.json\&quot;), true);\n\nif ($_SERVER[\&quot;REQUEST_METHOD\&quot;] === \&quot;POST\&quot;) {\n    $id = (int) ($_POST[\&quot;id\&quot;] ?? 0);\n    foreach ($teendok as $i =&gt; $t) {\n        if ($t[\&quot;id\&quot;] === $id) {\n            $teendok[$i][\&quot;kesz\&quot;] = !$t[\&quot;kesz\&quot;];\n            file_put_contents(\&quot;teendok.json\&quot;, json_encode($teendok, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);\n        }\n    }\n    header(\&quot;Location: index.php\&quot;);\n    exit;\n}\n?&gt;\n&lt;?php foreach ($teendok as $t): ?&gt;\n    &lt;form method=\&quot;post\&quot;&gt;\n        &lt;button name=\&quot;id\&quot; value=\&quot;&lt;?= $t[\&quot;id\&quot;] ?&gt;\&quot;&gt;&lt;?= $t[\&quot;kesz\&quot;] ? \&quot;✓\&quot; : \&quot;○\&quot; ?&gt;&lt;/button&gt;\n        &lt;?= htmlspecialchars($t[\&quot;szoveg\&quot;]) ?&gt;\n    &lt;/form&gt;\n&lt;?php endforeach ?&gt;\n// ===== teendok.json =====\n[\n    {\&quot;id\&quot;: 2, \&quot;szoveg\&quot;: \&quot;Számtan házi\&quot;, \&quot;kesz\&quot;: true},\n    {\&quot;id\&quot;: 5, \&quot;szoveg\&quot;: \&quot;Tej &amp; kenyér\&quot;, \&quot;kesz\&quot;: false}\n]&quot;, &quot;ker&quot;: {}}" data-nez="b"><pre>    &lt;form method="post"&gt;
+        &lt;button name="id" value="2"&gt;✓&lt;/button&gt;
+        Számtan házi    &lt;/form&gt;
+    &lt;form method="post"&gt;
+        &lt;button name="id" value="5"&gt;○&lt;/button&gt;
+        Tej &amp;amp; kenyér    &lt;/form&gt;
+</pre></div>
+<div id="ird4"></div>
+<details><summary>Tipp</summary>
+<p>Ellentettje: <code>!$t["kesz"]</code>. A mentés maradjon a feltételen belül: a fájl csak akkor íródjon újra, ha tényleg megváltozott valami.</p>
+</details>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut mf"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php
+$teendok = json_decode(file_get_contents("teendok.json"), true);
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $id = (int) ($_POST["id"] ?? 0);
+    foreach ($teendok as $i =&gt; $t) {
+        if ($t["id"] === $id) {
+            $teendok[$i]["kesz"] = !$t["kesz"];
+            file_put_contents("teendok.json", json_encode($teendok, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
+        }
+    }
+    header("Location: index.php");
+    exit;
+}
+?&gt;
+&lt;?php foreach ($teendok as $t): ?&gt;
+    &lt;form method="post"&gt;
+        &lt;button name="id" value="&lt;?= $t["id"] ?&gt;"&gt;&lt;?= $t["kesz"] ? "✓" : "○" ?&gt;&lt;/button&gt;
+        &lt;?= htmlspecialchars($t["szoveg"]) ?&gt;
+    &lt;/form&gt;
+&lt;?php endforeach ?&gt;</code></pre><div class="mfn">teendok.json</div><pre data-f="teendok.json"><code class="language-javascript">[
+    {"id": 2, "szoveg": "Számtan házi", "kesz": true},
+    {"id": 5, "szoveg": "Tej &amp; kenyér", "kesz": false}
+]</code></pre></div></div>
+</details>
+</div>
+<div class="gy"><h4><span>Gyakorlat 13.5</span>Árcímke átírása</h4>
+<p>A <code>szerkesztes.php?id=…</code> oldal űrlapjában egyetlen mező van: <code>ar</code>. Megnyitáskor a mostani ár álljon benne. Küldéskor csak 1 és 99 999 közötti egész számot fogadj el: ekkor ments, és irányíts az <code>index.php</code> oldalra. Különben maradjon az űrlap a beírt értékkel, alatta: <code>&lt;p&gt;Hibás ár.&lt;/p&gt;</code>. Az azonosító mindig létezik, ezzel most nem kell foglalkoznod.</p>
+<p class="mcim">Így működjön. Próbáld ki, ez a minta él:</p><div class="eri" data-kod="{&quot;kod&quot;: &quot;// ===== index.php =====\n&lt;?php foreach (json_decode(file_get_contents(\&quot;aruk.json\&quot;), true) as $a): ?&gt;\n    &lt;p&gt;&lt;?= htmlspecialchars($a[\&quot;nev\&quot;]) ?&gt;: &lt;?= $a[\&quot;ar\&quot;] ?&gt; Ft &lt;a href=\&quot;szerkesztes.php?id=&lt;?= $a[\&quot;id\&quot;] ?&gt;\&quot;&gt;átírom&lt;/a&gt;&lt;/p&gt;\n&lt;?php endforeach ?&gt;\n// ===== szerkesztes.php =====\n&lt;?php\n$aruk = json_decode(file_get_contents(\&quot;aruk.json\&quot;), true);\n\n// A helye kell, mert vissza is írunk ugyanoda\n$hely = array_search((int) ($_GET[\&quot;id\&quot;] ?? 0), array_column($aruk, \&quot;id\&quot;), true);\n$ar = $aruk[$hely][\&quot;ar\&quot;];\n$hiba = false;\n\nif ($_SERVER[\&quot;REQUEST_METHOD\&quot;] === \&quot;POST\&quot;) {\n    $ar = trim($_POST[\&quot;ar\&quot;] ?? \&quot;\&quot;);\n    $szam = filter_var($ar, FILTER_VALIDATE_INT);\n\n    if ($szam !== false &amp;&amp; $szam &gt;= 1 &amp;&amp; $szam &lt;= 99999) {\n        $aruk[$hely][\&quot;ar\&quot;] = $szam;\n        file_put_contents(\&quot;aruk.json\&quot;, json_encode($aruk, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);\n        header(\&quot;Location: index.php\&quot;);\n        exit;\n    }\n    $hiba = true;\n}\n?&gt;\n&lt;form method=\&quot;post\&quot;&gt;\n    &lt;input name=\&quot;ar\&quot; value=\&quot;&lt;?= htmlspecialchars($ar) ?&gt;\&quot;&gt;\n    &lt;button&gt;Mentés&lt;/button&gt;\n&lt;/form&gt;\n&lt;?php if ($hiba): ?&gt;\n    &lt;p&gt;Hibás ár.&lt;/p&gt;\n&lt;?php endif ?&gt;\n// ===== aruk.json =====\n[\n    {\&quot;id\&quot;: 1, \&quot;nev\&quot;: \&quot;Bögre\&quot;, \&quot;ar\&quot;: 2500, \&quot;szin\&quot;: \&quot;kék\&quot;},\n    {\&quot;id\&quot;: 2, \&quot;nev\&quot;: \&quot;Füzet &amp; toll\&quot;, \&quot;ar\&quot;: 1290, \&quot;szin\&quot;: \&quot;piros\&quot;}\n]&quot;, &quot;ker&quot;: {}}" data-nez="b"><pre>    &lt;p&gt;Bögre: 2500 Ft &lt;a href="szerkesztes.php?id=1"&gt;átírom&lt;/a&gt;&lt;/p&gt;
+    &lt;p&gt;Füzet &amp;amp; toll: 1290 Ft &lt;a href="szerkesztes.php?id=2"&gt;átírom&lt;/a&gt;&lt;/p&gt;
+</pre></div>
+<p class="mcim">Erre a kérésre: szerkesztes.php?id=2</p><div class="eri" data-kod="{&quot;kod&quot;: &quot;// ===== index.php =====\n&lt;?php foreach (json_decode(file_get_contents(\&quot;aruk.json\&quot;), true) as $a): ?&gt;\n    &lt;p&gt;&lt;?= htmlspecialchars($a[\&quot;nev\&quot;]) ?&gt;: &lt;?= $a[\&quot;ar\&quot;] ?&gt; Ft &lt;a href=\&quot;szerkesztes.php?id=&lt;?= $a[\&quot;id\&quot;] ?&gt;\&quot;&gt;átírom&lt;/a&gt;&lt;/p&gt;\n&lt;?php endforeach ?&gt;\n// ===== szerkesztes.php =====\n&lt;?php\n$aruk = json_decode(file_get_contents(\&quot;aruk.json\&quot;), true);\n\n// A helye kell, mert vissza is írunk ugyanoda\n$hely = array_search((int) ($_GET[\&quot;id\&quot;] ?? 0), array_column($aruk, \&quot;id\&quot;), true);\n$ar = $aruk[$hely][\&quot;ar\&quot;];\n$hiba = false;\n\nif ($_SERVER[\&quot;REQUEST_METHOD\&quot;] === \&quot;POST\&quot;) {\n    $ar = trim($_POST[\&quot;ar\&quot;] ?? \&quot;\&quot;);\n    $szam = filter_var($ar, FILTER_VALIDATE_INT);\n\n    if ($szam !== false &amp;&amp; $szam &gt;= 1 &amp;&amp; $szam &lt;= 99999) {\n        $aruk[$hely][\&quot;ar\&quot;] = $szam;\n        file_put_contents(\&quot;aruk.json\&quot;, json_encode($aruk, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);\n        header(\&quot;Location: index.php\&quot;);\n        exit;\n    }\n    $hiba = true;\n}\n?&gt;\n&lt;form method=\&quot;post\&quot;&gt;\n    &lt;input name=\&quot;ar\&quot; value=\&quot;&lt;?= htmlspecialchars($ar) ?&gt;\&quot;&gt;\n    &lt;button&gt;Mentés&lt;/button&gt;\n&lt;/form&gt;\n&lt;?php if ($hiba): ?&gt;\n    &lt;p&gt;Hibás ár.&lt;/p&gt;\n&lt;?php endif ?&gt;\n// ===== aruk.json =====\n[\n    {\&quot;id\&quot;: 1, \&quot;nev\&quot;: \&quot;Bögre\&quot;, \&quot;ar\&quot;: 2500, \&quot;szin\&quot;: \&quot;kék\&quot;},\n    {\&quot;id\&quot;: 2, \&quot;nev\&quot;: \&quot;Füzet &amp; toll\&quot;, \&quot;ar\&quot;: 1290, \&quot;szin\&quot;: \&quot;piros\&quot;}\n]&quot;, &quot;ker&quot;: {&quot;uri&quot;: &quot;szerkesztes.php?id=2&quot;, &quot;metodus&quot;: &quot;GET&quot;, &quot;post&quot;: &quot;&quot;}}" data-nez="b"><pre>&lt;form method="post"&gt;
+    &lt;input name="ar" value="1290"&gt;
+    &lt;button&gt;Mentés&lt;/button&gt;
+&lt;/form&gt;
+</pre></div>
+<div id="ird5" data-ful="szerkesztes.php"></div>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut mf" data-ful="szerkesztes.php"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php foreach (json_decode(file_get_contents("aruk.json"), true) as $a): ?&gt;
+    &lt;p&gt;&lt;?= htmlspecialchars($a["nev"]) ?&gt;: &lt;?= $a["ar"] ?&gt; Ft &lt;a href="szerkesztes.php?id=&lt;?= $a["id"] ?&gt;"&gt;átírom&lt;/a&gt;&lt;/p&gt;
+&lt;?php endforeach ?&gt;</code></pre><div class="mfn">szerkesztes.php</div><pre data-f="szerkesztes.php"><code class="language-php">&lt;?php
+$aruk = json_decode(file_get_contents("aruk.json"), true);
+
+// A helye kell, mert vissza is írunk ugyanoda
+$hely = array_search((int) ($_GET["id"] ?? 0), array_column($aruk, "id"), true);
+$ar = $aruk[$hely]["ar"];
+$hiba = false;
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $ar = trim($_POST["ar"] ?? "");
+    $szam = filter_var($ar, FILTER_VALIDATE_INT);
+
+    if ($szam !== false &amp;&amp; $szam &gt;= 1 &amp;&amp; $szam &lt;= 99999) {
+        $aruk[$hely]["ar"] = $szam;
+        file_put_contents("aruk.json", json_encode($aruk, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
+        header("Location: index.php");
+        exit;
+    }
+    $hiba = true;
+}
+?&gt;
+&lt;form method="post"&gt;
+    &lt;input name="ar" value="&lt;?= htmlspecialchars($ar) ?&gt;"&gt;
+    &lt;button&gt;Mentés&lt;/button&gt;
+&lt;/form&gt;
+&lt;?php if ($hiba): ?&gt;
+    &lt;p&gt;Hibás ár.&lt;/p&gt;
+&lt;?php endif ?&gt;</code></pre><div class="mfn">aruk.json</div><pre data-f="aruk.json"><code class="language-javascript">[
+    {"id": 1, "nev": "Bögre", "ar": 2500, "szin": "kék"},
+    {"id": 2, "nev": "Füzet &amp; toll", "ar": 1290, "szin": "piros"}
+]</code></pre></div></div>
+<p>Ha a fájlban az ár idézőjelek közé került, szövegként mentetted: a <code>$szam</code> változót írd vissza, ne az <code>$ar</code>-t.</p>
+</details>
+</div>
+</div></section>
+
+<section class="sec" id="egyszerre" data-toc="5. Ketten egyszerre"><div class="wrap">
+<h2>5. Mi történik, ha ketten szerkesztik?</h2>
+<p class="point">A te gépeden egyedül vagy. Egy élő oldalon egyszerre többen is mentenek.</p>
+<div class="lab" id="egLab"><h4>Próbáld ki: két eladó, egy fájl</h4>
+<style>.egg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:10px 0}.egg>div{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);min-height:5.2em}.egg b{display:block;font-size:13px;color:var(--mute)}.egg code{white-space:pre-wrap}.egg .mo{border-color:var(--teal);border-width:2px;padding:7.5px 11.5px}</style>
+<div class="ctl"><button type="button" class="bt" id="egB">Következő lépés</button> <button type="button" class="bt" id="egU">Elölről</button></div>
+<div class="egg"><div id="eg0"><b>Anna tömbje</b><code></code></div><div id="eg1"><b>lemezek.json</b><code></code></div><div id="eg2"><b>Béla tömbje</b><code></code></div></div><p class="say" id="egS" aria-live="polite" style="min-height:4.6em;margin:0"></p></div>
+<p>A <code>LOCK_EX</code> ezen nem segít: csak azt akadályozza meg, hogy két írás összekeveredjen a fájlban. A beolvasás és a mentés közötti időt nem védi.</p>
+<p>Kis forgalomnál ez ritka, és egy iskolai projektben elfogadható. Éles rendszerben viszont ez a fő oka annak, hogy az adatok adatbázisba kerülnek: ott egyetlen sort módosítasz, nem az egész fájlt írod felül (18–19. rész).</p>
+<div class="tbl"><table class="stack"><thead><tr><th></th><th>JSON-fájl</th><th>Adatbázis</th></tr></thead><tbody>
+<tr><td>Módosításkor mit írunk?</td><td>mindig a teljes fájlt</td><td>csak az érintett sort</td></tr>
+<tr><td>Keresés</td><td>mindent beolvas, aztán válogat</td><td>csak a találatokat adja vissza</td></tr>
+<tr><td>Egyszerre többen</td><td>elveszhet a módosítás</td><td>kezeli</td></tr>
+<tr><td>Azonosító</td><td>neked kell kiszámolni</td><td>magától növekszik</td></tr>
+<tr><td>Mikor jó?</td><td>beállítások, kevés adat, kevés író</td><td>minden más</td></tr>
+</tbody></table></div>
+<div class="note warn"><p><b>Az oldaladat most bárki szerkesztheti.</b> A <code>torles.php</code> címét elég kitalálni. A bejelentkezés a 15. részben jön, addig a szerkesztő oldalakat csak a saját gépeden használd.</p></div>
+</div></section>
+
+<section class="sec" id="pelda" data-toc="6. Teljes példa"><div class="wrap">
+<h2>6. Teljes példa: a Lemezbolt szerkeszthető készlete</h2>
+<p class="point">Lista, felvétel, szerkesztés, törlés. Az angol neve CRUD: create, read, update, delete.</p>
+<div><div class="cb fut mf"><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php
+require_once "functions.php";
+$lemezek = betolt("lemezek.json");
+$uzenet = UZENETEK[szoveg($_GET, "kesz")] ?? "";
+
+$oldalcim = "Készlet";
+require "fejlec.php";
+?&gt;
+
+&lt;?php if ($uzenet !== ""): ?&gt;
+    &lt;div class="alert alert-success"&gt;&lt;?= $uzenet ?&gt;&lt;/div&gt;
+&lt;?php endif ?&gt;
+
+&lt;div class="d-flex justify-content-between align-items-center mb-3"&gt;
+    &lt;h1 class="h3 mb-0"&gt;Készlet&lt;/h1&gt;
+    &lt;a class="btn btn-dark" href="uj.php"&gt;+ Új lemez&lt;/a&gt;
+&lt;/div&gt;
+
+&lt;?php if (!$lemezek): ?&gt;
+    &lt;div class="alert alert-info"&gt;Még nincs egyetlen lemez sem.&lt;/div&gt;
+&lt;?php endif ?&gt;
+&lt;table class="table bg-white align-middle"&gt;
+    &lt;?php foreach ($lemezek as $l): ?&gt;
+        &lt;tr&gt;
+            &lt;td&gt;&lt;b&gt;&lt;?= e($l["cim"]) ?&gt;&lt;/b&gt;&lt;br&gt;&lt;small&gt;&lt;?= e($l["eloado"]) ?&gt;, &lt;?= $l["ev"] ?&gt;&lt;/small&gt;&lt;/td&gt;
+            &lt;td&gt;&lt;?= e(implode(", ", $l["mufajok"])) ?&gt;&lt;/td&gt;
+            &lt;td class="text-end"&gt;&lt;?= arFt($l["ar"]) ?&gt;&lt;/td&gt;
+            &lt;td class="text-end"&gt;
+                &lt;a class="btn btn-sm btn-outline-dark" href="szerkesztes.php?id=&lt;?= $l["id"] ?&gt;"&gt;Szerkesztés&lt;/a&gt;
+                &lt;a class="btn btn-sm btn-outline-danger" href="torles.php?id=&lt;?= $l["id"] ?&gt;"&gt;Törlés&lt;/a&gt;
+            &lt;/td&gt;
+        &lt;/tr&gt;
+    &lt;?php endforeach ?&gt;
+&lt;/table&gt;
+
+&lt;?php require "lablec.php" ?&gt;</code></pre><div class="mfn">uj.php</div><pre data-f="uj.php"><code class="language-php">&lt;?php
+require_once "functions.php";
+$lemezek = betolt("lemezek.json");
+$adat = URES_LEMEZ;
+$hibak = [];
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $adat = lemezUrlapbol($_POST);
+    $hibak = ellenoriz($adat, $lemezek);
+
+    if (!$hibak) {
+        $lemezek[] = ["id" =&gt; kovetkezoId($lemezek), ...mentheto($adat)];
+        ment("lemezek.json", $lemezek);
+        header("Location: index.php?kesz=felvetel");
+        exit;
+    }
+}
+
+$oldalcim = "Új lemez";
+require "fejlec.php";
+require "urlap.php";
+require "lablec.php";</code></pre><div class="mfn">szerkesztes.php</div><pre data-f="szerkesztes.php"><code class="language-php">&lt;?php
+require_once "functions.php";
+$lemezek = betolt("lemezek.json");
+$lemez = keresId($lemezek, egesz($_GET, "id"));
+if ($lemez === null) {
+    require "404.php";
+    exit;
+}
+$adat = $lemez;
+$hibak = [];
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $adat = lemezUrlapbol($_POST);
+    $hibak = ellenoriz($adat, $lemezek, $lemez["id"]);
+
+    if (!$hibak) {
+        ment("lemezek.json", cserelId($lemezek, $lemez["id"], mentheto($adat)));
+        header("Location: index.php?kesz=szerkesztes");
+        exit;
+    }
+}
+
+$oldalcim = "Szerkesztés: " . $lemez["cim"];
+require "fejlec.php";
+require "urlap.php";
+require "lablec.php";</code></pre><div class="mfn">torles.php</div><pre data-f="torles.php"><code class="language-php">&lt;?php
+require_once "functions.php";
+$lemezek = betolt("lemezek.json");
+$lemez = keresId($lemezek, egesz($_GET, "id"));
+if ($lemez === null) {
+    require "404.php";
+    exit;
+}
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    ment("lemezek.json", torolId($lemezek, $lemez["id"]));
+    header("Location: index.php?kesz=torles");
+    exit;
+}
+
+$oldalcim = "Törlés";
+require "fejlec.php";
+?&gt;
+
+&lt;h1 class="h3"&gt;Biztosan törlöd?&lt;/h1&gt;
+&lt;p&gt;&lt;b&gt;&lt;?= e($lemez["cim"]) ?&gt;&lt;/b&gt;, &lt;?= e($lemez["eloado"]) ?&gt;&lt;/p&gt;
+&lt;form method="post"&gt;
+    &lt;button class="btn btn-danger"&gt;Igen, törlöm&lt;/button&gt;
+    &lt;a class="btn btn-outline-secondary" href="index.php"&gt;Mégsem&lt;/a&gt;
+&lt;/form&gt;
+
+&lt;?php require "lablec.php" ?&gt;</code></pre><div class="mfn">urlap.php</div><pre data-f="urlap.php"><code class="language-php">&lt;?php /* Az uj.php és a szerkesztes.php közös űrlapja. Ezeket kapja: $oldalcim, $adat, $hibak */ ?&gt;
+
+&lt;h1 class="h3"&gt;&lt;?= e($oldalcim) ?&gt;&lt;/h1&gt;
+&lt;form method="post" novalidate class="row g-3"&gt;
+    &lt;?php foreach (["cim" =&gt; "Cím", "eloado" =&gt; "Előadó", "ev" =&gt; "Kiadás éve", "ar" =&gt; "Ár (Ft)"] as $mezo =&gt; $felirat): ?&gt;
+        &lt;div class="col-sm-6"&gt;
+            &lt;label class="form-label" for="&lt;?= $mezo ?&gt;"&gt;&lt;?= $felirat ?&gt;&lt;/label&gt;
+            &lt;input class="form-control&lt;?= hibaOsztaly($hibak, $mezo) ?&gt;" id="&lt;?= $mezo ?&gt;" name="&lt;?= $mezo ?&gt;" value="&lt;?= e($adat[$mezo]) ?&gt;"&gt;
+            &lt;?= hibaUzenet($hibak, $mezo) ?&gt;
+        &lt;/div&gt;
+    &lt;?php endforeach ?&gt;
+    &lt;div class="col-12"&gt;
+        &lt;div class="&lt;?= hibaOsztaly($hibak, "mufajok") ?&gt;"&gt;
+            &lt;?php foreach (MUFAJOK as $m): ?&gt;
+                &lt;label class="me-3"&gt;&lt;input type="checkbox" name="mufajok[]" value="&lt;?= $m ?&gt;" &lt;?= in_array($m, $adat["mufajok"]) ? "checked" : "" ?&gt;&gt; &lt;?= $m ?&gt;&lt;/label&gt;
+            &lt;?php endforeach ?&gt;
+        &lt;/div&gt;
+        &lt;?= hibaUzenet($hibak, "mufajok") ?&gt;
+    &lt;/div&gt;
+    &lt;div class="col-12"&gt;
+        &lt;button class="btn btn-dark"&gt;Mentés&lt;/button&gt;
+        &lt;a class="btn btn-outline-secondary" href="index.php"&gt;Mégse&lt;/a&gt;
+    &lt;/div&gt;
+&lt;/form&gt;</code></pre><div class="mfn">functions.php</div><pre data-f="functions.php"><code class="language-php">&lt;?php
+
+const MUFAJOK = ["blues", "jazz", "pop", "rock"];
+const URES_LEMEZ = ["cim" =&gt; "", "eloado" =&gt; "", "ev" =&gt; "", "ar" =&gt; "", "mufajok" =&gt; []];
+const UZENETEK = [
+    "felvetel" =&gt; "Az új lemez bekerült a készletbe.",
+    "szerkesztes" =&gt; "A módosítást elmentettük.",
+    "torles" =&gt; "A lemezt töröltük.",
+];
+
+// ---------- Kiírás ----------
+
+function e(?string $szoveg): string {
+    return htmlspecialchars($szoveg ?? "");
+}
+
+function arFt(float $ar): string {
+    return number_format($ar, 0, ",", " ") . " Ft";
+}
+
+function hibaOsztaly(array $hibak, string $mezo): string {
+    return isset($hibak[$mezo]) ? " is-invalid" : "";
+}
+
+function hibaUzenet(array $hibak, string $mezo): string {
+    return isset($hibak[$mezo]) ? '&lt;div class="invalid-feedback"&gt;' . e($hibak[$mezo]) . "&lt;/div&gt;" : "";
+}
+
+// ---------- Fájl ----------
+
+function betolt(string $fajl): array {
+    if (!file_exists($fajl)) return [];
+    return json_decode(file_get_contents($fajl), true, 512, JSON_THROW_ON_ERROR);
+}
+
+function ment(string $fajl, array $adatok): void {
+    $json = json_encode($adatok, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    file_put_contents($fajl, $json, LOCK_EX);
+}
+
+// ---------- Műveletek egy listán ----------
+
+function keresId(array $lista, ?int $id): ?array {
+    foreach ($lista as $elem) {
+        if ($elem["id"] === $id) return $elem;
+    }
+    return null;
+}
+
+function kovetkezoId(array $lista): int {
+    return max([0, ...array_column($lista, "id")]) + 1;
+}
+
+function cserelId(array $lista, int $id, array $uj): array {
+    return array_map(fn($elem) =&gt; $elem["id"] === $id ? [...$elem, ...$uj] : $elem, $lista);
+}
+
+function torolId(array $lista, int $id): array {
+    return array_values(array_filter($lista, fn($elem) =&gt; $elem["id"] !== $id));
+}
+
+// ---------- Beérkező adatok ----------
+
+function szoveg(array $honnan, string $nev): string {
+    $ertek = $honnan[$nev] ?? "";
+    return is_string($ertek) ? trim($ertek) : "";
+}
+
+function egesz(array $honnan, string $nev): ?int {
+    $szam = filter_var(szoveg($honnan, $nev), FILTER_VALIDATE_INT);
+    return $szam === false ? null : $szam;
+}
+
+function lemezUrlapbol(array $post): array {
+    $adat = [];
+    foreach (["cim", "eloado", "ev", "ar"] as $mezo) {
+        $adat[$mezo] = szoveg($post, $mezo);
+    }
+    $jeloltek = $post["mufajok"] ?? [];
+    $adat["mufajok"] = is_array($jeloltek) ? array_values(array_intersect(MUFAJOK, $jeloltek)) : [];
+    return $adat;
+}
+
+// Ellenőrzés után: a számok valódi számok legyenek a fájlban
+function mentheto(array $adat): array {
+    return [...$adat, "ev" =&gt; (int) $adat["ev"], "ar" =&gt; (int) $adat["ar"]];
+}
+
+// $sajatId: szerkesztéskor a lemez önmagával ne ütközzön
+function ellenoriz(array $adat, array $lemezek, ?int $sajatId = null): array {
+    $hibak = [];
+    $ideiEv = (int) date("Y");
+    $ev = egesz($adat, "ev");
+    $ar = egesz($adat, "ar");
+
+    if ($adat["cim"] === "") $hibak["cim"] = "A cím kötelező.";
+    elseif (mb_strlen($adat["cim"]) &gt; 50) $hibak["cim"] = "A cím legfeljebb 50 karakter lehet.";
+    if ($adat["eloado"] === "") $hibak["eloado"] = "Az előadó kötelező.";
+    if ($ev === null || $ev &lt; 1950 || $ev &gt; $ideiEv) $hibak["ev"] = "Az év 1950 és $ideiEv közé essen.";
+    if ($ar === null || $ar &lt; 500 || $ar &gt; 50000) $hibak["ar"] = "Az ár 500 és 50 000 Ft közötti egész szám legyen.";
+    if (!$adat["mufajok"]) $hibak["mufajok"] = "Jelölj be legalább egy műfajt!";
+
+    $kulcs = fn($l) =&gt; mb_strtolower($l["cim"] . "|" . $l["eloado"]);
+    foreach ($lemezek as $l) {
+        if ($l["id"] !== $sajatId &amp;&amp; $kulcs($l) === $kulcs($adat)) $hibak["cim"] = "Ez a lemez már szerepel a listában.";
+    }
+    return $hibak;
+}</code></pre><div class="mfn">404.php</div><pre data-f="404.php"><code class="language-php">&lt;?php
+require_once "functions.php";
+http_response_code(404);
+
+$oldalcim = "Nincs ilyen oldal";
+require "fejlec.php";
+?&gt;
+
+&lt;h1 class="h3"&gt;Ezt nem találjuk&lt;/h1&gt;
+&lt;p&gt;Lehet, hogy a lemezt közben már törölték.&lt;/p&gt;
+&lt;p&gt;&lt;a class="btn btn-dark" href="index.php"&gt;Vissza a készlethez&lt;/a&gt;&lt;/p&gt;
+
+&lt;?php require "lablec.php" ?&gt;</code></pre><div class="mfn">fejlec.php</div><pre data-f="fejlec.php"><code class="language-php">&lt;!DOCTYPE html&gt;
+&lt;html lang="hu"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+    &lt;title&gt;&lt;?= e($oldalcim ?? "Üdvözlünk") ?&gt; – Lemezbolt&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body class="bg-light"&gt;
+    &lt;nav class="navbar navbar-dark bg-dark mb-4"&gt;
+        &lt;div class="container"&gt;&lt;a class="navbar-brand" href="index.php"&gt;Lemezbolt&lt;/a&gt;&lt;/div&gt;
+    &lt;/nav&gt;
+    &lt;main class="container"&gt;</code></pre><div class="mfn">lablec.php</div><pre data-f="lablec.php"><code class="language-php">    &lt;/main&gt;
+    &lt;footer class="container text-body-secondary border-top mt-4 py-3"&gt;Lemezbolt, Győr&lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre><div class="mfn">lemezek.json</div><pre data-f="lemezek.json"><code class="language-javascript">[
+    {"id": 3, "cim": "Éjjeli járat", "eloado": "Holdfény Expressz", "ev": 2024, "ar": 5990, "mufajok": ["rock", "blues"]},
+    {"id": 7, "cim": "Forgószél", "eloado": "Szélmalom", "ev": 2023, "ar": 6990, "mufajok": ["pop", "rock"]},
+    {"id": 9, "cim": "Kék óra", "eloado": "Holdfény Expressz", "ev": 2026, "ar": 5490, "mufajok": ["blues"]},
+    {"id": 12, "cim": "Az \"utolsó\" villamos", "eloado": "O'Hara &amp; Társai", "ev": 2024, "ar": 4990, "mufajok": ["rock"]}
+]</code></pre></div><div class="eri" data-nez="b"><pre>&lt;!DOCTYPE html&gt;
+&lt;html lang="hu"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+    &lt;title&gt;Készlet – Lemezbolt&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body class="bg-light"&gt;
+    &lt;nav class="navbar navbar-dark bg-dark mb-4"&gt;
+        &lt;div class="container"&gt;&lt;a class="navbar-brand" href="index.php"&gt;Lemezbolt&lt;/a&gt;&lt;/div&gt;
+    &lt;/nav&gt;
+    &lt;main class="container"&gt;
+
+
+&lt;div class="d-flex justify-content-between align-items-center mb-3"&gt;
+    &lt;h1 class="h3 mb-0"&gt;Készlet&lt;/h1&gt;
+    &lt;a class="btn btn-dark" href="uj.php"&gt;+ Új lemez&lt;/a&gt;
+&lt;/div&gt;
+
+&lt;table class="table bg-white align-middle"&gt;
+            &lt;tr&gt;
+            &lt;td&gt;&lt;b&gt;Éjjeli járat&lt;/b&gt;&lt;br&gt;&lt;small&gt;Holdfény Expressz, 2024&lt;/small&gt;&lt;/td&gt;
+            &lt;td&gt;rock, blues&lt;/td&gt;
+            &lt;td class="text-end"&gt;5 990 Ft&lt;/td&gt;
+            &lt;td class="text-end"&gt;
+                &lt;a class="btn btn-sm btn-outline-dark" href="szerkesztes.php?id=3"&gt;Szerkesztés&lt;/a&gt;
+                &lt;a class="btn btn-sm btn-outline-danger" href="torles.php?id=3"&gt;Törlés&lt;/a&gt;
+            &lt;/td&gt;
+        &lt;/tr&gt;
+            &lt;tr&gt;
+            &lt;td&gt;&lt;b&gt;Forgószél&lt;/b&gt;&lt;br&gt;&lt;small&gt;Szélmalom, 2023&lt;/small&gt;&lt;/td&gt;
+            &lt;td&gt;pop, rock&lt;/td&gt;
+            &lt;td class="text-end"&gt;6 990 Ft&lt;/td&gt;
+            &lt;td class="text-end"&gt;
+                &lt;a class="btn btn-sm btn-outline-dark" href="szerkesztes.php?id=7"&gt;Szerkesztés&lt;/a&gt;
+                &lt;a class="btn btn-sm btn-outline-danger" href="torles.php?id=7"&gt;Törlés&lt;/a&gt;
+            &lt;/td&gt;
+        &lt;/tr&gt;
+            &lt;tr&gt;
+            &lt;td&gt;&lt;b&gt;Kék óra&lt;/b&gt;&lt;br&gt;&lt;small&gt;Holdfény Expressz, 2026&lt;/small&gt;&lt;/td&gt;
+            &lt;td&gt;blues&lt;/td&gt;
+            &lt;td class="text-end"&gt;5 490 Ft&lt;/td&gt;
+            &lt;td class="text-end"&gt;
+                &lt;a class="btn btn-sm btn-outline-dark" href="szerkesztes.php?id=9"&gt;Szerkesztés&lt;/a&gt;
+                &lt;a class="btn btn-sm btn-outline-danger" href="torles.php?id=9"&gt;Törlés&lt;/a&gt;
+            &lt;/td&gt;
+        &lt;/tr&gt;
+            &lt;tr&gt;
+            &lt;td&gt;&lt;b&gt;Az &amp;quot;utolsó&amp;quot; villamos&lt;/b&gt;&lt;br&gt;&lt;small&gt;O&amp;#039;Hara &amp;amp; Társai, 2024&lt;/small&gt;&lt;/td&gt;
+            &lt;td&gt;rock&lt;/td&gt;
+            &lt;td class="text-end"&gt;4 990 Ft&lt;/td&gt;
+            &lt;td class="text-end"&gt;
+                &lt;a class="btn btn-sm btn-outline-dark" href="szerkesztes.php?id=12"&gt;Szerkesztés&lt;/a&gt;
+                &lt;a class="btn btn-sm btn-outline-danger" href="torles.php?id=12"&gt;Törlés&lt;/a&gt;
+            &lt;/td&gt;
+        &lt;/tr&gt;
+    &lt;/table&gt;
+
+    &lt;/main&gt;
+    &lt;footer class="container text-body-secondary border-top mt-4 py-3"&gt;Lemezbolt, Győr&lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</pre></div></div>
+<p>Próbáld végig mindhárom műveletet, közben figyeld a <b>Fájlok</b> és a <b>Kérés</b> nézetet. Törölj egy lemezt, aztán a címsorba írd be újra a <code>torles.php?id=…</code> címet: 404 lesz a válasz.</p>
+<ul>
+<li><b>Az <code>urlap.php</code> nem tudja, kinek dolgozik.</b> Három változót kap, és megjeleníti őket. A felvétel és a szerkesztés között csak a két rövid oldal tesz különbséget.</li>
+<li><b>Az üzenet szövege a programban van</b>, a címsorban csak egy kód: <code>?kesz=torles</code>. Így senki sem tud saját szöveget kiíratni az oldaladon.</li>
+<li><b>A <code>$sajatId</code> egy apró, de fontos paraméter.</b> Nélküle a szerkesztés minden mentésnél azt mondaná, hogy a lemez már szerepel a listában. Persze: saját maga.</li>
+<li>Az <code>uj.php</code> és a <code>szerkesztes.php</code> végén nincs <code>?&gt;</code>. Ha a fájl PHP-kóddal ér véget, hagyd el: így nem kerülhet utána véletlen üres sor.</li>
+</ul>
+<h3>Fejleszd tovább</h3>
+<ul>
+<li>Kösd össze a 10. és a 11. rész oldalaival: keresés a listában, részletek oldal, és mentés után oda vissza.</li>
+<li>A törölt lemez kerüljön át a <code>torolt.json</code> fájlba, és legyen egy oldal, ahonnan visszaállítható.</li>
+<li>Legyen minden sorban egy „eladva” gomb, amely eggyel csökkenti a készletet, de nulla alá nem megy.</li>
+</ul>
+</div></section>
+
+<section class="sec" id="hibak" data-toc="7. Hibák"><div class="wrap">
+<h2>7. Gyakori hibák</h2>
+<p class="point">Itt a hiba már nem csak csúnya oldalt jelent: elveszhetnek az adatok. Ments másolatot!</p>
+<div class="gy"><h4><span>Gyakorlat 13.6</span>Javítsd ki!</h4>
+<p>Öt hiba van a játéklista programjában. Az új játéknak a legnagyobbnál eggyel nagyobb azonosítót kell kapnia, a törlés a <code>torol</code> mezővel jön. Mindkettő után az <code>index.php</code> oldalra irányítunk.</p>
+<p class="mcim">Így működjön. Próbáld ki, ez a minta él:</p><div class="eri" data-kod="{&quot;kod&quot;: &quot;// ===== index.php =====\n&lt;?php\n$jatekok = json_decode(file_get_contents(\&quot;jatekok.json\&quot;), true);\n\nif (isset($_POST[\&quot;nev\&quot;])) {\n    $jatekok[] = [                                                         // hiányzott a []: az egész listát felülírta\n        \&quot;id\&quot; =&gt; max([0, ...array_column($jatekok, \&quot;id\&quot;)]) + 1,             // a count + 1 foglalt is lehet\n        \&quot;nev\&quot; =&gt; trim($_POST[\&quot;nev\&quot;]),                                      // htmlspecialchars csak kiíráskor\n        \&quot;perc\&quot; =&gt; (int) ($_POST[\&quot;perc\&quot;] ?? 0),                             // szám legyen a fájlban\n    ];\n}\nif (isset($_POST[\&quot;torol\&quot;])) {\n    $jatekok = array_values(array_filter($jatekok, fn($j) =&gt; $j[\&quot;id\&quot;] !== (int) $_POST[\&quot;torol\&quot;]));      // array_values\n}\nif ($_SERVER[\&quot;REQUEST_METHOD\&quot;] === \&quot;POST\&quot;) {\n    file_put_contents(\&quot;jatekok.json\&quot;, json_encode($jatekok, JSON_UNESCAPED_UNICODE));\n    header(\&quot;Location: index.php\&quot;);\n    exit;\n}\n?&gt;\n&lt;?php foreach ($jatekok as $j): ?&gt;\n    &lt;form method=\&quot;post\&quot;&gt;&lt;?= htmlspecialchars($j[\&quot;nev\&quot;]) ?&gt; (&lt;?= $j[\&quot;perc\&quot;] ?&gt; perc) &lt;button name=\&quot;torol\&quot; value=\&quot;&lt;?= $j[\&quot;id\&quot;] ?&gt;\&quot;&gt;×&lt;/button&gt;&lt;/form&gt;\n&lt;?php endforeach ?&gt;\n&lt;form method=\&quot;post\&quot;&gt;&lt;input name=\&quot;nev\&quot;&gt; &lt;input name=\&quot;perc\&quot;&gt; &lt;button&gt;Felvétel&lt;/button&gt;&lt;/form&gt;\n// ===== jatekok.json =====\n[\n    {\&quot;id\&quot;: 2, \&quot;nev\&quot;: \&quot;Sakk\&quot;, \&quot;perc\&quot;: 60},\n    {\&quot;id\&quot;: 4, \&quot;nev\&quot;: \&quot;Dominó\&quot;, \&quot;perc\&quot;: 20}\n]&quot;, &quot;ker&quot;: {}}" data-nez="b"><pre>    &lt;form method="post"&gt;Sakk (60 perc) &lt;button name="torol" value="2"&gt;×&lt;/button&gt;&lt;/form&gt;
+    &lt;form method="post"&gt;Dominó (20 perc) &lt;button name="torol" value="4"&gt;×&lt;/button&gt;&lt;/form&gt;
+&lt;form method="post"&gt;&lt;input name="nev"&gt; &lt;input name="perc"&gt; &lt;button&gt;Felvétel&lt;/button&gt;&lt;/form&gt;
+</pre></div>
+<div id="ird6"></div>
+<details><summary>Tipp</summary>
+<p>Küldd el az űrlapot, és nézd meg a <b>Fájlok</b> fület. Mi lett a többi játékkal? Milyen típusú a perc? Aztán indítsd újra, és törölj: <code>[</code> vagy <code>{</code> az első karakter?</p>
+</details>
+<details><summary>Megoldás</summary>
+<div><div class="cb fut mf"><div class="fn"><span class="tag ok">javítva</span></div><div class="mfn">index.php</div><pre data-f="index.php"><code class="language-php">&lt;?php
+$jatekok = json_decode(file_get_contents("jatekok.json"), true);
+
+if (isset($_POST["nev"])) {
+    $jatekok[] = [                                                         // hiányzott a []: az egész listát felülírta
+        "id" =&gt; max([0, ...array_column($jatekok, "id")]) + 1,             // a count + 1 foglalt is lehet
+        "nev" =&gt; trim($_POST["nev"]),                                      // htmlspecialchars csak kiíráskor
+        "perc" =&gt; (int) ($_POST["perc"] ?? 0),                             // szám legyen a fájlban
+    ];
+}
+if (isset($_POST["torol"])) {
+    $jatekok = array_values(array_filter($jatekok, fn($j) =&gt; $j["id"] !== (int) $_POST["torol"]));      // array_values
+}
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    file_put_contents("jatekok.json", json_encode($jatekok, JSON_UNESCAPED_UNICODE));
+    header("Location: index.php");
+    exit;
+}
+?&gt;
+&lt;?php foreach ($jatekok as $j): ?&gt;
+    &lt;form method="post"&gt;&lt;?= htmlspecialchars($j["nev"]) ?&gt; (&lt;?= $j["perc"] ?&gt; perc) &lt;button name="torol" value="&lt;?= $j["id"] ?&gt;"&gt;×&lt;/button&gt;&lt;/form&gt;
+&lt;?php endforeach ?&gt;
+&lt;form method="post"&gt;&lt;input name="nev"&gt; &lt;input name="perc"&gt; &lt;button&gt;Felvétel&lt;/button&gt;&lt;/form&gt;</code></pre><div class="mfn">jatekok.json</div><pre data-f="jatekok.json"><code class="language-javascript">[
+    {"id": 2, "nev": "Sakk", "perc": 60},
+    {"id": 4, "nev": "Dominó", "perc": 20}
+]</code></pre></div></div>
+</details>
+</div>
+<div class="tbl"><table class="stack"><thead><tr><th>Tünet</th><th>Ok</th><th>Megoldás</th></tr></thead><tbody>
+<tr><td>mentés után csak az új elem van a fájlban</td><td><code>$lista = [...]</code> a <code>$lista[] = [...]</code> helyett, vagy elmaradt a betöltés</td><td>betöltés, módosítás, a teljes lista mentése</td></tr>
+<tr><td>a módosítás a következő kérésnél eltűnik</td><td>nincs mentés, csak a tömb változott</td><td><code>ment(…)</code> az átirányítás előtt</td></tr>
+<tr><td>a szerkesztés nem csinál semmit, hiba sincs</td><td>a <code>foreach</code> változóját módosítod</td><td><code>$lista[$i]["ar"] = …</code> vagy <code>cserelId</code></td></tr>
+<tr><td>a fájl <code>[</code> helyett <code>{</code> jellel kezdődik</td><td>hézagos kulcsok törlés után</td><td><code>array_values</code></td></tr>
+<tr><td>az új elem részletek oldala 404-et ad</td><td>az azonosító szövegként került a fájlba</td><td>az <code>id</code> egész szám legyen</td></tr>
+<tr><td>törléskor két elem tűnik el</td><td>két azonos azonosító (<code>count + 1</code>)</td><td><code>kovetkezoId</code></td></tr>
+<tr><td><code>file_put_contents(…): Failed to open stream: Permission denied</code></td><td>a szervernek nincs írási joga a mappához</td><td>saját gépen ne a <code>Program Files</code> alatt dolgozz; tárhelyen a mappa jogait kell beállítani</td></tr>
+<tr><td><code>Syntax error</code> a <code>json_decode</code>-nál, a fájl üres</td><td>egy korábbi mentés <code>false</code> értéket írt ki</td><td><code>JSON_THROW_ON_ERROR</code> a mentésnél, és a biztonsági másolat</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="sec" id="kerdesek" data-toc="8. Kérdések"><div class="wrap">
+<h2>8. Ellenőrző kérdések</h2>
+<p class="point">Előbb válaszolj magadban, aztán kattints a kérdésre.</p>
+<details><summary>Mi a mentés három lépése?</summary><p>Betöltöd a teljes listát, módosítod a tömböt, aztán a teljes tömböt visszaírod a fájlba.</p></details>
+<details><summary>Miért nem jó a <code>count($lista) + 1</code> azonosítónak?</summary><p>Törlés után kisebb lehet, mint a legnagyobb meglévő azonosító, és így kétszer fordulhat elő ugyanaz.</p></details>
+<details><summary>Mikor lesz a JSON-ban <code>{ }</code> a <code>[ ]</code> helyett?</summary><p>Ha a tömb kulcsai nem 0-tól, hézag nélkül következnek, például <code>array_filter</code> vagy <code>unset</code> után. Az <code>array_values</code> újraszámozza.</p></details>
+<details><summary>Miért nem törölhet egy link?</summary><p>A link GET-kérés, azt robotok és előtöltő programok is elindítják. Változtatni csak POST-ra szabad.</p></details>
+<details><summary>Honnan jön szerkesztéskor az űrlap tartalma?</summary><p>Megnyitáskor a tárolt elemből, hibás küldés után a beküldött értékekből.</p></details>
+<details><summary>Mire jó a <code>[...$elem, ...$uj]</code>?</summary><p>Csak a megadott mezőket cseréli, a többi megmarad. Azonos kulcsnál a később írt érték győz.</p></details>
+<details><summary>Miért kell mentés előtt számmá alakítani az árat?</summary><p>Az űrlapból szöveg jön. Ha így kerül a fájlba, a <code>===</code> összehasonlítások nem találnak egyezést, és más programok is rossz típust kapnak.</p></details>
+<details><summary>Mi az elveszett módosítás?</summary><p>Ketten ugyanazt az állapotot olvassák be, és a később mentő felülírja a másik változtatását.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Előző rész: <a href="../12-post-es-ellenorzes/jegyzet.html" style="color:var(--teal)">12. POST és ellenőrzés</a>. Következő rész: 14. Süti és munkamenet (készül).</p><p>A sorozat eddig elkészült részei: <a href="../01-hogyan-keszul-egy-php-oldal/jegyzet.html" style="color:var(--teal)">1. Hogyan készül egy PHP-oldal?</a> · <a href="../02-valtozok-tipusok-szovegek/jegyzet.html" style="color:var(--teal)">2. Változók, típusok, szövegek</a> · <a href="../03-elagazas-es-ciklus-html-ben/jegyzet.html" style="color:var(--teal)">3. Elágazás és ciklus HTML-ben</a> · <a href="../04-tombok/jegyzet.html" style="color:var(--teal)">4. Tömbök</a> · <a href="../05-fuggvenyek-es-tobb-fajl/jegyzet.html" style="color:var(--teal)">5. Függvények és több fájl</a> · <a href="../06-adatlista/jegyzet.html" style="color:var(--teal)">6. Adatlista táblázatban és kártyákon</a> · <a href="../07-szures-rendezes-osszesites/jegyzet.html" style="color:var(--teal)">7. Szűrés, rendezés, összesítés</a> · <a href="../08-json-datum-ekezet/jegyzet.html" style="color:var(--teal)">8. JSON-fájlok, dátumok, ékezetes szövegek</a> · <a href="../09-hibakereses/jegyzet.html" style="color:var(--teal)">9. Hibakeresés</a> · <a href="../10-kereso-get/jegyzet.html" style="color:var(--teal)">10. Kereső és szűrő űrlappal</a> · <a href="../11-reszletek-kozos-fejlec-404/jegyzet.html" style="color:var(--teal)">11. Részletek oldal, közös fejléc, 404</a> · <a href="../12-post-es-ellenorzes/jegyzet.html" style="color:var(--teal)">12. POST és ellenőrzés</a> · <b>13. Mentés, szerkesztés, törlés JSON-ban</b></p></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup-templating.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script>
+/* ---- A kurzus közös szemléltetői ---- */
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const conH = s => escH(s).replace(/«([^»]*)»/g, '<b class="ti">$1</b>');
+/* Színezés: a <?php nélküli részlet HTML-ként színeződik */
+const szinez = (l, ny = 'php') => { const L = window.Prism && Prism.languages[ny]; return L ? Prism.highlight(l, L, ny) : escH(l); };
+
+/* PHP-sor színezése <?php nélkül, a jel elrejtésével */
+const szinezP = l => szinez('<?php ' + l).replace(/^((?:<span[^>]*>)*)&lt;\?php(<\/span>)? ?/, '$1$2');
+
+/* Hibakereső: a tanuló a hibás sorra kattint. esetek: [{code, sor, sor2 (a PHP által jelzett sor), uzenet, magy}] */
+function hibakereso(id, esetek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab', 'hk');
+  el.insertAdjacentHTML('beforeend', `<div class="presets">${esetek.map((e, k) => `<button type="button">${k + 1}. program</button>`).join('')}</div><div class="lc"></div><div class="say" aria-live="polite"></div>`);
+  const bt = el.querySelectorAll('.presets button'), lc = el.querySelector('.lc'), say = el.querySelector('.say');
+  const load = k => {
+    const e = esetek[k];
+    bt.forEach((b, j) => b.setAttribute('aria-pressed', j === k));
+    lc.innerHTML = e.code.split('\n').map((l, j) => `<div data-s="${j + 1}" role="button" tabindex="0">${escH(l) || ' '}</div>`).join('');
+    say.innerHTML = '<p>Melyik sorban van a hiba? Kattints rá!</p>';
+    lc.querySelectorAll('div').forEach(d => {
+      const f = () => {
+        if (+d.dataset.s === e.sor || +d.dataset.s === e.sor2) {
+          d.className = 'jo';
+          say.innerHTML = `<p><b>Megvan!</b> ${e.magy}</p><p>A PHP üzenete: <code>${escH(e.uzenet)}</code></p>`;
+        } else if (!lc.querySelector('.jo')) { d.className = 'rossz'; say.innerHTML = '<p>Ez a sor rendben van, keresd tovább.</p>'; }
+      };
+      d.addEventListener('click', f);
+      d.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } });
+    });
+  };
+  bt.forEach((b, k) => b.addEventListener('click', () => load(k)));
+  load(0);
+}
+
+/* Gyors kérdések: [{k: kérdés (HTML), o: [lehetőségek], j: jó sorszáma, m: magyarázat}] */
+function kviz(id, kerdesek) {
+  const el = document.getElementById(id);
+  el.classList.add('lab');
+  const ul = document.createElement('ul'); ul.className = 'kv'; el.appendChild(ul);
+  kerdesek.forEach(q => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div>${q.k}</div><div class="o">${q.o.map(o => `<button type="button">${escH(o)}</button>`).join('')}</div><p class="m" aria-live="polite"></p>`;
+    const b = li.querySelectorAll('button');
+    b.forEach((x, k) => x.addEventListener('click', () => {
+      b.forEach(y => y.classList.remove('rossz'));
+      if (k === q.j) { x.className = 'jo'; li.querySelector('.m').innerHTML = q.m; }
+      else if (!li.querySelector('.jo')) { x.className = 'rossz'; li.querySelector('.m').textContent = 'Nem ez az, próbáld újra.'; }
+    }));
+    ul.appendChild(li);
+  });
+}
+
+/* Sorbarakás: a sorok fel-le mozgathatók. sorok: a jó sorrend, kezd: a kiinduló sorrend indexei */
+function sorba(id, sorok, kezd, kod, jo) {
+  const el = document.getElementById(id); let s = [...kezd], uz = '', cl = '';
+  el.classList.add('lab', 'sorba');
+  const d = document.createElement('div'); el.appendChild(d);
+  const rajz = f => {
+    d.innerHTML = '<ol>' + s.map((x, k) => `<li class="${cl === 'rossz' && k === f ? 'rossz' : cl === 'jo' ? 'jo' : ''}"><span class="${kod ? 'k' : ''}">${kod ? szinez(sorok[x]) : escH(sorok[x])}</span><button type="button" data-m="-1" data-k="${k}" ${k ? '' : 'disabled'} aria-label="Feljebb: ${escH(sorok[x]).replace(/"/g, '&quot;')}">▲</button><button type="button" data-m="1" data-k="${k}" ${k < s.length - 1 ? '' : 'disabled'} aria-label="Lejjebb: ${escH(sorok[x]).replace(/"/g, '&quot;')}">▼</button></li>`).join('') + `</ol><div class="btnrow"><button class="bt" type="button">Ellenőrzés</button></div><p class="ered ${cl}" aria-live="polite">${uz}</p>`;
+    d.querySelectorAll('li button').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.k, m = +b.dataset.m; [s[k], s[k + m]] = [s[k + m], s[k]]; uz = cl = ''; rajz(); const u = d.querySelector(`[data-k="${k + m}"][data-m="${m}"]`); (u.disabled ? d.querySelector(`[data-k="${k + m}"][data-m="${-m}"]`) : u).focus(); }));
+    d.querySelector('.bt').addEventListener('click', () => { const r = s.findIndex((x, k) => sorok[x] !== sorok[k]); cl = r < 0 ? 'jo' : 'rossz'; uz = r < 0 ? jo : `A(z) ${r + 1}. sorig minden jó, ott viszont más kell.`.replace('A(z) 1. sorig minden jó, ott viszont más kell.', 'Már az első sor sem az, aminek lennie kell.'); rajz(r); });
+  };
+  rajz(); window.addEventListener('load', () => rajz());
+}
+
+
+/* Nyomkövető: a VS Code hibakeresőjének mása. ny: [sor, kimenet, változások, mélység, visszatérés-e] */
+function nyomkoveto(id, code, ny) {
+  const el = document.getElementById(id), L = code.split('\n'), BP = new Set(), jo = new Set(ny.map(s => s[0]));
+  el.classList.add('lab', 'dbg');
+  const G = [['▶', 'Indítás / Folytatás', 'F5'], ['↷', 'Átlépés', 'F10'], ['↓', 'Belépés', 'F11'], ['↑', 'Kilépés', 'Shift+F11'], ['■', 'Leállítás', 'Shift+F5']];
+  el.insertAdjacentHTML('beforeend', `<div class="dbt" role="toolbar" aria-label="Hibakereső eszköztár">${G.map(g => `<button type="button"><b aria-hidden="true">${g[0]}</b> ${g[1]}<small>${g[2]}</small></button>`).join('')}</div>
+<div class="lab-row"><div class="lc"></div><div><p class="dbf">VÁLTOZÓK</p><div class="mem"></div><div class="con"><div class="ct">Kimenet</div><pre></pre></div></div></div><p class="say" aria-live="polite"></p>`);
+  const b = [...el.querySelectorAll('.dbt button')]; let p = -1, uz = '';
+  const upd = () => {
+    const fut = p >= 0, on = fut ? ny[p][0] : 0; let out = '', v = {}, u = {};
+    if (fut) ny.slice(0, p).forEach(s => { out += s[1]; u = s[2] || {}; for (const n in u) { if (u[n]) v[n] = u[n]; else delete v[n]; } });
+    if (fut && ny[p][4]) for (const n in ny[p][2] || {}) if (!ny[p][2][n]) delete v[n];
+    el.querySelector('.lc').innerHTML = L.map((l, k) => `<div class="${k + 1 === on ? 'on' : ''}"><button type="button" class="bp${BP.has(k + 1) ? ' be' : ''}" data-n="${k + 1}" ${jo.has(k + 1) ? '' : 'disabled'} aria-pressed="${BP.has(k + 1)}" aria-label="Töréspont: ${k + 1}. sor"></button><i>${k + 1}</i>${szinez(l) || ' '}</div>`).join('');
+    el.querySelector('.con pre').innerHTML = conH(fut ? out : el.vegKi || '');
+    const n = Object.keys(v); el.querySelector('.mem').innerHTML = n.length ? n.map(x => `<div class="${u[x] ? 'new' : ''}"><b>${escH(x)} <small>${escH(v[x][0])}</small></b><span>${escH(v[x][1])}</span></div>`).join('') : `<p>${fut ? 'Még nincs változó.' : 'Nem fut.'}</p>`;
+    b[1].disabled = b[2].disabled = b[4].disabled = !fut; b[3].disabled = !fut || !ny[p][3];
+    el.querySelector('.say').textContent = uz || (fut && ny[p][4] ? `Visszatértél a hívás helyére: ${on}. sor. A kapott érték eltárolása még hátravan.` : fut ? `Megállt itt: ${on}. sor. Ez még nem futott le, ez lesz a következő.` : 'Kattints egy sorszám elé, hogy töréspontot tegyél, aztán indítsd el!');
+  };
+  const vege = t => { el.vegKi = ny.map(s => s[1]).join(''); p = -1; uz = t; upd(); };
+  const ugr = f => { let q = p + 1; while (q < ny.length && !f(ny[q], q)) q++; uz = ''; if (q >= ny.length) return vege('A program véget ért.'); p = q; upd(); };
+  b[0].onclick = () => { if (p < 0) { el.vegKi = ''; if (!BP.size) return vege('Nem volt töréspont, ezért a program megállás nélkül végigfutott.'); } ugr(s => BP.has(s[0]) && !s[4]); };
+  b[1].onclick = () => { const d = ny[p][3]; ugr(s => s[3] < d || (s[3] === d && !s[4])); };
+  b[2].onclick = () => { const d = ny[p][3]; ugr(s => !s[4] || s[3] < d); };
+  b[3].onclick = () => { const d = ny[p][3]; ugr(s => s[3] < d); };
+  b[4].onclick = () => { p = -1; el.vegKi = ''; uz = 'Leállítva.'; upd(); };
+  el.querySelector('.lc').addEventListener('click', e => { const x = e.target.closest('.bp'); if (!x || x.disabled) return; const n = +x.dataset.n; BP.has(n) ? BP.delete(n) : BP.add(n); uz = ''; upd(); el.querySelector(`.bp[data-n="${n}"]`).focus(); });
+  upd(); window.addEventListener('load', upd);
+}
+
+/* Több nyelv egymás mellett: [[nyelv, prism-név, kód]] – keskeny kijelzőn egymás alá kerül */
+document.querySelectorAll('.nyelvek pre code').forEach(c => { const f = () => { c.innerHTML = szinez(c.dataset.k ??= c.textContent, c.dataset.ny); }; f(); window.addEventListener('load', f); });
+
+
+{
+  const $ = x => document.getElementById(x), E = [['Éjjeli járat', 5990], ['Forgószél', 6990], ['Kék óra', 5490]]; let F = E.map((x, i) => [i, x]), T = F.map(x => x);
+  const lista = L => L.every(([k], i) => k === i), sor = ([c, a]) => `{"cim": "${c}", "ar": ${a}}`, json = L => lista(L) ? ['[', ...L.map(([, x], i) => '  ' + sor(x) + (i < L.length - 1 ? ',' : '')), ']'] : ['{', ...L.map(([k, x], i) => `  "${k}": ${sor(x)}` + (i < L.length - 1 ? ',' : '')), '}'], tomb = L => ['[', ...L.map(([k, [c, a]]) => `  ${k} => ["cim" => "${c}", "ar" => ${a}],`), ']'];
+  const B = [['$lemezek[] = [...]', () => { if (T.length > 5) return 'Ennyi elég a kipróbáláshoz. Nyomj „új kérést”, vagy mentsd el.'; T = [...T, [Math.max(-1, ...T.map(x => x[0])) + 1, ['Új lemez', 3990]]]; return 'Bekerült egy elem a tömbbe. A fájlban még semmi sem változott.'; }],
+    ['$lemezek[0]["ar"] = 1990', () => { if (!T.some(x => x[0] === 0)) return 'Nincs 0 kulcsú elem.'; T = T.map(([k, x]) => k ? [k, x] : [k, [x[0], 1990]]); return 'A tömbben megváltozott az ár. A fájl erről nem tud.'; }],
+    ['unset($lemezek[1])', () => { if (!T.some(x => x[0] === 1)) return 'Ilyen kulcs már nincs. Az <code>unset</code> ilyenkor nem csinál semmit.'; T = T.filter(x => x[0] !== 1); return 'Az elem eltűnt, de a többi kulcs nem csúszott előrébb: a sorszámozás lyukas. Nézd meg, mi lesz ebből mentéskor!'; }],
+    ['array_values(...)', () => { T = T.map(([, x], i) => [i, x]); return 'A kulcsok újra 0-tól, hézag nélkül mennek.'; }],
+    ['ment(...)', () => { F = T.map(x => x); return lista(T) ? 'A teljes tömb a fájlba került. Mostantól a következő kérés is ezt látja.' : 'A mentés sikerült, de a <code>[ ]</code> helyén <code>{ }</code> lett: a hézagos kulcsok miatt a JSON-ban objektum áll lista helyett. A PHP még beolvassa, de egy JavaScript-program <code>for…of</code> ciklusa már hibát ad. Ezért kell törlés után az <code>array_values</code>.'; }],
+    ['új kérés', () => { const volt = JSON.stringify(T) !== JSON.stringify(F); T = F.map(x => x); return volt ? 'Minden nem mentett változás <b>elveszett</b>. Az új kérés a fájlból indul, a régi tömbről semmit sem tud.' : 'Az oldal újra beolvasta a fájlt. Mivel minden el volt mentve, semmi sem veszett el.'; }]];
+  const rajz = u => { $('meT').innerHTML = tomb(T).map(s => `<div>${szinezP(s)}</div>`).join(''); $('meF').innerHTML = json(F).map(s => `<div>${szinezP(s)}</div>`).join(''); $('meB').className = JSON.stringify(T) === JSON.stringify(F) ? '' : 'elt'; $('meS').innerHTML = u; };
+  B.forEach(([c, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = c; b.onclick = () => rajz(f()); $('meG').appendChild(b); });
+  const kezd = () => rajz('Módosítsd a tömböt, aztán nyomj „új kérést”. Mi maradt meg? Utána próbáld ki úgy is, hogy közben mentesz. A piros keret azt jelzi, hogy a fájl és a tömb eltér.'); kezd(); window.addEventListener('load', kezd);
+}
+
+{
+  const $ = x => document.getElementById(x), K = 'Éjjeli járat: 5990\nKék óra: 5490', A = 'Éjjeli járat: 4990\nKék óra: 5490', C = 'Éjjeli járat: 5990\nKék óra: 3990'; let i = 0;
+  const L = [['', K, '', 'A fájlban két lemez ára van. Anna az elsőt, Béla a másodikat szeretné átírni, nagyjából ugyanabban a pillanatban.', 1], [K, K, '', 'Anna kérése elindul, a <code>betolt</code> beolvassa a fájlt.', 0], [K, K, K, 'Béla kérése is elindul. Ő is ugyanezt olvassa be, Anna még nem mentett.', 2], [A, K, K, 'Anna átírja az első lemez árát a saját tömbjében.', 0], [A, A, K, 'Anna ment: a teljes tömbje a fájlba kerül.', 1], [A, A, C, 'Béla átírja a második lemez árát. Az ő tömbjében az első még a régi áron áll!', 2], [A, C, C, 'Béla is ment, az ő teljes tömbje kerül a fájlba. <b>Anna módosítása eltűnt</b>, és hibaüzenet sehol sem volt. Ezt hívják elveszett módosításnak.', 1]];
+  const upd = () => { const s = L[i]; [0, 1, 2].forEach(j => { $('eg' + j).querySelector('code').textContent = s[j] || '–'; $('eg' + j).className = s[4] === j ? 'mo' : ''; }); $('egS').innerHTML = s[3]; $('egB').disabled = i === L.length - 1; };
+  $('egB').onclick = () => { i++; upd(); }; $('egU').onclick = () => { i = 0; upd(); }; upd();
+}
+</script>
+<script>
+{
+  document.querySelectorAll('.cb').forEach(cb => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Másolás';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText((cb.querySelector('pre:not([hidden]) code') || cb.querySelector('code')).innerText); b.textContent = 'Másolva'; }
+      catch (e) { b.textContent = 'Jelöld ki'; }
+      setTimeout(() => { b.textContent = 'Másolás'; }, 1500);
+    });
+    cb.appendChild(b);
+  });
+
+  document.querySelectorAll('table.stack').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent);
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = heads[i] || ''; }));
+  });
+
+  const q = document.getElementById('q'), hits = document.getElementById('hits');
+  const secs = [...document.querySelectorAll('section.sec')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { secs.forEach(s => s.classList.remove('hide')); hits.textContent = ''; return; }
+    let n = 0;
+    secs.forEach(s => {
+      let any = false;
+      s.querySelectorAll('p, li, tr, details, .cb, .card, .tree').forEach(b => {
+        if (b.textContent.toLowerCase().includes(term)) { any = true; n++; if (b.tagName === 'DETAILS') b.open = true; }
+      });
+      s.classList.toggle('hide', !any);
+    });
+    hits.textContent = n ? n + ' találat' : 'nincs találat';
+  });
+}
+</script>
+<script>
+/* ---- PHP a böngészőben (php-wasm). A csomag webes változata workerben fut, ezért kell a window és a document pótlása. Az első futtatáskor töltődik le, utána a böngésző gyorsítótárából jön. ---- */
+const PHPURL = 'https://cdn.jsdelivr.net/npm/php-wasm@0.2.0/', MBURL = 'https://cdn.jsdelivr.net/npm/php-wasm-mbstring@0.2.0/';
+const PHPMAG = "/* A PHP-futtató magja: ugyanez fut a böngészőben (worker) és a jegyzet építésekor (Node).\n   keres: { fajlok: {név: tartalom}, uri: 'index.php?a=1', metodus, post: 'a=1&b=2' } → { ki, all: 'kesz' | 'hiba', st: állapotkód, loc: átirányítás, ker: [$_GET, $_POST], fajl: {név: új tartalom | null} } */\nfunction fajlokra(kod, fo = 'index.php') {\n  const d = kod.split(/^(?:\\/\\/|#|<!--) =+ ([\\w\\/-]+\\.\\w+) =+(?: -->)?[ ]*\\n/m);\n  if (d.length === 1) return { [fo]: kod };\n  const f = {}; for (let i = 1; i < d.length; i += 2) f[d[i]] = d[i + 1].replace(/\\n+$/, '') + '\\n';\n  return f;\n}\n/* Ellenőrzéshez: a program elején lévő változók más értékkel. csere: {nev: 'PHP-kifejezés'} */\nfunction cserel(kod, csere) {\n  const nincs = [];\n  for (const [n, e] of Object.entries(csere || {})) {\n    let volt = false; kod = kod.replace(new RegExp('(^|[\\\\s;{])\\\\$' + n + '\\\\s*=(?![=>])\\\\s*(?:\"[^\"]*\"|\\'[^\\']*\\'|[^;])*;'), (m, a) => { volt = true; return a + '$' + n + ' = ' + e + ';'; });\n    if (!volt) nincs.push('$' + n);\n  }\n  return { kod, nincs };\n}\n/* A beágyazott PHP a fájlos figyelmeztetéseknél „PHP Request Startup” szöveget ír a függvény neve helyére. Itt visszakapja a valódit. */\nconst HIBAKEZ = `set_error_handler(function ($fajta, $uz, $f, $sor) {\n  if (!str_contains($uz, 'PHP Request Startup: ') || !(error_reporting() & $fajta)) return false;\n  $t = debug_backtrace()[1] ?? []; $nev = '';\n  if (isset($t['function']) && ($t['file'] ?? '') === $f && ($t['line'] ?? 0) === $sor && !str_starts_with($t['function'], 'require') && !str_starts_with($t['function'], 'include')) $nev = $t['function'] . '(' . (is_string($t['args'][0] ?? null) && str_contains($uz, 'open stream') ? $t['args'][0] : '') . ')';\n  elseif (preg_match('/\\\\b((?:require|include)(?:_once)?)[\\\\s(]+(?:(__DIR__)\\\\s*\\\\.\\\\s*)?[\"\\\\']([^\"\\\\']+)/', file($f)[$sor - 1] ?? '', $m)) $nev = $m[1] . '(' . (str_contains($uz, 'open stream') ? ($m[2] ? dirname($f) : '') . $m[3] : '') . ')';\n  echo '<br />', \"\\\\n\", '<b>', [E_NOTICE => 'Notice', E_DEPRECATED => 'Deprecated'][$fajta] ?? 'Warning', '<\/b>:  ', htmlspecialchars(str_replace('PHP Request Startup', $nev ?: 'PHP', $uz)), ' in <b>', $f, '<\/b> on line <b>', $sor, '<\/b><br />', \"\\\\n\"; return true;\n});`.replace(/\\n\\s*/g, ' ');\n/* Az exit után a beágyazott PHP-t már nem lehet a fejlécekről kérdezni, ezért az exit itt kivétel. A cserét a PHP saját tokenizálója végzi, a sorszámok nem változnak */\nconst KILEP = `final class __Exit extends Error { public static $ker = []; public $x; function __construct($x = 0) { $this->x = $x; } }\nforeach (json_decode(base64_decode('@'), true) as $__f) { $__t = token_get_all(file_get_contents($__f)); $__o = ''; foreach ($__t as $__i => $__x) { if (is_array($__x) && $__x[0] === T_EXIT) { $__j = $__i + 1; while (is_array($__t[$__j] ?? 0) && $__t[$__j][0] === T_WHITESPACE) $__j++; $__o .= 'throw new __Exit' . (($__t[$__j] ?? '') === '(' ? '' : '()'); } else $__o .= is_array($__x) ? $__x[1] : $__x; } file_put_contents($__f, $__o); } unset($__f, $__t, $__o, $__i, $__x, $__j);`.replace(/\\n/g, ' ');\n/* Amit a php -S mond, ha nincs ilyen fájl */\nconst NINCS = n => `<!doctype html><html><head><title>404 Not Found<\/title><style>\\nbody { background-color: #fcfcfc; color: #333333; margin: 0; padding:0; }\\nh1 { font-size: 1.5em; font-weight: normal; background-color: #9999cc; min-height:2em; line-height:2em; border-bottom: 1px inset black; margin: 0; }\\nh1, p { padding-left: 10px; }\\ncode.url { background-color: #eeeeee; font-family:monospace; padding:0 2px;}\\n<\/style>\\n<\/head><body><h1>Not Found<\/h1><p>The requested resource <code class=\"url\">/${n.replace(/<\/g, '&lt;')}<\/code> was not found on this server.<\/p><\/body><\/html>`;\n/* Minden futás friss PHP-példányt kap: a refresh() a második alkalommal elveszíti az mbstringet */\nconst egyben = f => Object.entries(f).map(([n, t]) => `// ===== ${n} =====\\n${t.replace(/\\n+$/, '')}\\n`).join('\\n');\nasync function phpFut(php, k) {\n  const FS = (await php.binary).FS, [ut, qs = ''] = (k.uri || k.fo || 'index.php').replace(/^\\//, '').split(/\\?(.*)/s), fo = ut in k.fajlok ? ut : /\\.\\w+$/.test(ut) ? '' : 'index.php', J = x => `json_decode(base64_decode('${btoa(unescape(encodeURIComponent(JSON.stringify(x))))}'), true)`;\n  if (!fo) return { ki: NINCS(ut), all: 'kesz', st: 404, loc: '', ker: [{}, {}], fajl: {} };\n  const torol = p => { for (const n of FS.readdir(p)) if (n !== '.' && n !== '..') { const q = p + '/' + n; if (FS.isDir(FS.stat(q).mode)) { torol(q); FS.rmdir(q); } else FS.unlink(q); } };\n  if (FS.analyzePath('/app').exists) torol('/app'); else FS.mkdir('/app');\n  for (const [n, t] of Object.entries(k.fajlok)) { const r = n.split('/'); r.pop(); let p = '/app'; for (const x of r) { p += '/' + x; if (!FS.analyzePath(p).exists) FS.mkdir(p); } FS.writeFile('/app/' + n, t); }\n  let ki = ''; const be = e => { ki += e.detail.join(''); }; php.addEventListener('output', be);\n  const sv = { REQUEST_METHOD: k.metodus || 'GET', REQUEST_URI: '/' + ut + (qs && '?' + qs), QUERY_STRING: qs, SCRIPT_NAME: '/' + fo, PHP_SELF: '/' + fo, SCRIPT_FILENAME: '/app/' + fo, HTTP_HOST: 'localhost:3000', SERVER_NAME: 'localhost', SERVER_PORT: '3000', SERVER_SOFTWARE: 'PHP Development Server', REMOTE_ADDR: '127.0.0.1' };\n  let all = 'kesz';\n  try {\n    await php.run(`<?php ini_set('html_errors', '1'); chdir('/app'); ${KILEP.replace('@', btoa(JSON.stringify(Object.keys(k.fajlok).filter(n => /\\.php$/.test(n) && /\\b(exit|die)\\b/i.test(k.fajlok[n])).map(n => '/app/' + n))))} ${HIBAKEZ} parse_str(${J(qs)}, $_GET); parse_str(${J(k.post || '')}, $_POST); __Exit::$ker = [$_GET, $_POST]; $_REQUEST = $_GET + $_POST; $_SERVER = ${J(sv)} + ['REQUEST_TIME' => time(), 'REQUEST_TIME_FLOAT' => microtime(true)]; $_ENV = []; unset($argv, $argc); try { require '/app/${fo}'; } catch (__Exit $e) { if (is_string($e->x)) echo $e->x; }`);\n  } catch (e) { all = 'hiba'; }\n  php.flush && php.flush(); const torzs = ki; ki = '';\n  try { await php.run('<?php echo json_encode([http_response_code() ?: 200, array_values(preg_filter(\"/^Location:\\\\s*/i\", \"\", headers_list()))[0] ?? \"\", array_map(fn($x) => (object) $x, __Exit::$ker)], JSON_INVALID_UTF8_SUBSTITUTE);'); } catch (e) { }\n  php.flush && php.flush(); php.removeEventListener('output', be); let veg = [200, '', [{}, {}]]; try { veg = JSON.parse(ki); } catch (e) { } ki = torzs;\n  ki = ki.replace(/\\/app\\//g, '').replace(/\\n#\\d+ [^\\n]*php-wasm run script[^\\n]*(?=\\n#\\d+ \\{main\\})/g, '').replace(/Stack trace:\\n((?:#\\d+ (?!\\{main\\}).*\\n)*)#\\d+ \\{main\\}/g, (m, e) => `Stack trace:\\n${e}#${e.split('\\n').length - 1} {main}`).replace(/<br \\/>\\n<b>PHP /g, '<br />\\n<b>');\n  ki = ki.replace(/(on line <b>\\d+<\\/b><br \\/>\\n)Stack trace:\\n#0 \\{main\\}\\n?/g, '$1');   // a 8.5 a fordítási hibák után is kiírja\n  if (/<b>(Fatal error|Parse error)<\\/b>/.test(ki)) all = 'hiba';\n  /* Amit a program a fájlokon változtatott (a .php kivételével): új, módosult, törölt */\n  const fajl = {}, van = {}, jar = (p, e) => { for (const n of FS.readdir(p)) if (n !== '.' && n !== '..') { const q = p + '/' + n; if (FS.isDir(FS.stat(q).mode)) jar(q, e + n + '/'); else if (!/\\.php$/.test(n)) { const t = FS.readFile(q, { encoding: 'utf8' }); van[e + n] = 1; if (t !== k.fajlok[e + n]) fajl[e + n] = t; } } };\n  jar('/app', ''); for (const n in k.fajlok) if (!/\\.php$/.test(n) && !van[n]) fajl[n] = null;\n  return { ki, all, st: veg[0], loc: veg[1], ker: veg[2], fajl };\n}\nconst PHPINI = 'html_errors=1\\ndisplay_errors=1\\nlog_errors=0\\nerror_reporting=32767\\ndate.timezone=Europe/Budapest\\noutput_buffering=4096\\n';\n";
+const { cserel, fajlokra, egyben } = new Function(PHPMAG + '\nreturn { cserel, fajlokra, egyben };')();
+const tobb = kod => Object.keys(fajlokra(kod)).length > 1;
+const PhpGep = {
+  w: null, kesz: null, feladat: null, nem: null,
+  indit() {
+    if (this.kesz) return this.kesz;
+    const src = `(async () => {
+self.window = self; self.screen = {}; self.document = { addEventListener() { }, querySelector: () => null, baseURI: '${PHPURL}' };
+const [{ PhpBase }, mb] = await Promise.all([import('${PHPURL}PhpBase.mjs'), import('${MBURL}index.mjs')]);
+${PHPMAG}
+/* a lefordított wasm egyszer készül el, a példányosítás utána néhány ezredmásodperc */
+const MOD = {}; WebAssembly.instantiateStreaming = async (r, imp) => { r = await r; const m = await (MOD[r.url] ??= WebAssembly.compileStreaming(r)); return { module: m, instance: await WebAssembly.instantiate(m, imp) }; };
+const uj = async () => { const p = new PhpBase(import('${PHPURL}php8.5-web.mjs'), { version: '8.5', ini: PHPINI, sharedLibs: [mb] }); await p.binary; return p; };
+let kov = uj(); await kov;
+onmessage = async e => { try { const k = e.data, php = await kov; kov = null; postMessage({ t: 'vege', ...await phpFut(php, { ...k, fajlok: Object.fromEntries(Object.entries({ ...fajlokra(k.kod, k.fo), ...k.lemez }).filter(x => x[1] !== null)) }) }); } catch (h) { postMessage({ t: 'vege', ki: '', all: 'baj', s: String(h) }); } kov ??= uj(); };
+postMessage({ t: 'kesz' });
+})().catch(e => postMessage({ t: 'baj', s: String(e) }));`;
+    this.kesz = new Promise((ok, nem) => { this.nem = nem;
+      const u = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      this.w = location.protocol === 'file:' ? new Worker(u) : new Worker(u, { type: 'module' });
+      const ora = setTimeout(() => { nem(new Error('időtúllépés')); this.stop(); }, 90000);
+      this.w.onerror = e => { clearTimeout(ora); nem(new Error(e.message || 'betöltési hiba')); this.stop(); };
+      this.w.onmessage = e => {
+        const d = e.data;
+        if (d.t === 'kesz') { clearTimeout(ora); ok(); }
+        else if (d.t === 'baj') { clearTimeout(ora); nem(new Error(d.s)); this.stop(); }
+        else if (d.t === 'vege') { const f = this.feladat; this.feladat = null; if (f) f(d); }
+      };
+    });
+    return this.kesz;
+  },
+  stop(all = 'stop') { if (this.w) this.w.terminate(); this.w = this.kesz = null; if (this.nem) this.nem(new Error('leállítva')); this.nem = null; const f = this.feladat; this.feladat = null; if (f) f({ all, ki: '' }); },
+  async fut(k) {
+    await this.indit();
+    if (this.feladat) this.stop(), await this.indit();
+    return new Promise(ok => { const ora = setTimeout(() => this.stop('ido'), 10000); this.feladat = d => { clearTimeout(ora); ok(d); }; this.w.postMessage(k); });
+  }
+};
+
+/* A PHP hibaüzenete a kimenetben: <br /><b>Warning</b>:  … in <b>index.php</b> on line <b>3</b><br /> */
+const HIBARE = /<br \/>\n<b>([A-Z][\w ]*)<\/b>:  ([\s\S]*?) in <b>([^<]*)<\/b> on line <b>(\d+)<\/b><br \/>\n?/g;
+const vissza = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&');
+const hibak = ki => [...ki.matchAll(HIBARE)].map(m => ({ faj: m[1], uz: vissza(m[2]), sor: +m[4], f: m[3] }));
+const forrasH = ki => { let o = '', i = 0; for (const m of ki.matchAll(HIBARE)) { o += escH(ki.slice(i, m.index)) + `<span class="pyhiba">${escH(`${m[1]}: ${vissza(m[2])} in ${m[3]} on line ${m[4]}`)}</span>\n`; i = m.index + m[0].length; } return o + escH(ki.slice(i)); };
+
+/* A leggyakoribb hibaüzenetek magyarul */
+const MAGYAR = [
+  [/file_get_contents\((.*?)\): Failed to open stream/, m => `Nincs ilyen fájl: <code>${escH(m[1])}</code>. Jó a neve és a mappája? Az eredmény <code>false</code> lett.`],
+  [/Cannot use object of type stdClass as array/, () => 'Ez objektum, nem tömb. A <code>json_decode</code> második paramétere legyen <code>true</code>, akkor tömböt ad.'],
+  [/^(?:Uncaught JsonException: )?Syntax error$/, () => 'A JSON szövege hibás, nem lehet feldolgozni. Fölösleges vessző a végén? Egyszeres idézőjel?'],
+  [/Failed to parse time string \((.*?)\)/, m => `Ezt nem tudja dátumként értelmezni: <code>${escH(m[1])}</code>. A biztos alak: <code>2027-03-15</code>.`],
+  [/(array_map|array_filter|usort)\(\): Argument #(\d) .* must be .*?(array|callback)/, m => `Az <code>${m[1]}</code> ${m[2]}. paramétere <code>${m[3] === 'array' ? 'tömb' : 'függvény'}</code> legyen. ${m[1] === 'array_map' ? 'Itt elöl áll a függvény, utána a tömb.' : 'Itt elöl áll a tömb, utána a függvény.'}`],
+  [/Failed opening required '(.+?)'|(?:require|include)(?:_once)?\((.+?)\): Failed to open stream/, m => `Nincs ilyen fájl: <code>${escH(m[1] || m[2])}</code>. Jó a neve és a mappája?`],
+  [/Cannot redeclare (?:function )?(\S+?)\(\)/, m => `A <code>${escH(m[1])}</code> függvény kétszer jött létre. Kétszer töltötted be a fájlját? Használj <code>require_once</code>-ot.`],
+  [/Unknown named parameter \$(\S+)/, m => `A függvénynek nincs <code>$${escH(m[1])}</code> nevű paramétere.`],
+  [/Return value must be of type (\S+), (\w+) (?:returned|given)/, m => `A függvény <code>${escH(m[1])}</code> értéket ígért, de <code>${escH(m[2])}</code> lett belőle. Kimaradt egy <code>return</code>?`],
+  [/Undefined array key (\d+|-\d+)/, m => `A tömbben nincs <code>${escH(m[1])}</code> kulcsú elem. Az első elem kulcsa általában 0.`],
+  [/Cannot access offset of type|Illegal offset type/, () => 'Tömb kulcsa csak szám vagy szöveg lehet.'],
+  [/Trying to access array offset on (?:value of type )?(\w+)/, m => `Ez nem tömb, hanem <code>${escH(m[1])}</code>, ezért nincs eleme.`],
+  [/foreach\(\) argument must be of type array\|object, (\w+) given/, m => `A <code>foreach</code> tömböt vár, de <code>${escH(m[1])}</code> érkezett.`],
+  [/Undefined variable \$(\S+)/, m => `A <code>$${escH(m[1])}</code> változónak még nincs értéke. Elgépelted a nevét, vagy csak lejjebb kap értéket?`],
+  [/Undefined array key (.+)/, m => `A tömbben nincs ilyen kulcs: <code>${escH(m[1])}</code>.`],
+  [/Undefined constant "(.+?)"/, m => `A PHP állandónak nézte ezt: <code>${escH(m[1])}</code>. Lemaradt elé a <code>$</code>, vagy köré az idézőjel.`],
+  [/Call to undefined function (\S+)\(\)/, m => `Nincs <code>${escH(m[1])}</code> nevű függvény. Elgépelted, vagy egy másik nyelv függvényét írtad be.`],
+  [/Call to a member function (\S+?)\(\) on (\w+)/, m => `A PHP-ban a ${m[2] === 'string' ? 'szövegnek' : m[2] === 'array' ? 'tömbnek' : 'értéknek'} nincsenek metódusai. Függvényt kell hívni, például <code>strtoupper($szoveg)</code>.`],
+  [/Attempt to read property "(.+?)" on (\w+)/, m => `Ennek az értéknek nincs <code>${escH(m[1])}</code> tulajdonsága (<code>${escH(m[2])}</code>). A PHP-ban a hosszt például a <code>strlen</code>, a <code>mb_strlen</code> vagy a <code>count</code> adja meg.`],
+  [/A non-numeric value encountered/, () => 'Olyan szöveggel számolsz, amely nem számmal kezdődik. Összefűzni ponttal (<code>.</code>) kell, nem pluszjellel.'],
+  [/A well formed|A non-numeric|Unsupported operand types: string \+ (\w+)/, () => 'Szöveget akarsz összeadni számmal. Összefűzni ponttal (<code>.</code>) kell, nem pluszjellel.'],
+  [/A non-well formed|A well-formed/, () => 'A szöveg csak az elején tartalmaz számot.'],
+  [/Unsupported operand types: (\w+) (\S+) (\w+)/, m => `Ez a művelet (<code>${escH(m[2])}</code>) nem végezhető el ezzel a két típussal: <code>${m[1]}</code> és <code>${m[3]}</code>.`],
+  [/Division by zero|Modulo by zero/, () => 'Nullával osztani nem lehet.'],
+  [/Unhandled match case (.+)/, m => `A <code>match</code> egyik ága sem illik erre: <code>${escH(m[1])}</code>. Írj bele <code>default</code> ágat.`],
+  [/Array to string conversion/, () => 'Tömböt akarsz szövegként kiírni. Járd be <code>foreach</code>-csel, vagy nézd meg <code>var_dump</code>-pal.'],
+  [/Too few arguments to function (\S+?)\(\)/, m => `A <code>${escH(m[1])}</code> kevesebb értéket kapott, mint amennyit vár.`],
+  [/(\w+)\(\) expects exactly (\d+) arguments?, (\d+) given/, m => `A <code>${escH(m[1])}</code> pontosan ${m[2]} értéket vár, de ${m[3]} érkezett.`],
+  [/(\w+)\(\): Argument #(\d+) \((\$\w+)\) must be of type (\S+), (\w+) given/, m => `A <code>${escH(m[1])}</code> ${m[2]}. paramétere <code>${escH(m[4])}</code> típusú legyen, de <code>${escH(m[5])}</code> érkezett. Jó a paraméterek sorrendje?`],
+  [/unexpected end of file/, () => 'A fájl véget ért, de valami nyitva maradt: egy <code>{</code>, egy <code>(</code>, egy idézőjel, vagy hiányzik egy <code>endif</code>, <code>endfor</code>, <code>endforeach</code>.'],
+  [/Unclosed '(.)'(?: on line (\d+))?/, m => `Nincs bezárva: <code>${escH(m[1])}</code>${m[2] ? ` (${m[2]}. sor)` : ''}.`],
+  [/Unmatched '(.)'/, m => `Eggyel több <code>${escH(m[1])}</code> van, mint kellene.`],
+  [/unexpected (?:token|identifier|variable|string content|double-quoted string|single-quoted string).*expecting "," or ";"/, () => 'Az <b>előző</b> utasítás végéről hiányzik a pontosvessző, vagy két érték közül az összefűző pont.'],
+  [/unexpected token "else"|unexpected token "elseif"/, () => 'Az <code>else</code> nem talál hozzá tartozó <code>if</code>-et. Nézd meg a kapcsos zárójeleket, sablonban a kettőspontot.'],
+  [/unexpected token "(end\w+)"/, m => `Az <code>${m[1]}</code> nem talál hozzá tartozó nyitó sort. Kimaradt onnan a kettőspont?`],
+  [/unexpected identifier "(.+?)"/, m => `Váratlan szó: <code>${escH(m[1])}</code>. Az előző sor végéről hiányzik a pontosvessző, vagy egy idézőjel rossz helyen van.`],
+  [/unexpected token "=", expecting variable|Cannot assign|Can't use .* in write context/, () => 'Az <code>=</code> bal oldalán csak változó állhat. Megvan előtte a <code>$</code>?'],
+  [/unexpected token "="/, () => 'Az értékadás bal oldaláról hiányzik a <code>$</code>.'],
+  [/^syntax error, unexpected variable/, () => 'A változó előtt hiányzik valami: pontosvessző, pont vagy zárójel. A hiba gyakran az előző sorban van.'],
+  [/^syntax error/, () => 'Nyelvtani hiba: a PHP nem tudja értelmezni a kódot, ezért egyetlen sora sem futott le. Nézd meg a jelzett sort és az előtte lévőt is.'],
+  [/Maximum execution time|Allowed memory size/, () => 'A program túl sokáig futott, vagy túl sok memóriát foglalt. Valószínűleg végtelen ciklus.'],
+  [/headers already sent/, () => 'A fejlécet a kimenet előtt kell beállítani, de már kiírtál valamit.'],
+  [/must be of type (\S+), (\w+) given/, m => `Itt <code>${escH(m[1])}</code> típusú érték kell, de <code>${escH(m[2])}</code> érkezett.`],
+];
+const magyaraz = h => { if (!h) return ''; const u = h.uz.replace(/^Uncaught \w+: /, ''); for (const [re, f] of MAGYAR) { const m = u.match(re); if (m) return f(m); } return ''; };
+
+function cbKod(cb) { return cb.classList.contains('mf') ? egyben(Object.fromEntries([...cb.querySelectorAll('pre[data-f]')].map(p => [p.dataset.f, p.textContent]))) : cb.querySelector('code').textContent; }
+/* A Böngésző nézetben a program saját fájljai (kép, css) is látszanak: a src és a href helyére a tartalmuk kerül */
+const MIME = { svg: 'image/svg+xml', css: 'text/css' }, NYELV = { json: 'javascript', css: 'css', svg: 'markup', html: 'markup' }, nyelve = n => NYELV[n.split('.').pop()] || 'php';
+const helyi = (ki, F) => F ? ki.replace(/\b(src|href)=(["'])([\w\/-]+\.(svg|css))\2/g, (m, a, i, n, k) => F[n] ? `${a}="data:${MIME[k]};charset=utf-8,${encodeURIComponent(F[n])}"` : m) : ki;
+/* Az űrlapos programok lapja él: a linkek és az űrlapok működnek, a címsor átírható */
+const ELO = /\$_(GET|POST|REQUEST|SERVER)\b|<form\b|\.php\?|href="[\w-]+\.php"|\bhttp_response_code\(|\bheader\(/, ALAP = { uri: 'index.php', metodus: 'GET', post: '' };
+const cimre = (h, mihez) => { const u = new URL(h, 'http://localhost:3000/' + mihez); return u.host === 'localhost:3000' ? (u.pathname + u.search).slice(1) || 'index.php' : null; };
+const ALLAPOT = { 200: 'OK', 301: 'Moved Permanently', 302: 'Found', 303: 'See Other', 400: 'Bad Request', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed', 410: 'Gone', 422: 'Unprocessable Content', 500: 'Internal Server Error', 503: 'Service Unavailable' };
+const phpTomb = x => typeof x === 'string' ? '"' + x.replace(/(["\\$])/g, '\\$1') + '"' : '[' + (Array.isArray(x) ? x.map(phpTomb) : Object.entries(x).map(([k, v]) => `"${k}" => ${phpTomb(v)}`)).join(', ') + ']';
+/* A lánc: egy kérés, és ha átirányítást kap, a következő is. lanc: [{uri, metodus, post, r}] */
+/* lemez: a program által megváltoztatott fájlok, kérésről kérésre megmaradnak */
+async function keres(kod, k, lemez = {}) {
+  const lanc = [];
+  for (let i = 0; i < 6; i++) { const r = await PhpGep.fut({ kod, ...k, lemez }); Object.assign(lemez, r.fajl); lanc.push({ ...k, r }); if (!r.loc || r.all !== 'kesz' || cimre(r.loc, k.uri) === null) break; k = { ...ALAP, uri: cimre(r.loc, k.uri) }; }
+  return lanc;
+}
+/* Az eredmény keretben: Böngésző (iframe), Forráskód és Kérés nézet */
+function eredmeny(el, nez) {
+  const eredeti = el.querySelector('pre')?.textContent; let ki = '', F = null, n = nez || el.dataset.nez || 'f', kod = null, akt = { ...ALAP }, nyito = akt, elozo = [], lanc = null, foglalt = false, lemez = {};
+  el.classList.add('eri'); el.innerHTML = '<div class="et"><button type="button">Böngésző</button><button type="button">Forráskód</button><button type="button" hidden>Kérés</button><button type="button" hidden>Fájlok</button><span class="all"></span><span class="cims"><button type="button" title="Vissza" aria-label="Vissza" hidden>←</button><button type="button" title="Frissítés (F5)" aria-label="Frissítés" hidden>⟳</button><span class="cimsor"></span><label class="cimsor" hidden><span>localhost:3000/</span><input aria-label="Címsor" spellcheck="false" autocapitalize="off" autocomplete="off"></label></span></div><iframe sandbox="allow-same-origin allow-forms" title="Az oldal a böngészőben" loading="lazy"></iframe><pre tabindex="0"></pre><pre tabindex="0" class="ker"></pre><div class="faj"></div>';
+  const [bb, bf, bk, bl, vis, fri] = el.querySelectorAll('button'), fr = el.querySelector('iframe'), [pre, prk] = el.querySelectorAll('pre'), [cs, cl] = el.querySelectorAll('.cimsor'), inp = cl.querySelector('input'), G = { b: bb, f: bf, k: bk, l: bl }, dl = el.querySelector('.faj');
+  const meret = () => { try { const d = fr.contentDocument; if (d && d.body && fr.offsetParent) { fr.style.height = '40px'; fr.style.height = Math.min(560, Math.max(60, d.documentElement.scrollHeight)) + 'px'; } } catch (e) { } };
+  fr.addEventListener('load', () => { try { const d = fr.contentDocument;
+    d.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a) return; e.preventDefault(); const h = a.getAttribute('href'), c = cimre(h, akt.uri); if (h[0] === '#') { if (h[1]) d.getElementById(h.slice(1))?.scrollIntoView(); } else if (kod && c !== null) ker({ ...ALAP, uri: c }); });
+    d.addEventListener('submit', e => { e.preventDefault(); if (!kod) return; const f = e.target, g = e.submitter, p = new URLSearchParams([...new FormData(f, g)].map(([a, b]) => [a, typeof b === 'string' ? b.replace(/\r?\n/g, '\r\n') : b.name])).toString(), c = cimre(g?.getAttribute('formaction') || f.getAttribute('action') || akt.uri, akt.uri);
+      if (c !== null) ker((g?.getAttribute('formmethod') || f.getAttribute('method') || '').toLowerCase() === 'post' ? { uri: c, metodus: 'POST', post: p } : { ...ALAP, uri: c.split('?')[0] + '?' + p }); });
+  } catch (e) { } meret(); });
+  new ResizeObserver(() => { const w = el.clientWidth; if (w && w !== el._w) { el._w = w; meret(); } }).observe(el);
+  const upd = () => { const elo = !!kod, irt = Object.keys(lemez).length > 0; if (n === 'l' && !irt) n = 'b'; bl.hidden = !irt; dl.hidden = n !== 'l'; if (n === 'l') fajlNezet(); for (const x in G) G[x].setAttribute('aria-pressed', n === x); bk.hidden = vis.hidden = fri.hidden = cl.hidden = !elo; cs.hidden = elo; cs.textContent = 'localhost:3000/index.php'; vis.disabled = !elozo.length; fr.hidden = n !== 'b'; pre.hidden = n !== 'f'; prk.hidden = n !== 'k';
+    if (n === 'b') { if (fr._ki !== ki) { fr._ki = ki; fr.srcdoc = helyi(ki, F) || ' '; } else meret(); } if (n === 'k') prk.innerHTML = kerNezet(); };
+  const kerNezet = () => lanc ? lanc.map(l => { return `<b>${l.metodus} /${escH(l.uri)}</b>${l.post ? '\n\n' + escH(l.post) : ''}${l.uri.includes('?') ? `\n<i>$_GET  = ${escH(phpTomb(l.r.ker[0]))}</i>` : ''}${l.metodus === 'POST' ? `\n<i>$_POST = ${escH(phpTomb(l.r.ker[1]))}</i>` : ''}\n\n<b class="st${String(l.r.st)[0]}">${l.r.st} ${ALLAPOT[l.r.st] || ''}</b>${l.r.loc ? `\nLocation: ${escH(l.r.loc)}` : ''}`; }).join('\n\n<span class="halv">────────  a böngésző magától továbbmegy  ────────</span>\n\n') : '<span class="halv">Itt látszik majd, mit küld a böngésző, és mit válaszol a szerver. Kattints egy linkre, küldd el az űrlapot, vagy frissíts!</span>';
+  /* A megváltozott fájlok mostani tartalma, az új sorok kiemelve */
+  const fajlNezet = () => { const E = kod ? fajlokra(kod) : {}; dl.innerHTML = Object.entries(lemez).map(([f, t]) => { let szep = ''; try { szep = JSON.stringify(JSON.parse(E[f]), null, 4); } catch (e) { } const r = new Set((E[f] + '\n' + szep).split('\n')); return `<p><b>${escH(f)}</b> ${t === null ? '– törölve' : f in E ? '– a mostani tartalma' : '– új fájl'}</p>` + (t === null ? '' : `<pre tabindex="0">${t.replace(/\n$/, '').split('\n').map(s => r.has(s) ? escH(s) : `<mark>${escH(s) || ' '}</mark>`).join('\n')}</pre>`); }).join('') + '<p><button type="button" class="link">↺ Eredeti fájlok</button> A Futtatás is ezekkel indul újra.</p>'; dl.querySelector('button').onclick = () => { lemez = {}; n = 'b'; ker({ ...ALAP, uri: akt.metodus === 'POST' ? 'index.php' : akt.uri }); }; };
+  const allit = s => { el.querySelector('.all').textContent = s; };
+  const mutatLanc = (L, f) => { const v = L[L.length - 1]; lanc = L; akt = { uri: v.uri, metodus: v.metodus, post: v.post }; inp.value = v.uri; o.mutat(v.r.ki, v.r.st !== 200 ? `${v.r.st} ${ALLAPOT[v.r.st] || ''}` : L.length > 1 ? 'átirányítva' : v.metodus === 'POST' ? 'POST' : '', f); };
+  const magyar = r => { el.parentNode.querySelectorAll('.pymagy').forEach(x => x.remove()); const h = hibak(r.ki)[0], m = magyaraz(h); if (h) el.insertAdjacentHTML('afterend', `<p class="pymagy"><b>${escH(h.faj)}, ${h.f === 'index.php' ? '' : escH(h.f) + ', '}${h.sor}. sor.</b> ${m || escH(h.uz)}</p>`); };
+  /* Kattintás, űrlap, címsor, frissítés: újabb kérés ugyanannak a programnak */
+  async function ker(k, vissza) {
+    if (foglalt) return; foglalt = true; allit(PhpGep.kesz ? '…' : 'A PHP betöltése…');
+    try { const L = await keres(kod, k, lemez), v = L[L.length - 1].r; if (v.all !== 'kesz' && v.all !== 'hiba') { allit('leállt'); PhpGep.stop(); } else { if (!vissza) elozo.push({ akt, ki, lanc, all: '' }); if (n === 'f' && vanHtml(v.ki)) n = 'b'; mutatLanc(L); magyar(v); } }
+    catch (e) { allit('Nem sikerült betölteni a PHP-t'); PhpGep.stop(); }
+    foglalt = false;
+  }
+  bb.addEventListener('click', () => { n = 'b'; upd(); }); bf.addEventListener('click', () => { n = 'f'; upd(); }); bk.addEventListener('click', () => { n = 'k'; upd(); }); bl.addEventListener('click', () => { n = 'l'; upd(); });
+  vis.addEventListener('click', () => { const x = elozo.pop(); if (!x) return; akt = x.akt; lanc = x.lanc; inp.value = akt.uri; o.mutat(x.ki, ''); magyar({ ki: x.ki }); });
+  fri.addEventListener('click', () => ker(akt, true));
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const c = cimre(inp.value.trim().replace(/^(https?:\/\/)?localhost:3000/, '') || 'index.php', akt.uri); if (c !== null) ker({ ...ALAP, uri: c }); } });
+  const o = { el, mutat(k, all = '', f = null) { ki = k; F = f || F; pre.innerHTML = forrasH(k) || '<span class="halv">(üres válasz)</span>'; allit(all); upd(); }, uzenet(h) { ki = ''; n = 'f'; upd(); pre.innerHTML = h; }, nezet(x) { n = x; }, get lemez() { return lemez; }, get n() { return n; }, mutatLanc, magyar,
+    /* a program és a nyitó kérés; a Futtatás azt a címet nyitja meg, amelyik a címsorban áll */
+    program(k, kezdo) { lemez = {}; kod = ELO.test(k) ? k : null; if (kezdo) { akt = { ...ALAP, ...kezdo }; nyito = akt; inp.value = akt.uri; } F = fajlokra(k); },
+    kovetkezo() { elozo = []; if (!kod) return ALAP; const c = cimre(inp.value.trim() || 'index.php', 'index.php') ?? 'index.php'; return c === nyito.uri ? nyito : { ...ALAP, uri: c }; } };
+  const cb = el.previousElementSibling; if (cb && cb.matches('.cb')) { if (cb.matches('.mf')) F = fajlokra(cbKod(cb)); if (!cb.dataset.nemfut) o.program(cbKod(cb), cb.dataset.ker ? JSON.parse(cb.dataset.ker) : ALAP); }
+  if (el.dataset.kod) { const d = JSON.parse(el.dataset.kod); o.program(d.kod, { ...ALAP, ...d.ker }); }
+  if (eredeti !== undefined) o.mutat(eredeti, el.dataset.st ? `${el.dataset.st} ${ALLAPOT[el.dataset.st] || ''}` : nyito.metodus === 'POST' ? 'POST' : ''); else upd(); return o;
+}
+document.querySelectorAll('.eri').forEach(e => { e._o = eredmeny(e); });
+const vanHtml = ki => /<(?!br \/>\n<b>)[a-z][^>]*>/i.test(ki.replace(HIBARE, ''));
+
+/* Egy program futtatása */
+async function futtatja(er, kod, gombok, nez) {
+  const n = nez || er.n; er.program(kod); const k = er.kovetkezo(); er.el.hidden = false; er.el.parentNode.querySelectorAll('.pymagy').forEach(x => x.remove());
+  gombok.fut.disabled = true; gombok.stop.hidden = false; let el = true; gombok.stop.onclick = () => { el = false; PhpGep.stop(); };
+  er.uzenet(PhpGep.kesz ? '' : '<span class="halv">A PHP betöltése… (az első alkalommal néhány másodperc)</span>');
+  try {
+    const L = await keres(kod, k, er.lemez), r = L[L.length - 1].r;
+    if (r.all === 'stop') er.uzenet('<span class="halv">(leállítva)</span>');
+    else if (r.all === 'ido') er.uzenet('<span class="pyhiba">10 másodperc után leállítva. Valószínűleg végtelen ciklus.</span>');
+    else if (r.all === 'baj') { er.uzenet('<span class="pyhiba">A program összeomlott.</span>'); PhpGep.stop(); }
+    else {
+      er.nezet(n === 'auto' ? (vanHtml(r.ki) ? 'b' : 'f') : n); er.mutatLanc(L, fajlokra(kod)); er.magyar(r);
+    }
+  } catch (e) { if (el) er.uzenet('<span class="pyhiba">Nem sikerült betölteni a PHP-t. Internetkapcsolat kell hozzá.\nAddig futtasd a programot a VS Code-ban.</span>'); else er.uzenet('<span class="halv">(leállítva)</span>'); PhpGep.stop(); }
+  gombok.fut.disabled = false; gombok.stop.hidden = true;
+}
+
+/* Szerkesztő: színezett kód fölötti, átlátszó szövegmező */
+function szerkeszto(hova, kod, valt) {
+  hova.innerHTML = '<div class="pyed"><pre aria-hidden="true"><code></code></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="PHP-kód szerkesztése (a Tab beljebb húz; a mezőből Esc, majd Tab visz tovább)"></textarea></div>';
+  const t = hova.querySelector('textarea'), c = hova.querySelector('code'); let esc = false;
+  let ny = 'php'; const rajz = () => { c.innerHTML = szinez(t.value, ny) + '\n'; t.rows = Math.max(2, t.value.split('\n').length); valt && valt(t.value); };
+  const beir = s => { if (!document.execCommand('insertText', false, s)) { t.setRangeText(s, t.selectionStart, t.selectionEnd, 'end'); rajz(); } };
+  t.addEventListener('input', rajz);
+  t.addEventListener('scroll', () => { c.parentNode.scrollLeft = t.scrollLeft; });
+  t.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { esc = true; return; }
+    if (e.key === 'Tab' && !esc) {
+      e.preventDefault(); const s = t.selectionStart, sor = t.value.lastIndexOf('\n', s - 1) + 1;
+      if (e.shiftKey) { const n = t.value.slice(sor).match(/^ {0,4}/)[0].length; if (n) { t.setRangeText('', sor, sor + n); t.selectionStart = t.selectionEnd = Math.max(sor, s - n); rajz(); } }
+      else beir(' '.repeat(4 - (s - sor) % 4));
+    } else if (e.key === 'Enter' && !e.ctrlKey) {
+      e.preventDefault(); const s = t.selectionStart, l = t.value.slice(t.value.lastIndexOf('\n', s - 1) + 1, s);
+      beir('\n' + l.match(/^ */)[0] + (/[{:(\[]\s*$|:\s*\?>\s*$/.test(l) ? '    ' : ''));
+    } else if (e.key === 'Enter') { e.preventDefault(); hova.dispatchEvent(new Event('futtat')); }
+    if (e.key !== 'Shift') esc = false;
+  });
+  t.value = kod; rajz(); window.addEventListener('load', rajz);
+  return { get kod() { return t.value; }, set kod(x) { t.value = x; rajz(); }, set ny(x) { ny = x; }, fokusz: () => t.focus() };
+}
+/* Több fájlos szerkesztő: fülek, alattuk egyetlen szövegmező. A kod a fájlokat // ===== nev.php ===== sorokkal elválasztva adja */
+function szerkesztoTobb(hova, kod, valt, ful) {
+  if (!tobb(kod)) return szerkeszto(hova, kod, valt);
+  let F = fajlokra(kod), akt = ful in F ? ful : Object.keys(F)[0], csend = true;
+  hova.innerHTML = '<div class="ft" role="group" aria-label="Fájlok"></div><div></div>'; const [ft, d] = hova.children;
+  const ed = szerkeszto(d, F[akt].trimEnd(), x => { if (csend) return; F[akt] = x; valt && valt(egyben(F)); });
+  const mutat = n => { akt = n; csend = true; ed.ny = nyelve(n); ed.kod = F[n].trimEnd(); csend = false; ft.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.textContent === n)); };
+  Object.keys(F).forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => mutat(n); ft.appendChild(b); });
+  d.addEventListener('futtat', () => hova.dispatchEvent(new Event('futtat'))); mutat(akt);
+  return { get kod() { return egyben(F); }, set kod(x) { F = fajlokra(x); mutat(akt in F ? akt : Object.keys(F)[0]); valt && valt(egyben(F)); }, fokusz: () => ed.fokusz() };
+}
+/* Több fájlos példa: fülek a kód fölött */
+document.querySelectorAll('.cb.mf').forEach(cb => {
+  const P = [...cb.querySelectorAll('pre')], ft = document.createElement('div'); ft.className = 'ft'; cb.querySelectorAll('.mfn').forEach(x => x.remove()); P[0].before(ft);
+  const mutat = k => { P.forEach((p, i) => { p.hidden = i !== k; }); ft.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === k)); };
+  P.forEach((p, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = p.dataset.f; b.onclick = () => mutat(k); ft.appendChild(b); }); const nyit = Math.max(0, P.findIndex(p => p.dataset.f === cb.dataset.ful)); mutat(nyit); cb._mutat = mutat; cb._nyit = nyit;
+});
+const ujEri = () => { const d = document.createElement('div'); d.hidden = true; return d; };
+
+/* Futtatható példák: a kód alatt Futtatás és Átírom gomb */
+document.querySelectorAll('.cb.fut').forEach(cb => {
+  const eredeti = cbKod(cb), sor = document.createElement('div'); let ed = null;
+  sor.className = 'pygomb';
+  sor.innerHTML = '<button type="button" class="pyb">▶ Futtatás</button><button type="button" class="pyb g" hidden>■ Leállítás</button><button type="button" class="pyb g">✎ Átírom</button>';
+  cb.after(sor); const [fut, stop, at] = sor.querySelectorAll('button');
+  let e = sor.nextElementSibling, er; if (e && e.classList.contains('eri')) er = e._o; else { e = ujEri(); sor.after(e); er = eredmeny(e); e.hidden = true; }
+  let elso = !e._o; const indul = () => { if (fut.disabled) return; futtatja(er, ed ? ed.kod : eredeti, { fut, stop }, elso ? 'auto' : ''); elso = false; };
+  fut.addEventListener('click', indul);
+  at.addEventListener('click', () => {
+    const m = cb.querySelector('.copy'), ps = cb.querySelectorAll(':scope > pre, :scope > .ft'), latszik = x => { if (cb._mutat) { ps.forEach(p => { p.hidden = !x; }); if (x) cb._mutat(cb._nyit); } else ps[0].hidden = !x; };
+    if (!ed) { const d = document.createElement('div'); latszik(false); if (m) m.hidden = true; cb.appendChild(d); d.className = 'edh'; ed = szerkesztoTobb(d, eredeti, null, cb.dataset.ful); d.addEventListener('futtat', indul); ed.fokusz(); at.textContent = '↺ Eredeti kód'; }
+    else { cb.querySelector('.edh').remove(); ed = null; latszik(true); if (m) m.hidden = false; at.textContent = '✎ Átírom'; }
+  });
+});
+
+/* Összevetéshez: HTML-nél a szerkezet számít, a sortörés és a behúzás nem */
+const soronkent = s => s.split('\n').map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean);
+function alak(ki) {
+  if (!vanHtml(ki)) return soronkent(ki);
+  const d = new DOMParser().parseFromString(ki, 'text/html'), L = [];
+  const jar = e => e.childNodes.forEach(x => {
+    if (x.nodeType === 3) { const t = x.data.replace(/\s+/g, ' ').trim(); if (t) L.push(t); }
+    else if (x.nodeType === 1) { L.push('<' + x.localName + [...x.attributes].map(a => [a.name, a.value.trim().replace(/\s*([:;])\s*/g, '$1').replace(/;$/, '').split(/\s+/).join(' ')]).sort().map(a => ` ${a[0]}="${a[1]}"`).join('') + '>'); jar(x); if (x.childNodes.length) L.push('</' + x.localName + '>'); }
+  });
+  jar(d.head); jar(d.body); return L;
+}
+
+/* Fájlok összevetése: JSON-nál az adat számít, elemenként egy sorban; a tördelés, a kulcsok sorrendje és a \u kódolás nem */
+const adatSor = t => { try { const rend = x => Array.isArray(x) ? x.map(rend) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([k, v]) => [k, rend(v)])) : x, d = rend(JSON.parse(t)); return Array.isArray(d) ? '[\n' + d.map(x => JSON.stringify(x)).join('\n') + '\n]' : d && typeof d === 'object' ? '{\n' + Object.entries(d).map(([k, v]) => JSON.stringify(k) + ': ' + JSON.stringify(v)).join('\n') + '\n}' : JSON.stringify(d); } catch (e) { return t.trimEnd(); } };
+
+/* Saját kód írása egy gyakorlathoz. tesztek: [{csere: {valtozo: kifejezes}, ki}] vagy null; kell: [[regex, üzenet]] */
+function irdMeg(id, kezdo, tesztek, kell) {
+  if (tobb(kezdo)) kezdo = egyben(fajlokra(kezdo));
+  const el = document.getElementById(id), kulcs = 'php:' + location.pathname.split('/').slice(-2).join('/') + '#' + id;
+  const tar = { be() { try { return localStorage.getItem(kulcs); } catch (e) { return null; } }, ki(x) { try { x === kezdo ? localStorage.removeItem(kulcs) : localStorage.setItem(kulcs, x); } catch (e) { } } };
+  el.classList.add('ird'); el.innerHTML = '<div class="irdc">A te kódod</div><div class="ed"></div><div class="pygomb"><button type="button" class="pyb">▶ Futtatás</button><button type="button" class="pyb g" hidden>■ Leállítás</button>' + (tesztek ? '<button type="button" class="pyb z">✓ Ellenőrzés</button>' : '') + '<button type="button" class="pyb g" title="A beírt kód törlése">↺ Elölről</button></div><p class="ered" aria-live="polite"></p>';
+  const b = [...el.querySelectorAll('.pygomb button')], fut = b[0], stop = b[1], uj = b[b.length - 1], er = el.querySelector('.ered');
+  const e = ujEri(); er.before(e); const eri = eredmeny(e); e.hidden = true; let elso = true;
+  const d = el.querySelector('.ed'), ed = szerkesztoTobb(d, tar.be() ?? kezdo, x => tar.ki(x), el.dataset.ful); el._ed = ed;
+  const indul = () => { er.innerHTML = ''; er.className = 'ered'; if (fut.disabled) return; futtatja(eri, ed.kod, { fut, stop }, elso ? 'auto' : ''); elso = false; };
+  fut.addEventListener('click', indul); d.addEventListener('futtat', indul);
+  uj.addEventListener('click', () => { if (ed.kod !== kezdo) { const regi = ed.kod; ed.kod = kezdo; er.className = 'ered'; er.innerHTML = 'A kódod törölve. <button type="button" class="link">Mégis kell, vissza!</button>'; er.querySelector('button').onclick = () => { ed.kod = regi; er.innerHTML = ''; }; } });
+  if (!tesztek) return;
+  b[2].addEventListener('click', async () => {
+    const mond = (c, h) => { er.className = 'ered ' + c; er.innerHTML = h; };
+    if (!ed.kod.trim() || ed.kod.trim() === kezdo.trim()) return mond('rossz', 'Előbb írd meg a kódot!');
+    b[2].disabled = true; mond('', 'Ellenőrzöm…' + (PhpGep.kesz ? '' : ' (előbb betöltöm a PHP-t)'));
+    try {
+      for (const t of tesztek) {
+        const cs = cserel(ed.kod, t.csere), K = { ...ALAP, ...t.k }, ertek = (t.k ? [K.uri !== 'index.php' && `a cím <code>${escH(decodeURIComponent(K.uri.replace(/\+/g, ' ')))}</code>`, K.metodus === 'POST' && `az űrlapból ez jön: <code>${escH(decodeURIComponent(K.post.replace(/\+/g, ' ')) || 'semmi')}</code>`].filter(Boolean).join(', ') : '') + Object.entries(t.csere || {}).map(([n, x]) => `<code>$${escH(n)} = ${escH(x)}</code>`).join(', '), bem = ertek ? ` (ha ${ertek})` : '';
+        if (cs.nincs.length) return mond('rossz', `Nem találom ezt a változót: ${cs.nincs.map(x => `<code>${escH(x)}</code>`).join(', ')}. Az ellenőrzés más értékkel is kipróbálja a kódodat, ezért a megadott változónevek maradjanak meg.`);
+        const r = await PhpGep.fut({ kod: cs.kod, ...K }), h = r.all === 'kesz' || r.all === 'hiba' ? hibak(r.ki)[0] : null, vart = hibak(t.ki)[0];
+        if (h && !(vart && vart.uz === h.uz)) return mond('rossz', `${escH(h.faj)}${bem}, ${h.f === 'index.php' ? '' : escH(h.f) + ', '}${h.sor}. sor: <code>${escH(h.uz.split('\n')[0])}</code> ${magyaraz(h)}`);
+        if (r.all === 'ido') return mond('rossz', 'A program 10 másodperc alatt sem ért véget.'); if (r.all === 'stop' || r.all === 'baj') return mond('rossz', 'A futás megszakadt.');
+        if ((t.st || 200) !== r.st && !(t.loc && r.loc)) return mond('rossz', `A válasz állapotkódja <code>${t.st || 200}</code> legyen${bem}, a tiéd <code>${r.st}</code>.${t.loc ? ' Itt átirányítás kell.' : ''}`);
+        if ((t.loc || '') !== r.loc) return mond('rossz', t.loc ? `Ide kell átirányítani${bem}: <code>${escH(t.loc)}</code>, nálad: <code>${escH(r.loc)}</code>.` : `Itt nem kell átirányítás${bem}.`);
+        for (const f of new Set([...Object.keys(t.fajl || {}), ...Object.keys(r.fajl)])) {
+          const kell = t.fajl && f in t.fajl ? t.fajl[f] : undefined, lett = f in r.fajl ? r.fajl[f] : fajlokra(cs.kod)[f] ?? null, N = `<code>${escH(f)}</code>`;
+          if (kell === undefined) return mond('rossz', `Itt nem kell módosítani ezt a fájlt${bem}: ${N}.`);
+          if (kell === null ? lett !== null : lett === null) return mond('rossz', kell === null ? `A kérés után ennek a fájlnak nem szabad léteznie${bem}: ${N}.` : `Ennek a fájlnak létre kell jönnie${bem}: ${N}.`);
+          if (kell !== null && adatSor(kell) !== adatSor(lett)) { const X = adatSor(kell).split('\n'), Y = adatSor(lett).split('\n'), i = X.findIndex((x, j) => x !== Y[j]), j = i < 0 ? X.length : i; return mond('rossz', `${!(f in r.fajl) ? `Nem változott a(z) ${N} fájl` : `A(z) ${N} tartalma még nem jó`}${bem}. Az első eltérés:<span class="ossz"><b>minta</b><code class="sorv">${escH(X[j] ?? '(itt már nincs semmi)')}</code><b>a tiéd</b><code class="sorv">${escH(Y[j] ?? '(itt már nincs semmi)')}</code></span>`); }
+        }
+        const A = alak(r.ki), E = alak(t.ki), k = E.findIndex((x, i) => x !== A[i]); if (k < 0 && A.length === E.length) continue;
+        const i = k < 0 ? E.length : k, l = x => x === undefined ? '<i>(itt már nincs semmi)</i>' : `<code class="sorv">${escH(x)}</code>`;
+        return mond('rossz', `Még nem egyezik. Az első eltérés${bem}:<span class="ossz"><b>minta</b>${l(E[i])}<b>a tiéd</b>${l(A[i])}</span>`);
+      }
+      for (const [re, uz] of kell || []) if (!new RegExp(re, 'm').test(ed.kod)) return mond('rossz', 'Az eredmény jó, de ' + uz);
+      mond('jo', 'Helyes! Az eredmény egyezik a mintával.');
+    } catch (e) { mond('rossz', 'Nem sikerült betölteni a PHP-t. Internetkapcsolat kell hozzá.'); PhpGep.stop(); }
+    finally { b[2].disabled = false; }
+  });
+}
+
+irdMeg("ird1", "// ===== index.php =====\n<?php\n$szavazatok = json_decode(file_get_contents(\"szavazatok.json\"), true);\n\n?>\n<form method=\"post\">\n    <button name=\"allat\" value=\"kutya\">Kutya</button>\n    <button name=\"allat\" value=\"macska\">Macska</button>\n</form>\n\n// ===== szavazatok.json =====\n{\n    \"kutya\": 4,\n    \"macska\": 7\n}", [{"csere": {}, "ki": "<form method=\"post\">\n    <button name=\"allat\" value=\"kutya\">Kutya</button>\n    <button name=\"allat\" value=\"macska\">Macska</button>\n</form>\n<ul>\n            <li>kutya: 4</li>\n            <li>macska: 7</li>\n    </ul>\n"}, {"csere": {}, "ki": "", "k": {"uri": "index.php", "metodus": "POST", "post": "allat=macska"}, "st": 302, "loc": "index.php", "fajl": {"szavazatok.json": "{\n    \"kutya\": 4,\n    \"macska\": 8\n}"}}, {"csere": {}, "ki": "", "k": {"uri": "index.php", "metodus": "POST", "post": "allat=eg%C3%A9r"}, "st": 302, "loc": "index.php"}], [["exit|die", "az átirányítás után álljon le a program."]]);
+irdMeg("ird2", "// ===== index.php =====\n<?php\nrequire_once \"functions.php\";\n$teendok = betolt(\"teendok.json\");\n\n?>\n<form method=\"post\">\n    <input name=\"szoveg\">\n    <button>Felveszem</button>\n</form>\n<?php foreach ($teendok as $t): ?>\n    <p><?= $t[\"kesz\"] ? \"✓\" : \"○\" ?> <?= htmlspecialchars($t[\"szoveg\"]) ?></p>\n<?php endforeach ?>\n// ===== functions.php =====\n<?php\n\nfunction betolt(string $fajl): array {\n    return json_decode(file_get_contents($fajl), true, 512, JSON_THROW_ON_ERROR);\n}\n\nfunction ment(string $fajl, array $adatok): void {\n    $json = json_encode($adatok, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);\n    file_put_contents($fajl, $json, LOCK_EX);\n}\n// ===== teendok.json =====\n[\n    {\"id\": 2, \"szoveg\": \"Számtan házi\", \"kesz\": true},\n    {\"id\": 5, \"szoveg\": \"Kutyaséta\", \"kesz\": false}\n]", [{"csere": {}, "ki": "<form method=\"post\">\n    <input name=\"szoveg\">\n    <button>Felveszem</button>\n</form>\n    <p>✓ Számtan házi</p>\n    <p>○ Kutyaséta</p>\n"}, {"csere": {}, "ki": "", "k": {"uri": "index.php", "metodus": "POST", "post": "szoveg=+H%C3%ADvd+fel+Zo%C3%A9t%21"}, "st": 302, "loc": "index.php", "fajl": {"teendok.json": "[\n    {\n        \"id\": 2,\n        \"szoveg\": \"Számtan házi\",\n        \"kesz\": true\n    },\n    {\n        \"id\": 5,\n        \"szoveg\": \"Kutyaséta\",\n        \"kesz\": false\n    },\n    {\n        \"id\": 6,\n        \"szoveg\": \"Hívd fel Zoét!\",\n        \"kesz\": false\n    }\n]"}}, {"csere": {}, "ki": "", "k": {"uri": "index.php", "metodus": "POST", "post": "szoveg="}, "st": 302, "loc": "index.php"}, {"csere": {}, "ki": "", "k": {"uri": "index.php", "metodus": "POST", "post": "szoveg=Tej+%26+keny%C3%A9r&id=99&kesz=1"}, "st": 302, "loc": "index.php", "fajl": {"teendok.json": "[\n    {\n        \"id\": 2,\n        \"szoveg\": \"Számtan házi\",\n        \"kesz\": true\n    },\n    {\n        \"id\": 5,\n        \"szoveg\": \"Kutyaséta\",\n        \"kesz\": false\n    },\n    {\n        \"id\": 6,\n        \"szoveg\": \"Tej & kenyér\",\n        \"kesz\": false\n    }\n]"}}], []);
+irdMeg("ird3", "// ===== index.php =====\n<?php foreach (json_decode(file_get_contents(\"jelentkezok.json\"), true) as $j): ?>\n    <p><?= htmlspecialchars($j[\"nev\"]) ?> <a href=\"torles.php?id=<?= $j[\"id\"] ?>\">törlés</a></p>\n<?php endforeach ?>\n// ===== torles.php =====\n<?php\n$jelentkezok = json_decode(file_get_contents(\"jelentkezok.json\"), true);\n\n?>\n// ===== jelentkezok.json =====\n[\n    {\"id\": 1, \"nev\": \"Lilla\"},\n    {\"id\": 4, \"nev\": \"Bence\"},\n    {\"id\": 6, \"nev\": \"Zoé & Áron\"}\n]", [{"csere": {}, "ki": "    <p>Lilla <a href=\"torles.php?id=1\">törlés</a></p>\n    <p>Bence <a href=\"torles.php?id=4\">törlés</a></p>\n    <p>Zoé &amp; Áron <a href=\"torles.php?id=6\">törlés</a></p>\n"}, {"csere": {}, "ki": "<p>Törlöd: Bence?</p>\n<form method=\"post\">\n    <button>Igen</button>\n</form>\n", "k": {"uri": "torles.php?id=4", "metodus": "GET", "post": ""}}, {"csere": {}, "ki": "", "k": {"uri": "torles.php?id=4", "metodus": "POST", "post": ""}, "st": 302, "loc": "index.php", "fajl": {"jelentkezok.json": "[\n    {\n        \"id\": 1,\n        \"nev\": \"Lilla\"\n    },\n    {\n        \"id\": 6,\n        \"nev\": \"Zoé & Áron\"\n    }\n]"}}, {"csere": {}, "ki": "<p>Nincs ilyen jelentkező.</p>", "k": {"uri": "torles.php?id=40", "metodus": "POST", "post": ""}, "st": 404}], [["array_values", "a mentett lista kulcsai folyamatosak legyenek (`array_values`)."]]);
+irdMeg("ird4", "// ===== index.php =====\n<?php\n$teendok = json_decode(file_get_contents(\"teendok.json\"), true);\n\n?>\n<?php foreach ($teendok as $t): ?>\n    <form method=\"post\">\n        <button name=\"id\" value=\"<?= $t[\"id\"] ?>\"><?= $t[\"kesz\"] ? \"✓\" : \"○\" ?></button>\n        <?= htmlspecialchars($t[\"szoveg\"]) ?>\n    </form>\n<?php endforeach ?>\n// ===== teendok.json =====\n[\n    {\"id\": 2, \"szoveg\": \"Számtan házi\", \"kesz\": true},\n    {\"id\": 5, \"szoveg\": \"Tej & kenyér\", \"kesz\": false}\n]", [{"csere": {}, "ki": "    <form method=\"post\">\n        <button name=\"id\" value=\"2\">✓</button>\n        Számtan házi    </form>\n    <form method=\"post\">\n        <button name=\"id\" value=\"5\">○</button>\n        Tej &amp; kenyér    </form>\n"}, {"csere": {}, "ki": "", "k": {"uri": "index.php", "metodus": "POST", "post": "id=5"}, "st": 302, "loc": "index.php", "fajl": {"teendok.json": "[\n    {\n        \"id\": 2,\n        \"szoveg\": \"Számtan házi\",\n        \"kesz\": true\n    },\n    {\n        \"id\": 5,\n        \"szoveg\": \"Tej & kenyér\",\n        \"kesz\": true\n    }\n]"}}, {"csere": {}, "ki": "", "k": {"uri": "index.php", "metodus": "POST", "post": "id=2"}, "st": 302, "loc": "index.php", "fajl": {"teendok.json": "[\n    {\n        \"id\": 2,\n        \"szoveg\": \"Számtan házi\",\n        \"kesz\": false\n    },\n    {\n        \"id\": 5,\n        \"szoveg\": \"Tej & kenyér\",\n        \"kesz\": false\n    }\n]"}}, {"csere": {}, "ki": "", "k": {"uri": "index.php", "metodus": "POST", "post": "id=77"}, "st": 302, "loc": "index.php"}], []);
+irdMeg("ird5", "// ===== index.php =====\n<?php foreach (json_decode(file_get_contents(\"aruk.json\"), true) as $a): ?>\n    <p><?= htmlspecialchars($a[\"nev\"]) ?>: <?= $a[\"ar\"] ?> Ft <a href=\"szerkesztes.php?id=<?= $a[\"id\"] ?>\">átírom</a></p>\n<?php endforeach ?>\n// ===== szerkesztes.php =====\n<?php\n$aruk = json_decode(file_get_contents(\"aruk.json\"), true);\n\n?>\n<form method=\"post\">\n    <input name=\"ar\" value=\"\">\n    <button>Mentés</button>\n</form>\n// ===== aruk.json =====\n[\n    {\"id\": 1, \"nev\": \"Bögre\", \"ar\": 2500, \"szin\": \"kék\"},\n    {\"id\": 2, \"nev\": \"Füzet & toll\", \"ar\": 1290, \"szin\": \"piros\"}\n]", [{"csere": {}, "ki": "    <p>Bögre: 2500 Ft <a href=\"szerkesztes.php?id=1\">átírom</a></p>\n    <p>Füzet &amp; toll: 1290 Ft <a href=\"szerkesztes.php?id=2\">átírom</a></p>\n"}, {"csere": {}, "ki": "<form method=\"post\">\n    <input name=\"ar\" value=\"1290\">\n    <button>Mentés</button>\n</form>\n", "k": {"uri": "szerkesztes.php?id=2", "metodus": "GET", "post": ""}}, {"csere": {}, "ki": "", "k": {"uri": "szerkesztes.php?id=2", "metodus": "POST", "post": "ar=4200"}, "st": 302, "loc": "index.php", "fajl": {"aruk.json": "[\n    {\n        \"id\": 1,\n        \"nev\": \"Bögre\",\n        \"ar\": 2500,\n        \"szin\": \"kék\"\n    },\n    {\n        \"id\": 2,\n        \"nev\": \"Füzet & toll\",\n        \"ar\": 4200,\n        \"szin\": \"piros\"\n    }\n]"}}, {"csere": {}, "ki": "<form method=\"post\">\n    <input name=\"ar\" value=\"&quot;sok&quot;\">\n    <button>Mentés</button>\n</form>\n    <p>Hibás ár.</p>\n", "k": {"uri": "szerkesztes.php?id=2", "metodus": "POST", "post": "ar=%22sok%22"}}], []);
+irdMeg("ird6", "// ===== index.php =====\n<?php\n$jatekok = json_decode(file_get_contents(\"jatekok.json\"), true);\n\nif (isset($_POST[\"nev\"])) {\n    $jatekok = [\n        \"id\" => count($jatekok) + 1,\n        \"nev\" => htmlspecialchars(trim($_POST[\"nev\"])),\n        \"perc\" => $_POST[\"perc\"],\n    ];\n}\nif (isset($_POST[\"torol\"])) {\n    $jatekok = array_filter($jatekok, fn($j) => $j[\"id\"] !== (int) $_POST[\"torol\"]);\n}\nif ($_SERVER[\"REQUEST_METHOD\"] === \"POST\") {\n    file_put_contents(\"jatekok.json\", json_encode($jatekok, JSON_UNESCAPED_UNICODE));\n    header(\"Location: index.php\");\n    exit;\n}\n?>\n<?php foreach ($jatekok as $j): ?>\n    <form method=\"post\"><?= htmlspecialchars($j[\"nev\"]) ?> (<?= $j[\"perc\"] ?> perc) <button name=\"torol\" value=\"<?= $j[\"id\"] ?>\">×</button></form>\n<?php endforeach ?>\n<form method=\"post\"><input name=\"nev\"> <input name=\"perc\"> <button>Felvétel</button></form>\n// ===== jatekok.json =====\n[\n    {\"id\": 2, \"nev\": \"Sakk\", \"perc\": 60},\n    {\"id\": 4, \"nev\": \"Dominó\", \"perc\": 20}\n]", [{"csere": {}, "ki": "    <form method=\"post\">Sakk (60 perc) <button name=\"torol\" value=\"2\">×</button></form>\n    <form method=\"post\">Dominó (20 perc) <button name=\"torol\" value=\"4\">×</button></form>\n<form method=\"post\"><input name=\"nev\"> <input name=\"perc\"> <button>Felvétel</button></form>\n"}, {"csere": {}, "ki": "", "k": {"uri": "index.php", "metodus": "POST", "post": "nev=T%C3%A1rsas+%26+k%C3%A1rtya&perc=45"}, "st": 302, "loc": "index.php", "fajl": {"jatekok.json": "[{\"id\":2,\"nev\":\"Sakk\",\"perc\":60},{\"id\":4,\"nev\":\"Dominó\",\"perc\":20},{\"id\":5,\"nev\":\"Társas & kártya\",\"perc\":45}]"}}, {"csere": {}, "ki": "", "k": {"uri": "index.php", "metodus": "POST", "post": "torol=2"}, "st": 302, "loc": "index.php", "fajl": {"jatekok.json": "[{\"id\":4,\"nev\":\"Dominó\",\"perc\":20}]"}}], []);</script>
+</body>
+</html>
